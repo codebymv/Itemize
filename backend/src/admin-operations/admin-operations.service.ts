@@ -1,3 +1,4 @@
+import { healthLabels } from './operations-monitor.service';
 import { Injectable } from '@nestjs/common';
 import { BillingPlanId, planDefinition } from '../billing/billing.constants';
 import { itemizeGraphqlError } from '../common/graphql-error';
@@ -76,6 +77,18 @@ export class AdminOperationsService {
       };
     });
     const providers = this.providers();
+    if (process.env.OPERATIONS_MONITOR_ENABLED === 'true') {
+      for (const item of await this.repository.health()) {
+        if (!Object.hasOwn(healthLabels, item.name)) continue;
+        const stale = !['backup','openaiUsage'].includes(item.name) && now - item.checked_at.getTime() > 35*60_000;
+        const provider = providers.find(row => row.id === item.name);
+        const value = { id: item.name, name: healthLabels[item.name], required: true,
+          status: !stale && item.outcome === 'ok' ? 'operational' : 'incomplete',
+          detail: (stale ? 'Check overdue' : item.outcome) + ' ? ' + item.checked_at.toISOString() };
+        if (provider) Object.assign(provider, value);
+        else providers.push(value);
+      }
+    }
     const actionRequiredJobs = queues.reduce((total, queue) => total + queue.actionRequired, 0);
     const retryingJobs = queues.reduce((total, queue) => total + queue.retrying, 0);
     const activeJobs = queues.reduce((total, queue) => total + queue.active, 0);

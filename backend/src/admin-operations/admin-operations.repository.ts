@@ -195,6 +195,11 @@ const ADMIN_JOB_QUEUES = [
 
 @Injectable()
 export class AdminOperationsRepository {
+  async health() {
+    return (await this.pool.query<{ name: string; outcome: string; checked_at: Date }>(
+      'SELECT name,outcome,checked_at FROM operations_health ORDER BY name')).rows;
+  }
+
   constructor(
     @Inject(PG_POOL) private readonly pool: Pool,
     private readonly notifications: NotificationsService,

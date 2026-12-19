@@ -27,6 +27,18 @@ describe('AiProviderService', () => {
     }
   });
 
+  it.each([[429,'insufficient_quota'],[400,'billing_hard_limit_reached'],[429,'budget_exceeded']] as const)(
+    'alerts privately on a %s budget failure and fails closed without fallback',
+    async (status,code) => {
+      process.env.OPENAI_API_KEY='synthetic';
+      const reportOpenAi = jest.fn();
+      jest.spyOn(global,'fetch').mockResolvedValue(new Response(JSON.stringify({error:{code}}),{status}));
+      const result = await new AiProviderService({reportOpenAi} as never).listSuggestions('Groceries',['Bread']);
+      expect(reportOpenAi).toHaveBeenCalledWith('quota');
+      expect(result).toMatchObject({ suggestions: [], error:'AI suggestions are temporarily unavailable' });
+    },
+  );
+
   it('returns the stable empty result without provider credentials', async () => {
     const service = new AiProviderService();
 

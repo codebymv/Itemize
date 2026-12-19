@@ -1,4 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { OperationsMonitor } from '../admin-operations/operations-monitor.service';
+import { openAiFailure } from '../admin-operations/credential-checks';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { GoogleGenerativeAI, GenerativeModel } from '@google/generative-ai';
 import { createHash } from 'node:crypto';
 import { itemizeGraphqlError } from '../common/graphql-error';
@@ -39,6 +41,7 @@ class OpenAiTextProvider implements AiTextProvider {
     readonly model: string,
     private readonly reasoningEffort: string,
     private readonly timeoutMs: number,
+    private readonly monitor?: OperationsMonitor,
   ) {}
 
   async generate(prompt: string, options: GenerationOptions): Promise<GenerationResult> {
@@ -61,9 +64,12 @@ class OpenAiTextProvider implements AiTextProvider {
       signal: AbortSignal.timeout(this.timeoutMs),
     });
     if (!response.ok) {
+      const outcome = await openAiFailure(response);
+      if (outcome === 'rejected' || outcome === 'quota') this.monitor?.reportOpenAi(outcome);
       throw new Error(`OpenAI request failed with status ${response.status}`);
     }
     const payload = await response.json() as OpenAiResponse;
+    this.monitor?.reportOpenAi('ok');
     const text = (payload.output_text || (payload.output || [])
       .filter((item) => item.type === 'message')
       .flatMap((item) => item.content || [])
@@ -114,7 +120,7 @@ export class AiProviderService {
   private readonly cache = new Map<string, CacheEntry>();
   private readonly timeoutMs: number;
 
-  constructor() {
+  constructor(@Optional() private readonly monitor?: OperationsMonitor) {
     this.timeoutMs = this.integerEnv('AI_REQUEST_TIMEOUT_MS', 12_000, 2_000, 30_000);
     this.providers = this.configuredProviders();
     if (this.providers.length === 0) {
@@ -218,6 +224,7 @@ export class AiProviderService {
           process.env.AI_OPENAI_MODEL?.trim() || 'gpt-5.6-luna',
           this.reasoningEffort(),
           this.timeoutMs,
+          this.monitor,
         ));
         continue;
       }

@@ -1,6 +1,6 @@
 'use strict';
 
-const { X509Certificate, randomUUID } = require('node:crypto');
+const { X509Certificate, randomUUID, createHmac } = require('node:crypto');
 const { lookup } = require('node:dns/promises');
 const { createReadStream } = require('node:fs');
 const { readFile, writeFile, stat } = require('node:fs/promises');
@@ -110,7 +110,16 @@ function storage() {
 }
 
 async function notify(url) {
+  const secret = env.BACKUP_REPORT_TOKEN;
+  const headers = {};
+  if (secret) {
+    const time = String(Date.now());
+    headers['x-backup-time'] = time;
+    headers['x-backup-signature'] = createHmac('sha256', secret)
+      .update(time + ':' + (url.pathname.endsWith('/fail') ? 'fail' : 'ok')).digest('hex');
+  }
   const response = await fetch(url, {
+    headers,
     method: 'POST', redirect: 'error', signal: AbortSignal.timeout(10_000),
   });
   await response.body?.cancel();

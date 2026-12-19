@@ -1,3 +1,6 @@
+import { OperationsMonitor } from './operations-monitor.service';
+import { ResendAdminEmailProvider } from '../admin-messaging/admin-email.provider';
+import { BackupReportController } from './backup-report.controller';
 import { AuthModule } from '../auth/auth.module';
 import { DeliveryReconciliationService } from './delivery-reconciliation.service';
 import { DeliveryReconciliationResolver } from './delivery-reconciliation.resolver';
@@ -10,7 +13,8 @@ import { NotificationsModule } from '../notifications/notifications.module';
 
 @Module({
   imports: [AuthModule, NotificationsModule],
-  providers: [DeliveryReconciliationService, DeliveryReconciliationResolver, AdminAccessGuard, AdminOperationsRepository, AdminOperationsService, AdminOperationsResolver],
-  exports: [AdminAccessGuard, AuthModule],
+  controllers: [BackupReportController],
+  providers: [OperationsMonitor, ResendAdminEmailProvider, DeliveryReconciliationService, DeliveryReconciliationResolver, AdminAccessGuard, AdminOperationsRepository, AdminOperationsService, AdminOperationsResolver],
+  exports: [OperationsMonitor, AdminAccessGuard, AuthModule],
 })
 export class AdminOperationsModule {}
