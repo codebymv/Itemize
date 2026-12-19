@@ -25,10 +25,16 @@ export default defineRailway(() => {
     replicas: { "us-east4-eqdc4a": 1 },
     domains: [{ domain: "api.itemize.cloud", port: 3100 }],
   });
+  // Scheduled job deployed outside this repository, so it has no source here. Its variables stay unmanaged.
+  const itemizeDatabaseRecovery = service("Itemize database recovery", {
+    build: { buildEnvironment: "V3", builder: "DOCKERFILE", dockerfilePath: "Dockerfile" },
+    deploy: { cronSchedule: "17 4 * * *", restartPolicyType: "NEVER" },
+    replicas: { "us-east4-eqdc4a": 1 },
+  });
   const ITEMIZE = group("ITEMIZE", [itemizeCloudPostgres, itemizeCloudFrontend]);
 
   return project("itemize.cloud", {
     variables: { managed: false },
-    resources: [itemizeCloudGraphQLProduction, ITEMIZE],
+    resources: [itemizeCloudGraphQLProduction, itemizeDatabaseRecovery, ITEMIZE],
   });
 });
