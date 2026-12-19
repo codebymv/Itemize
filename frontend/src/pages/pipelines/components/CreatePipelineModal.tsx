@@ -58,7 +58,7 @@ export function CreatePipelineModal({
   const { pending: loading, run, dismissIfIdle } = useSingleFlightAction();
   const createAttempt = useStableMutationKey('pipeline-create');
   const isEditing = Boolean(pipeline);
-  const form = useForm<CreatePipelineFormValues>({
+  const form = useForm({
     resolver: zodResolver(createPipelineFormSchema),
     defaultValues: {
       name: pipeline?.name ?? '',

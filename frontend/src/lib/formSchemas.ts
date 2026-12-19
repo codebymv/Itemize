@@ -68,7 +68,6 @@ export const createContactFormSchema = z.object({
       message: 'Please provide at least a first name, last name, email, or company',
     });
   }
-  return data;
 });
 
 export type CreateContactFormValues = z.infer<typeof createContactFormSchema>;

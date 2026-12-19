@@ -221,7 +221,7 @@ export const CreateItemModal: React.FC<CreateItemModalProps> = ({
   // A new card starts on the theme colour; the picker can change it before saving.
   const themeColor = useThemeColor();
   const defaultColor = THEME_PALETTE[themeColor][500];
-  const form = useForm<CreateItemFormValues>({
+  const form = useForm({
     resolver: zodResolver(createItemFormSchema),
     defaultValues: {
       title: "",

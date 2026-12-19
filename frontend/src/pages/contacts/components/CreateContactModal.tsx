@@ -47,7 +47,7 @@ export function CreateContactModal({
   const { pending: loading, run, dismissIfIdle } = useSingleFlightAction();
   const createAttempt = useStableMutationKey('contact-create');
 
-  const form = useForm<CreateContactFormValues>({
+  const form = useForm({
     resolver: zodResolver(createContactFormSchema),
     defaultValues: {
       first_name: '',

@@ -57,7 +57,7 @@ export function CreateDealModal({
   const createAttempt = useStableMutationKey('deal-create');
   const [selectedContact, setSelectedContact] = useState<Contact | null>(null);
 
-  const form = useForm<CreateDealFormValues>({
+  const form = useForm({
     resolver: zodResolver(createDealFormSchema),
     defaultValues: {
       title: '',
