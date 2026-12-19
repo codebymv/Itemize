@@ -10,7 +10,8 @@
       "/package-lock.json",
       "/frontend/package.json",
       "/.dockerignore",
-      "/railway.json"
+      "/railway.json",
+      "/workflow-registry.json"
     ]
   },
   "deploy": {

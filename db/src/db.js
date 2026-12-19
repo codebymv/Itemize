@@ -332,7 +332,7 @@ const {
 } = require('./db_landing_page_version_receipt_migrations');
 
 // Import Index migrations (performance optimization)
-const { runAllIndexMigrations } = require('./db_indexes_migrations');
+const { runAllIndexMigrations, addDealsIndexes } = require('./db_indexes_migrations');
 
 // Import Normalization migrations (schema improvements)
 const { runAllNormalizationMigrations } = require('./db_normalization_migrations');
@@ -1197,6 +1197,7 @@ const initializeDatabase = async (pool) => {
     await runMigrationOnce(pool, 'gleam_task_status_v1', runGleamTaskStatusMigration);
     await runMigrationOnce(pool, 'gleam_notification_ownership_v1', runGleamNotificationMigration);
     await runMigrationOnce(pool, 'rate_limit_buckets_v1', runRateLimitBucketsMigration);
+    await runMigrationOnce(pool, 'deal_stage_indexes_v1', addDealsIndexes);
 
     const elapsed = Date.now() - startTime;
     console.log(`✅ Database initialized successfully in ${elapsed}ms`);

@@ -468,7 +468,7 @@ describe('Resend webhook receiver (legacy behavior pinned)', () => {
     const id = source === 'invoice' ? 900001 : 900002;
     await pool.query(`INSERT INTO delivery_provider_receipts
       (organization_id,source,delivery_id,idempotency_key,provider_id,request_body,review_required,first_attempt_at)
-      VALUES ($1,$2,$3,$4,$4,'encrypted-snapshot',true,'2026-08-01')`, [organizationId,source,id,externalId]);
+      VALUES ($1,$2,$3,$4,$4,'encrypted-snapshot',true,'2026-08-01T00:00:00.000Z')`, [organizationId,source,id,externalId]);
     const svix = `receipt-event-${source}-${Date.now()}`;
     const event = emailEvent('email.delivered',externalId,'2026-08-20T12:00:00Z');
     const delivered = await signedRequest(app.getHttpServer(),svix,event).expect(200);

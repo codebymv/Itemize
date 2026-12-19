@@ -1,9 +1,10 @@
 name: CI
 
 on:
+  workflow_dispatch:
   pull_request:
   push:
-    branches: [master]
+    branches: [master, 'release/**']
 
 permissions:
   contents: read
@@ -19,17 +20,65 @@ jobs:
     env:
       VITE_GOOGLE_CLIENT_ID: itemize-ci.apps.googleusercontent.com
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
-      - run: npm run release:contracts
-      - run: npm run lint:frontend
-      - run: npm run test
-      - run: npm run release:integration
-      - run: npm run build:graphql
-      - run: npm run build:frontend
-      - run: npm run build:check --workspace itemize-frontend
-      - run: npm audit --omit=dev --audit-level=high
+      - run: cmp -s workflow-registry.json frontend/workflow-registry.json
+      - run: bash .github/verify.sh npm ci
+      - run: bash .github/verify.sh npm run release:contracts
+      - run: bash .github/verify.sh npm run lint:frontend
+      - run: bash .github/verify.sh npm run test
+      - run: bash .github/verify.sh npm run build:graphql
+      - run: bash .github/verify.sh npm run build:frontend
+      - run: bash .github/verify.sh npm run build:check --workspace itemize-frontend
+      - run: bash .github/verify.sh npm audit --omit=dev --audit-level=high
+      - run: bash ../.github/verify.sh npm ci --dry-run --workspaces=false
+        working-directory: frontend
+      - run: bash ../.github/verify.sh npm audit --omit=dev --workspaces=false --audit-level=high
+        working-directory: frontend
+
+  standalone-frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      VITE_GOOGLE_CLIENT_ID: itemize-ci.apps.googleusercontent.com
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: bash ../.github/verify.sh npm ci --workspaces=false
+      - run: bash ../.github/verify.sh npm run build --workspaces=false
+      - run: bash ../.github/verify.sh npm run build:check --workspaces=false
+
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - postgres: 16
+            timezone: UTC
+          - postgres: 17
+            timezone: America/Phoenix
+    env:
+      TZ: ${{ matrix.timezone }}
+      PGTZ: ${{ matrix.timezone }}
+      ITEMIZE_TEST_TIMEZONE: ${{ matrix.timezone }}
+      ITEMIZE_TEST_PG_VERSION: ${{ matrix.postgres }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: bash .github/verify.sh npm ci
+      - run: bash .github/verify.sh npm run release:integration

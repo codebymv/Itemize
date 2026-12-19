@@ -9,7 +9,8 @@ const dist = join(here, '../dist');
 const assets = join(dist, 'assets');
 const limits = {
   entry: 430 * 1024,
-  'react-vendor': 190 * 1024,
+  // Reallocate 10 KiB from React to Axios 1.22 without growing the total budget.
+  'react-vendor': 180 * 1024,
   'router-vendor': 42 * 1024,
   // Pipeline stacking adds the multi-query observer. The routed Communications,
   // Scheduling, Reputation, and editor surfaces deliberately use distinct Lucide
@@ -19,7 +20,7 @@ const limits = {
   'query-vendor': 48 * 1024,
   // Launch baseline is 52.26 KiB. Allow <2 KiB of deliberate icon growth.
   icons: 54 * 1024,
-  'axios-vendor': 50 * 1024,
+  'axios-vendor': 60 * 1024,
 };
 
 const kb = (bytes) => `${(bytes / 1024).toFixed(2)} KB`;

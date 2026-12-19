@@ -38,8 +38,6 @@ async function addContactsIndexes(pool) {
         `);
         
         console.log('✅ contacts indexes created/verified');
-    } catch (error) {
-        console.log('⚠️ Some contacts indexes may already exist:', error.message);
     } finally {
         client.release();
     }
@@ -62,8 +60,6 @@ async function addContactActivitiesIndexes(pool) {
         `);
         
         console.log('✅ contact_activities indexes created/verified');
-    } catch (error) {
-        console.log('⚠️ Some contact_activities indexes may already exist:', error.message);
     } finally {
         client.release();
     }
@@ -93,18 +89,16 @@ async function addDealsIndexes(pool) {
         
         // Composite indexes
         await client.query(`
-            CREATE INDEX IF NOT EXISTS idx_deals_org_status ON deals(organization_id, status)
+            CREATE INDEX IF NOT EXISTS idx_deals_org_stage ON deals(organization_id, stage_id)
         `);
         await client.query(`
-            CREATE INDEX IF NOT EXISTS idx_deals_org_status_created ON deals(organization_id, status, created_at DESC)
+            CREATE INDEX IF NOT EXISTS idx_deals_org_stage_created ON deals(organization_id, stage_id, created_at DESC)
         `);
         await client.query(`
             CREATE INDEX IF NOT EXISTS idx_deals_pipeline_stage ON deals(pipeline_id, stage_id)
         `);
         
         console.log('✅ deals indexes created/verified');
-    } catch (error) {
-        console.log('⚠️ Some deals indexes may already exist:', error.message);
     } finally {
         client.release();
     }
@@ -132,8 +126,6 @@ async function addTasksIndexes(pool) {
         `);
         
         console.log('✅ tasks indexes created/verified');
-    } catch (error) {
-        console.log('⚠️ Some tasks indexes may already exist:', error.message);
     } finally {
         client.release();
     }
@@ -156,8 +148,6 @@ async function addWorkflowsIndexes(pool) {
         `);
         
         console.log('✅ workflows indexes created/verified');
-    } catch (error) {
-        console.log('⚠️ Some workflows indexes may already exist:', error.message);
     } finally {
         client.release();
     }
@@ -180,8 +170,6 @@ async function addWorkflowEnrollmentsIndexes(pool) {
         `);
         
         console.log('✅ workflow_enrollments indexes created/verified');
-    } catch (error) {
-        console.log('⚠️ Some workflow_enrollments indexes may already exist:', error.message);
     } finally {
         client.release();
     }
@@ -204,8 +192,6 @@ async function addCampaignsIndexes(pool) {
         `);
         
         console.log('✅ email_campaigns indexes created/verified');
-    } catch (error) {
-        console.log('⚠️ Some email_campaigns indexes may already exist:', error.message);
     } finally {
         client.release();
     }
@@ -225,8 +211,6 @@ async function addCampaignRecipientsIndexes(pool) {
         `);
         
         console.log('✅ campaign_recipients indexes created/verified');
-    } catch (error) {
-        console.log('⚠️ Some campaign_recipients indexes may already exist:', error.message);
     } finally {
         client.release();
     }
@@ -252,8 +236,6 @@ async function addInvoicesIndexes(pool) {
         `);
         
         console.log('✅ invoices indexes created/verified');
-    } catch (error) {
-        console.log('⚠️ Some invoices indexes may already exist:', error.message);
     } finally {
         client.release();
     }
@@ -276,8 +258,6 @@ async function addBookingsIndexes(pool) {
         `);
         
         console.log('✅ bookings indexes created/verified');
-    } catch (error) {
-        console.log('⚠️ Some bookings indexes may already exist:', error.message);
     } finally {
         client.release();
     }
@@ -300,8 +280,6 @@ async function addReviewsIndexes(pool) {
         `);
         
         console.log('✅ reviews indexes created/verified');
-    } catch (error) {
-        console.log('⚠️ Some reviews indexes may already exist:', error.message);
     } finally {
         client.release();
     }
@@ -321,8 +299,6 @@ async function addSocialMessagesIndexes(pool) {
         `);
         
         console.log('✅ social_messages indexes created/verified');
-    } catch (error) {
-        console.log('⚠️ Some social_messages indexes may already exist:', error.message);
     } finally {
         client.release();
     }
@@ -342,8 +318,6 @@ async function addPageAnalyticsIndexes(pool) {
         `);
         
         console.log('✅ page_analytics indexes created/verified');
-    } catch (error) {
-        console.log('⚠️ Some page_analytics indexes may already exist:', error.message);
     } finally {
         client.release();
     }
@@ -363,8 +337,6 @@ async function addFormSubmissionsIndexes(pool) {
         `);
         
         console.log('✅ form_submissions indexes created/verified');
-    } catch (error) {
-        console.log('⚠️ Some form_submissions indexes may already exist:', error.message);
     } finally {
         client.release();
     }
@@ -384,8 +356,6 @@ async function addConversationsIndexes(pool) {
         `);
         
         console.log('✅ conversations indexes created/verified');
-    } catch (error) {
-        console.log('⚠️ Some conversations indexes may already exist:', error.message);
     } finally {
         client.release();
     }
@@ -403,8 +373,6 @@ async function addOrganizationMembersIndexes(pool) {
         `);
         
         console.log('✅ organization_members indexes created/verified');
-    } catch (error) {
-        console.log('⚠️ Some organization_members indexes may already exist:', error.message);
     } finally {
         client.release();
     }
@@ -430,8 +398,6 @@ async function addUsersIndexes(pool) {
         `);
         
         console.log('✅ users indexes created/verified');
-    } catch (error) {
-        console.log('⚠️ Some users indexes may already exist:', error.message);
     } finally {
         client.release();
     }

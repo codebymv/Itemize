@@ -1,6 +1,7 @@
 services:
   postgres:
-    image: postgres:16-alpine
+    image: postgres:${ITEMIZE_TEST_PG_VERSION:-16}-alpine
+    command: ["postgres", "-c", "timezone=${ITEMIZE_TEST_TIMEZONE:-UTC}"]
     environment:
       POSTGRES_DB: itemize_integration
       POSTGRES_USER: itemize_test
