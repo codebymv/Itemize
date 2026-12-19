@@ -119,8 +119,9 @@ async function notify(url) {
 
 async function backup() {
   let stage = 'configuration';
+  const heartbeat = Boolean(env.BACKUP_HEARTBEAT?.trim());
   try {
-    const monitor = endpoint('BACKUP_HEARTBEAT');
+    const monitor = heartbeat ? endpoint('BACKUP_HEARTBEAT') : null;
     const upload = storage();
     const certificate = recipient();
     const db = await source();
@@ -136,11 +137,15 @@ async function backup() {
       await upload(sealed);
       stage = 'cleanup';
     });
-    stage = 'heartbeat';
-    await notify(monitor);
+    if (monitor) {
+      stage = 'heartbeat';
+      await notify(monitor);
+    }
     console.log('Backup completed');
   } catch {
     console.error('Backup failed during ' + stage);
+    process.exitCode = 1;
+    if (!heartbeat) return;
     try {
       const failure = endpoint('BACKUP_HEARTBEAT');
       failure.pathname = failure.pathname.replace(/\/?$/, '/fail');
@@ -148,7 +153,6 @@ async function backup() {
     } catch {
       console.error('Failure notification unavailable');
     }
-    process.exitCode = 1;
   }
 }
 

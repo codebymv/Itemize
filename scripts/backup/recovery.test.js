@@ -134,6 +134,20 @@ test('synthetic database, local receiver and independent archive recovery', asyn
           assert.deepEqual(calls.splice(0), ['put', '/check']);
           assert.ok(!received.includes(Buffer.from('PGDMP')));
         });
+        await t.test('without a heartbeat the storage receipt determines the exit status', async () => {
+          const unmonitored = { ...env };
+          delete unmonitored.BACKUP_HEARTBEAT;
+          badReceipt = true;
+          const failed = await run(dir, [], unmonitored);
+          assert.equal(failed.code, 1);
+          assert.ok(failed.logged('Backup failed during transfer'));
+          assert.deepEqual(calls.splice(0), ['put']);
+          badReceipt = false;
+          const completed = await run(dir, [], unmonitored);
+          assert.equal(completed.code, 0);
+          assert.ok(completed.logged('Backup completed'));
+          assert.deepEqual(calls.splice(0), ['put']);
+        });
       });
     } finally {
       server.close();
