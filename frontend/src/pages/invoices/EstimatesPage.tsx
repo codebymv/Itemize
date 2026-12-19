@@ -158,7 +158,7 @@ export function EstimatesPage() {
 
     const handleSendEstimate = async (id: number) => {
         if (!organizationId) return;
-        const idempotencyKey = beginEstimateSend(`${organizationId}:${id}`);
+        const idempotencyKey = beginEstimateSend(`${organizationId}:${id}:${estimates.find(item => item.id === id)?.updated_at}`);
         if (!idempotencyKey) return;
         setSendingEstimateId(id);
         try {
@@ -167,8 +167,16 @@ export function EstimatesPage() {
             toast({ title: 'Sent', description: 'Estimate sent successfully' });
             fetchEstimates();
         } catch (error) {
-            releaseEstimateSend();
-            toast({ title: 'Error', description: 'Estimate delivery could not be confirmed. An unchanged retry is safe.', variant: 'destructive' });
+            const rejected = error instanceof Error && error.name === 'EstimateDeliveryRejected';
+            if (rejected) resetEstimateSend();
+            else releaseEstimateSend();
+            void fetchEstimates();
+            toast({
+                title: 'Delivery failed',
+                description: rejected ? 'Delivery was rejected. Check the address before sending again.' :
+                    'Estimate delivery could not be confirmed. An unchanged retry is safe.',
+                variant: 'destructive',
+            });
         } finally {
             setSendingEstimateId(null);
         }
@@ -421,6 +429,7 @@ export function EstimatesPage() {
                                 const isExpanded = expandedEstimateId === estimate.id;
                                 const effectiveStatus = getEffectiveEstimateStatus(estimate);
                                 const statusVisual = getEstimateStatusVisual(effectiveStatus);
+                                const canDelete = !estimate.approval_method && !estimate.converted_invoice_id;
                                 const locked = estimate.status !== 'draft' || estimate.terms_locked;
                                 const statusLabel = estimate.approval_method === 'manual' ? 'Manually approved' : statusVisual.label;
                                 const StatusIcon = statusVisual.icon;
@@ -480,8 +489,8 @@ export function EstimatesPage() {
                                                                     <ArrowRight className="mr-2 h-4 w-4" />Convert to Invoice
                                                                 </DropdownMenuItem>
                                                             )}
-                                                            {!locked && <DropdownMenuSeparator />}
-                                                            {!locked && <DropdownMenuItem
+                                                            {canDelete && <DropdownMenuSeparator />}
+                                                            {canDelete && <DropdownMenuItem
                                                                 onClick={() => setEstimateToDelete(estimate)}
                                                                 className="text-destructive focus:text-destructive"
                                                             >

@@ -207,7 +207,7 @@ export type EstimateCriteria = {
 
 const termsLocked = `e.status <> 'draft' OR EXISTS (
   SELECT 1 FROM estimate_email_deliveries d WHERE d.estimate_id=e.id
-    AND d.organization_id=e.organization_id AND d.delivery_type='estimate_sent')`;
+    AND d.organization_id=e.organization_id AND d.delivery_type='estimate_sent' AND d.status <> 'dead_letter')`;
 
 const selection = `
   e.id, e.organization_id, e.estimate_number, e.contact_id, e.business_id,
@@ -471,12 +471,16 @@ export class EstimatesRepository {
   ): Promise<{ id: number; estimate_number: string } | null> {
     return this.transaction(async (client) => {
       const locked = await client.query(
-        `SELECT id FROM estimates WHERE id=$1 AND organization_id=$2 AND status='draft' FOR UPDATE`,
+        `SELECT id FROM estimates WHERE id=$1 AND organization_id=$2 AND converted_invoice_id IS NULL FOR UPDATE`,
         [estimateId, organizationId],
       );
-      if (!locked.rowCount || await this.hasDelivery(client, organizationId, estimateId)) return null;
+      if (!locked.rowCount) return null;
+      // A decision can have committed while we waited for the estimate.
+      // Check its durable row in a fresh statement, even for unmatched terms.
       const result = await client.query<{ id: number; estimate_number: string }>(
-        `DELETE FROM estimates WHERE id=$1 AND organization_id=$2 RETURNING id, estimate_number`,
+        `DELETE FROM estimates WHERE id=$1 AND organization_id=$2 AND converted_invoice_id IS NULL
+           AND NOT EXISTS (SELECT 1 FROM estimate_approvals WHERE estimate_id=$1)
+         RETURNING id, estimate_number`,
         [estimateId, organizationId],
       );
       return result.rows[0] ?? null;
@@ -488,7 +492,7 @@ export class EstimatesRepository {
   private async hasDelivery(client: PoolClient, organizationId: number, estimateId: number) {
     const result = await client.query(
       `SELECT 1 FROM estimate_email_deliveries
-       WHERE estimate_id=$1 AND organization_id=$2 AND delivery_type='estimate_sent' LIMIT 1`,
+       WHERE estimate_id=$1 AND organization_id=$2 AND delivery_type='estimate_sent' AND status <> 'dead_letter' LIMIT 1`,
       [estimateId, organizationId],
     );
     return Boolean(result.rowCount);
@@ -892,6 +896,14 @@ export class EstimatesRepository {
     attemptCount: number,
   ): Promise<EstimateEmailDeliveryRow> {
     return this.transaction(async (client) => {
+      // Withdrawal cascades from the estimate to its deliveries. Take the
+      // parent lock first here too, including for a concurrent resend.
+      const estimate = await client.query<{ status: string }>(
+        `SELECT e.status FROM estimates e JOIN estimate_email_deliveries d
+           ON d.estimate_id=e.id AND d.organization_id=e.organization_id
+         WHERE d.id=$1 AND d.organization_id=$2 FOR UPDATE OF e`,
+        [deliveryId, organizationId],
+      );
       const locked = await client.query<EstimateEmailDeliveryRow>(
         `SELECT * FROM estimate_email_deliveries
          WHERE id = $1 AND organization_id = $2
@@ -914,12 +926,6 @@ export class EstimatesRepository {
         );
         return completed.rows[0];
       }
-      const estimate = await client.query<{ status: string }>(
-        `SELECT status FROM estimates
-         WHERE id = $1 AND organization_id = $2
-         FOR UPDATE`,
-        [delivery.estimate_id, organizationId],
-      );
       if (!estimate.rows[0] || !['draft', 'sent'].includes(estimate.rows[0].status)) {
         const reconciled = await client.query<EstimateEmailDeliveryRow>(
           `UPDATE estimate_email_deliveries

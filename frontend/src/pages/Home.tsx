@@ -157,7 +157,7 @@ const Home: React.FC = () => {
                   send its invoice
                 </span>
                 <br />
-                and see what?s still owed.
+                and see what&apos;s still owed.
               </h1>
 
               <p className={`text-lg md:text-xl leading-relaxed ${secondaryTextColor} mb-10 max-w-2xl mx-auto`}>

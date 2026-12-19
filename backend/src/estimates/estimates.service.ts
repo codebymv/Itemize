@@ -171,7 +171,8 @@ export class EstimatesService {
   ): Promise<Estimate> {
     this.id(estimateId, 'id');
     const note = reason.trim();
-    if (note.length < 8 || note.length > 500) {
+    const characters = Array.from(note).length;
+    if (characters < 8 || characters > 500) {
       throw itemizeGraphqlError('Describe how you verified approval in 8 to 500 characters', 'BAD_USER_INPUT');
     }
     const outcome = await this.estimates.recordManualApproval(organizationId, estimateId, userId, note);

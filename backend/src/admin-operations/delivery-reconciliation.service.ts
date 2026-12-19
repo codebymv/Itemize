@@ -64,7 +64,11 @@ export class DeliveryReconciliationService {
       if (!['invoice','signature'].includes(source)) {
         // Cache verified acceptance first. The owning worker completes its normal domain
         // transaction using that receipt, without another provider send or a reset deadline.
-        if (['dead_letter','reconciliation_required','processing'].includes(delivery.status) && !delivery.cancelled_at) {
+        // A terminally rejected estimate may already have been edited. Keep
+        // late evidence for audit without reactivating its old customer link.
+        const retired = source === 'estimate' && delivery.delivery_type === 'estimate_sent'
+          && delivery.status === 'dead_letter';
+        if (!retired && ['dead_letter','reconciliation_required','processing'].includes(delivery.status) && !delivery.cancelled_at) {
           const fields = source==='workflow'
             ? ",reconciliation_required_at=NULL,reconciliation_reason=NULL,last_reconciled_at=NOW(),last_reconciliation_action='accepted',last_reconciled_by=$4"
             : ',claimed_by=NULL,updated_at=CURRENT_TIMESTAMP';

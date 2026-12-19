@@ -348,6 +348,8 @@ export const sendEstimateViaGraphql = async (
     organizationId,
   );
   if (!data.sendEstimate.success || !data.sendEstimate.emailSent) {
-    throw new Error(`Estimate email delivery is ${data.sendEstimate.status}`);
+    const error = new Error(`Estimate email delivery is ${data.sendEstimate.status}`);
+    if (data.sendEstimate.status === 'DEAD_LETTER') error.name = 'EstimateDeliveryRejected';
+    throw error;
   }
 };

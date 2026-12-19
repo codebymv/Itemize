@@ -211,7 +211,7 @@ const ITEM_CONFIGS: Record<PredefinedItemType, ItemConfig> = {
   estimate: {
     icon: FileText,
     typeLabel: 'Estimate',
-    description: 'Deletes this estimate. Cannot be undone.',
+    description: 'Deletes this estimate and immediately closes its customer links. This cannot be undone.',
     successTitle: 'Estimate deleted',
     successDescription: 'The estimate has been permanently deleted.',
     errorDescription: 'Failed to delete the estimate. Please try again.',
