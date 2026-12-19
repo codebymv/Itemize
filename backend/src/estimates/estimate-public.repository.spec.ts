@@ -44,6 +44,7 @@ describe('EstimatePublicRepository first-view notifications', () => {
   it('creates exactly one notification when the first view is persisted', async () => {
     const query = jest.fn()
       .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [{ id: capability.estimate_id }] }) // estimate lock
       .mockResolvedValueOnce({ rows: [{ ...capability }] })
       .mockResolvedValueOnce({ rows: [{ viewed_at: viewedAt }] })
       .mockResolvedValueOnce({ rows: [{ id: 7, email: 'ada@example.com', name: 'Ada' }] })
@@ -67,12 +68,15 @@ describe('EstimatePublicRepository first-view notifications', () => {
         occurredAt: viewedAt,
       }),
     );
+    expect(query.mock.calls[1][0]).toContain('FOR UPDATE OF e');
+    expect(query.mock.calls[2][0]).toContain('estimate_matching_deliveries');
     expect(query.mock.calls.at(-1)?.[0]).toBe('COMMIT');
   });
 
   it('does not notify again when the estimate was already viewed', async () => {
     const query = jest.fn()
       .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [{ id: capability.estimate_id }] }) // estimate lock
       .mockResolvedValueOnce({ rows: [{ ...capability, viewed_at: viewedAt }] })
       .mockResolvedValueOnce({ rows: [] });
     const client = { query, release: jest.fn() } as unknown as PoolClient;

@@ -1910,6 +1910,13 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
       { id: rollbackEstimateId },
     ).expect(200);
     expect(failed.body.errors[0].extensions.code).toBe('CONFLICT');
+    // Also exercise rollback after allocation. The unchanged approved snapshot
+    // exceeds the narrower invoice column and must leave the counter untouched.
+    const oversized = await makeDraft();
+    await pool.query('UPDATE estimates SET total=100000000.00 WHERE id=$1', [oversized]);
+    const oversizedLink = await deliver(oversized);
+    await request(app.getHttpServer()).post(oversizedLink + '/accept').expect(200);
+    expect((await convert(oversized)).body.errors[0].extensions.code).toBe('INTERNAL_SERVER_ERROR');
     const rolledBack = await pool.query(
       `SELECT status, converted_invoice_id
        FROM estimates
@@ -2255,6 +2262,7 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
       [id, organizationId],
     );
     expect(unchanged.rows[0]).toEqual({ status: 'draft', sent_at: null });
+    expect((await reprice(id)).body.errors[0].extensions.code).toBe('CONFLICT');
 
     await pool.query(
       `UPDATE estimate_email_deliveries SET next_attempt_at = CURRENT_TIMESTAMP
