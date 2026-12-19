@@ -421,6 +421,8 @@ export function EstimatesPage() {
                                 const isExpanded = expandedEstimateId === estimate.id;
                                 const effectiveStatus = getEffectiveEstimateStatus(estimate);
                                 const statusVisual = getEstimateStatusVisual(effectiveStatus);
+                                const locked = estimate.status !== 'draft' || estimate.terms_locked;
+                                const statusLabel = estimate.approval_method === 'manual' ? 'Manually approved' : statusVisual.label;
                                 const StatusIcon = statusVisual.icon;
 
                                 return (
@@ -440,7 +442,7 @@ export function EstimatesPage() {
                                                 <div className="flex flex-shrink-0 items-center gap-2">
                                                     <div className="expanded-row-header__status-lane">
                                                         <Badge className={`pointer-events-none cursor-default text-xs ${statusVisual.badgeClass}`}>
-                                                            {statusVisual.label}
+                                                            {statusLabel}
                                                         </Badge>
                                                     </div>
                                                     <div className="expanded-row-header__value-lane flex-col items-end text-right">
@@ -466,25 +468,25 @@ export function EstimatesPage() {
                                                         </DropdownMenuTrigger>
                                                         <DropdownMenuContent align="end" onClick={(event) => event.stopPropagation()}>
                                                             <DropdownMenuItem onClick={() => navigate(`/estimates/${estimate.id}`)} className="group/menu">
-                                                                <Pencil className="mr-2 h-4 w-4" />Edit
+                                                                <Pencil className="mr-2 h-4 w-4" />{locked ? 'View' : 'Edit'}
                                                             </DropdownMenuItem>
                                                             {estimate.status === 'draft' && (
                                                                 <DropdownMenuItem disabled={sendingEstimateId !== null} onClick={() => handleSendEstimate(estimate.id)} className="group/menu">
                                                                     <Send className="mr-2 h-4 w-4" />Send
                                                                 </DropdownMenuItem>
                                                             )}
-                                                            {['sent', 'accepted'].includes(estimate.status) && !estimate.converted_invoice_id && (
+                                                            {estimate.status === 'accepted' && !estimate.converted_invoice_id && (
                                                                 <DropdownMenuItem onClick={() => handleConvertToInvoice(estimate.id)} className="group/menu">
                                                                     <ArrowRight className="mr-2 h-4 w-4" />Convert to Invoice
                                                                 </DropdownMenuItem>
                                                             )}
-                                                            <DropdownMenuSeparator />
-                                                            <DropdownMenuItem
+                                                            {!locked && <DropdownMenuSeparator />}
+                                                            {!locked && <DropdownMenuItem
                                                                 onClick={() => setEstimateToDelete(estimate)}
                                                                 className="text-destructive focus:text-destructive"
                                                             >
                                                                 <Trash2 className="mr-2 h-4 w-4" />Delete
-                                                            </DropdownMenuItem>
+                                                            </DropdownMenuItem>}
                                                         </DropdownMenuContent>
                                                     </DropdownMenu>
                                                 </div>
@@ -494,7 +496,7 @@ export function EstimatesPage() {
                                                 <span className="text-sm font-medium text-muted-foreground">{getContactName(estimate)}</span>
                                                 <span className="expanded-row-header__status-inline">
                                                     <Badge className={`pointer-events-none cursor-default text-xs ${statusVisual.badgeClass}`}>
-                                                        {statusVisual.label}
+                                                        {statusLabel}
                                                     </Badge>
                                                 </span>
                                                 <EmailDeliveryStatus status={estimate.email_delivery_status} />
@@ -541,7 +543,7 @@ export function EstimatesPage() {
                                                 <ExpandedRowActions>
                                                     <Button variant="outline" size="sm" onClick={() => navigate(`/estimates/${estimate.id}`)}>
                                                         <Pencil className="mr-2 h-4 w-4" />
-                                                        <ExpandedRowActionLabel full="Edit estimate" compact="Edit" />
+                                                        <ExpandedRowActionLabel full={locked ? 'View estimate' : 'Edit estimate'} compact={locked ? 'View' : 'Edit'} />
                                                     </Button>
                                                     {estimate.status === 'draft' && (
                                                         <Button size="sm" disabled={sendingEstimateId !== null} aria-busy={sendingEstimateId === estimate.id} onClick={() => handleSendEstimate(estimate.id)}>
@@ -549,7 +551,7 @@ export function EstimatesPage() {
                                                             <ExpandedRowActionLabel full="Send estimate" compact="Send" />
                                                         </Button>
                                                     )}
-                                                    {['sent', 'accepted'].includes(estimate.status) && !estimate.converted_invoice_id && (
+                                                    {estimate.status === 'accepted' && !estimate.converted_invoice_id && (
                                                         <Button size="sm" onClick={() => handleConvertToInvoice(estimate.id)}>
                                                             <ArrowRight className="mr-2 h-4 w-4" />
                                                             <ExpandedRowActionLabel full="Convert to invoice" compact="Convert" />

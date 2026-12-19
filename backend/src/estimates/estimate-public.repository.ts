@@ -126,6 +126,13 @@ export class EstimatePublicRepository {
       );
       const row = updated.rows[0];
       if (!row) return { kind: 'conflict', status: capability.status };
+      if (target === 'accepted') {
+        await client.query(
+          `INSERT INTO estimate_approvals (organization_id, estimate_id, delivery_id, method, approved_at)
+           VALUES ($1, $2, $3, 'recipient', CURRENT_TIMESTAMP)`,
+          [capability.organization_id, capability.estimate_id, capability.delivery_id],
+        );
+      }
       await client.query(
         `UPDATE estimate_public_capabilities
          SET revoked_at = CURRENT_TIMESTAMP
@@ -283,6 +290,15 @@ export class EstimatePublicRepository {
     tokenHash: string,
     lock: boolean,
   ): Promise<PublicEstimateCapability | null> {
+    if (lock) {
+      // Manual decisions, resend completion and public responses all lock the
+      // estimate before its capabilities. Re-read the link after waiting.
+      await client.query(
+        `SELECT e.id FROM estimates e JOIN estimate_public_capabilities c
+           ON c.estimate_id=e.id AND c.organization_id=e.organization_id
+          WHERE c.token_hash=$1 FOR UPDATE OF e`, [tokenHash],
+      );
+    }
     const result = await client.query<PublicEstimateCapability>(
       `SELECT capability.id AS capability_id, capability.delivery_id,
               capability.organization_id, capability.estimate_id,
@@ -304,7 +320,14 @@ export class EstimatePublicRepository {
         AND delivery.organization_id = capability.organization_id
        WHERE capability.token_hash = $1
          AND capability.revoked_at IS NULL
-         AND capability.expires_at > CURRENT_TIMESTAMP
+         AND capability.expires_at > clock_timestamp()
+         AND EXISTS (SELECT 1 FROM estimate_matching_deliveries m
+                      WHERE m.delivery_id=delivery.id AND m.organization_id=estimate.organization_id
+                        AND m.estimate_id=estimate.id)
+         AND (estimate.status <> 'accepted' OR EXISTS (
+           SELECT 1 FROM estimate_approvals a WHERE a.estimate_id=estimate.id
+             AND a.organization_id=estimate.organization_id AND a.delivery_id=delivery.id
+             AND a.method='recipient'))
          AND delivery.status = 'sent'
          AND delivery.delivery_type = 'estimate_sent'
          AND estimate.status IN ('sent', 'accepted', 'declined')

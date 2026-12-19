@@ -70,6 +70,7 @@ import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 import { Product } from '@/services/invoicesApi';
 import {
     convertEstimateToInvoice,
+    recordManualEstimateApproval,
     createEstimate,
     EstimateItem,
     sendEstimate,
@@ -144,7 +145,7 @@ export function EstimateEditorPage() {
 
     const [initialized, setInitialized] = useState(false);
     const { pending: saving, run: runMutation } = useSingleFlightAction();
-    const { organizationId, error: organizationError } = useOrganization();
+    const { organizationId, organization, error: organizationError } = useOrganization();
     const [contacts, setContacts] = useState<Contact[]>([]);
     const initializedBootstrapRef = useRef<string | null>(null);
 
@@ -166,6 +167,8 @@ export function EstimateEditorPage() {
     const [lineItems, setLineItems] = useState<LineItem[]>([
         { id: crypto.randomUUID(), name: '', description: '', quantity: 1, unit_price: 0, tax_rate: 0 }
     ]);
+    const [approvalReason, setApprovalReason] = useState('');
+    useEffect(() => setApprovalReason(''), [id, organizationId]);
     const [status, setStatus] = useState<string>('draft');
     const [lifecycle, setLifecycle] = useState<{
         viewedAt?: string | null;
@@ -298,7 +301,7 @@ export function EstimateEditorPage() {
             setStatus(estimate.status || 'draft');
             setLifecycle({
                 viewedAt: estimate.viewed_at,
-                acceptedAt: estimate.accepted_at,
+                acceptedAt: estimate.status === 'accepted' && estimate.approval_method !== 'manual' ? estimate.accepted_at : null,
                 declinedAt: estimate.declined_at,
             });
             if (estimate.items && estimate.items.length > 0) {
@@ -413,7 +416,9 @@ export function EstimateEditorPage() {
     const total = subtotal + taxAmount - discountAmount;
 
     // Save estimate
+    const locked = !isNew && (status !== 'draft' || Boolean(bootstrapQuery.data?.estimate?.terms_locked));
     const handleSave = async () => {
+        if (locked) return;
         if (!organizationId) return;
 
         const validItems = lineItems.filter(i => i.name.trim());
@@ -500,6 +505,7 @@ export function EstimateEditorPage() {
                 toast({ title: 'Sent', description: 'Estimate sent successfully' });
             } catch {
                 releaseEstimateSend();
+                void bootstrapQuery.refetch();
                 toast({ title: 'Error', description: 'Estimate delivery could not be confirmed. An unchanged retry is safe.', variant: 'destructive' });
             }
         });
@@ -569,7 +575,7 @@ export function EstimateEditorPage() {
         );
     }
 
-    const canSave = !saving
+    const canSave = !locked && !saving
         && isDirty
         && lineItems.some((item) => item.name.trim().length > 0);
     const primaryActionLabel = saving
@@ -585,8 +591,9 @@ export function EstimateEditorPage() {
         : status;
     const statusVisual = getEstimateStatusVisual(effectiveStatus);
     const EstimateStatusIcon = statusVisual.icon;
-    const hasSecondaryAction = !isNew
-        && (status === 'draft' || ['sent', 'accepted'].includes(status));
+    const manual = bootstrapQuery.data?.estimate?.approval_method === 'manual';
+    const canConvert = status === 'accepted' && !bootstrapQuery.data?.estimate?.converted_invoice_id;
+    const hasSecondaryAction = !isNew && (status === 'draft' || canConvert);
     const estimateActions = hasSecondaryAction ? (
         <DropdownMenu>
             <Tooltip>
@@ -615,7 +622,7 @@ export function EstimateEditorPage() {
                         Send Estimate
                     </DropdownMenuItem>
                 )}
-                {['sent', 'accepted'].includes(status) && (
+                {canConvert && (
                     <DropdownMenuItem
                         onClick={handleConvertToInvoice}
                         disabled={saving || isDirty}
@@ -639,7 +646,7 @@ export function EstimateEditorPage() {
                 }} />
             }
             headerTools={{
-                status: <div className="flex flex-wrap items-center gap-2"><Badge className={cn('pointer-events-none whitespace-nowrap', statusVisual.badgeClass)}>{statusVisual.label}</Badge><EmailDeliveryStatus status={bootstrapQuery.data?.estimate?.email_delivery_status} /></div>,
+                status: <div className="flex flex-wrap items-center gap-2"><Badge className={cn('pointer-events-none whitespace-nowrap', statusVisual.badgeClass)}>{manual ? 'Manually approved' : statusVisual.label}</Badge><EmailDeliveryStatus status={bootstrapQuery.data?.estimate?.email_delivery_status} /></div>,
                 secondaryAction: estimateActions,
                 primaryAction: (
                     <HeaderAction
@@ -658,7 +665,7 @@ export function EstimateEditorPage() {
                     icon={<EstimateStatusIcon className={cn('h-6 w-6', statusVisual.iconClass)} aria-hidden="true" />}
                     iconClassName={statusVisual.iconBackgroundClass}
                     title={estimateNumber || 'New estimate'}
-                    mobileStatus={<div className="flex flex-wrap items-center gap-2"><Badge className={statusVisual.badgeClass}>{statusVisual.label}</Badge><EmailDeliveryStatus status={bootstrapQuery.data?.estimate?.email_delivery_status} /></div>}
+                    mobileStatus={<div className="flex flex-wrap items-center gap-2"><Badge className={statusVisual.badgeClass}>{manual ? 'Manually approved' : statusVisual.label}</Badge><EmailDeliveryStatus status={bootstrapQuery.data?.estimate?.email_delivery_status} /></div>}
                     descriptor={(
                         <span className="inline-flex items-baseline gap-2">
                             Estimate total
@@ -698,6 +705,40 @@ export function EstimateEditorPage() {
                     </Card>
                 )}
 
+                {locked && (
+                    <div className="space-y-3 rounded-lg border p-4 text-sm">
+                        <p>{status === 'unknown' ? 'The original approval could not be verified. ' : ''}
+                            These terms are locked. Create a new estimate for any changes.</p>
+                        {effectiveStatus === 'sent' && ['owner', 'admin'].includes(organization?.role ?? '') && (
+                            <>
+                                <label className="block" htmlFor="approval-evidence">
+                                    Already approved outside Itemize? Record when and how the customer agreed.
+                                    This closes the public link and records your name with the decision.
+                                </label>
+                                <textarea id="approval-evidence" className="block w-full rounded border bg-background p-2"
+                                    maxLength={500} value={approvalReason} disabled={saving}
+                                    onChange={event => setApprovalReason(event.target.value)} />
+                                <Button type="button" variant="outline" disabled={saving || approvalReason.trim().length < 8}
+                                    onClick={() => runMutation(async () => {
+                                        if (!organizationId || !id) return;
+                                        try {
+                                            await recordManualEstimateApproval(Number(id), approvalReason.trim(), organizationId);
+                                            setStatus('accepted');
+                                            setApprovalReason('');
+                                            toast({ title: 'Manual approval recorded' });
+                                        } catch {
+                                            toast({ title: 'Could not record approval. Check the latest status.', variant: 'destructive' });
+                                        } finally {
+                                            await bootstrapQuery.refetch();
+                                        }
+                                    })}>
+                                    Record manual approval
+                                </Button>
+                            </>
+                        )}
+                    </div>
+                )}
+                <fieldset disabled={locked} className="min-w-0 space-y-6">
                 <EditorSplit previewMinRem={22} previewShare="1fr">
                     <CustomerInfoSection
                         idPrefix="estimate"
@@ -918,6 +959,7 @@ export function EstimateEditorPage() {
                     </Card>
                 )}
 
+                </fieldset>
                 <div className="flex justify-end gap-4">
                     <Button variant="outline" onClick={() => {
                         if (confirmLeave()) navigate('/estimates');

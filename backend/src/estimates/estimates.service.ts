@@ -22,7 +22,7 @@ const MONEY = /^(?:0|[1-9]\d{0,7})(?:\.\d{1,2})?$/;
 const QUANTITY = /^(?:0|[1-9]\d{0,7})(?:\.\d{1,2})?$/;
 const RATE = /^(?:(?:0|[1-9]\d?)(?:\.\d{1,2})?|100(?:\.0{1,2})?)$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const STATUSES = new Set(['draft', 'sent', 'accepted', 'declined', 'expired']);
+const STATUSES = new Set(['draft', 'sent', 'accepted', 'declined', 'expired', 'unknown']);
 
 @Injectable()
 export class EstimatesService {
@@ -166,6 +166,24 @@ export class EstimatesService {
     };
   }
 
+  async recordManualApproval(
+    organizationId: number, estimateId: number, userId: number, reason: string,
+  ): Promise<Estimate> {
+    this.id(estimateId, 'id');
+    const note = reason.trim();
+    if (note.length < 8 || note.length > 500) {
+      throw itemizeGraphqlError('Describe how you verified approval in 8 to 500 characters', 'BAD_USER_INPUT');
+    }
+    const outcome = await this.estimates.recordManualApproval(organizationId, estimateId, userId, note);
+    if (outcome === 'forbidden') {
+      throw itemizeGraphqlError('Only an owner or admin can record an approval', 'FORBIDDEN');
+    }
+    if (outcome !== 'recorded') {
+      throw itemizeGraphqlError('Approval requires a current, unexpired delivery', 'CONFLICT');
+    }
+    return this.get(organizationId, estimateId);
+  }
+
   async convertToInvoice(
     organizationId: number,
     estimateId: number,
@@ -191,7 +209,7 @@ export class EstimatesService {
     }
     if (outcome.kind === 'not-found') this.notFound();
     throw itemizeGraphqlError(
-      'Estimate conversion state is invalid',
+      'Only the approved estimate can be converted',
       'CONFLICT',
       { reason: 'ESTIMATE_CONVERSION_INVALID_STATE' },
     );
@@ -432,12 +450,14 @@ export class EstimatesService {
       total: row.total,
       currency: row.currency,
       status: row.status,
+      approvalMethod: row.approval_method ?? null,
+      termsLocked: row.terms_locked ?? row.status !== 'draft',
       emailDeliveryStatus: row.email_delivery_status ?? null,
       notes: row.notes,
       termsAndConditions: row.terms_and_conditions,
       sentAt: row.sent_at,
       viewedAt: row.viewed_at,
-      acceptedAt: row.accepted_at,
+      acceptedAt: row.status === 'accepted' ? row.accepted_at : null,
       declinedAt: row.declined_at,
       convertedInvoiceId: row.converted_invoice_id === null
         ? null : Number(row.converted_invoice_id),

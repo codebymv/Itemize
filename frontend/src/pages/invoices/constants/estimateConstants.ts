@@ -13,6 +13,7 @@ import {
 } from './statusVisualPrimitives';
 
 export const ESTIMATE_STATUS_CONFIG: Record<EstimateStatus, StatusVisual> = {
+  unknown: defineStatus('Approval unknown', 'orange', AlertCircle),
   draft: defineStatus('Draft', 'theme', Clock),
   sent: defineStatus('Sent', 'orange', Send),
   accepted: defineStatus('Accepted', 'green', CheckCircle),

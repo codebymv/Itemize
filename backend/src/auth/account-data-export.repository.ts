@@ -1,3 +1,4 @@
+import { effectiveStatus } from '../estimates/estimate-approval.sql';
 import { Inject, Injectable } from '@nestjs/common';
 import { Pool } from 'pg';
 import { PG_POOL } from '../database/database.module';
@@ -70,7 +71,7 @@ export class AccountDataExportRepository {
                  ), '[]'::jsonb),
                  'estimates', COALESCE((
                    SELECT jsonb_agg(
-                     to_jsonb(estimate) - ARRAY[
+                     (to_jsonb(estimate) || jsonb_build_object('status', ${effectiveStatus('estimate')})) - ARRAY[
                        'public_token', 'accept_token', 'decline_token'
                      ] ORDER BY estimate.id
                    )

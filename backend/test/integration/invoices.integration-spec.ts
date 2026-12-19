@@ -5,6 +5,8 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { Pool } from 'pg';
 import request from 'supertest';
+import { PdfLibInvoiceRenderer } from '../../src/invoices/invoice-pdf.renderer';
+import { InvoicePdfBrandAssets } from '../../src/invoices/invoice-pdf-brand-assets';
 import { InvoicesRepository } from '../../src/invoices/invoices.repository';
 import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/configure-app';
@@ -1580,6 +1582,85 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
       .not.toBe(second.body.data.createEstimate.estimateNumber);
   });
 
+  const deliver = async (id: number, key = 'first') => {
+    estimateEmailProvider.send.mockReset().mockResolvedValue({ kind: 'sent', providerId: 'fixture' });
+    const sent = await graphql(memberToken, organizationId, sendEstimateMutation, {
+      id, idempotencyKey: `terms-${key}-${id}`,
+    });
+    expect(sent.body.errors).toBeUndefined();
+    const token = /\/estimate\/([A-Za-z0-9_-]{32,128})/.exec(
+      String(estimateEmailProvider.send.mock.calls[0][0].html),
+    )?.[1];
+    expect(token).toBeTruthy();
+    return `/api/public/estimates/${token}`;
+  };
+  const makeDraft = async () => {
+    const result = await graphql(memberToken, organizationId, estimateMutation, { input: estimateInput() });
+    return Number(result.body.data.createEstimate.id);
+  };
+  const manual = (id: number, reason = 'Signed copy received in person') =>
+    graphql(memberToken, organizationId, `mutation Manual($id: Int!, $reason: String!) {
+      recordManualEstimateApproval(id: $id, reason: $reason) { status approvalMethod }
+    }`, { id, reason });
+  const convert = (id: number) => graphql(memberToken, organizationId,
+    `mutation Convert($id: Int!) { convertEstimateToInvoice(id: $id) { invoiceId } }`, { id });
+  const reprice = (id: number) => graphql(memberToken, organizationId,
+    `mutation Reprice($id: Int!, $input: UpdateEstimateInput!) {
+       updateEstimate(id: $id, input: $input) { total }
+    }`, { id, input: { discountType: null, discountValue: '0',
+      items: [{ name: 'Repriced', quantity: '3', unitPrice: '10', taxRate: '5' }] } });
+
+  it('rejects superseded links, expired and declined offers and unsupported historical approvals', async () => {
+    const id = await makeDraft();
+    const old = await deliver(id);
+    const current = await deliver(id, 'resend');
+    await request(app.getHttpServer()).post(old + '/accept').expect(404);
+    await request(app.getHttpServer()).post(current + '/decline').expect(200);
+    expect((await convert(id)).body.errors[0].extensions.code).toBe('CONFLICT');
+    expect((await manual(id)).body.errors[0].extensions.code).toBe('CONFLICT');
+    const expired = await makeDraft();
+    const link = await deliver(expired);
+    await pool.query(`UPDATE estimate_public_capabilities SET expires_at=NOW()-interval '1 second'
+      WHERE estimate_id=$1`, [expired]);
+    await request(app.getHttpServer()).post(link + '/accept').expect(404);
+    expect((await manual(expired)).body.errors[0].extensions.code).toBe('CONFLICT');
+    expect((await convert(expired)).body.errors[0].extensions.code).toBe('CONFLICT');
+    const legacy = await makeDraft();
+    await pool.query("UPDATE estimates SET status='accepted' WHERE id=$1", [legacy]);
+    const result = await graphql(memberToken, organizationId,
+      'query Estimate($id: Int!) { estimate(id:$id) { status approvalMethod } }', { id: legacy });
+    expect(result.body.data.estimate).toEqual({ status: 'unknown', approvalMethod: null });
+    expect((await convert(legacy)).body.errors[0].extensions.code).toBe('CONFLICT');
+  });
+
+  it('requires an authorized, attributed manual decision and invalidates the public link', async () => {
+    const id = await makeDraft();
+    const link = await deliver(id);
+    expect((await manual(id, ' ')).body.errors[0].extensions.code).toBe('BAD_USER_INPUT');
+    const roleSql = 'UPDATE organization_members SET role=$3 WHERE organization_id=$1 AND user_id=$2';
+    await pool.query(roleSql, [organizationId, memberId, 'member']);
+    try {
+      expect((await manual(id)).body.errors[0].extensions.code).toBe('FORBIDDEN');
+    } finally {
+      await pool.query(roleSql, [organizationId, memberId, 'owner']);
+    }
+    expect((await manual(id)).body.data.recordManualEstimateApproval)
+      .toEqual({ status: 'accepted', approvalMethod: 'manual' });
+    const record = await pool.query('SELECT recorded_by, reason FROM estimate_approvals WHERE estimate_id=$1', [id]);
+    expect(record.rows).toEqual([{ recorded_by: memberId, reason: 'Signed copy received in person' }]);
+    await request(app.getHttpServer()).post(link + '/accept').expect(404);
+    expect((await convert(id)).body.errors).toBeUndefined();
+  });
+
+  it('refuses an older snapshot if terms changed before the freeze was introduced', async () => {
+    const id = await makeDraft();
+    const link = await deliver(id);
+    await pool.query("UPDATE estimate_items SET name='Different work' WHERE estimate_id=$1", [id]);
+    await request(app.getHttpServer()).post(link + '/accept').expect(404);
+    expect((await manual(id)).body.errors[0].extensions.code).toBe('CONFLICT');
+    expect((await convert(id)).body.errors[0].extensions.code).toBe('CONFLICT');
+  });
+
   it('converts an estimate once and converges concurrent retries on one invoice', async () => {
     await pool.query(
       `INSERT INTO payment_settings (
@@ -1631,6 +1712,15 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
       reason: 'ESTIMATE_NOT_FOUND',
     });
 
+    expect((await convert(estimateId)).body.errors[0].extensions.code).toBe('CONFLICT');
+    const link = await deliver(estimateId);
+    expect((await convert(estimateId)).body.errors[0].extensions.code).toBe('CONFLICT');
+    expect((await reprice(estimateId)).body.errors[0].extensions.code).toBe('CONFLICT');
+    const [edit, accepted] = await Promise.all([
+      reprice(estimateId), request(app.getHttpServer()).post(link + '/accept').expect(200),
+    ]);
+    expect(edit.body.errors[0].extensions.code).toBe('CONFLICT');
+    expect(accepted.body.data.estimate.total).toBe('26.00');
     const [first, second] = await Promise.all([
       graphql(
         memberToken, organizationId, conversionMutation, { id: estimateId },
@@ -1741,6 +1831,24 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
       total: '26.00',
     });
 
+    const assets = new InvoicePdfBrandAssets();
+    jest.spyOn(assets, 'itemize').mockResolvedValue({ icon: null, wordmark: null });
+    jest.spyOn(assets, 'businessLogo').mockResolvedValue(null);
+    const renderer = new PdfLibInvoiceRenderer(assets);
+    invoicePdfRenderer.render.mockReset().mockImplementationOnce(snapshot => renderer.render(snapshot));
+    const pdf = await request(app.getHttpServer()).get(`/api/invoices/${invoiceId}/pdf`)
+      .set('Cookie', `itemize_auth=${memberToken}`).set('x-organization-id', String(organizationId)).expect(200);
+    expect(Buffer.from(pdf.body).subarray(0, 5).toString()).toBe('%PDF-');
+    const printed = invoicePdfRenderer.render.mock.calls[0][0].invoice;
+    expect(Number(printed.total)).toBe(Number(accepted.body.data.estimate.total));
+    expect(Number(printed.subtotal)).toBe(25);
+    expect(Number(printed.tax_amount)).toBe(2);
+    expect(Number(printed.discount_amount)).toBe(1);
+    expect(printed.items[0].name).toBe('Consulting');
+    expect(Number(printed.items[0].unit_price)).toBe(12.5);
+    expect(Number(printed.items[0].quantity)).toBe(2);
+    expect(printed.terms_and_conditions).toBe('Converted terms');
+
     const corruptedSource = await graphql(
       memberToken,
       organizationId,
@@ -1788,6 +1896,8 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
       { input: estimateInput() },
     ).expect(200);
     const rollbackEstimateId = Number(rollbackSource.body.data.createEstimate.id);
+    const rollbackLink = await deliver(rollbackEstimateId);
+    await request(app.getHttpServer()).post(rollbackLink + '/accept').expect(200);
     await pool.query(
       `UPDATE estimates SET total = 100000000.00
        WHERE id = $1 AND organization_id = $2`,
@@ -1799,7 +1909,7 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
       conversionMutation,
       { id: rollbackEstimateId },
     ).expect(200);
-    expect(failed.body.errors[0].extensions.code).toBe('INTERNAL_SERVER_ERROR');
+    expect(failed.body.errors[0].extensions.code).toBe('CONFLICT');
     const rolledBack = await pool.query(
       `SELECT status, converted_invoice_id
        FROM estimates
@@ -1807,7 +1917,7 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
       [rollbackEstimateId, organizationId],
     );
     expect(rolledBack.rows[0]).toEqual({
-      status: 'draft',
+      status: 'accepted',
       converted_invoice_id: null,
     });
     const allocationAfterFailures = await pool.query<{
@@ -1818,6 +1928,7 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
       [organizationId],
     );
     expect(Number(allocationAfterFailures.rows[0].next_invoice_number)).toBe(52);
+    await estimateEmailDeliveryService.runDue(10);
   });
 
   const sendEstimateMutation = `mutation SendEstimate(

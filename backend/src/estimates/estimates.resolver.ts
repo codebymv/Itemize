@@ -77,6 +77,16 @@ export class EstimatesResolver {
 
   @CsrfProtected()
   @OrganizationScoped()
+  @Mutation(() => Estimate)
+  recordManualEstimateApproval(
+    @Args('id', { type: () => Int }) id: number,
+    @Args('reason') reason: string,
+  ): Promise<Estimate> {
+    return this.estimates.recordManualApproval(this.organizationId(), id, this.userId(), reason);
+  }
+
+  @CsrfProtected()
+  @OrganizationScoped()
   @Mutation(() => EstimateConversionResult)
   convertEstimateToInvoice(
     @Args('id', { type: () => Int }) id: number,

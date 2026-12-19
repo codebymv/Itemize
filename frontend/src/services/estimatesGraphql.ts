@@ -46,6 +46,8 @@ export type GraphqlEstimate = {
   total: string;
   currency: string;
   status: Estimate['status'];
+  approvalMethod?: Estimate['approval_method'];
+  termsLocked?: boolean;
   notes: string | null;
   termsAndConditions: string | null;
   sentAt: string | null;
@@ -67,7 +69,7 @@ export type GraphqlEstimate = {
 const coreFields = `
   id organizationId estimateNumber contactId businessId customerName
   customerEmail customerPhone customerAddress issueDate validUntil subtotal
-  taxAmount discountAmount discountType discountValue total currency status emailDeliveryStatus
+  taxAmount discountAmount discountType discountValue total currency status approvalMethod termsLocked emailDeliveryStatus
   notes termsAndConditions sentAt viewedAt acceptedAt declinedAt
   convertedInvoiceId customFields createdById createdAt updatedAt
   contactFirstName contactLastName contactEmail
@@ -122,6 +124,8 @@ export const mapEstimate = (estimate: GraphqlEstimate): Estimate => ({
   currency: estimate.currency,
   email_delivery_status: estimate.emailDeliveryStatus ?? null,
   status: estimate.status,
+  approval_method: estimate.approvalMethod ?? null,
+  terms_locked: estimate.termsLocked ?? estimate.status !== 'draft',
   notes: estimate.notes,
   terms_and_conditions: estimate.termsAndConditions,
   sent_at: estimate.sentAt,
@@ -272,6 +276,21 @@ export const deleteEstimateViaGraphql = async (
     throw new Error('GraphQL estimate delete returned the wrong estimate');
   }
   return { success: data.deleteEstimate.success };
+};
+
+export const recordManualEstimateApproval = async (
+  id: number, reason: string, organizationId: number,
+): Promise<Estimate> => {
+  const data = await graphqlMutationRequest<
+    { recordManualEstimateApproval: GraphqlEstimate }, { id: number; reason: string }
+  >(
+    `mutation RecordManualEstimateApproval($id: Int!, $reason: String!) {
+      recordManualEstimateApproval(id: $id, reason: $reason) { ${estimateDetailFields} }
+    }`,
+    { id, reason },
+    organizationId,
+  );
+  return mapEstimate(data.recordManualEstimateApproval);
 };
 
 export const convertEstimateToInvoiceViaGraphql = async (

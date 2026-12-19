@@ -8,7 +8,7 @@ import {
   updateEstimateViaGraphql,
 } from './estimatesGraphql';
 
-export type EstimateStatus = 'draft' | 'sent' | 'accepted' | 'declined' | 'expired';
+export type EstimateStatus = 'draft' | 'sent' | 'accepted' | 'declined' | 'expired' | 'unknown';
 
 export interface EstimateItem {
   id?: number;
@@ -50,6 +50,8 @@ export interface Estimate {
   total: number;
   currency: string;
   status: EstimateStatus;
+  approval_method?: 'manual' | 'recipient' | null;
+  terms_locked?: boolean;
   notes?: string | null;
   terms_and_conditions?: string | null;
   sent_at?: string | null;
@@ -140,6 +142,8 @@ export const sendEstimate = async (
     ? sendEstimateViaGraphql(id, organizationId)
     : sendEstimateViaGraphql(id, organizationId, idempotencyKey);
 };
+
+export { recordManualEstimateApproval } from './estimatesGraphql';
 
 export const convertEstimateToInvoice = async (
   id: number,

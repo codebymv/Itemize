@@ -1,3 +1,4 @@
+import { approvalMethod, effectiveStatus } from './estimate-approval.sql';
 import { Inject, Injectable } from '@nestjs/common';
 import { Pool, PoolClient } from 'pg';
 import { paidEntitlementSql } from '../billing/paid-entitlement.sql';
@@ -23,6 +24,8 @@ export type EstimateRow = {
   discount_value: string;
   total: string;
   currency: string;
+  approval_method?: string | null;
+  terms_locked?: boolean;
   email_delivery_status?: string | null;
   status: string;
   notes: string | null;
@@ -202,12 +205,17 @@ export type EstimateCriteria = {
   offset: number;
 };
 
+const termsLocked = `e.status <> 'draft' OR EXISTS (
+  SELECT 1 FROM estimate_email_deliveries d WHERE d.estimate_id=e.id
+    AND d.organization_id=e.organization_id AND d.delivery_type='estimate_sent')`;
+
 const selection = `
   e.id, e.organization_id, e.estimate_number, e.contact_id, e.business_id,
   e.customer_name, e.customer_email, e.customer_phone, e.customer_address,
   e.issue_date::text, e.valid_until::text, e.subtotal, e.tax_amount,
   e.discount_amount, e.discount_type, e.discount_value, e.total, e.currency,
-  e.status, e.notes, e.terms_and_conditions, e.sent_at, e.viewed_at,
+  ${effectiveStatus('e')} AS status, ${approvalMethod('e')} AS approval_method,
+  (${termsLocked}) AS terms_locked, e.notes, e.terms_and_conditions, e.sent_at, e.viewed_at,
   e.accepted_at, e.declined_at, e.converted_invoice_id, e.custom_fields,
   e.created_by, e.created_at, e.updated_at,
   c.first_name AS contact_first_name, c.last_name AS contact_last_name,
@@ -230,7 +238,7 @@ export class EstimatesRepository {
     const clauses = ['e.organization_id = $1'];
     if (criteria.status !== undefined) {
       values.push(criteria.status);
-      clauses.push(`e.status = $${values.length}`);
+      clauses.push(`${effectiveStatus('e')} = $${values.length}`);
     }
     if (criteria.contactId !== undefined) {
       values.push(criteria.contactId);
@@ -398,7 +406,7 @@ export class EstimatesRepository {
       );
       const current = locked.rows[0];
       if (!current) return { kind: 'not-found' };
-      if (!['draft', 'sent'].includes(current.status)) {
+      if (current.status !== 'draft' || await this.hasDelivery(client, organizationId, estimateId)) {
         return { kind: 'not-editable' };
       }
       const validUntil = values.validUntil ?? current.valid_until;
@@ -461,13 +469,70 @@ export class EstimatesRepository {
     organizationId: number,
     estimateId: number,
   ): Promise<{ id: number; estimate_number: string } | null> {
-    const result = await this.pool.query<{ id: number; estimate_number: string }>(
-      `DELETE FROM estimates
-       WHERE id = $1 AND organization_id = $2
-       RETURNING id, estimate_number`,
+    return this.transaction(async (client) => {
+      const locked = await client.query(
+        `SELECT id FROM estimates WHERE id=$1 AND organization_id=$2 AND status='draft' FOR UPDATE`,
+        [estimateId, organizationId],
+      );
+      if (!locked.rowCount || await this.hasDelivery(client, organizationId, estimateId)) return null;
+      const result = await client.query<{ id: number; estimate_number: string }>(
+        `DELETE FROM estimates WHERE id=$1 AND organization_id=$2 RETURNING id, estimate_number`,
+        [estimateId, organizationId],
+      );
+      return result.rows[0] ?? null;
+    });
+  }
+
+  // Check after obtaining the estimate lock. A concurrent sender may have
+  // committed a delivery while we waited, without changing the draft row.
+  private async hasDelivery(client: PoolClient, organizationId: number, estimateId: number) {
+    const result = await client.query(
+      `SELECT 1 FROM estimate_email_deliveries
+       WHERE estimate_id=$1 AND organization_id=$2 AND delivery_type='estimate_sent' LIMIT 1`,
       [estimateId, organizationId],
     );
-    return result.rows[0] ?? null;
+    return Boolean(result.rowCount);
+  }
+
+  async recordManualApproval(
+    organizationId: number, estimateId: number, userId: number, reason: string,
+  ): Promise<'forbidden' | 'conflict' | 'recorded'> {
+    return this.transaction(async (client) => {
+      const authority = await client.query(
+        `SELECT 1 FROM organization_members WHERE organization_id=$1 AND user_id=$2
+          AND joined_at IS NOT NULL AND role IN ('owner','admin') FOR SHARE`,
+        [organizationId, userId],
+      );
+      if (!authority.rowCount) return 'forbidden';
+      const locked = await client.query(
+        `SELECT id FROM estimates WHERE id=$1 AND organization_id=$2
+          AND status='sent' AND converted_invoice_id IS NULL FOR UPDATE`,
+        [estimateId, organizationId],
+      );
+      if (!locked.rowCount) return 'conflict';
+      const recorded = await client.query(
+        `INSERT INTO estimate_approvals
+          (estimate_id, organization_id, delivery_id, method, approved_at, recorded_by, reason)
+         SELECT c.estimate_id, c.organization_id, c.delivery_id, 'manual', clock_timestamp(), $3, $4
+           FROM estimate_public_capabilities c
+           JOIN estimate_matching_deliveries m USING (organization_id, estimate_id, delivery_id)
+          WHERE c.estimate_id=$1 AND c.organization_id=$2
+            AND c.revoked_at IS NULL AND c.expires_at > clock_timestamp()
+          ORDER BY c.id DESC LIMIT 1 FOR UPDATE OF c`,
+        [estimateId, organizationId, userId, reason],
+      );
+      if (!recorded.rowCount) return 'conflict';
+      await client.query(
+        `UPDATE estimates SET status='accepted', updated_at=CURRENT_TIMESTAMP
+          WHERE id=$1 AND organization_id=$2`, [estimateId, organizationId],
+      );
+      await client.query(
+        `UPDATE estimate_public_capabilities SET revoked_at=CURRENT_TIMESTAMP
+          WHERE estimate_id=$1 AND organization_id=$2 AND revoked_at IS NULL`,
+        [estimateId, organizationId],
+      );
+      return 'recorded';
+    });
   }
 
   async convertToInvoice(
@@ -491,6 +556,8 @@ export class EstimatesRepository {
         notes: string | null;
         terms_and_conditions: string | null;
         status: string;
+        currency: string;
+        business_id: number | null;
         converted_invoice_id: number | null;
       }>(
         `SELECT
@@ -498,7 +565,7 @@ export class EstimatesRepository {
            e.customer_name, e.customer_email, e.customer_phone,
            e.customer_address, e.subtotal, e.tax_amount, e.discount_amount,
            e.discount_type, e.discount_value, e.total, e.notes,
-           e.terms_and_conditions, e.status, e.converted_invoice_id
+           e.terms_and_conditions, e.status, e.converted_invoice_id, e.currency, e.business_id
          FROM estimates e
          LEFT JOIN contacts c
            ON c.id = e.contact_id AND c.organization_id = e.organization_id
@@ -528,7 +595,11 @@ export class EstimatesRepository {
         };
       }
 
-      if (estimate.status === 'declined' || estimate.status === 'expired') {
+      const approval = await client.query(
+        `SELECT ${approvalMethod('e')} AS method FROM estimates e WHERE e.id=$1 AND e.organization_id=$2`,
+        [estimateId, organizationId],
+      );
+      if (estimate.status !== 'accepted' || !approval.rows[0]?.method) {
         return { kind: 'invalid-state' };
       }
 
@@ -555,10 +626,10 @@ export class EstimatesRepository {
            customer_name, customer_email, customer_phone, customer_address,
            due_date, subtotal, tax_amount, discount_amount, discount_type,
            discount_value, total, amount_due, notes, terms_and_conditions,
-           created_by
+           created_by, currency, business_id
          ) VALUES (
            $1, $2, $3, $4, $5, $6, $7, CURRENT_DATE + 30, $8, $9, $10,
-           $11, $12, $13, $13, $14, $15, $16
+           $11, $12, $13, $13, $14, $15, $16, $17, $18
          )
          RETURNING id`,
         [
@@ -567,7 +638,7 @@ export class EstimatesRepository {
           estimate.customer_phone, estimate.customer_address,
           estimate.subtotal, estimate.tax_amount, estimate.discount_amount,
           estimate.discount_type, estimate.discount_value, estimate.total,
-          estimate.notes, estimate.terms_and_conditions, userId,
+          estimate.notes, estimate.terms_and_conditions, userId, estimate.currency, estimate.business_id,
         ],
       );
       const invoiceId = Number(inserted.rows[0].id);
@@ -590,7 +661,6 @@ export class EstimatesRepository {
       await client.query(
         `UPDATE estimates
          SET converted_invoice_id = $3,
-             status = 'accepted',
              updated_at = CURRENT_TIMESTAMP
          WHERE id = $1 AND organization_id = $2`,
         [estimateId, organizationId, invoiceId],

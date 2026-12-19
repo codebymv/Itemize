@@ -113,6 +113,12 @@ export class Estimate {
   status: string;
 
   @Field(() => String, { nullable: true })
+  approvalMethod?: string | null;
+
+  @Field(() => Boolean)
+  termsLocked?: boolean;
+
+  @Field(() => String, { nullable: true })
   emailDeliveryStatus: string | null;
 
   @Field(() => String, { nullable: true })

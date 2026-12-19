@@ -1,3 +1,4 @@
+import { effectiveStatus } from '../estimates/estimate-approval.sql';
 import { Inject, Injectable } from '@nestjs/common';
 import { Pool, PoolClient } from 'pg';
 import { PG_POOL } from '../database/database.module';
@@ -161,7 +162,7 @@ export class WorkspaceReferencesRepository {
               invoice.total::text AS invoice_total, invoice.currency AS invoice_currency,
               invoice.sent_at AS invoice_sent_at, invoice.viewed_at AS invoice_viewed_at,
               invoice.paid_at AS invoice_paid_at,
-              estimate.estimate_number, estimate.status AS estimate_status,
+              estimate.estimate_number, ${effectiveStatus('estimate')} AS estimate_status,
               estimate.total::text AS estimate_total, estimate.currency AS estimate_currency,
               estimate.sent_at AS estimate_sent_at, estimate.viewed_at AS estimate_viewed_at,
               estimate.accepted_at AS estimate_accepted_at,
@@ -267,11 +268,11 @@ export class WorkspaceReferencesRepository {
           WHERE organization_id = $1
             AND ($2 = '%%' OR invoice_number ILIKE $2 OR customer_name ILIKE $2 OR status ILIKE $2)
          UNION ALL
-         SELECT 'estimate'::text, id, estimate_number, customer_name, status,
+         SELECT 'estimate'::text, id, estimate_number, customer_name, ${effectiveStatus('estimate')},
                 total::text, currency, contact_id, created_at
-           FROM estimates
+           FROM estimates estimate
           WHERE organization_id = $1
-            AND ($2 = '%%' OR estimate_number ILIKE $2 OR customer_name ILIKE $2 OR status ILIKE $2)
+            AND ($2 = '%%' OR estimate_number ILIKE $2 OR customer_name ILIKE $2 OR ${effectiveStatus('estimate')} ILIKE $2)
          UNION ALL
          SELECT 'payment'::text, payment.id,
                 CONCAT('Payment on ', COALESCE(invoice.invoice_number, '#' || payment.invoice_id::text)),
