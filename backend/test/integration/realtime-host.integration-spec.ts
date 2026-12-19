@@ -8,7 +8,7 @@ import { configureApp } from '../../src/configure-app';
 import { PG_POOL } from '../../src/database/database.module';
 import { RealtimeOutboxService } from '../../src/realtime-outbox/realtime-outbox.service';
 import { RealtimeHostService } from '../../src/realtime-host/realtime-host.service';
-import { runRealtimeOutboxDelivery } from '../../src/realtime-host/realtime-outbox-delivery';
+import * as outboxDelivery from '../../src/realtime-host/realtime-outbox-delivery';
 
 function once<T = unknown>(
   socket: ClientSocket,
@@ -121,11 +121,17 @@ describe('NestJS realtime host retained Socket.IO contract', () => {
       logger: false,
     });
     configureApp(app);
-    await app.init();
+    // Stopping the timer after init cannot cancel the first in-flight poll.
+    // Keep a single consumer: each test calls the real delivery cycle below.
+    const startPoller = jest.spyOn(outboxDelivery, 'startRealtimeOutboxDelivery')
+      .mockReturnValue({ stop: jest.fn() });
+    try {
+      await app.init();
+      expect(startPoller).toHaveBeenCalledTimes(1);
+    } finally {
+      startPoller.mockRestore();
+    }
     hostService = app.get(RealtimeHostService);
-    // Stop the polling worker: the specs drive delivery deterministically.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (hostService as any).worker?.stop();
 
     await app.listen(0);
     const address = app.getHttpServer().address() as { port: number };
@@ -188,7 +194,7 @@ describe('NestJS realtime host retained Socket.IO contract', () => {
 
     const broadcast = hostService.broadcast();
     expect(broadcast).not.toBeNull();
-    const summary = await runRealtimeOutboxDelivery(pool, broadcast!, {
+    const summary = await outboxDelivery.runRealtimeOutboxDelivery(pool, broadcast!, {
       batchSize: 1,
       outboxId: Number(queued.event.id),
       workerId: 'nest-host-spec',
@@ -259,7 +265,7 @@ describe('NestJS realtime host retained Socket.IO contract', () => {
         occurredAt,
       },
     );
-    const summary = await runRealtimeOutboxDelivery(
+    const summary = await outboxDelivery.runRealtimeOutboxDelivery(
       pool,
       hostService.broadcast()!,
       {
