@@ -152,17 +152,17 @@ const Home: React.FC = () => {
                   marginRight: 'auto',
                 }}
               >
-                The CRM that works{' '}
+                Quote a job,{' '}
                 <span className="lh-accent inline-block whitespace-nowrap text-blue-600 dark:text-blue-400">
-                  for you
+                  send its invoice
                 </span>
                 <br />
-                not against you
+                and see what?s still owed.
               </h1>
 
               <p className={`text-lg md:text-xl leading-relaxed ${secondaryTextColor} mb-10 max-w-2xl mx-auto`}>
-                Stop juggling spreadsheets and disconnected tools. Itemize brings your contacts,
-                deals, and workflows together with beautiful workspaces.
+                Turn an approved estimate into an invoice. Record payments you receive elsewhere
+                and see which customers need a follow-up.
               </p>
 
               <div className="flex flex-col sm:flex-row gap-4 justify-center mb-8">
@@ -177,7 +177,7 @@ const Home: React.FC = () => {
               </div>
 
               <div className="flex flex-wrap gap-6 justify-center">
-                {['14-day free trial', 'No credit card required', 'Cancel anytime'].map((text) => (
+                {['14-day Solo trial', 'No credit card required', 'Cancel anytime'].map((text) => (
                   <span key={text} className={`flex items-center gap-2 text-sm font-medium ${mutedTextColor}`}>
                     <CheckCircle className="h-4 w-4 text-emerald-500" />
                     {text}
@@ -366,19 +366,18 @@ const Home: React.FC = () => {
                   </div>
 
                   <h2 className={`landing-heading text-3xl md:text-4xl lg:text-5xl font-extrabold ${textColor} mb-6 leading-tight`}>
-                    The only CRM with a built-in{' '}
+                    Plan your next job on the{' '}
                     <span className={`bg-clip-text text-transparent ${accentGradient}`}>Workspace Canvas</span>
                   </h2>
                   <p className={`text-lg leading-relaxed ${secondaryTextColor} mb-8`}>
-                    Other CRMs force you to keep notes in separate apps. Itemize includes
-                    powerful lists, notes, and whiteboards -- right alongside your contacts and deals.
+                    Keep lists, notes and whiteboards alongside your customer records.
                   </p>
                   <ul className="space-y-5 mb-10">
                     {[
-                      { icon: CheckSquare, text: 'Smart lists with AI-powered suggestions' },
+                      { icon: CheckSquare, text: 'Lists for project tasks and follow-ups' },
                       { icon: StickyNote, text: 'Rich notes with formatting and media' },
-                      { icon: Palette, text: 'Infinite whiteboards for brainstorming' },
-                      { icon: Sparkles, text: 'Everything synced and searchable' },
+                      { icon: Palette, text: 'Whiteboards for brainstorming' },
+                      { icon: Sparkles, text: 'Search your workspace' },
                     ].map((item, i) => (
                       <li key={i} className="flex items-center gap-4">
                         <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-900/30 flex items-center justify-center flex-shrink-0">
@@ -413,10 +412,10 @@ const Home: React.FC = () => {
                   Features
                 </p>
                 <h2 className={`landing-heading text-3xl md:text-4xl lg:text-5xl font-extrabold ${textColor} mb-5`}>
-                  Everything you need to grow
+                  Keep track of each job
                 </h2>
                 <p className={`max-w-2xl mx-auto text-lg ${secondaryTextColor}`}>
-                  From first contact to closed deal, Itemize has you covered.
+                  Organize contacts, estimates and the next steps for each customer.
                 </p>
               </div>
             </RevealSection>
@@ -428,9 +427,9 @@ const Home: React.FC = () => {
                 <FeatureShowcase
                   reverse={false}
                   badge={{ icon: Users, label: 'Contact Management', color: 'from-blue-500 to-cyan-500' }}
-                  title="Every customer, every interaction, one view"
-                  description="See every customer interaction in one profile."
-                  features={['Unlimited contacts with custom fields', 'Activity timeline and interaction history', 'Smart tags and segmentation', 'CSV import and bulk operations']}
+                  title="Customer details in one view"
+                  description="Review contact details and recorded activity together."
+                  features={['5,000 contacts on Solo or 25,000 on Studio', 'Activity timeline and interaction history', 'Smart tags and segmentation', 'CSV import and bulk operations']}
                   screenshot={{ label: 'Contacts', sublabel: 'Full contact management with search and filters', accentFrom: 'from-blue-500', accentTo: 'to-cyan-500', src: '/screenshots/contacts.png' }}
                 />
 
@@ -440,7 +439,7 @@ const Home: React.FC = () => {
                   badge={{ icon: TrendingUp, label: 'Sales Pipelines', color: 'from-emerald-500 to-teal-500' }}
                   title="Visual deal tracking that makes sense"
                   description="Move deals through stages and spot what needs attention."
-                  features={['Drag-and-drop Kanban boards', 'Custom pipeline stages and deal values', 'Revenue forecasting and probability', 'Win/loss tracking and analytics']}
+                  features={['Drag-and-drop Kanban boards', 'Custom pipeline stages and deal values', 'Deal values and probabilities', 'Won and lost deals']}
                   screenshot={{ label: 'Pipelines', sublabel: 'Kanban board with drag-and-drop deal management', accentFrom: 'from-emerald-500', accentTo: 'to-teal-500', src: '/screenshots/pipelines.png' }}
                 />
 
@@ -449,8 +448,8 @@ const Home: React.FC = () => {
                   reverse={false}
                   badge={{ icon: Calendar, label: 'Calendars & Booking', color: 'from-orange-500 to-amber-500' }}
                   title="Let clients book, you stay focused"
-                  description="Share availability, accept bookings, and reduce no-shows."
-                  features={['Online booking pages with custom slugs', 'Google Calendar two-way sync', 'Automatic email reminders', 'Buffer times and daily limits']}
+                  description="Share available times and review incoming bookings."
+                  features={['Online booking pages with custom slugs', 'Availability windows', 'Booking details', 'Buffer times and daily limits']}
                   screenshot={{ label: 'Calendars', sublabel: 'Booking calendar management and scheduling', accentFrom: 'from-orange-500', accentTo: 'to-amber-500', src: '/screenshots/calendars.png' }}
                 />
 
@@ -458,9 +457,9 @@ const Home: React.FC = () => {
                 <FeatureShowcase
                   reverse={true}
                   badge={{ icon: Zap, label: 'Automations', color: 'from-pink-500 to-rose-500' }}
-                  title="Set it up once, let it work forever"
-                  description="Automate emails, contact updates, tasks, and follow-ups."
-                  features={['Visual drag-and-drop workflow builder', 'Email sequences with templates', '8 action types including webhooks', '6 trigger types with conditional logic']}
+                  title="Plan your follow-up"
+                  description="Workflow options depend on your plan and connected services."
+                  features={['Visual drag-and-drop workflow builder', 'Contact updates', 'Task creation']}
                   screenshot={{ label: 'Automations', sublabel: 'Visual workflow builder with drag-and-drop nodes', accentFrom: 'from-pink-500', accentTo: 'to-rose-500', src: '/screenshots/automations.png' }}
                 />
               </div>
@@ -483,10 +482,10 @@ const Home: React.FC = () => {
                   Integrations
                 </p>
                 <h2 className={`landing-heading text-3xl md:text-4xl font-extrabold ${textColor} mb-5`}>
-                  Connects with tools you already use
+                  Optional connections
                 </h2>
                 <p className={`max-w-xl mx-auto text-lg ${secondaryTextColor}`}>
-                  Itemize works seamlessly with the apps you rely on every day.
+                  Availability depends on workspace setup and provider access. Stripe handles Itemize subscriptions. Record customer payments manually.
                 </p>
               </div>
             </RevealSection>
@@ -554,7 +553,7 @@ const Home: React.FC = () => {
                   Plans for your business to scale
                 </h2>
                 <p className={`max-w-2xl mx-auto text-lg ${secondaryTextColor}`}>
-                  Test drive for free. Upgrade whenever your team is ready.
+                  Start with a 14-day Solo trial. Choose Studio later in settings. Each organization has its own subscription.
                 </p>
               </div>
             </RevealSection>
@@ -593,8 +592,8 @@ const Home: React.FC = () => {
                 Ready to simplify <br className="block md:hidden" /><span className="text-blue-600 dark:text-blue-400">your business?</span>
               </h2>
               <p className={`text-lg md:text-xl ${secondaryTextColor} mb-10 max-w-2xl mx-auto leading-relaxed`}>
-                Join Itemize to organize, automate, and grow.
-                Start your free trial today.
+                Keep estimates, invoices and balances together.
+                Start your Solo trial today.
               </p>
               <Button
                 onClick={handleGetStarted}
@@ -605,7 +604,7 @@ const Home: React.FC = () => {
                 <ArrowRight className="ml-2 h-5 w-5" />
               </Button>
               <p className={`mt-6 text-sm ${mutedTextColor}`}>
-                No credit card required. 14-day free trial.
+                No credit card required. 14-day Solo trial.
               </p>
             </RevealSection>
           </div>

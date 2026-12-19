@@ -41,7 +41,7 @@ const SECTIONS = [
 const FEATURE_ITEMS = [
   {
     title: 'Contact Management',
-    description: 'Unified customer profiles with complete history',
+    description: 'Customer details and recorded activity',
     icon: Users,
     sectionId: 'features',
   },
@@ -53,13 +53,13 @@ const FEATURE_ITEMS = [
   },
   {
     title: 'Calendars & Booking',
-    description: 'Online scheduling with automatic reminders',
+    description: 'Booking pages and availability',
     icon: Calendar,
     sectionId: 'features',
   },
   {
     title: 'Automations',
-    description: 'Workflows that handle busywork for you',
+    description: 'Workflow options by plan',
     icon: Zap,
     sectionId: 'features',
   },
@@ -68,7 +68,7 @@ const FEATURE_ITEMS = [
 const WORKSPACE_ITEMS = [
   {
     title: 'Smart Lists',
-    description: 'AI-powered task management',
+    description: 'Task lists for your projects',
     icon: CheckSquare,
   },
   {
@@ -78,7 +78,7 @@ const WORKSPACE_ITEMS = [
   },
   {
     title: 'Whiteboards',
-    description: 'Infinite canvas for brainstorming',
+    description: 'Whiteboards for brainstorming',
     icon: Palette,
   },
 ];

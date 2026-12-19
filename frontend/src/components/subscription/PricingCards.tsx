@@ -29,19 +29,19 @@ const PLAN_FEATURES: Record<Plan, string[]> = {
     starter: [
         'Full Workspace included',
         'Own up to 3 organizations',
-        'Contacts, pipelines, and calendars',
-        'Invoices and 25 e-signatures / month',
-        'Inbox, forms, and landing pages',
-        '3 team members',
-        'Email support',
+        '5,000 contacts and 3 calendars',
+        'Invoices and 25 documents first sent for signature per UTC month',
+        '5 workflows, 10 forms and 10 pages',
+        '3 seats per organization',
+        '1,000 metered emails per month',
     ],
     unlimited: [
         'Everything in Solo',
         'Own unlimited organizations',
-        'Unlimited e-signatures',
-        '25,000 contacts and 10 team members',
-        'Automations and higher sending limits',
-        'Priority support',
+        'No monthly cap on signature documents',
+        '25,000 contacts and 10 seats per organization',
+        '25 workflows, 50 forms and 50 pages',
+        '10,000 metered emails per month',
     ],
     pro: [
         'Everything in Studio',
@@ -369,7 +369,9 @@ export function PricingCards({
                                 ) : isCurrentPlan ? (
                                     'Current Plan'
                                 ) : (
-                                    actionLabel === 'Start Trial'
+                                    variant === 'landing' && !currentPlan
+                                        ? planId === PLANS.FREE ? 'Start free' : 'Start Solo trial'
+                                        : actionLabel === 'Start Trial'
                                         ? `Start ${itemizeMeta.name} Trial`
                                         : `${actionLabel} to ${itemizeMeta.name}`
                                 )}
@@ -381,7 +383,9 @@ export function PricingCards({
 
             {/* Footer */}
             <p className={cn('text-center text-sm', textMuted)}>
-                {starterTrialEligible
+                {variant === 'landing' && !currentPlan
+                    ? 'Paid plans are billed per organization. Workflow actions and sending channels depend on setup. Metered emails include contact, campaign and workflow emails.'
+                    : starterTrialEligible
                     ? 'Start Solo free for 14 days. No credit card required.'
                     : 'Subscriptions are managed securely through Stripe.'}
             </p>
