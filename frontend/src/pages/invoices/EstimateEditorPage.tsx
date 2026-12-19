@@ -168,6 +168,7 @@ export function EstimateEditorPage() {
         { id: crypto.randomUUID(), name: '', description: '', quantity: 1, unit_price: 0, tax_rate: 0 }
     ]);
     const [approvalReason, setApprovalReason] = useState('');
+    const reasonLength = Array.from(approvalReason.trim()).length;
     useEffect(() => setApprovalReason(''), [id, organizationId]);
     const [status, setStatus] = useState<string>('draft');
     const [lifecycle, setLifecycle] = useState<{
@@ -478,6 +479,7 @@ export function EstimateEditorPage() {
             if (id) {
                 try {
                     await updateEstimate(Number(id), estimateData, organizationId);
+                    resetEstimateSend();
                     markClean();
                     toast({ title: 'Saved', description: toastMessages.saved('estimate') });
                 } catch {
@@ -503,10 +505,17 @@ export function EstimateEditorPage() {
                 setStatus('sent');
                 void bootstrapQuery.refetch();
                 toast({ title: 'Sent', description: 'Estimate sent successfully' });
-            } catch {
-                releaseEstimateSend();
+            } catch (error) {
+                const rejected = error instanceof Error && error.name === 'EstimateDeliveryRejected';
+                if (rejected) resetEstimateSend();
+                else releaseEstimateSend();
                 void bootstrapQuery.refetch();
-                toast({ title: 'Error', description: 'Estimate delivery could not be confirmed. An unchanged retry is safe.', variant: 'destructive' });
+                toast({
+                    title: 'Delivery failed',
+                    description: rejected ? 'Delivery was rejected. Check the address before sending again.' :
+                        'Estimate delivery could not be confirmed. An unchanged retry is safe.',
+                    variant: 'destructive',
+                });
             }
         });
     };
@@ -708,17 +717,18 @@ export function EstimateEditorPage() {
                 {locked && (
                     <div className="space-y-3 rounded-lg border p-4 text-sm">
                         <p>{status === 'unknown' ? 'The original approval could not be verified. ' : ''}
-                            These terms are locked. Create a new estimate for any changes.</p>
+                            {status === 'draft' ? 'Delivery is pending or needs review. You can edit again if delivery fails.' :
+                                'These terms are locked. Create a new estimate for any changes.'}</p>
                         {effectiveStatus === 'sent' && ['owner', 'admin'].includes(organization?.role ?? '') && (
                             <>
                                 <label className="block" htmlFor="approval-evidence">
                                     Already approved outside Itemize? Record when and how the customer agreed.
-                                    This closes the public link and records your name with the decision.
+                                    This closes the public link and records your name with the decision. Use 8 to 500 characters.
                                 </label>
                                 <textarea id="approval-evidence" className="block w-full rounded border bg-background p-2"
-                                    maxLength={500} value={approvalReason} disabled={saving}
+                                    value={approvalReason} disabled={saving}
                                     onChange={event => setApprovalReason(event.target.value)} />
-                                <Button type="button" variant="outline" disabled={saving || approvalReason.trim().length < 8}
+                                <Button type="button" variant="outline" disabled={saving || reasonLength < 8 || reasonLength > 500}
                                     onClick={() => runMutation(async () => {
                                         if (!organizationId || !id) return;
                                         try {

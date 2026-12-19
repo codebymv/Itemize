@@ -115,5 +115,10 @@ describe('estimate GraphQL adapter', () => {
     });
     await expect(sendEstimateViaGraphql(8, 4, 'estimate-request-2'))
       .rejects.toThrow('Estimate email delivery is RETRY');
+    vi.mocked(graphqlMutationRequest).mockResolvedValueOnce({
+      sendEstimate: { success: false, emailSent: false, status: 'DEAD_LETTER' },
+    });
+    await expect(sendEstimateViaGraphql(8, 4, 'estimate-request-2'))
+      .rejects.toMatchObject({ name: 'EstimateDeliveryRejected' });
   });
 });

@@ -1610,6 +1610,97 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
     }`, { id, input: { discountType: null, discountValue: '0',
       items: [{ name: 'Repriced', quantity: '3', unitPrice: '10', taxRate: '5' }] } });
 
+  const withdraw = (id: number) => graphql(memberToken, organizationId,
+    'mutation Withdraw($id: Int!) { deleteEstimate(id: $id) { deletedId } }', { id });
+  const rejectedDraft = async () => {
+    const id = await makeDraft();
+    estimateEmailProvider.send.mockReset().mockResolvedValue({ kind: 'rejected', message: 'Rejected' });
+    const variables = { id, idempotencyKey: 'reject-' + id };
+    for (let attempt = 1; attempt <= 5; attempt++) {
+      await pool.query('UPDATE estimate_email_deliveries SET next_attempt_at=NOW() WHERE estimate_id=$1', [id]);
+      const response = await graphql(memberToken, organizationId, sendEstimateMutation, variables);
+      expect(response.body.data.sendEstimate.status).toBe(attempt === 5 ? 'DEAD_LETTER' : 'RETRY');
+      const view = await graphql(memberToken, organizationId,
+        'query View($id:Int!){ estimate(id:$id) { status termsLocked } }', { id });
+      expect(view.body.data.estimate).toEqual({ status: 'draft', termsLocked: attempt < 5 });
+    }
+    const token = /\/estimate\/([A-Za-z0-9_-]{32,128})/.exec(
+      String(estimateEmailProvider.send.mock.calls[0][0].html),
+    )?.[1];
+    expect(token).toBeTruthy();
+    return { id, old: '/api/public/estimates/' + token };
+  };
+
+  it('unlocks a rejected draft and accepts only a new delivery of the amended terms', async () => {
+    const { id, old } = await rejectedDraft();
+    await request(app.getHttpServer()).post(old + '/accept').expect(404);
+    expect((await reprice(id)).body.errors).toBeUndefined();
+    const link = await deliver(id, 'corrected');
+    const { rows } = await pool.query(`SELECT status, payload->'items'->0->>'name' AS item
+      FROM estimate_email_deliveries WHERE estimate_id=$1 ORDER BY id`, [id]);
+    expect(rows).toEqual([{ status: 'dead_letter', item: 'Consulting' }, { status: 'sent', item: 'Repriced' }]);
+    await request(app.getHttpServer()).post(old + '/accept').expect(404);
+    await request(app.getHttpServer()).post(link + '/accept').expect(200);
+    expect((await withdraw(id)).body.errors[0].extensions.code).toBe('NOT_FOUND');
+    expect((await convert(id)).body.errors).toBeUndefined();
+    expect((await withdraw(id)).body.errors[0].extensions.code).toBe('NOT_FOUND');
+  });
+
+  it('allows deletion after terminal rejection', async () => {
+    const { id, old } = await rejectedDraft();
+    expect((await withdraw(id)).body.data.deleteEstimate.deletedId).toBe(id);
+    await request(app.getHttpServer()).get(old).expect(404);
+  });
+
+  it.each(['sent', 'declined', 'expired'])('withdraws %s offers and tombstones the creation key', async status => {
+    const id = await makeDraft();
+    const link = await deliver(id);
+    if (status === 'declined') await request(app.getHttpServer()).post(link + '/decline').expect(200);
+    if (status === 'expired') await pool.query("UPDATE estimates SET status='expired' WHERE id=$1", [id]);
+    const receipt = await pool.query('SELECT idempotency_key FROM estimate_creation_receipts WHERE result_estimate_id=$1', [id]);
+    const related = () => pool.query(`SELECT
+      EXISTS(SELECT 1 FROM estimate_email_deliveries WHERE estimate_id=$1) AS delivery,
+      EXISTS(SELECT 1 FROM estimate_public_capabilities WHERE estimate_id=$1) AS link,
+      (SELECT result_estimate_id FROM estimate_creation_receipts
+         WHERE organization_id=$2 AND idempotency_key=$3) AS result`,
+      [id, organizationId, receipt.rows[0].idempotency_key]);
+    expect((await related()).rows[0]).toEqual({ delivery: true, link: true, result: id });
+    expect((await withdraw(id)).body.data.deleteEstimate.deletedId).toBe(id);
+    expect((await related()).rows[0]).toEqual({ delivery: false, link: false, result: null });
+    const tombstone = await pool.query(`SELECT result_estimate_id FROM estimate_creation_receipts
+      WHERE organization_id=$1 AND idempotency_key=$2`, [organizationId, receipt.rows[0].idempotency_key]);
+    expect(tombstone.rows).toEqual([{ result_estimate_id: null }]);
+    await request(app.getHttpServer()).get(link).expect(404);
+    await request(app.getHttpServer()).post(link + '/accept').expect(404);
+  });
+
+  it('serializes acceptance and withdrawal with exactly one winner', async () => {
+    const id = await makeDraft();
+    const link = await deliver(id);
+    const [accepted, deleted] = await Promise.all([
+      request(app.getHttpServer()).post(link + '/accept'), withdraw(id),
+    ]);
+    expect(deleted.status).toBe(200);
+    expect([200, 404]).toContain(accepted.status);
+    const winner = accepted.status === 200;
+    if (winner) expect(deleted.body.errors[0].extensions.code).toBe('NOT_FOUND');
+    else expect(deleted.body.data.deleteEstimate.deletedId).toBe(id);
+    const { rows } = await pool.query(`SELECT
+      EXISTS(SELECT 1 FROM estimates WHERE id=$1) AS estimate,
+      EXISTS(SELECT 1 FROM estimate_approvals WHERE estimate_id=$1) AS approval`, [id]);
+    expect(rows[0]).toEqual({ estimate: winner, approval: winner });
+  });
+
+  it('validates manual approval length in Unicode code points before writing', async () => {
+    const id = await makeDraft();
+    await deliver(id);
+    for (const n of [4, 7, 501]) {
+      expect((await manual(id, '\u{1F44D}'.repeat(n))).body.errors[0].extensions.code).toBe('BAD_USER_INPUT');
+    }
+    expect((await manual(id, '\u{1F44D}'.repeat(8))).body.errors).toBeUndefined();
+    expect((await withdraw(id)).body.errors[0].extensions.code).toBe('NOT_FOUND');
+  });
+
   it('rejects superseded links, expired and declined offers and unsupported historical approvals', async () => {
     const id = await makeDraft();
     const old = await deliver(id);
