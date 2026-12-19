@@ -1,3 +1,4 @@
+import { eligibleOrganization } from '../launch/policy';
 import { Inject, Injectable } from '@nestjs/common';
 import { Pool, PoolClient } from 'pg';
 import { PG_POOL } from '../database/database.module';
@@ -771,10 +772,8 @@ export class PaymentsRepository {
                workflow_id, organization_id, contact_id, trigger_type,
                entity_type, entity_id, payload, status, event_key,
                source, occurred_at, next_attempt_at
-             ) VALUES (
-               NULL, $1, $2, 'invoice_paid', 'invoice', $3, $4::jsonb,
-               'queued', $5, 'domain', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
-             )
+             ) SELECT NULL, $1, $2, 'invoice_paid', 'invoice', $3, $4::jsonb,
+               'queued', $5, 'domain', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP FROM (SELECT $1::int id) scope WHERE ${eligibleOrganization('scope.id','workflows')}
              ON CONFLICT (event_key) WHERE event_key IS NOT NULL DO NOTHING`,
             [
               organizationId,

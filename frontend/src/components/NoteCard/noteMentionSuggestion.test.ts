@@ -4,7 +4,13 @@ import {
   fetchMoneySuggestions,
   upgradeSuggestion,
 } from '@/lib/entitySuggestions';
-import { acceptMention, mentionItems, nodeNameFor, type MentionContext } from './noteMentionSuggestion';
+import {
+  acceptMention,
+  createEntityMentionSuggestion,
+  mentionItems,
+  nodeNameFor,
+  type MentionContext,
+} from './noteMentionSuggestion';
 
 vi.mock('@tiptap/react', () => ({ ReactRenderer: vi.fn() }));
 vi.mock('@/lib/entitySuggestions', async (importOriginal) => ({
@@ -167,5 +173,27 @@ describe('noteMentionSuggestion', () => {
     await expect(mentionItems(context({ contactId: 5 }), '$', 'inv')).resolves.toEqual([invoice]);
     expect(fetchContactSuggestions).toHaveBeenCalledWith('cas', 9);
     expect(fetchMoneySuggestions).toHaveBeenCalledWith('inv', 9, 5);
+  });
+
+  it('lists nothing and asks no source for a sigil the workspace does not offer', async () => {
+    vi.mocked(fetchContactSuggestions).mockResolvedValue([casey]);
+    const ctx = context({
+      closed: ['$', '#'],
+      frames: { frames: [{ id: 1, title: 'Sanchez kitchen', color_value: '#3B82F6' }], currentFrameId: null, moveTo: vi.fn() },
+    });
+    await expect(mentionItems(ctx, '$', 'inv')).resolves.toEqual([]);
+    await expect(mentionItems(ctx, '#', '')).resolves.toEqual([]);
+    await expect(mentionItems(ctx, '@', 'cas')).resolves.toEqual([casey]);
+    expect(fetchMoneySuggestions).not.toHaveBeenCalled();
+  });
+
+  it('leaves a closed sigil as plain text in the editor', () => {
+    const contextRef = { current: context({ closed: ['$'] }) };
+    const opens = (char: '@' | '$') => createEntityMentionSuggestion(char, contextRef).allow?.({} as never);
+    expect(opens('$')).toBe(false);
+    expect(opens('@')).toBe(true);
+
+    contextRef.current = context();
+    expect(opens('$')).toBe(true);
   });
 });

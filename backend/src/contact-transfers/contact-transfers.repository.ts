@@ -1,3 +1,4 @@
+import { eligibleOrganization } from '../launch/policy';
 import { contactCapacity, lockContactCreation } from '../contacts/contact-capacity';
 import { Inject, Injectable } from '@nestjs/common';
 import { Pool, PoolClient } from 'pg';
@@ -255,7 +256,7 @@ export class ContactTransfersRepository {
          'contact', contact_id, '{"source":"import"}'::jsonb, 'queued',
          'domain:contact_added:' || contact_id,
          'domain', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
-       FROM unnest($2::int[]) AS contact_id
+       FROM unnest($2::int[]) AS contact_id CROSS JOIN (SELECT $1::int id) scope WHERE ${eligibleOrganization('scope.id','workflows')}
        ON CONFLICT DO NOTHING`,
       [organizationId, contactIds],
     );

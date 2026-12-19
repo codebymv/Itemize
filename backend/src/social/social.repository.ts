@@ -1,3 +1,4 @@
+import { eligibleOrganization } from '../launch/policy';
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { Pool, PoolClient } from 'pg';
@@ -588,7 +589,7 @@ export class SocialRepository {
     const result = await this.pool.query<{ id: number; organization_id: number }>(
       `SELECT id, organization_id
        FROM social_message_delivery_jobs
-       WHERE status IN ('queued', 'retry')
+       WHERE ${eligibleOrganization('organization_id','social')} AND status IN ('queued', 'retry')
          AND next_attempt_at <= CURRENT_TIMESTAMP AND attempt_count < 5
        ORDER BY next_attempt_at, id LIMIT $1`,
       [limit],
@@ -609,7 +610,7 @@ export class SocialRepository {
          SET status='processing', attempt_count=attempt_count+1,
              lease_expires_at=CURRENT_TIMESTAMP + INTERVAL '2 minutes',
              claimed_by=$3, updated_at=CURRENT_TIMESTAMP
-         WHERE organization_id=$1 AND id=$2
+         WHERE organization_id=$1 AND id=$2 AND ${eligibleOrganization('organization_id','social')}
            AND status IN ('queued', 'retry')
            AND next_attempt_at <= CURRENT_TIMESTAMP
          RETURNING ${jobSelection}`,

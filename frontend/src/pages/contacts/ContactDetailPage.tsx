@@ -61,6 +61,7 @@ import { ClientTasksPanel } from './components/ClientTasksPanel';
 import { EditContactModal } from './components/EditContactModal';
 import { ComposeEmailModal } from './components/ComposeEmailModal';
 import { useOrganization } from '@/hooks/useOrganization';
+import { useLaunch } from '@/contexts/launch-access';
 import { getContactStatusVisual } from './constants/contactStatusConstants';
 import { EmptyState } from '@/components/EmptyState';
 import { buildCanvasFocusPath, type CanvasFocusType } from '@/lib/canvasFocus';
@@ -129,6 +130,7 @@ export function ContactDetailPage() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const access = useLaunch();
   const {
     organizationId,
     isLoading: organizationLoading,
@@ -411,13 +413,13 @@ export function ContactDetailPage() {
           </Badge>
         ),
         secondaryAction: contactActions,
-        primaryAction: (
+        primaryAction: access.allows('/estimates') ? (
           <HeaderAction
             label="Create estimate"
             onClick={handleCreateEstimate}
             icon={<FileText className="h-4 w-4" />}
           />
-        ),
+        ) : undefined,
       }}
     >
       <EntityDetailHeader
@@ -511,50 +513,56 @@ export function ContactDetailPage() {
               </CardTitle>
             </CardHeader>
             <CardContent surface="inset" className="grid gap-2 lg:grid-cols-2">
-              <Button
-                size="sm"
-                className="min-w-0 justify-start overflow-hidden px-2 text-xs"
-                onClick={handleCreateEstimate}
-                aria-label="Create estimate"
-              >
-                <FileText className="h-4 w-4" />
-                <span>Create estimate</span>
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="min-w-0 justify-start overflow-hidden px-2 text-xs"
-                aria-label="Create invoice"
-                onClick={() => {
-                  const params = new URLSearchParams({
-                    contactId: String(contact.id),
-                    contactName: getContactDisplayName(contact),
-                    ...(contact.email && { contactEmail: contact.email }),
-                  });
-                  navigate(`/invoices/new?${params.toString()}`);
-                }}
-              >
-                <Receipt className="h-4 w-4" />
-                <span>New invoice</span>
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="min-w-0 justify-start overflow-hidden px-2 text-xs"
-                aria-label="Send document"
-                onClick={() => {
-                  const params = new URLSearchParams({
-                    contactId: String(contact.id),
-                    contactName: getContactDisplayName(contact),
-                    ...(contact.email && { contactEmail: contact.email }),
-                  });
-                  navigate(`/documents/new?${params.toString()}`);
-                }}
-              >
-                <FileSignature className="h-4 w-4" />
-                <span>Send doc</span>
-              </Button>
-              {contact.email && (
+              {access.allows('/estimates') && (
+                <Button
+                  size="sm"
+                  className="min-w-0 justify-start overflow-hidden px-2 text-xs"
+                  onClick={handleCreateEstimate}
+                  aria-label="Create estimate"
+                >
+                  <FileText className="h-4 w-4" />
+                  <span>Create estimate</span>
+                </Button>
+              )}
+              {access.allows('/invoices') && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="min-w-0 justify-start overflow-hidden px-2 text-xs"
+                  aria-label="Create invoice"
+                  onClick={() => {
+                    const params = new URLSearchParams({
+                      contactId: String(contact.id),
+                      contactName: getContactDisplayName(contact),
+                      ...(contact.email && { contactEmail: contact.email }),
+                    });
+                    navigate(`/invoices/new?${params.toString()}`);
+                  }}
+                >
+                  <Receipt className="h-4 w-4" />
+                  <span>New invoice</span>
+                </Button>
+              )}
+              {access.allows('/documents') && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="min-w-0 justify-start overflow-hidden px-2 text-xs"
+                  aria-label="Send document"
+                  onClick={() => {
+                    const params = new URLSearchParams({
+                      contactId: String(contact.id),
+                      contactName: getContactDisplayName(contact),
+                      ...(contact.email && { contactEmail: contact.email }),
+                    });
+                    navigate(`/documents/new?${params.toString()}`);
+                  }}
+                >
+                  <FileSignature className="h-4 w-4" />
+                  <span>Send doc</span>
+                </Button>
+              )}
+              {contact.email && access.has('messaging') && (
                 <Button
                   variant="outline"
                   size="sm"

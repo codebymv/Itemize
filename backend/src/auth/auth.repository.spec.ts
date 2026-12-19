@@ -8,6 +8,18 @@ const notifications = () => ({
 }) as unknown as jest.Mocked<NotificationsService>;
 
 describe('AuthRepository registration transaction', () => {
+  // These tests are about the transaction, so registration is open. The last one covers the default.
+  const original = { mode: process.env.ITEMIZE_SIGNUP_MODE, invited: process.env.ITEMIZE_INVITE_EMAIL_SHA256 };
+  const restore = (name: string, value: string | undefined) => {
+    if (value === undefined) delete process.env[name];
+    else process.env[name] = value;
+  };
+  beforeEach(() => { process.env.ITEMIZE_SIGNUP_MODE = 'open'; });
+  afterEach(() => {
+    restore('ITEMIZE_SIGNUP_MODE', original.mode);
+    restore('ITEMIZE_INVITE_EMAIL_SHA256', original.invited);
+  });
+
   it('uses one explicit SQL type for the reused subscription status parameter', async () => {
     const query = jest.fn()
       .mockResolvedValueOnce({ rows: [] })
@@ -139,6 +151,24 @@ describe('AuthRepository registration transaction', () => {
     ]);
     expect(query.mock.calls[3][1]).toEqual(expect.arrayContaining(['free', 'none']));
     expect(client.release).toHaveBeenCalled();
+  });
+
+  it('refuses an address without an invitation before taking a connection, unless registration is opened', async () => {
+    delete process.env.ITEMIZE_SIGNUP_MODE;
+    delete process.env.ITEMIZE_INVITE_EMAIL_SHA256;
+    const pool = { connect: jest.fn() } as unknown as Pool;
+    const repository = new AuthRepository(pool, notifications());
+
+    await expect(repository.registerEmailUser({
+      email: 'uninvited@example.com',
+      name: 'Uninvited',
+      passwordHash: 'hash',
+      verificationTokenHash: 'token-hash',
+      verificationTokenExpires: new Date(),
+      signupMode: SignupMode.FREE,
+    })).rejects.toMatchObject({ extensions: { code: 'FORBIDDEN', reason: 'INVITATION_REQUIRED' } });
+
+    expect(pool.connect).not.toHaveBeenCalled();
   });
 
   it('links Google to an existing account without replacing its Itemize profile name', async () => {

@@ -32,6 +32,8 @@ export interface MentionContext {
   actions?: WorkspaceActionSurface;
   /** The canvas's frames for `#`; absent off the canvas. */
   frames?: FrameSurface;
+  /** Sigils the workspace does not offer; they stay plain text. */
+  closed?: readonly MentionTriggerChar[];
   onLinkContact?: (contactId: number, contactName: string) => Promise<unknown> | unknown;
   onUpgrade?: () => void;
 }
@@ -111,6 +113,7 @@ export const mentionItems = async (
   char: MentionTriggerChar,
   query: string,
 ): Promise<EntitySuggestion[]> => {
+  if (context.closed?.includes(char)) return [];
   if (char === '/') return actionSuggestions(context.actions?.available ?? [], query);
   if (char === '#') return context.frames ? frameSuggestions(context.frames, query) : [];
   if (!context.canBind || context.organizationId === null) return [upgradeSuggestion];
@@ -146,6 +149,7 @@ export const createEntityMentionSuggestion = (
 ): Omit<SuggestionOptions<EntitySuggestion>, 'editor'> => ({
   char,
   allowSpaces: false,
+  allow: () => !contextRef.current.closed?.includes(char),
   // Three suggestion plugins share one editor; each needs its own key.
   pluginKey: new PluginKey(PLUGIN_KEYS[char]),
   items: ({ query }) => mentionItems(contextRef.current, char, query),

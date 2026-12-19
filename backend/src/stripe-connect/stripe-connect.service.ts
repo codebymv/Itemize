@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Pool, PoolClient } from 'pg';
 import { PG_POOL } from '../database/database.module';
+import { eligibleOrganization } from '../launch/policy';
 import {
   createStripeConnectState,
   verifyStripeConnectState,
@@ -167,7 +168,8 @@ export class StripeConnectService {
     });
     const membership = await this.pool.query(
       `SELECT 1 FROM organization_members
-       WHERE user_id = $1 AND organization_id = $2`,
+       WHERE user_id = $1 AND organization_id = $2
+         AND ${eligibleOrganization('organization_id', 'connect')}`,
       [verified.userId, verified.organizationId],
     );
     if (membership.rows.length === 0) throw new Error('Invalid Stripe state');

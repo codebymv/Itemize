@@ -1,3 +1,4 @@
+import { eligibleOrganization } from '../launch/policy';
 /**
  * Faithful port of the retained public chat widget persistence
  * (backend/src/routes/chat-widget/public.routes.js).
@@ -80,7 +81,7 @@ export class ChatWidgetPublicRepository {
          require_email, require_name, require_phone, custom_fields, is_active,
          auto_open_delay, show_branding, business_hours, offline_message
        FROM chat_widgets
-       WHERE widget_key = $1 AND is_active = TRUE`,
+       WHERE widget_key = $1 AND is_active = TRUE AND ${eligibleOrganization('organization_id','chat')}`,
       [widgetKey],
     );
     return result.rows[0] ?? null;
@@ -111,7 +112,7 @@ export class ChatWidgetPublicRepository {
       }>(
         `SELECT id, organization_id, require_email, require_name, require_phone
          FROM chat_widgets
-         WHERE widget_key = $1 AND is_active = TRUE
+         WHERE widget_key = $1 AND is_active = TRUE AND ${eligibleOrganization('organization_id','chat')}
          FOR UPDATE`,
         [values.widgetKey],
       );
@@ -264,7 +265,7 @@ export class ChatWidgetPublicRepository {
     after: string | undefined,
   ): Promise<Record<string, unknown>[] | null> {
     const sessionResult = await this.pool.query<{ id: number; status: string }>(
-      'SELECT id, status FROM chat_sessions WHERE session_token = $1',
+      `SELECT id, status FROM chat_sessions WHERE session_token = $1 AND ${eligibleOrganization('organization_id','chat')}`,
       [sessionToken],
     );
     if (sessionResult.rows.length === 0) return null;
@@ -311,7 +312,7 @@ export class ChatWidgetPublicRepository {
         `SELECT cs.id, cs.organization_id, cs.widget_id, cs.visitor_name,
                 cs.visitor_email, cs.custom_data, cs.status
          FROM chat_sessions cs
-         WHERE cs.session_token = $1
+         WHERE cs.session_token = $1 AND ${eligibleOrganization('cs.organization_id','chat')}
          FOR UPDATE`,
         [sessionToken],
       );
@@ -467,7 +468,7 @@ export class ChatWidgetPublicRepository {
       organization_id: number;
     }>(
       `SELECT id, organization_id FROM chat_sessions
-       WHERE session_token = $1 AND status = 'active'`,
+       WHERE session_token = $1 AND status = 'active' AND ${eligibleOrganization('organization_id', 'chat')}`,
       [sessionToken],
     );
     return result.rows[0] ?? null;

@@ -1,3 +1,4 @@
+import { eligibleOrganization } from '../launch/policy';
 /**
  * Faithful port of the retained Facebook OAuth persistence
  * (backend/src/routes/social/oauth.routes.js): the single-use expiring
@@ -36,7 +37,10 @@ export class SocialOAuthRepository {
       user_id: number;
     }>(
       `SELECT organization_id, user_id FROM oauth_states
-       WHERE state = $1 AND provider = 'facebook' AND expires_at > NOW()`,
+       WHERE state = $1 AND provider = 'facebook' AND expires_at > NOW()
+         AND ${eligibleOrganization('organization_id', 'social')}
+         AND EXISTS (SELECT 1 FROM organization_members member
+           WHERE member.organization_id = oauth_states.organization_id AND member.user_id = oauth_states.user_id)`,
       [state],
     );
     if (result.rows.length === 0) return null;

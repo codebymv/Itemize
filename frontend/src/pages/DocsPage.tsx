@@ -27,16 +27,23 @@ import {
   groupHelpStructure,
   parentPaths,
   findItemByPath,
+  helpSectionOffered,
+  trimHelpContent,
 } from '../services/docsService';
 import { PUBLIC_SHELL_WIDTH } from '@/components/layout/PageContainer';
 import { cn } from '@/lib/utils';
 import { useAuthState } from '@/contexts/AuthContext';
+import { useLaunch } from '@/contexts/launch-access';
 
 const DocsPage: React.FC = () => {
   const { '*': docPath } = useParams<{ '*': string }>();
   const { currentUser } = useAuthState();
   const navigate = useNavigate();
   const navigateBack = useSafeShellBack(currentUser ? '/canvas' : '/home');
+  const access = useLaunch();
+  // A signed-in workspace reads help for the tools it is offered. Visitors read all of it.
+  const scoped = !!currentUser && !access.legacy && !access.loading && !access.error;
+  const sectionHidden = scoped && !!docPath && !helpSectionOffered(docPath, access.has);
   const [markdownContent, setMarkdownContent] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
@@ -143,10 +150,10 @@ const DocsPage: React.FC = () => {
   };
 
   useEffect(() => {
-    if (!docPath || docPath === '/') {
+    if (!docPath || docPath === '/' || sectionHidden) {
       navigate(`/help/${GETTING_STARTED_PATH}`, { replace: true });
     }
-  }, [docPath, navigate]);
+  }, [docPath, navigate, sectionHidden]);
 
   useEffect(() => {
     if (!docPath) return;
@@ -158,7 +165,7 @@ const DocsPage: React.FC = () => {
   }, [docPath]);
 
   useEffect(() => {
-    if (!docPath || docPath === '/') return;
+    if (!docPath || docPath === '/' || sectionHidden) return;
 
     const fetchDocStructure = async () => {
       try {
@@ -191,7 +198,7 @@ const DocsPage: React.FC = () => {
 
     fetchDocStructure();
     fetchDocContent();
-  }, [docPath, loadAttempt]);
+  }, [docPath, loadAttempt, sectionHidden]);
 
   useEffect(() => {
     if (isSidebarOpen) {
@@ -226,7 +233,10 @@ const DocsPage: React.FC = () => {
     />
   );
 
-  const filteredDocs = filterDocStructure(docStructure, searchQuery);
+  const offeredDocs = scoped
+    ? docStructure.filter((item) => helpSectionOffered(item.path, access.has))
+    : docStructure;
+  const filteredDocs = filterDocStructure(offeredDocs, searchQuery);
   const searchResultCount = filteredDocs.reduce((total, item) => {
     const countItems = (items: DocStructure[]): number =>
       items.reduce((sum, node) => sum + 1 + (node.children ? countItems(node.children) : 0), 0);
@@ -325,7 +335,7 @@ const DocsPage: React.FC = () => {
       style={{ fontFamily: '"Raleway", sans-serif' }}
     >
       <ReactMarkdown remarkPlugins={[remarkGfm]}>
-        {markdownContent}
+        {scoped ? trimHelpContent(markdownContent, access.has) : markdownContent}
       </ReactMarkdown>
     </div>
   );

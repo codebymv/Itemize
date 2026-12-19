@@ -1,3 +1,4 @@
+import { eligibleOrganization } from '../launch/policy';
 import { emailCapacity, lockEmailUsage, recordEmailUsage } from '../billing/email-allowance';
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
@@ -223,7 +224,7 @@ export class MessageDeliveryRepository {
     const result = await this.pool.query<{ id: number; organization_id: number }>(
       `SELECT id, organization_id
        FROM message_delivery_jobs
-       WHERE status IN ('queued', 'retry')
+       WHERE (CASE WHEN channel='sms' THEN ${eligibleOrganization('organization_id','sms')} ELSE ${eligibleOrganization('organization_id','messaging')} END) AND status IN ('queued', 'retry')
          AND next_attempt_at <= CURRENT_TIMESTAMP
          AND attempt_count < 5
        ORDER BY next_attempt_at, id
@@ -244,7 +245,7 @@ export class MessageDeliveryRepository {
            lease_expires_at=CURRENT_TIMESTAMP + INTERVAL '2 minutes',
            claimed_by=$3,
            updated_at=CURRENT_TIMESTAMP
-       WHERE organization_id=$1 AND id=$2
+       WHERE organization_id=$1 AND id=$2 AND (CASE WHEN channel='sms' THEN ${eligibleOrganization('organization_id','sms')} ELSE ${eligibleOrganization('organization_id','messaging')} END)
          AND status IN ('queued', 'retry')
          AND next_attempt_at <= CURRENT_TIMESTAMP
        RETURNING ${selection}`,

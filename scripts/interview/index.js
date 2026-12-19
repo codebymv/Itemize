@@ -124,6 +124,7 @@ async function main() {
     restrictConnections([dbPort, port]);
     Object.assign(process.env, {
       HOME: directory,
+      ITEMIZE_DEFAULT_CAPABILITIES: 'legacy', ITEMIZE_SIGNUP_MODE: 'open',
       NODE_ENV: 'test', LOG_LEVEL: 'silent', JWT_SECRET: secret(),
       FRONTEND_URL: origin, API_URL: origin, EMAIL_ASSET_ORIGIN: origin,
       ESTIMATE_EMAIL_DELIVERY_SCHEDULER_ENABLED: 'true',

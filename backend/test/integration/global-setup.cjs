@@ -10,6 +10,10 @@ const {
  * authoritative for subscription and signup behavior.
  */
 module.exports = async () => {
+  // Existing feature contracts exercise the prior, full product. The launch
+  // suite explicitly selects restrictive defaults and creates new tenants.
+  process.env.ITEMIZE_DEFAULT_CAPABILITIES = 'legacy';
+  process.env.ITEMIZE_SIGNUP_MODE = 'open';
   const pool = new Pool(getTestDatabasePoolConfig(process.env));
   try {
     await pool.query(`

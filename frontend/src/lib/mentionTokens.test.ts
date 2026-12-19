@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   applyMentionTrigger,
+  closedSigils,
   collectMentionTokens,
   findMentionTrigger,
   firstMentionBinding,
@@ -78,5 +79,13 @@ describe('mentionTokens', () => {
     expect(firstMentionBinding('$[INV-1](invoice:1) only', null)).toBeNull();
     expect(firstMentionBinding(text, 4)).toBeNull();
     expect(firstMentionBinding('nothing', null)).toBeNull();
+  });
+
+  it('closes the sigils whose tool the workspace is not offered', () => {
+    const only = (...tools: string[]) => (tool: string) => tools.includes(tool);
+    expect(closedSigils(() => true)).toEqual([]);
+    expect(closedSigils(only('private', 'crm'))).toEqual(['$', '#']);
+    expect(closedSigils(only('private', 'workspaceExtras'))).toEqual(['@']);
+    expect(closedSigils(() => false)).toEqual(['@', '$', '#']);
   });
 });

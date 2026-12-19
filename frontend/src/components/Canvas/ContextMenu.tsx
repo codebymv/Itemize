@@ -1,4 +1,5 @@
 import React from 'react';
+import { useLaunch } from '@/contexts/launch-access';
 import { createPortal } from 'react-dom';
 import { CheckSquare, StickyNote, Palette, GitBranch, KeyRound, Frame } from 'lucide-react';
 import { List } from '../../types';
@@ -28,6 +29,8 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
   isFromButton = false,
   absolutePosition
 }) => {
+  const access = useLaunch();
+  const extrasOffered = access.has('workspaceExtras');
   // Handle clicking on a menu item
   const handleClickItem = (e: React.MouseEvent, action: () => void) => {
     e.stopPropagation(); // Prevent the click from bubbling to the canvas
@@ -103,7 +106,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
           <span>Add Note</span>
         </button>
       )}
-      {onAddWireframe && (
+      {onAddWireframe && extrasOffered && (
         <button 
           className="dropdown-menu-item interaction-navigation relative flex w-full cursor-pointer select-none items-center rounded-sm border-none bg-transparent px-2 py-1.5 text-left text-sm outline-none font-raleway"
           onClick={(e) => handleClickItem(e, onAddWireframe)}
@@ -112,7 +115,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
           <span>Add Wireframe</span>
         </button>
       )}
-      {onAddWhiteboard && (
+      {onAddWhiteboard && extrasOffered && (
         <button 
           className="dropdown-menu-item interaction-navigation relative flex w-full cursor-pointer select-none items-center rounded-sm border-none bg-transparent px-2 py-1.5 text-left text-sm outline-none font-raleway"
           onClick={(e) => handleClickItem(e, onAddWhiteboard)}
@@ -121,7 +124,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
           <span>Add Whiteboard</span>
         </button>
       )}
-      {onAddVault && (
+      {onAddVault && access.has('vault') && (
         <button 
           className="dropdown-menu-item interaction-navigation relative flex w-full cursor-pointer select-none items-center rounded-sm border-none bg-transparent px-2 py-1.5 text-left text-sm outline-none font-raleway"
           onClick={(e) => handleClickItem(e, onAddVault)}
@@ -130,7 +133,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
           <span>Add Vault</span>
         </button>
       )}
-      {onAddFrame && (
+      {onAddFrame && extrasOffered && (
         <button 
           className="dropdown-menu-item interaction-navigation relative flex w-full cursor-pointer select-none items-center rounded-sm border-none bg-transparent px-2 py-1.5 text-left text-sm outline-none font-raleway"
           onClick={(e) => handleClickItem(e, onAddFrame)}

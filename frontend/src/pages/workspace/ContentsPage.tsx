@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useCallback } from "react";
+import { useLaunch } from '@/contexts/launch-access';
 import { stripMentionTokens } from '@/lib/mentionTokens';
 import { useNavigate } from "react-router-dom";
 import {
@@ -155,6 +156,7 @@ export function ContentsPage() {
   const [workspaceShareTarget, setWorkspaceShareTarget] =
     useState<WorkspaceShareTarget | null>(null);
   const [vaultToShare, setVaultToShare] = useState<Vault | null>(null);
+  const access = useLaunch();
 
   const {
     categories: dbCategories,
@@ -1241,18 +1243,24 @@ export function ContentsPage() {
           <StickyNote className="h-4 w-4 mr-2" />
           Note
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => setShowNewWhiteboardModal(true)}>
-          <Palette className="h-4 w-4 mr-2" />
-          Whiteboard
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => setShowNewWireframeModal(true)}>
-          <GitBranch className="h-4 w-4 mr-2" />
-          Wireframe
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => setShowNewVaultModal(true)}>
-          <KeyRound className="h-4 w-4 mr-2" />
-          Vault
-        </DropdownMenuItem>
+        {access.has('workspaceExtras') && (
+          <>
+            <DropdownMenuItem onClick={() => setShowNewWhiteboardModal(true)}>
+              <Palette className="h-4 w-4 mr-2" />
+              Whiteboard
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setShowNewWireframeModal(true)}>
+              <GitBranch className="h-4 w-4 mr-2" />
+              Wireframe
+            </DropdownMenuItem>
+          </>
+        )}
+        {access.has('vault') && (
+          <DropdownMenuItem onClick={() => setShowNewVaultModal(true)}>
+            <KeyRound className="h-4 w-4 mr-2" />
+            Vault
+          </DropdownMenuItem>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

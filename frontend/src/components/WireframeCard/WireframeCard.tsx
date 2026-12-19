@@ -3,6 +3,7 @@
  * Card wrapper for React Flow based wireframe diagrams
  */
 import React, { useEffect, useMemo, useState } from 'react';
+import { useLaunch } from '@/contexts/launch-access';
 import { CardAccentProvider, contrastTextFor, defaultCardAccent } from '@/lib/cardAccent';
 import { CardHeader, CardTitle } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -38,6 +39,7 @@ const WireframeCard: React.FC<WireframeCardProps> = ({
 
   // State for delete confirmation modal
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const canShare = useLaunch().has('sharing') || Boolean(wireframe.is_public);
 
   // Color preview state for ColorPicker
   const [currentColorPreview, setCurrentColorPreview] = useState(wireframe.color_value || defaultCardAccent());
@@ -219,10 +221,12 @@ const WireframeCard: React.FC<WireframeCardProps> = ({
                         <Edit3 className="mr-2 h-4 w-4" />
                         Edit Title
                       </DropdownMenuItem>
-                      <DropdownMenuItem onClick={handleShareWireframe} className="group/menu font-raleway">
-                        <Share2 className="mr-2 h-4 w-4" />
-                        Share
-                      </DropdownMenuItem>
+                      {canShare && (
+                        <DropdownMenuItem onClick={handleShareWireframe} className="group/menu font-raleway">
+                          <Share2 className="mr-2 h-4 w-4" />
+                          Share
+                        </DropdownMenuItem>
+                      )}
                       <DropdownMenuItem onClick={() => void archive('wireframe', wireframe.id)} className="group/menu font-raleway">
                         <Archive className="mr-2 h-4 w-4" />
                         Archive

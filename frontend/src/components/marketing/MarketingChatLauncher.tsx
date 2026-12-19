@@ -73,6 +73,28 @@ export function MarketingChatLauncher() {
   const sessionToken = useRef<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  // Unknown until the first answer. The launcher is kept out of sight until then.
+  const [offered, setOffered] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    if (!getEnabled()) return;
+    let active = true;
+    fetchMarketingChatToken().then(
+      (token) => {
+        if (!active) return;
+        sessionToken.current = sessionToken.current ?? token;
+        setOffered(true);
+      },
+      (error: unknown) => {
+        // Only a plain "not offered" removes the launcher. Any other failure
+        // keeps it, and a visitor who asks gets the fallback reply.
+        if (active) setOffered(!(error instanceof GraphqlRequestError && error.reason === 'FEATURE_UNAVAILABLE'));
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const send = useCallback(
     async (text: string) => {
@@ -169,7 +191,7 @@ export function MarketingChatLauncher() {
     return () => window.removeEventListener('itemize:open-marketing-chat', handleOpen);
   }, []);
 
-  if (!getEnabled()) {
+  if (!getEnabled() || offered === false) {
     return null;
   }
 
@@ -180,7 +202,7 @@ export function MarketingChatLauncher() {
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Ask about Itemize"
-          className="fixed bottom-4 right-4 z-[70] inline-flex items-center gap-2 rounded-full bg-gradient-to-b from-blue-500 to-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-xl shadow-blue-500/25 transition-all duration-200 hover:scale-[1.03] hover:from-blue-600 hover:to-indigo-700"
+          className={`fixed bottom-4 right-4 z-[70] inline-flex items-center gap-2 rounded-full bg-gradient-to-b from-blue-500 to-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-xl shadow-blue-500/25 transition-all duration-200 hover:scale-[1.03] hover:from-blue-600 hover:to-indigo-700${offered === null ? ' invisible' : ''}`}
         >
           <WhiteLogoMask className="h-[22px] w-[22px]" />
           <span className="hidden sm:inline">Ask about Itemize</span>

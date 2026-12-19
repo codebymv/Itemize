@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useLaunch } from '@/contexts/launch-access';
 import { EditorSplit } from '@/components/layout/EditorSplit';
 import { useQuery } from '@tanstack/react-query';
 import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom';
@@ -141,6 +142,11 @@ export function InvoiceEditorPage() {
     const [loadedInvoice, setLoadedInvoice] = useState<Invoice | null>(null);
     const [showPreview, setShowPreview] = useState(false);
     const [showSendModal, setShowSendModal] = useState(false);
+    const access = useLaunch();
+    const sendOffered = access.has('invoiceDelivery');
+    const signaturesOffered = access.has('signatures');
+    const recurringOffered = access.has('recurring');
+    const brandingOffered = access.has('branding');
     const [businessSectionOpen, setBusinessSectionOpen] = useState(true);
     const [footerOpen, setFooterOpen] = useState(false);
     const [showRecurringModal, setShowRecurringModal] = useState(false);
@@ -349,7 +355,7 @@ export function InvoiceEditorPage() {
         : null;
 
     useEffect(() => {
-        if (!organizationId || !scheduleId) {
+        if (!organizationId || !scheduleId || !recurringOffered) {
             setRecurringSchedule(null);
             return;
         }
@@ -370,7 +376,7 @@ export function InvoiceEditorPage() {
         return () => {
             active = false;
         };
-    }, [organizationId, scheduleId]);
+    }, [organizationId, recurringOffered, scheduleId]);
 
     const handleCreateRecurringSchedule = async (options: RecurringOptions) => {
         if (!organizationId || !loadedInvoice) return;
@@ -634,25 +640,29 @@ export function InvoiceEditorPage() {
                     <Eye className="mr-2 h-4 w-4" />
                     Preview Invoice
                 </DropdownMenuItem>
-                {!isNew && (
+                {!isNew && (sendOffered || signaturesOffered) && (
                     <>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                            onClick={() => setShowSendModal(true)}
-                            disabled={saving || isDirty}
-                            className="group/menu"
-                        >
-                            <Send className="mr-2 h-4 w-4" />
-                            Send Invoice
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                            onClick={() => navigate(`/documents/new?invoiceId=${id}`)}
-                            disabled={saving || isDirty}
-                            className="group/menu"
-                        >
-                            <FileSignature className="mr-2 h-4 w-4" />
-                            Send for Signature
-                        </DropdownMenuItem>
+                        {sendOffered && (
+                            <DropdownMenuItem
+                                onClick={() => setShowSendModal(true)}
+                                disabled={saving || isDirty}
+                                className="group/menu"
+                            >
+                                <Send className="mr-2 h-4 w-4" />
+                                Send Invoice
+                            </DropdownMenuItem>
+                        )}
+                        {signaturesOffered && (
+                            <DropdownMenuItem
+                                onClick={() => navigate(`/documents/new?invoiceId=${id}`)}
+                                disabled={saving || isDirty}
+                                className="group/menu"
+                            >
+                                <FileSignature className="mr-2 h-4 w-4" />
+                                Send for Signature
+                            </DropdownMenuItem>
+                        )}
                     </>
                 )}
             </DropdownMenuContent>
@@ -734,14 +744,16 @@ export function InvoiceEditorPage() {
                                                         alt="Business Logo"
                                                         className="h-24 w-auto object-contain rounded border bg-white p-2"
                                                     />
-                                                    <Link
-                                                        to="/payment-settings"
-                                                        className="block text-xs text-icon-accent hover:underline dark:hover:text-icon-accent"
-                                                    >
-                                                        Edit logo
-                                                    </Link>
+                                                    {brandingOffered && (
+                                                        <Link
+                                                            to="/payment-settings"
+                                                            className="block text-xs text-icon-accent hover:underline dark:hover:text-icon-accent"
+                                                        >
+                                                            Edit logo
+                                                        </Link>
+                                                    )}
                                                 </div>
-                                            ) : (
+                                            ) : !brandingOffered ? null : (
                                                 <Link
                                                     to="/payment-settings"
                                                     className="flex h-24 w-24 flex-col items-center justify-center rounded-lg border border-dashed text-muted-foreground transition-colors hover:border-primary hover:bg-theme-tint hover:text-icon-accent dark:hover:bg-theme-tint/40"
@@ -923,69 +935,71 @@ export function InvoiceEditorPage() {
                     </Card>
                 </EditorSplit>
 
-                <Card>
-                    <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="min-w-0">
-                            <SectionCardTitle icon={Repeat} className="flex-wrap">
-                                <span>Recurring schedule</span>
-                                {recurringStatusVisual && (
-                                    <Badge className={`pointer-events-none cursor-default text-xs ${recurringStatusVisual.badgeClass}`}>
-                                        {recurringStatusVisual.label}
-                                    </Badge>
-                                )}
-                            </SectionCardTitle>
-                            <p className="ml-6 mt-1 text-sm text-muted-foreground">
-                                    {isNew
-                                        ? 'Save this invoice before creating a repeating schedule.'
-                                        : loadedInvoice?.recurring_template_id
-                                            ? 'This invoice was generated by a recurring schedule. Changes here affect only this invoice.'
-                                            : recurringSchedule?.status === 'active'
-                                                ? `Repeats ${recurringSchedule.frequency}. Next invoice ${recurringSchedule.next_run_date
-                                                    ? new Date(`${recurringSchedule.next_run_date}T00:00:00`).toLocaleDateString()
-                                                    : 'is not scheduled'}.`
-                                                : recurringSchedule?.status === 'paused'
-                                                    ? 'Paused. Existing invoices remain unchanged.'
-                                                    : recurringSchedule?.status === 'completed'
-                                                        ? 'This schedule has completed and will not generate more invoices.'
-                                                        : 'Turn this on to reuse the invoice details on a schedule.'}
-                            </p>
-                        </div>
+                {recurringOffered && (
+                    <Card>
+                        <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+                            <div className="min-w-0">
+                                <SectionCardTitle icon={Repeat} className="flex-wrap">
+                                    <span>Recurring schedule</span>
+                                    {recurringStatusVisual && (
+                                        <Badge className={`pointer-events-none cursor-default text-xs ${recurringStatusVisual.badgeClass}`}>
+                                            {recurringStatusVisual.label}
+                                        </Badge>
+                                    )}
+                                </SectionCardTitle>
+                                <p className="ml-6 mt-1 text-sm text-muted-foreground">
+                                        {isNew
+                                            ? 'Save this invoice before creating a repeating schedule.'
+                                            : loadedInvoice?.recurring_template_id
+                                                ? 'This invoice was generated by a recurring schedule. Changes here affect only this invoice.'
+                                                : recurringSchedule?.status === 'active'
+                                                    ? `Repeats ${recurringSchedule.frequency}. Next invoice ${recurringSchedule.next_run_date
+                                                        ? new Date(`${recurringSchedule.next_run_date}T00:00:00`).toLocaleDateString()
+                                                        : 'is not scheduled'}.`
+                                                    : recurringSchedule?.status === 'paused'
+                                                        ? 'Paused. Existing invoices remain unchanged.'
+                                                        : recurringSchedule?.status === 'completed'
+                                                            ? 'This schedule has completed and will not generate more invoices.'
+                                                            : 'Turn this on to reuse the invoice details on a schedule.'}
+                                </p>
+                            </div>
 
-                        <div className="flex shrink-0 items-center justify-end gap-3">
-                            {scheduleId && (
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => navigate(`/invoices/recurring?schedule=${scheduleId}`)}
-                                >
-                                    View schedule
-                                </Button>
-                            )}
-                            {!loadedInvoice?.recurring_template_id && (
-                                <Switch
-                                    checked={recurringSchedule?.status === 'active'}
-                                    disabled={
-                                        isNew
-                                        || isDirty
-                                        || recurringScheduleLoading
-                                        || recurringScheduleSaving
-                                        || recurringSchedule?.status === 'completed'
-                                    }
-                                    aria-label="Repeat this invoice"
-                                    onCheckedChange={(checked) => {
-                                        if (!recurringSchedule && checked) {
-                                            setShowRecurringModal(true);
-                                        } else if (recurringSchedule?.status === 'paused' && checked) {
-                                            void handleResumeSchedule();
-                                        } else if (recurringSchedule?.status === 'active' && !checked) {
-                                            setPauseScheduleOpen(true);
+                            <div className="flex shrink-0 items-center justify-end gap-3">
+                                {scheduleId && (
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => navigate(`/invoices/recurring?schedule=${scheduleId}`)}
+                                    >
+                                        View schedule
+                                    </Button>
+                                )}
+                                {!loadedInvoice?.recurring_template_id && (
+                                    <Switch
+                                        checked={recurringSchedule?.status === 'active'}
+                                        disabled={
+                                            isNew
+                                            || isDirty
+                                            || recurringScheduleLoading
+                                            || recurringScheduleSaving
+                                            || recurringSchedule?.status === 'completed'
                                         }
-                                    }}
-                                />
-                            )}
-                        </div>
-                    </CardContent>
-                </Card>
+                                        aria-label="Repeat this invoice"
+                                        onCheckedChange={(checked) => {
+                                            if (!recurringSchedule && checked) {
+                                                setShowRecurringModal(true);
+                                            } else if (recurringSchedule?.status === 'paused' && checked) {
+                                                void handleResumeSchedule();
+                                            } else if (recurringSchedule?.status === 'active' && !checked) {
+                                                setPauseScheduleOpen(true);
+                                            }
+                                        }}
+                                    />
+                                )}
+                            </div>
+                        </CardContent>
+                    </Card>
+                )}
 
                 {/* Line Items - Table Style */}
                 <LineItemsTable

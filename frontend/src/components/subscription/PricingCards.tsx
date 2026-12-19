@@ -16,6 +16,7 @@ import {
     PLAN_PRICING,
     PLAN_TIER_ORDER 
 } from '@/lib/subscription';
+import { useLaunch } from '@/contexts/launch-access';
 
 // Plan features - aligned with actual itemize.cloud capabilities
 const PLAN_FEATURES: Record<Plan, string[]> = {
@@ -49,6 +50,29 @@ const PLAN_FEATURES: Record<Plan, string[]> = {
         'Not offered to new buyers',
     ],
 };
+
+// What a line promises, for a signed-in workspace that is not offered every tool.
+// A line is kept when all of `needs` (or one of `any`) is offered. `otherwise` replaces it.
+const FEATURE_TOOLS: Record<string, { needs?: string[]; any?: string[]; otherwise?: string }> = {
+    'Full Workspace: lists, notes, whiteboards, and canvas': { needs: ['workspaceExtras'], otherwise: 'Workspace: lists, notes, and canvas' },
+    'Organize, share, and keep work in one place': { needs: ['sharing'], otherwise: 'Organize and keep work in one place' },
+    'Full Workspace included': { needs: ['workspaceExtras'], otherwise: 'Workspace included' },
+    '5,000 contacts and 3 calendars': { needs: ['booking'], otherwise: '5,000 contacts' },
+    'Invoices and 25 documents first sent for signature per UTC month': { needs: ['signatures'], otherwise: 'Estimates and invoices' },
+    '5 workflows, 10 forms and 10 pages': { needs: ['workflows', 'forms', 'pages'] },
+    '3 seats per organization': { needs: ['team'] },
+    '1,000 metered emails per month': { any: ['estimateDelivery', 'invoiceDelivery', 'messaging', 'campaigns', 'workflows'] },
+    'No monthly cap on signature documents': { needs: ['signatures'] },
+    '25,000 contacts and 10 seats per organization': { needs: ['team'], otherwise: '25,000 contacts' },
+    '25 workflows, 50 forms and 50 pages': { needs: ['workflows', 'forms', 'pages'] },
+    '10,000 metered emails per month': { any: ['estimateDelivery', 'invoiceDelivery', 'messaging', 'campaigns', 'workflows'] },
+};
+
+const offeredFeatures = (features: string[], has: (name: string) => boolean): string[] => features.flatMap((feature) => {
+    const tools = FEATURE_TOOLS[feature];
+    if (!tools || ((tools.needs ?? []).every(has) && (!tools.any || tools.any.some(has)))) return [feature];
+    return tools.otherwise ? [tools.otherwise] : [];
+});
 
 interface PricingCardsProps {
     /**
@@ -130,6 +154,11 @@ export function PricingCards({
     billingPeriod = 'monthly',
     onBillingPeriodChange,
 }: PricingCardsProps) {
+    // The public page describes the product. Inside a workspace the cards follow what it is offered.
+    const access = useLaunch();
+    const inWorkspace = variant === 'dashboard';
+    const canStartTrial = !inWorkspace || access.invited;
+    const canBuy = !inWorkspace || (access.invited && access.has('checkout'));
     const cardBg = 'bg-card';
     const cardBorder = 'border-border';
     const textPrimary = 'text-foreground';
@@ -232,13 +261,15 @@ export function PricingCards({
                     const meta = PLAN_METADATA[planId];
                     const itemizeMeta = PLAN_METADATA[planId];
                     const pricing = PLAN_PRICING[planId];
-                    const features = PLAN_FEATURES[planId];
+                    const features = inWorkspace ? offeredFeatures(PLAN_FEATURES[planId], access.has) : PLAN_FEATURES[planId];
                     const Icon = PLAN_ICONS[planId];
                     const isHighlighted = planId === 'unlimited';
                     const isCurrentPlan = currentPlan === planId;
                     const isConvertibleTrial =
                         canSubscribeCurrentTrial && planId === PLANS.STARTER;
                     const actionLabel = getActionLabel(planId);
+                    const actionClosed = !(isCurrentPlan && !isConvertibleTrial)
+                        && !(actionLabel === 'Start Trial' ? canStartTrial : canBuy);
                     
                     const price = billingPeriod === 'yearly' 
                         ? pricing.yearlyMonthly 
@@ -349,6 +380,13 @@ export function PricingCards({
                             </ul>
 
                             {/* CTA Button */}
+                            {actionClosed ? (
+                                <p className={cn('text-center text-sm', isHighlighted ? 'text-blue-100' : textMuted)}>
+                                    {access.invited
+                                        ? "Buying a plan isn't open for this workspace yet."
+                                        : 'An invitation is needed to change plans.'}
+                                </p>
+                            ) : (
                             <Button
                                 type="button"
                                 className={getButtonClass(
@@ -376,6 +414,7 @@ export function PricingCards({
                                         : `${actionLabel} to ${itemizeMeta.name}`
                                 )}
                             </Button>
+                            )}
                         </div>
                     );
                 })}
@@ -385,7 +424,7 @@ export function PricingCards({
             <p className={cn('text-center text-sm', textMuted)}>
                 {variant === 'landing' && !currentPlan
                     ? 'Paid plans are billed per organization. Workflow actions and sending channels depend on setup. Metered emails include contact, campaign and workflow emails.'
-                    : starterTrialEligible
+                    : starterTrialEligible && canStartTrial
                     ? 'Start Solo free for 14 days. No credit card required.'
                     : 'Subscriptions are managed securely through Stripe.'}
             </p>

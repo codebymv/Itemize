@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { otherAppSenders } from '../email-webhooks/other-app-email-policy';
+import { validateLaunchEnvironment } from '../launch/policy';
 
 const BOOLEAN_KEYS = [
   'DATABASE_SSL',
@@ -83,6 +84,8 @@ export function validateRuntimeEnvironment(
   for (const key of BOOLEAN_KEYS) {
     booleanEnvironmentValue(environment, key);
   }
+
+  validateLaunchEnvironment(environment);
 
   integerEnvironmentValue(environment, 'PORT', 3100, 1, 65_535);
   integerEnvironmentValue(environment, 'DATABASE_POOL_MAX', 10, 1, 100);

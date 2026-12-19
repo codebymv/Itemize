@@ -1,3 +1,4 @@
+import { eligibleOrganization } from '../launch/policy';
 import { Inject, Injectable } from '@nestjs/common';
 import { Pool, PoolClient } from 'pg';
 import { PG_POOL } from '../database/database.module';
@@ -110,8 +111,8 @@ export class CampaignTestEmailRepository {
   async due(limit: number): Promise<Array<{ id: number; organizationId: number }>> {
     const result = await this.pool.query<{ id: number; organization_id: number }>(
       `SELECT id, organization_id FROM campaign_test_email_deliveries
-       WHERE (status IN ('queued','retry') AND next_attempt_at <= CURRENT_TIMESTAMP)
-          OR (status='processing' AND lease_expires_at <= CURRENT_TIMESTAMP)
+       WHERE ${eligibleOrganization('organization_id','campaigns')} AND ((status IN ('queued','retry') AND next_attempt_at <= CURRENT_TIMESTAMP)
+          OR (status='processing' AND lease_expires_at <= CURRENT_TIMESTAMP))
        ORDER BY next_attempt_at, id LIMIT $1`,
       [limit],
     );
@@ -124,7 +125,7 @@ export class CampaignTestEmailRepository {
        SET status='processing', attempt_count=attempt_count+1,
            lease_expires_at=CURRENT_TIMESTAMP + INTERVAL '30 seconds',
            claimed_by=$3, updated_at=CURRENT_TIMESTAMP
-       WHERE id=$1 AND organization_id=$2 AND (
+       WHERE id=$1 AND organization_id=$2 AND ${eligibleOrganization('organization_id','campaigns')} AND (
          (status IN ('queued','retry') AND next_attempt_at <= CURRENT_TIMESTAMP)
          OR (status='processing' AND lease_expires_at <= CURRENT_TIMESTAMP)
        ) RETURNING *`,

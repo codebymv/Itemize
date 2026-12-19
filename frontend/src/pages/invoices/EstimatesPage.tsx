@@ -1,4 +1,5 @@
 import { useEmailOutcomeRefresh } from '@/hooks/useEmailOutcomeRefresh';
+import { useLaunch } from '@/contexts/launch-access';
 import { EmailDeliveryStatus } from '@/components/EmailDeliveryStatus';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -103,6 +104,7 @@ export function EstimatesPage() {
         featureKey: onboardingFeatureKey,
     } = useRouteOnboarding();
 
+    const sendOffered = useLaunch().has('estimateDelivery');
     const [estimates, setEstimates] = useState<Estimate[]>([]);
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState<string | null>(null);
@@ -479,7 +481,7 @@ export function EstimatesPage() {
                                                             <DropdownMenuItem onClick={() => navigate(`/estimates/${estimate.id}`)} className="group/menu">
                                                                 <Pencil className="mr-2 h-4 w-4" />{locked ? 'View' : 'Edit'}
                                                             </DropdownMenuItem>
-                                                            {estimate.status === 'draft' && (
+                                                            {sendOffered && estimate.status === 'draft' && (
                                                                 <DropdownMenuItem disabled={sendingEstimateId !== null} onClick={() => handleSendEstimate(estimate.id)} className="group/menu">
                                                                     <Send className="mr-2 h-4 w-4" />Send
                                                                 </DropdownMenuItem>
@@ -554,7 +556,7 @@ export function EstimatesPage() {
                                                         <Pencil className="mr-2 h-4 w-4" />
                                                         <ExpandedRowActionLabel full={locked ? 'View estimate' : 'Edit estimate'} compact={locked ? 'View' : 'Edit'} />
                                                     </Button>
-                                                    {estimate.status === 'draft' && (
+                                                    {sendOffered && estimate.status === 'draft' && (
                                                         <Button size="sm" disabled={sendingEstimateId !== null} aria-busy={sendingEstimateId === estimate.id} onClick={() => handleSendEstimate(estimate.id)}>
                                                             <Send className="mr-2 h-4 w-4" />
                                                             <ExpandedRowActionLabel full="Send estimate" compact="Send" />

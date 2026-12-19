@@ -1,3 +1,4 @@
+import { eligibleOrganization } from '../launch/policy';
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { Pool, PoolClient } from 'pg';
@@ -89,7 +90,7 @@ export class WorkflowEnrollmentJobsRepository {
         WHERE enrollment.status='active' AND enrollment.next_action_at <= NOW()
           AND ($1::int IS NULL OR enrollment.id=$1)
           AND (enrollment.execution_claim_token IS NULL OR enrollment.execution_lease_expires_at <= NOW())
-          AND ${paidEntitlementSql('organization')}
+          AND ${eligibleOrganization('organization.id','workflows')} AND ${paidEntitlementSql('organization')}
         ORDER BY enrollment.next_action_at,enrollment.id
         FOR UPDATE OF enrollment SKIP LOCKED LIMIT 1
       ) UPDATE workflow_enrollments enrollment SET

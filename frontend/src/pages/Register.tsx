@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,6 +9,7 @@ import { useToast } from '@/hooks/use-toast';
 import { AuthError, useAuthActions } from '@/contexts/AuthContext';
 import { GoogleOAuthGate } from '@/components/auth/GoogleOAuthGate';
 import { useGoogleSignIn } from '@/hooks/useGoogleSignIn';
+import { fetchRegistrationMode, INVITATION_NOTICE, invitationRequired } from '@/services/launchGraphql';
 import { Mail, Lock, User, Loader2 } from 'lucide-react';
 import BackgroundClouds from '@/components/ui/BackgroundClouds';
 
@@ -31,6 +32,21 @@ function RegisterForm() {
   const [googleLoading, setGoogleLoading] = useState(false);
   const signupMode = searchParams.get('mode') === 'trial' ? 'TRIAL' : 'FREE';
   const isTrial = signupMode === 'TRIAL';
+  const [inviteOnly, setInviteOnly] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetchRegistrationMode().then(
+      (mode) => {
+        if (active) setInviteOnly(mode === 'invite');
+      },
+      // Unknown: the form still works and the server answers when it is sent.
+      () => undefined,
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const passwordsMatch = !password || !confirmPassword || password === confirmPassword;
   const passwordValid = password.length >= 8 && 
@@ -90,6 +106,12 @@ function RegisterForm() {
         return;
       }
 
+      if (invitationRequired(error)) {
+        setInviteOnly(true);
+        toast({ ...INVITATION_NOTICE, variant: 'destructive' });
+        return;
+      }
+
       toast({
         title: 'Registration failed',
         description: error instanceof Error ? error.message : 'An error occurred during registration.',
@@ -143,6 +165,11 @@ function RegisterForm() {
                 ? 'Explore the complete Solo toolkit. No credit card required.'
                 : 'Workspace tools, free for as long as you need.'}
           </CardDescription>
+          {inviteOnly && (
+            <p role="status" className="rounded-md border border-border bg-muted/50 px-3 py-2 text-left text-sm text-foreground">
+              <span className="font-medium">{INVITATION_NOTICE.title}.</span> {INVITATION_NOTICE.description}
+            </p>
+          )}
           {!invitationToken && (
             <p className="text-xs text-muted-foreground">
               {isTrial ? (

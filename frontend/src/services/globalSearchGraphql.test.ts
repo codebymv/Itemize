@@ -110,4 +110,98 @@ describe('organization global search GraphQL operation', () => {
       signaturePage: { page: 1, pageSize: 50 },
     });
   });
+
+  it('asks only for the sources it is given', async () => {
+    vi.mocked(graphqlRequest).mockResolvedValueOnce({
+      contacts: { nodes: [{ id: 4, firstName: 'Maya', lastName: 'Patel', email: 'maya@example.com' }] },
+      invoices: { nodes: [] },
+    });
+    const controller = new AbortController();
+
+    await expect(searchOrganizationViaGraphql('maya', 42, controller.signal, {
+      campaigns: false,
+      workflows: false,
+      contacts: true,
+      invoices: true,
+      signatures: false,
+    })).resolves.toEqual({
+      segments: [],
+      campaigns: [],
+      workflows: [],
+      contacts: [{ id: 4, firstName: 'Maya', lastName: 'Patel', email: 'maya@example.com' }],
+      invoices: [],
+      signatures: [],
+    });
+
+    expect(graphqlRequest).toHaveBeenCalledOnce();
+    expect(graphqlRequest).toHaveBeenCalledWith(
+      expect.stringContaining('query OrganizationGlobalSearchSources('),
+      expect.objectContaining({
+        page: { page: 1, pageSize: 3 },
+        contactFilter: { search: 'maya' },
+        withCampaigns: false,
+        withWorkflows: false,
+        withContacts: true,
+        withInvoices: true,
+        withSignatures: false,
+      }),
+      42,
+      controller.signal,
+    );
+  });
+
+  it('ties every field of the selective operation to its own switch', async () => {
+    await searchOrganizationViaGraphql('maya', 42, undefined, {
+      campaigns: true,
+      workflows: false,
+      contacts: true,
+      invoices: true,
+      signatures: true,
+    });
+
+    const operation = String(vi.mocked(graphqlRequest).mock.calls[0][0]);
+    for (const [field, variable] of [
+      ['segments', 'withCampaigns'],
+      ['campaigns', 'withCampaigns'],
+      ['workflows', 'withWorkflows'],
+      ['contacts', 'withContacts'],
+      ['invoices', 'withInvoices'],
+      ['signatureDocuments', 'withSignatures'],
+    ]) {
+      expect(operation, field).toMatch(new RegExp(`${field}\\([^)]*\\)\\s*@include\\(if: \\$${variable}\\)`));
+    }
+  });
+
+  it('sends nothing when no offered source applies to the search', async () => {
+    const result = await searchOrganizationViaGraphql('ma', 42, undefined, {
+      campaigns: false,
+      workflows: false,
+      contacts: true,
+      invoices: true,
+      signatures: false,
+    });
+
+    expect(result).toEqual({
+      segments: [],
+      campaigns: [],
+      workflows: [],
+      contacts: [],
+      invoices: [],
+      signatures: [],
+    });
+    expect(graphqlRequest).not.toHaveBeenCalled();
+  });
+
+  it('keeps the single full operation when every source is offered', async () => {
+    await searchOrganizationViaGraphql('maya', 42, undefined, {
+      campaigns: true,
+      workflows: true,
+      contacts: true,
+      invoices: true,
+      signatures: true,
+    });
+
+    expect(graphqlRequest).toHaveBeenCalledOnce();
+    expect(vi.mocked(graphqlRequest).mock.calls[0][0]).toContain('query OrganizationGlobalSearch(');
+  });
 });

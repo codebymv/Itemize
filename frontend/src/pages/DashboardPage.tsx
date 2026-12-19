@@ -47,11 +47,12 @@ import { DashboardOverview } from './dashboard/components/DashboardOverview';
 import { useDashboardSignalPins } from './dashboard/hooks/useDashboardSignalPins';
 import { buildDashboardSignals } from './dashboard/signals/dashboardSignalCatalog';
 import { useRevenueFlowPreferences } from '@/hooks/useRevenueFlowPreferences';
+import { useLaunch } from '@/contexts/launch-access';
 
 interface QuickAction {
     title: string;
     icon: LucideIcon;
-    action: () => void;
+    href: string;
 }
 
 const DASHBOARD_PERIODS: PeriodOption[] = ['7days', '30days', '90days'];
@@ -64,6 +65,7 @@ export function DashboardPage() {
     const [proTipDismissed, setProTipDismissed] = useState(false);
 
     const navigate = useNavigate();
+    const access = useLaunch();
     const { organizationId, error: organizationError } = useOrganization();
 
     // Period selector hook
@@ -92,7 +94,7 @@ export function DashboardPage() {
     const recentActivities = analytics?.recentActivity?.map(transformApiActivityToDesignSystem) ?? [];
     const latestActivityGroupLabel = getLatestActivityGroupLabel(recentActivities);
 
-    const dashboardSignals = useMemo(() => buildDashboardSignals({
+    const allDashboardSignals = useMemo(() => buildDashboardSignals({
         analytics,
         conversions: conversionData,
         communications: commStats,
@@ -139,28 +141,17 @@ export function DashboardPage() {
 
     const firstName = currentUser?.name?.split(' ')[0] || 'there';
 
-    const quickActions: QuickAction[] = [
-        {
-            title: 'Manage Contacts',
-            icon: Users,
-            action: () => navigate('/contacts'),
-        },
-        {
-            title: 'View Pipelines',
-            icon: TrendingUp,
-            action: () => navigate('/pipelines'),
-        },
-        {
-            title: 'View Bookings',
-            icon: Calendar,
-            action: () => navigate('/bookings'),
-        },
-        {
-            title: 'Open Workspace',
-            icon: Map,
-            action: () => navigate('/canvas'),
-        },
-    ];
+    const dashboardSignals = useMemo(
+        () => allDashboardSignals.filter((signal) => access.allows(signal.route)),
+        [access, allDashboardSignals],
+    );
+
+    const quickActions = ([
+        { title: 'Manage Contacts', icon: Users, href: '/contacts' },
+        { title: 'View Pipelines', icon: TrendingUp, href: '/pipelines' },
+        { title: 'View Bookings', icon: Calendar, href: '/bookings' },
+        { title: 'Open Workspace', icon: Map, href: '/canvas' },
+    ] satisfies QuickAction[]).filter((action) => access.allows(action.href));
 
     const periodSelect = (compact = false) => (
         <Select value={period} onValueChange={(value) => setPeriod(value as PeriodOption)}>
@@ -263,10 +254,12 @@ export function DashboardPage() {
                             size={revenueFlowPreferences.size}
                             onSizeChange={revenueFlowPreferences.setSize}
                         />
-                        <Button size="sm" variant="ghost" onClick={() => navigate('/invoices/payments')} className={DASHBOARD_CARD_ACTION_CLASS} aria-label="View payment revenue flow details">
-                            <span className="revenue-flow-view-label">View details</span>
-                            <ArrowRight className="h-3 w-3" />
-                        </Button>
+                        {access.allows('/invoices/payments') && (
+                            <Button size="sm" variant="ghost" onClick={() => navigate('/invoices/payments')} className={DASHBOARD_CARD_ACTION_CLASS} aria-label="View payment revenue flow details">
+                                <span className="revenue-flow-view-label">View details</span>
+                                <ArrowRight className="h-3 w-3" />
+                            </Button>
+                        )}
                     </div>
                 </CardHeader>
                 <CardContent surface="inset" className="p-0">
@@ -315,13 +308,15 @@ export function DashboardPage() {
                                     </CardTitle>
                                     <p className="ml-6 mt-1 text-xs text-muted-foreground">Default pipeline</p>
                                 </div>
-                                <Button size="sm" variant="ghost" onClick={() => navigate('/pipelines')} className={DASHBOARD_CARD_ACTION_CLASS} aria-label="View pipeline info details" data-dashboard-detail-action>
-                                    <span data-dashboard-detail-label>
-                                        View
-                                        <span className="hidden @[22rem]:inline"> Details</span>
-                                    </span>
-                                    <ArrowRight className="ml-1 h-3 w-3" />
-                                </Button>
+                                {access.allows('/pipelines') && (
+                                    <Button size="sm" variant="ghost" onClick={() => navigate('/pipelines')} className={DASHBOARD_CARD_ACTION_CLASS} aria-label="View pipeline info details" data-dashboard-detail-action>
+                                        <span data-dashboard-detail-label>
+                                            View
+                                            <span className="hidden @[22rem]:inline"> Details</span>
+                                        </span>
+                                        <ArrowRight className="ml-1 h-3 w-3" />
+                                    </Button>
+                                )}
                             </div>
                         </CardHeader>
                         <CardContent className="flex-1">
@@ -340,13 +335,15 @@ export function DashboardPage() {
                                     </CardTitle>
                                     <p className="ml-6 mt-1 text-xs text-muted-foreground">Default pipeline</p>
                                 </div>
-                                <Button size="sm" variant="ghost" onClick={() => navigate('/pipelines')} className={DASHBOARD_CARD_ACTION_CLASS} aria-label="View open deal age details" data-dashboard-detail-action>
-                                    <span data-dashboard-detail-label>
-                                        View
-                                        <span className="hidden @[22rem]:inline"> Details</span>
-                                    </span>
-                                    <ArrowRight className="ml-1 h-3 w-3" />
-                                </Button>
+                                {access.allows('/pipelines') && (
+                                    <Button size="sm" variant="ghost" onClick={() => navigate('/pipelines')} className={DASHBOARD_CARD_ACTION_CLASS} aria-label="View open deal age details" data-dashboard-detail-action>
+                                        <span data-dashboard-detail-label>
+                                            View
+                                            <span className="hidden @[22rem]:inline"> Details</span>
+                                        </span>
+                                        <ArrowRight className="ml-1 h-3 w-3" />
+                                    </Button>
+                                )}
                             </div>
                         </CardHeader>
                         <CardContent>
@@ -378,13 +375,15 @@ export function DashboardPage() {
                                 Latest updates:
                                 {latestActivityGroupLabel ? ` ${latestActivityGroupLabel}` : ''}
                             </span>
-                            <Button size="sm" variant="ghost" onClick={() => navigate('/contacts')} className={DASHBOARD_CARD_ACTION_CLASS} aria-label="View recent activity details" data-dashboard-detail-action>
-                                <span data-dashboard-detail-label>
-                                    View
-                                    <span className="hidden @[22rem]:inline"> Details</span>
-                                </span>
-                                <ArrowRight className="ml-1 h-3 w-3" />
-                            </Button>
+                            {access.allows('/contacts') && (
+                                <Button size="sm" variant="ghost" onClick={() => navigate('/contacts')} className={DASHBOARD_CARD_ACTION_CLASS} aria-label="View recent activity details" data-dashboard-detail-action>
+                                    <span data-dashboard-detail-label>
+                                        View
+                                        <span className="hidden @[22rem]:inline"> Details</span>
+                                    </span>
+                                    <ArrowRight className="ml-1 h-3 w-3" />
+                                </Button>
+                            )}
                         </div>
                     </div>
                 </CardHeader>
@@ -514,7 +513,7 @@ export function DashboardPage() {
                 <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
                     {quickActions.map((action) => (
                         <Card surface="inset" interactive key={action.title} className="group">
-                            <button type="button" className="w-full rounded-lg text-left focus-visible:outline-none" onClick={action.action} aria-label={action.title}>
+                            <button type="button" className="w-full rounded-lg text-left focus-visible:outline-none" onClick={() => navigate(action.href)} aria-label={action.title}>
                                 <CardHeader className="pb-3">
                                     <div className="flex items-center justify-between">
                                         <div className="flex items-center gap-3">
@@ -535,7 +534,7 @@ export function DashboardPage() {
             </div>
 
             {/* Getting Started Tip */}
-            {!proTipDismissed && (
+            {!proTipDismissed && access.allows('/automations') && (
                 <Card className="bg-gradient-to-r from-theme-tint to-theme-tint/50 dark:from-theme-tint/30 dark:to-theme-tint/20 border-primary/30 dark:border-primary/40">
                     <CardHeader>
                         <div className="flex items-start gap-3">

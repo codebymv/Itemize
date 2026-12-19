@@ -1,4 +1,5 @@
 import { EmailDeliveryStatus } from '@/components/EmailDeliveryStatus';
+import { useLaunch } from '@/contexts/launch-access';
 import { EditorSplit } from '@/components/layout/EditorSplit';
 import { hasPendingEmailOutcome } from '@/lib/emailDelivery';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
@@ -167,6 +168,7 @@ export function EstimateEditorPage() {
     const [lineItems, setLineItems] = useState<LineItem[]>([
         { id: crypto.randomUUID(), name: '', description: '', quantity: 1, unit_price: 0, tax_rate: 0 }
     ]);
+    const sendOffered = useLaunch().has('estimateDelivery');
     const [approvalReason, setApprovalReason] = useState('');
     const reasonLength = Array.from(approvalReason.trim()).length;
     useEffect(() => setApprovalReason(''), [id, organizationId]);
@@ -602,7 +604,7 @@ export function EstimateEditorPage() {
     const EstimateStatusIcon = statusVisual.icon;
     const manual = bootstrapQuery.data?.estimate?.approval_method === 'manual';
     const canConvert = status === 'accepted' && !bootstrapQuery.data?.estimate?.converted_invoice_id;
-    const hasSecondaryAction = !isNew && (status === 'draft' || canConvert);
+    const hasSecondaryAction = !isNew && ((sendOffered && status === 'draft') || canConvert);
     const estimateActions = hasSecondaryAction ? (
         <DropdownMenu>
             <Tooltip>
@@ -621,7 +623,7 @@ export function EstimateEditorPage() {
                 <TooltipContent>Estimate actions</TooltipContent>
             </Tooltip>
             <DropdownMenuContent align="end">
-                {status === 'draft' && (
+                {sendOffered && status === 'draft' && (
                     <DropdownMenuItem
                         onClick={handleSendEstimate}
                         disabled={saving || isDirty}

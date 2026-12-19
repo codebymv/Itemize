@@ -45,6 +45,7 @@ import { VisuallyHidden } from '@/components/ui/visually-hidden';
 import { useToast } from '@/hooks/use-toast';
 import { useCoarsePointer } from '@/hooks/use-coarse-pointer';
 import { useOrganization } from '@/hooks/useOrganization';
+import { useLaunch } from '@/contexts/launch-access';
 import { getApiUrl } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { visibleRefetchInterval } from '@/lib/queryPolicy';
@@ -312,6 +313,12 @@ export function NotificationCenter() {
   const navigate = useNavigate();
   const location = useLocation();
   const queryClient = useQueryClient();
+  // A notice can outlive the tool it points at. Its link is followed only while that tool is offered.
+  const access = useLaunch();
+  const allowsRef = useRef(access.allows);
+  useEffect(() => {
+    allowsRef.current = access.allows;
+  }, [access]);
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState<NotificationFilter>('all');
   const queryKey = ['notification-center', organizationId, filter] as const;
@@ -382,7 +389,7 @@ export function NotificationCenter() {
   const handleRead = (notification: AppNotification) => {
     if (!notification.readAt) readMutation.mutate(notification.id);
     setOpen(false);
-    if (notification.href) navigate(notification.href);
+    if (notification.href && allowsRef.current(notification.href)) navigate(notification.href);
   };
 
   useEffect(() => {
@@ -421,7 +428,7 @@ export function NotificationCenter() {
         toast({
           title: event.notification.title,
           description: event.notification.body,
-          ...(event.notification.href ? {
+          ...(event.notification.href && allowsRef.current(event.notification.href) ? {
             action: (
               <ToastAction
                 altText="View notification"

@@ -332,6 +332,7 @@ const {
 } = require('./db_landing_page_version_receipt_migrations');
 
 // Import Index migrations (performance optimization)
+const { runLaunchMigration } = require('./db_launch_migrations');
 const { runOperationsMigration } = require('./db_operations_migrations');
 const { runEstimateApprovalMigration } = require('./db_estimate_approval_migrations');
 const { runAllIndexMigrations, addDealsIndexes } = require('./db_indexes_migrations');
@@ -1202,6 +1203,7 @@ const initializeDatabase = async (pool) => {
     await runMigrationOnce(pool, 'deal_stage_indexes_v1', addDealsIndexes);
     await runMigrationOnce(pool, 'estimate_approvals_v1', runEstimateApprovalMigration);
     await runMigrationOnce(pool, 'operations_health_v1', runOperationsMigration);
+    await runMigrationOnce(pool, 'launch_policy_v1', runLaunchMigration);
 
     const elapsed = Date.now() - startTime;
     console.log(`✅ Database initialized successfully in ${elapsed}ms`);

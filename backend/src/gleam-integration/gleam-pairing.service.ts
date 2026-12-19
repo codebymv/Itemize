@@ -12,6 +12,7 @@ import { pairingClaimSchema, pairingCodeSchema, pairingPeerRequest, pairingProof
 import { GleamPrincipal } from './gleam-integration.guard';
 import { gleamKeyFingerprint } from './gleam-fingerprint';
 import { gleamError } from './gleam-errors';
+import { organizationEnabled } from '../launch/policy';
 
 type Pairing = {id: string; organization_id: number; actor_id: number; code_hash: string; default_assignee_id: number;
   due_after_minutes: number; state: string; connection_id: string | null; source_name: string | null; encrypted_proof: string | null; expires_at: Date};
@@ -88,6 +89,7 @@ export class GleamPairingService {
     const pairing = (await this.pool.query<Pairing>('SELECT * FROM gleam_pairing_requests WHERE code_hash=$1', [hash(code)])).rows[0];
     if (!pairing || pairing.expires_at <= new Date() || pairing.state === 'cancelled') gleamError(401,'INVALID_PAIRING_CODE');
     this.enabled(pairing.organization_id);
+    if (!await organizationEnabled(this.pool, pairing.organization_id, 'gleam')) gleamError(403, 'ROLLOUT_DISABLED');
     const proof = await this.proof(value.connectionId, value.proof);
     if (proof.pairingCodeHash !== pairing.code_hash) gleamError(401,'PAIRING_CODE_MISMATCH');
     parseCalendarTokenKeyring(process.env, {allowDevelopmentFallback: false});

@@ -1,3 +1,4 @@
+import { eligibleOrganization } from '../launch/policy';
 import { emailCapacity, lockEmailUsage, recordEmailUsage } from '../billing/email-allowance';
 import { Inject, Injectable } from '@nestjs/common';
 import { Pool, PoolClient } from 'pg';
@@ -25,6 +26,15 @@ export const redactWorkflowSideEffectError = (error: unknown): string =>
     .replace(/\bsha256=[a-f0-9]{64}\b/gi, '[redacted-signature]')
     .replace(/https?:\/\/\S+/gi, '[redacted-url]')
     .slice(0, 500);
+
+/**
+ * A step of an organization's own automation is a discretionary send, and an
+ * SMS step needs the SMS capability as well. Booking and form notices share
+ * this queue and complete something already promised, so they are not fenced.
+ */
+const automationAllowed = () => `(outbox.idempotency_key NOT LIKE 'workflow-%' OR (
+  ${eligibleOrganization('organization.id', 'workflows')}
+  AND (outbox.effect_type <> 'sms' OR ${eligibleOrganization('organization.id', 'sms')})))`;
 
 @Injectable()
 export class WorkflowSideEffectJobsRepository {
@@ -55,7 +65,7 @@ export class WorkflowSideEffectJobsRepository {
           SELECT outbox.id FROM workflow_side_effect_outbox outbox
           JOIN organizations organization ON organization.id=outbox.organization_id
           WHERE ($2::bigint IS NULL OR outbox.id=$2) AND outbox.cancelled_at IS NULL
-            AND ${paidEntitlementSql('organization')} AND (
+            AND ${paidEntitlementSql('organization')} AND ${automationAllowed()} AND (
             (outbox.status IN ('queued','retry') AND COALESCE(outbox.next_attempt_at,outbox.created_at) <= NOW()) OR
             (outbox.status='processing' AND outbox.effect_type <> 'sms' AND outbox.lease_expires_at <= NOW()))
           ORDER BY COALESCE(outbox.next_attempt_at,outbox.created_at),outbox.created_at,outbox.id

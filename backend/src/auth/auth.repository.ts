@@ -4,6 +4,7 @@ import { normalizeThemeColor, type ThemeColor } from '../common/theme-color';
 import { Pool, PoolClient } from 'pg';
 import { itemizeGraphqlError } from '../common/graphql-error';
 import { PG_POOL } from '../database/database.module';
+import { assertInvited } from '../launch/policy';
 import { SignupMode } from './auth.inputs';
 import { NotificationsService } from '../notifications/notifications.service';
 
@@ -85,6 +86,7 @@ export class AuthRepository {
     verificationTokenExpires: Date;
     signupMode: SignupMode;
   }): Promise<AuthenticationUser> {
+    assertInvited(input.email);
     const client = await this.pool.connect();
     try {
       await client.query('BEGIN');
@@ -289,6 +291,7 @@ export class AuthRepository {
           [identity.googleId, result.rows[0].id],
         );
       } else {
+        assertInvited(identity.email);
         result = await client.query<AuthenticationUserRow>(
           `INSERT INTO users (
              email, name, google_id, provider, email_verified, created_at, updated_at, avatar_key
@@ -320,6 +323,7 @@ export class AuthRepository {
       [user.id],
     );
     if (existing.rows[0]?.default_organization_id) return;
+    assertInvited(user.email);
 
     const slugBase = (user.name || `user${user.id}`)
       .toLowerCase()

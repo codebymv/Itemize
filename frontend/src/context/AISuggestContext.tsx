@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { storage } from '@/lib/storage';
 import { useAuthState } from '@/contexts/AuthContext';
 import { AI_SUGGEST_STORAGE_KEY, aiSuggestStorageKey } from './aiSuggestPreference';
+import { useLaunch } from '@/contexts/launch-access';
 
 // Types
 interface AISuggestContextType {
@@ -48,5 +49,8 @@ export const AISuggestProvider: React.FC<{ children: ReactNode }> = ({ children 
   );
 };
 
-// Custom hook to use the context
-export const useAISuggest = () => useContext(AISuggestContext);
+// Custom hook to use the context. Suggestions stay off in a workspace that is not offered them.
+export const useAISuggest = (): AISuggestContextType => {
+  const context = useContext(AISuggestContext);
+  return useLaunch().has('ai') ? context : { ...context, aiEnabled: false };
+};

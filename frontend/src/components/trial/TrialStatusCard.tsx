@@ -13,6 +13,7 @@ import { useBillingStatus } from '@/hooks/useBillingStatus';
 import { PLAN_METADATA } from '@/lib/subscription';
 import { useSubscriptionFeatures } from '@/contexts/SubscriptionContext';
 import { useToast } from '@/hooks/use-toast';
+import { useLaunch } from '@/contexts/launch-access';
 
 // ============================================
 // Types
@@ -30,6 +31,8 @@ export interface TrialStatusCardProps {
 export function TrialStatusCard({ className }: TrialStatusCardProps) {
   const { startCheckout } = useSubscriptionFeatures();
   const { toast } = useToast();
+  const access = useLaunch();
+  const canSubscribe = access.invited && access.has('checkout');
   const { data: billingStatus, isLoading, error } = useBillingStatus();
   const [isRedirecting, setIsRedirecting] = useState(false);
   const trialStatus = useTrialStatus(billingStatus?.trial_ends_at || null);
@@ -167,6 +170,12 @@ export function TrialStatusCard({ className }: TrialStatusCardProps) {
       </div>
 
       {/* CTA Button */}
+      {!canSubscribe ? (
+        <p className="text-xs text-gray-600 dark:text-gray-400">
+          Subscribing isn't open for this workspace yet. Your trial runs until the date above.
+        </p>
+      ) : (
+      <>
       <div className="pt-2">
         <button
           onClick={handleSubscribe}
@@ -199,6 +208,8 @@ export function TrialStatusCard({ className }: TrialStatusCardProps) {
       <p className="text-xs text-gray-600 dark:text-gray-400">
         Subscribe before your trial ends to continue using all features without interruption.
       </p>
+      </>
+      )}
     </div>
   );
 }

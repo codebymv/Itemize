@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { useLaunch } from '@/contexts/launch-access';
 import { CardAccentProvider, contrastTextFor } from '@/lib/cardAccent';
 import { CardHeader, CardTitle } from "@/components/ui/card";
 import { useWorkspaceActions } from '@/hooks/useWorkspaceActions';
@@ -47,6 +48,7 @@ const NoteCard: React.FC<NoteCardProps> = ({
 }) => {
   // State for delete confirmation modal
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const canShare = useLaunch().has('sharing') || Boolean(note.is_public);
   
   const {
     // Title for display
@@ -256,10 +258,12 @@ const NoteCard: React.FC<NoteCardProps> = ({
                         <Edit3 className="mr-2 h-4 w-4" />
                         Edit Title
                       </DropdownMenuItem>
-                      <DropdownMenuItem onClick={handleShareNote} className="group/menu font-raleway">
-                        <Share2 className="mr-2 h-4 w-4" />
-                        Share
-                      </DropdownMenuItem>
+                      {canShare && (
+                        <DropdownMenuItem onClick={handleShareNote} className="group/menu font-raleway">
+                          <Share2 className="mr-2 h-4 w-4" />
+                          Share
+                        </DropdownMenuItem>
+                      )}
                       <DropdownMenuItem onClick={() => actions.run('archive')} className="group/menu font-raleway">
                         <Archive className="mr-2 h-4 w-4" />
                         Archive

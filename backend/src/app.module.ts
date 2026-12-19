@@ -96,6 +96,10 @@ import { WorkflowsModule } from './workflows/workflows.module';
 import { WorkflowExecutionModule } from './workflow-execution/workflow-execution.module';
 import { WorkflowJobsModule } from './workflow-jobs/workflow-jobs.module';
 import { NotificationsModule } from './notifications/notifications.module';
+import { APP_INTERCEPTOR } from '@nestjs/core';
+import { LaunchInterceptor } from './launch/launch.interceptor';
+import { LaunchGuard } from './launch/launch.guard';
+import { LaunchModule } from './launch/launch.module';
 import { SalesDocumentEditorModule } from './sales-document-editor/sales-document-editor.module';
 
 // Apollo's conditional exports expose distinct ESM/CJS private HeaderMap types to
@@ -113,6 +117,7 @@ const apolloPlugins = [
     AuthModule,
     BillingModule,
     AdminOperationsModule,
+    LaunchModule,
     AdminMessagingModule,
     MessagingDeliveryModule,
     AnalyticsModule,
@@ -206,11 +211,13 @@ const apolloPlugins = [
     }),
   ],
   providers: [
+    { provide: APP_INTERCEPTOR, useClass: LaunchInterceptor },
     SignatureJobsSchedulerService,
     { provide: APP_GUARD, useExisting: GraphqlAuthGuard },
     { provide: APP_GUARD, useExisting: GraphqlCsrfGuard },
     { provide: APP_GUARD, useExisting: OrganizationContextGuard },
     { provide: APP_GUARD, useExisting: GraphqlEntitlementGuard },
+    { provide: APP_GUARD, useClass: LaunchGuard },
   ],
 })
 export class AppModule implements NestModule {

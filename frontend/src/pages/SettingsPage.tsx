@@ -92,6 +92,7 @@ import {
 import { disconnectStripeConnect, initiateStripeConnect } from '@/services/stripeConnectApi';
 import { ManageAccountCard } from './settings/components/ManageAccountCard';
 import { useSingleFlightAction } from '@/hooks/useSingleFlightAction';
+import { useLaunch } from '@/contexts/launch-access';
 const OrganizationSettings = React.lazy(() =>
   import('./settings/OrganizationSettings').then((module) => ({
     default: module.OrganizationSettings,
@@ -112,13 +113,20 @@ const settingsNav = [
   { title: 'Integrations', path: '/settings/integrations', icon: Plug },
 ];
 
+// Sections this workspace is offered. Nothing is left out while that is still being checked.
+function useSettingsNav() {
+  const access = useLaunch();
+  return settingsNav.filter((item) => access.loading || access.allows(item.path));
+}
+
 export function SettingsNav() {
   const location = useLocation();
   const navigate = useNavigate();
+  const offeredNav = useSettingsNav();
 
   return (
     <nav aria-label="Settings sections" className="hidden flex-col gap-1 lg:flex">
-      {settingsNav.map((item) => {
+      {offeredNav.map((item) => {
         const isActive = location.pathname === item.path || (item.path === '/settings' && location.pathname === '/settings/');
         return (
           <Button
@@ -147,6 +155,7 @@ export function SettingsShellNavigation() {
   const activePath = location.pathname === '/settings/' ? '/settings' : location.pathname;
   const activeItem = settingsNav.find((item) => item.path === activePath) ?? settingsNav[0];
   const ActiveIcon = activeItem.icon;
+  const offeredNav = useSettingsNav();
 
   return (
     <div className="min-w-0">
@@ -168,7 +177,7 @@ export function SettingsShellNavigation() {
           </span>
         </SelectTrigger>
         <SelectContent align="start">
-          {settingsNav.map((item) => (
+          {offeredNav.map((item) => (
             <SelectItem key={item.path} value={item.path} className="py-2.5 pr-3">
               <span className="flex items-center gap-2">
                 <item.icon
@@ -427,6 +436,7 @@ function PreferencesSettings() {
   const { theme, setTheme } = useTheme();
   const { aiEnabled, setAiEnabled } = useAISuggest();
   const { isSubscribed } = useSubscriptionState();
+  const access = useLaunch();
   const [reduceMotion, setReduceMotion] = useState(getReduceMotionPreference);
   const [startPage, setStartPage] = useState<StartPagePreference>(getStartPagePreference);
 
@@ -503,9 +513,11 @@ function PreferencesSettings() {
               <SelectContent>
                 <SelectItem value="automatic">Best page for my plan</SelectItem>
                 <SelectItem value="canvas">Workspace Canvas</SelectItem>
-                <SelectItem value="dashboard" disabled={!isSubscribed}>
-                  Dashboard{!isSubscribed ? ' (paid plans)' : ''}
-                </SelectItem>
+                {access.allows('/dashboard') && (
+                  <SelectItem value="dashboard" disabled={!isSubscribed}>
+                    Dashboard{!isSubscribed ? ' (paid plans)' : ''}
+                  </SelectItem>
+                )}
               </SelectContent>
             </Select>
           </div>
@@ -537,26 +549,28 @@ function PreferencesSettings() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <SettingsSectionTitle icon={Sparkles}>AI Features</SettingsSectionTitle>
-        </CardHeader>
-        <CardContent surface="inset">
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <Label htmlFor="ai-toggle">Enable AI Enhancements</Label>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Get smart suggestions for list items, note content, and more.
-              </p>
+      {access.has('ai') && (
+        <Card>
+          <CardHeader>
+            <SettingsSectionTitle icon={Sparkles}>AI Features</SettingsSectionTitle>
+          </CardHeader>
+          <CardContent surface="inset">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <Label htmlFor="ai-toggle">Enable AI Enhancements</Label>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Get smart suggestions for list items, note content, and more.
+                </p>
+              </div>
+              <Switch
+                id="ai-toggle"
+                checked={aiEnabled}
+                onCheckedChange={setAiEnabled}
+              />
             </div>
-            <Switch
-              id="ai-toggle"
-              checked={aiEnabled}
-              onCheckedChange={setAiEnabled}
-            />
-          </div>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

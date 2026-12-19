@@ -1,3 +1,4 @@
+import { eligibleOrganization } from '../launch/policy';
 import { contactCapacity, lockContactCreation } from './contact-capacity';
 import { Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
@@ -584,10 +585,8 @@ export class ContactsRepository {
          workflow_id, organization_id, contact_id, trigger_type,
          entity_type, entity_id, payload, status, event_key,
          source, occurred_at, next_attempt_at
-       ) VALUES (
-         NULL, $1, $2, $3, 'contact', $2, $4::jsonb, 'queued', $5,
-         'domain', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
-       ) ON CONFLICT DO NOTHING`,
+       ) SELECT NULL, $1, $2, $3, 'contact', $2, $4::jsonb, 'queued', $5,
+         'domain', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP FROM (SELECT $1::int id) scope WHERE ${eligibleOrganization('scope.id','workflows')} ON CONFLICT DO NOTHING`,
       [
         event.organizationId,
         event.contactId,

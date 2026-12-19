@@ -1,3 +1,4 @@
+import { eligibleOrganization } from '../launch/policy';
 import { Inject, Injectable } from '@nestjs/common';
 import { Pool, PoolClient } from 'pg';
 import { PG_POOL } from '../database/database.module';
@@ -78,7 +79,7 @@ export class PublicReputationRepository {
                 show_platform_icon, min_rating, platforms, max_reviews,
                 hide_no_text_reviews
          FROM review_widgets
-         WHERE widget_key = $1 AND is_active = TRUE`,
+         WHERE widget_key = $1 AND is_active = TRUE AND ${eligibleOrganization('organization_id','reviews')}`,
         [widgetKey],
       );
       if (widgetResult.rows.length === 0) return null;

@@ -32,6 +32,7 @@ vi.mock('./admin', () => ({
   StatisticsSection: () => <div>Statistics content</div>,
   OperationsSection: () => <div>Operations content</div>,
   ChangeTierSection: () => <div>Change tier content</div>,
+  WorkspaceAccessSection: () => <div>Workspace access content</div>,
 }));
 
 describe('AdminPage header', () => {
@@ -40,6 +41,7 @@ describe('AdminPage header', () => {
     ['/admin/stats', 'STATISTICS'],
     ['/admin/operations', 'OPERATIONS'],
     ['/admin/change-tier', 'CHANGE TIER'],
+    ['/admin/access', 'WORKSPACE ACCESS'],
   ])('uses a static section icon for %s', (path, title) => {
     const { container } = render(
       <MemoryRouter initialEntries={[path]}>

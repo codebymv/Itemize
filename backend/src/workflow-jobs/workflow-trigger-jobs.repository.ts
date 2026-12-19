@@ -1,3 +1,4 @@
+import { eligibleOrganization } from '../launch/policy';
 import { Inject, Injectable } from '@nestjs/common';
 import { Pool, PoolClient } from 'pg';
 import { paidEntitlementSql } from '../billing/paid-entitlement.sql';
@@ -38,7 +39,7 @@ export class WorkflowTriggerJobsRepository {
         JOIN organizations organization ON organization.id=workflow.organization_id
         WHERE workflow.trigger_type='scheduled' AND workflow.is_active=true
           AND workflow.scheduled_contact_id IS NOT NULL AND workflow.next_trigger_at <= NOW()
-          AND ($1::int IS NULL OR workflow.id=$1) AND ${paidEntitlementSql('organization')}
+          AND ($1::int IS NULL OR workflow.id=$1) AND ${eligibleOrganization('organization.id','workflows')} AND ${paidEntitlementSql('organization')}
         ORDER BY workflow.next_trigger_at,workflow.id
         FOR UPDATE OF workflow SKIP LOCKED LIMIT 1`, [workflowId]);
       const workflow = due.rows[0];
@@ -67,7 +68,7 @@ export class WorkflowTriggerJobsRepository {
       const result = await client.query<WorkflowTriggerClaim>(`WITH candidate AS (
           SELECT trigger.id FROM workflow_triggers trigger
           JOIN organizations organization ON organization.id=trigger.organization_id
-          WHERE ($2::int IS NULL OR trigger.id=$2) AND ${paidEntitlementSql('organization')} AND (
+          WHERE ($2::int IS NULL OR trigger.id=$2) AND ${eligibleOrganization('organization.id','workflows')} AND ${paidEntitlementSql('organization')} AND (
             (trigger.status IN ('queued','retry') AND COALESCE(trigger.next_attempt_at,trigger.created_at) <= NOW()) OR
             (trigger.status='processing' AND trigger.lease_expires_at <= NOW()))
           ORDER BY COALESCE(trigger.next_attempt_at,trigger.created_at),trigger.created_at,trigger.id

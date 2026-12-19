@@ -1,3 +1,4 @@
+import { eligibleAccount, eligibleOrganization } from '../launch/policy';
 /**
  * Faithful port of the retained Socket.IO room authorization and
  * broadcast contracts (backend/src/lib/websocket.js). Room names,
@@ -332,7 +333,9 @@ export function initializeRealtimeHost(
 
       try {
         const result = await pool.query<{ id: number; title: string }>(
-          `SELECT id, title FROM ${config.table} WHERE share_token = $1 AND is_public = TRUE`,
+          `SELECT shared.id, shared.title FROM ${config.table} shared
+           WHERE shared.share_token = $1 AND shared.is_public = TRUE
+             AND ${eligibleAccount('shared.user_id', 'sharing')}`,
           [shareToken],
         );
         if (result.rows.length === 0) {
@@ -355,7 +358,7 @@ export function initializeRealtimeHost(
   const registerOrganizationJoin = (
     socket: Socket,
     eventName: string,
-    channel: string,
+    channel: 'chat' | 'social',
   ): void => {
     socket.on(eventName, async (data: { organizationId?: unknown }) => {
       const organizationId = parseOrganizationId(data?.organizationId);
@@ -371,7 +374,8 @@ export function initializeRealtimeHost(
 
       try {
         const member = await pool.query(
-          'SELECT role FROM organization_members WHERE organization_id = $1 AND user_id = $2',
+          `SELECT role FROM organization_members WHERE organization_id = $1 AND user_id = $2
+             AND ${eligibleOrganization('organization_id', channel)}`,
           [organizationId, userId],
         );
         if (member.rows.length === 0) {
@@ -430,7 +434,7 @@ export function initializeRealtimeHost(
       try {
         const result = await pool.query<{ id: number; organization_id: number }>(
           `SELECT id, organization_id FROM chat_sessions
-           WHERE session_token = $1 AND status = 'active'`,
+           WHERE session_token = $1 AND status = 'active' AND ${eligibleOrganization('organization_id','chat')}`,
           [sessionToken],
         );
         if (result.rows.length === 0) {
@@ -468,7 +472,7 @@ export function initializeRealtimeHost(
            FROM chat_sessions cs
            JOIN organization_members om
              ON om.organization_id = cs.organization_id AND om.user_id = $2
-           WHERE cs.session_token = $1 AND cs.status = 'active'`,
+           WHERE cs.session_token = $1 AND cs.status = 'active' AND ${eligibleOrganization('cs.organization_id','chat')}`,
           [sessionToken, userId],
         );
         if (authorized.rows.length === 0) {
@@ -499,7 +503,7 @@ export function initializeRealtimeHost(
       try {
         const result = await pool.query<{ id: number; organization_id: number }>(
           `SELECT id, organization_id FROM chat_sessions
-           WHERE session_token = $1 AND status = 'active'`,
+           WHERE session_token = $1 AND status = 'active' AND ${eligibleOrganization('organization_id','chat')}`,
           [sessionToken],
         );
         if (result.rows.length === 0) {

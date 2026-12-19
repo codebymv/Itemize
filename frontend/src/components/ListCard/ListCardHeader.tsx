@@ -1,4 +1,5 @@
 import React from 'react';
+import { useLaunch } from '@/contexts/launch-access';
 import { MoreVertical, Edit3, Trash2, X, Check, ChevronDown, Palette, CheckSquare, Share2, Archive } from 'lucide-react';
 import { CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,8 @@ interface ListCardHeaderProps {
   handleEditTitle: () => void;
   handleDeleteList: () => void;
   handleShareList: () => void;
+  /** The list already has a public link. */
+  isShared?: boolean;
   handleArchiveList?: () => void;
   titleEditRef: React.RefObject<HTMLInputElement>;
   onColorSave: (newColor: string) => Promise<void>;
@@ -38,12 +41,14 @@ export const ListCardHeader: React.FC<ListCardHeaderProps> = ({
   handleEditTitle,
   handleDeleteList,
   handleShareList,
+  isShared = false,
   handleArchiveList,
   titleEditRef,
   onColorSave,
   isSavingColor
 }) => {
   const { toast } = useToast();
+  const canShare = useLaunch().has('sharing') || isShared;
   const [currentColorPreview, setCurrentColorPreview] = React.useState(listColor || '#808080');
 
   React.useEffect(() => {
@@ -157,10 +162,12 @@ export const ListCardHeader: React.FC<ListCardHeaderProps> = ({
                     <Edit3 className="mr-2 h-4 w-4" />
                     Edit Title
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={handleShareList} className="group/menu font-raleway">
-                    <Share2 className="mr-2 h-4 w-4" />
-                    Share
-                  </DropdownMenuItem>
+                  {canShare && (
+                    <DropdownMenuItem onClick={handleShareList} className="group/menu font-raleway">
+                      <Share2 className="mr-2 h-4 w-4" />
+                      Share
+                    </DropdownMenuItem>
+                  )}
                   {handleArchiveList && (
                     <DropdownMenuItem onClick={handleArchiveList} className="group/menu font-raleway">
                       <Archive className="mr-2 h-4 w-4" />

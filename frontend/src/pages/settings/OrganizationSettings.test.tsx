@@ -1,8 +1,9 @@
 import { type ReactNode, useState } from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { OrganizationSettings } from './OrganizationSettings';
+import { LaunchContext, projectAccess } from '@/contexts/launch-access';
 
 const mocks = vi.hoisted(() => ({
   organizationReady: true,
@@ -437,5 +438,107 @@ describe('OrganizationSettings', () => {
       31,
       expect.any(String),
     ));
+  });
+
+  describe('in a workspace with a limited set of tools', () => {
+    const LAUNCH_SET = ['private', 'settings', 'export', 'crm', 'estimates', 'invoices', 'manualPayments'];
+    const owner = {
+      id: 21,
+      organization_id: 7,
+      user_id: 4,
+      role: 'owner',
+      invited_at: '2026-08-24T00:00:00.000Z',
+      joined_at: '2026-08-24T00:00:00.000Z',
+      user_name: 'Ada Lovelace',
+      email: 'ada@example.com',
+    };
+    const teammate = {
+      id: 22,
+      organization_id: 7,
+      user_id: 5,
+      role: 'member',
+      invited_at: '2026-08-25T00:00:00.000Z',
+      joined_at: '2026-08-25T00:05:00.000Z',
+      user_name: 'Grace Hopper',
+      email: 'grace@example.com',
+    };
+    const renderLimited = (extra: string[] = []) => render(
+      <LaunchContext.Provider value={projectAccess([...LAUNCH_SET, ...extra])}>
+        <OrganizationSettings />
+      </LaunchContext.Provider>,
+    );
+
+    it('leaves team management out when the team tool is not offered', async () => {
+      renderLimited();
+
+      expect(await screen.findByText('1 of 3 owned')).toBeInTheDocument();
+      await waitFor(() => expect(mocks.getMembers).toHaveBeenCalledWith(7));
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(screen.getByText('Organization details')).toBeInTheDocument();
+      expect(screen.queryByLabelText('Member email')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Send invite' })).not.toBeInTheDocument();
+      expect(screen.queryByText('1 of 3 seats')).not.toBeInTheDocument();
+    });
+
+    it('keeps existing members visible and removable without the team tool', async () => {
+      mocks.getMembers.mockResolvedValue([owner, teammate]);
+      renderLimited();
+
+      expect(await screen.findByText('Grace Hopper')).toBeInTheDocument();
+      expect(screen.queryByLabelText('Member email')).not.toBeInTheDocument();
+      expect(screen.queryByLabelText('Role for grace@example.com')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Transfer ownership to grace@example.com' }))
+        .not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Remove grace@example.com' })).toBeInTheDocument();
+    });
+
+    it('keeps a pending invitation revocable but not resendable without the team tool', async () => {
+      mocks.getInvitations.mockResolvedValue([{
+        id: 31,
+        organization_id: 7,
+        organization_name: 'Ada Studio',
+        email: 'invitee@example.com',
+        role: 'member',
+        status: 'pending',
+        invited_at: '2026-08-27T12:00:00.000Z',
+        expires_at: '2026-09-03T12:00:00.000Z',
+        delivery_sent: true,
+      }]);
+      renderLimited();
+
+      expect(await screen.findByText('invitee@example.com')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Resend invitation to invitee@example.com' }))
+        .not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Revoke invitation to invitee@example.com' }))
+        .toBeInTheDocument();
+    });
+
+    it('offers team management once the team tool is offered', async () => {
+      mocks.getMembers.mockResolvedValue([owner, teammate]);
+      renderLimited(['team']);
+
+      expect(await screen.findByLabelText('Member email')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Transfer ownership to grace@example.com' }))
+        .toBeInTheDocument();
+    });
+
+    it('does not offer another organization to a user who has not been invited', async () => {
+      renderLimited();
+
+      expect(await screen.findByText('1 of 3 owned')).toBeInTheDocument();
+      expect(screen.getByText('An invitation is needed to create another organization.')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'New organization' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Review plans' })).not.toBeInTheDocument();
+    });
+
+    it('offers another organization to an invited user', async () => {
+      renderLimited(['invited']);
+
+      expect(await screen.findByRole('button', { name: 'New organization' })).toBeInTheDocument();
+      expect(screen.queryByText('An invitation is needed to create another organization.'))
+        .not.toBeInTheDocument();
+    });
   });
 });

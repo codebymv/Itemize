@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { Pool, PoolClient } from 'pg';
+import { assertInvited } from '../launch/policy';
 import { PG_POOL } from '../database/database.module';
 import { NotificationsService } from '../notifications/notifications.service';
 import {
@@ -600,6 +601,7 @@ export class OrganizationsRepository {
         return { ...selected, is_default: true };
       }
 
+      assertInvited(user.email);
       const fallbackName = user.email.split('@')[0] || 'Personal';
       const displayName = user.name?.trim() || fallbackName;
       const organizationName = `${displayName.slice(0, 90)}'s Organization`;

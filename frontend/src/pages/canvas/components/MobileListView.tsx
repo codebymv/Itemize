@@ -1,4 +1,5 @@
 import React from 'react';
+import { useLaunch } from '@/contexts/launch-access';
 import { Plus, Search, CheckSquare, StickyNote, Palette } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ListCard } from '@/components/ListCard';
@@ -66,6 +67,7 @@ export function MobileListView({
   editCategory,
 }: MobileListViewProps) {
   const contentCollapse = useResponsiveContentCollapse(true);
+  const extrasOffered = useLaunch().has('workspaceExtras');
 
   return (
     <div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8 py-8">
@@ -110,7 +112,7 @@ export function MobileListView({
                 <div className="flex flex-wrap justify-center gap-2">
                   <Button type="button" onClick={onAddList} className="h-11 bg-primary text-primary-foreground interaction-button--primary"><Plus className="mr-2 h-4 w-4" />Add list</Button>
                   <Button type="button" variant="outline" className="h-11" onClick={onAddNote}>Add note</Button>
-                  <Button type="button" variant="outline" className="h-11" onClick={onAddWhiteboard}>Add whiteboard</Button>
+                  {extrasOffered && <Button type="button" variant="outline" className="h-11" onClick={onAddWhiteboard}>Add whiteboard</Button>}
                 </div>
               )}
             />

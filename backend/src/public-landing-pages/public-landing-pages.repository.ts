@@ -1,3 +1,4 @@
+import { eligibleOrganization } from '../launch/policy';
 import { Inject, Injectable } from '@nestjs/common';
 import { Pool } from 'pg';
 import { PG_POOL } from '../database/database.module';
@@ -68,7 +69,7 @@ export class PublicLandingPagesRepository {
               o.name as organization_name
        FROM pages p
        JOIN organizations o ON p.organization_id = o.id
-       WHERE p.slug = $1 AND p.status = 'published'`,
+       WHERE p.slug = $1 AND ${eligibleOrganization('p.organization_id','pages')} AND p.status = 'published'`,
       [slug],
     );
     return result.rows[0] ?? null;

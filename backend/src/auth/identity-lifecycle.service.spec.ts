@@ -53,7 +53,13 @@ describe('IdentityLifecycleService', () => {
     expect(users.updateAvatar).not.toHaveBeenCalled();
   });
 
+  const originalMode = process.env.ITEMIZE_SIGNUP_MODE;
+  afterEach(() => {
+    if (originalMode === undefined) delete process.env.ITEMIZE_SIGNUP_MODE;
+    else process.env.ITEMIZE_SIGNUP_MODE = originalMode;
+  });
   beforeEach(() => {
+    process.env.ITEMIZE_SIGNUP_MODE = 'open';
     users = {
       findByEmail: jest.fn(),
       findById: jest.fn(),

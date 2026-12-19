@@ -190,6 +190,7 @@ const ListCard: React.FC<ListCardProps> = ({
     >
       <WorkspaceContentCard>
         <ListCardHeader
+          isShared={Boolean(list.is_public)}
           title={list.title}
           listColor={list.color_value} // Use list.color_value
           isEditing={isEditing}

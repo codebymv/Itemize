@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useLaunch } from '@/contexts/launch-access';
 import { useNavigate } from 'react-router-dom';
 import { useWorkspaceCanvasActions } from '@/components/workspace/WorkspaceCanvasActions';
 import { useWorkspaceArchive } from '@/hooks/useWorkspaceArchive';
@@ -32,13 +33,18 @@ export const useWorkspaceActions = (
   const canvas = useWorkspaceCanvasActions();
   const { archive } = useWorkspaceArchive();
   const { source, card } = target;
+  const access = useLaunch();
 
   return useMemo(() => {
     const available: WorkspaceActionId[] = [];
-    if (source === 'list') available.push('turn-into-estimate');
+    const extrasOffered = access.has('workspaceExtras');
+    if (source === 'list' && extrasOffered && access.allows('/estimates')) available.push('turn-into-estimate');
     if (canvas) available.push('new-list', 'new-note');
-    available.push('share', 'archive', 'mention-client', 'reference-document');
-    if (canvas) available.push('move-to-frame');
+    if (access.has('sharing') || card.is_public) available.push('share');
+    available.push('archive');
+    if (access.has('crm')) available.push('mention-client');
+    if (extrasOffered) available.push('reference-document');
+    if (canvas && extrasOffered) available.push('move-to-frame');
 
     const run = (id: WorkspaceActionId) => {
       switch (id) {
@@ -72,5 +78,5 @@ export const useWorkspaceActions = (
     };
 
     return { available, run };
-  }, [archive, canvas, card, navigate, onShare, source]);
+  }, [access, archive, canvas, card, navigate, onShare, source]);
 };

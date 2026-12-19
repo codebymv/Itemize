@@ -1,3 +1,4 @@
+import { eligibleOrganization } from '../launch/policy';
 /**
  * Faithful port of the legacy daily invoice jobs
  * (backend/src/jobs/invoice-jobs.js): overdue detection, recurring
@@ -181,7 +182,7 @@ export class InvoiceJobsService {
         `SELECT r.id
          FROM recurring_invoice_templates r
          JOIN organizations organization ON organization.id = r.organization_id
-         WHERE r.status = 'active'
+         WHERE ${eligibleOrganization('r.organization_id','recurring')} AND r.status = 'active'
          AND r.next_run_date <= CURRENT_DATE
          AND (r.end_date IS NULL OR r.end_date >= CURRENT_DATE)
          AND ${paidEntitlementSql('organization')}`,
@@ -196,7 +197,7 @@ export class InvoiceJobsService {
              FROM recurring_invoice_templates r
              JOIN organizations organization ON organization.id = r.organization_id
              LEFT JOIN contacts c ON r.contact_id = c.id
-             WHERE r.id = $1
+             WHERE r.id = $1 AND ${eligibleOrganization('r.organization_id','recurring')}
              AND r.status = 'active'
              AND r.next_run_date <= CURRENT_DATE
              AND (r.end_date IS NULL OR r.end_date >= CURRENT_DATE)

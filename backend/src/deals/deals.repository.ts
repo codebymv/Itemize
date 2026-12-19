@@ -1,3 +1,4 @@
+import { eligibleOrganization } from '../launch/policy';
 import { Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { Pool, PoolClient } from 'pg';
@@ -502,10 +503,8 @@ export class DealsRepository {
          workflow_id, organization_id, contact_id, trigger_type,
          entity_type, entity_id, payload, status, event_key,
          source, occurred_at, next_attempt_at
-       ) VALUES (
-         NULL, $1, $2, $3, 'deal', $4, $5::jsonb, 'queued', $6,
-         'domain', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
-       )`,
+       ) SELECT NULL, $1, $2, $3, 'deal', $4, $5::jsonb, 'queued', $6,
+         'domain', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP FROM (SELECT $1::int id) scope WHERE ${eligibleOrganization('scope.id','workflows')}`,
       [
         row.organization_id,
         row.contact_id,

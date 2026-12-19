@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useLaunch } from '@/contexts/launch-access';
 import { CardAccentProvider, contrastTextFor, defaultCardAccent } from '@/lib/cardAccent';
 import { CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -111,6 +112,9 @@ export const VaultCard: React.FC<VaultCardProps> = ({
 
   // State for delete confirmation modal
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const access = useLaunch();
+  // A vault link needs both tools. One that is already public keeps the entry so it can be withdrawn.
+  const canShare = (access.has('sharing') && access.has('vault')) || Boolean(vault.is_public);
 
   // Color preview state
   const [currentColorPreview, setCurrentColorPreview] = useState(
@@ -507,14 +511,16 @@ export const VaultCard: React.FC<VaultCardProps> = ({
                             Remove Password
                           </DropdownMenuItem>
                         )}
-                      <DropdownMenuItem
-                        onClick={handleShareVault}
-                        disabled={isVaultLocked}
-                        className="group/menu font-raleway"
-                      >
-                        <Share2 className="mr-2 h-4 w-4" />
-                        Share
-                      </DropdownMenuItem>
+                      {canShare && (
+                        <DropdownMenuItem
+                          onClick={handleShareVault}
+                          disabled={isVaultLocked}
+                          className="group/menu font-raleway"
+                        >
+                          <Share2 className="mr-2 h-4 w-4" />
+                          Share
+                        </DropdownMenuItem>
+                      )}
                       <DropdownMenuItem
                         onClick={handleDeleteConfirmation}
                         className="text-destructive focus:text-destructive"

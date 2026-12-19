@@ -1,3 +1,4 @@
+import { eligibleOrganization } from '../launch/policy';
 /**
  * Faithful port of the retained connection persistence
  * (backend/src/routes/calendar-integrations.routes.js callback writes
@@ -50,7 +51,8 @@ export class CalendarOAuthRepository {
   ): Promise<boolean> {
     const membership = await this.pool.query(
       `SELECT 1 FROM organization_members
-       WHERE user_id = $1 AND organization_id = $2`,
+       WHERE user_id = $1 AND organization_id = $2
+         AND ${eligibleOrganization('organization_id', 'calendarSync')}`,
       [userId, organizationId],
     );
     return membership.rows.length > 0;

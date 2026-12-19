@@ -47,6 +47,22 @@ type LegacySearchVariables = SharedSearchVariables & {
   signaturePage: { page: number; pageSize: number };
 };
 
+/** Which sources a search may read. A source left out is never requested. */
+export type GlobalSearchSources = {
+  campaigns: boolean;
+  workflows: boolean;
+  contacts: boolean;
+  invoices: boolean;
+  signatures: boolean;
+};
+type SourceVariables = Omit<SearchVariables, 'includeLongQuery'> & {
+  withCampaigns: boolean;
+  withWorkflows: boolean;
+  withContacts: boolean;
+  withInvoices: boolean;
+  withSignatures: boolean;
+};
+
 type SearchCapability = 'unknown' | 'signature-search' | 'legacy-signatures';
 let searchCapability: SearchCapability = 'unknown';
 
@@ -124,6 +140,45 @@ const legacySignatureQuery = `
   }
 `;
 
+const sourceQuery = `
+  query OrganizationGlobalSearchSources(
+    $segmentFilter: SegmentListFilterInput
+    $campaignFilter: CampaignFilterInput
+    $workflowFilter: WorkflowFilterInput
+    $contactFilter: ContactFilterInput
+    $invoiceFilter: InvoiceFilterInput
+    $signatureFilter: SignatureDocumentFilterInput
+    $page: PageInput!
+    $withCampaigns: Boolean!
+    $withWorkflows: Boolean!
+    $withContacts: Boolean!
+    $withInvoices: Boolean!
+    $withSignatures: Boolean!
+  ) {
+    segments(filter: $segmentFilter, page: $page) @include(if: $withCampaigns) {
+      nodes { id name }
+    }
+    campaigns(filter: $campaignFilter, page: $page) @include(if: $withCampaigns) {
+      nodes { id name status }
+    }
+    workflows(filter: $workflowFilter, page: $page) @include(if: $withWorkflows) {
+      nodes { id name }
+    }
+    contacts(filter: $contactFilter, page: $page) @include(if: $withContacts) {
+      nodes { id firstName lastName email }
+    }
+    invoices(filter: $invoiceFilter, page: $page) @include(if: $withInvoices) {
+      nodes {
+        id invoiceNumber contactFirstName contactLastName customerName status
+      }
+    }
+    signatures: signatureDocuments(filter: $signatureFilter, page: $page)
+      @include(if: $withSignatures) {
+      nodes { id title status }
+    }
+  }
+`;
+
 const missingSignatureSearch = (error: unknown): boolean => error instanceof Error
   && error.message.includes('Field "search" is not defined by type')
   && error.message.includes('SignatureDocumentFilterInput');
@@ -132,9 +187,40 @@ export const searchOrganizationViaGraphql = async (
   search: string,
   organizationId: number,
   signal?: AbortSignal,
+  sources?: GlobalSearchSources,
 ): Promise<GlobalSearchOrganizationResults> => {
   const normalizedSearch = search.trim();
   const filter = { search: normalizedSearch };
+  if (sources && Object.values(sources).includes(false)) {
+    const longQuery = normalizedSearch.length > 2;
+    const sourceVariables: SourceVariables = {
+      segmentFilter: filter,
+      campaignFilter: filter,
+      workflowFilter: filter,
+      contactFilter: filter,
+      invoiceFilter: filter,
+      signatureFilter: filter,
+      page: { page: 1, pageSize: 3 },
+      withCampaigns: sources.campaigns,
+      withWorkflows: sources.workflows,
+      withContacts: sources.contacts && longQuery,
+      withInvoices: sources.invoices && longQuery,
+      withSignatures: sources.signatures && longQuery,
+    };
+    const wanted = sourceVariables.withCampaigns || sourceVariables.withWorkflows || sourceVariables.withContacts
+      || sourceVariables.withInvoices || sourceVariables.withSignatures;
+    const found = wanted
+      ? await graphqlRequest<Partial<Data>, SourceVariables>(sourceQuery, sourceVariables, organizationId, signal)
+      : {};
+    return {
+      segments: found.segments?.nodes ?? [],
+      campaigns: found.campaigns?.nodes ?? [],
+      workflows: found.workflows?.nodes ?? [],
+      contacts: found.contacts?.nodes ?? [],
+      invoices: found.invoices?.nodes ?? [],
+      signatures: found.signatures?.nodes ?? [],
+    };
+  }
   const variables: SearchVariables = {
     segmentFilter: filter,
     campaignFilter: filter,

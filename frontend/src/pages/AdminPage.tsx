@@ -2,7 +2,7 @@ import { AdminMfaGate } from './admin/components/AdminMfaGate';
 import React, { useEffect, useState } from 'react';
 import { Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthState } from '@/contexts/AuthContext';
-import { Activity, BarChart3, Mail, Zap } from 'lucide-react';
+import { Activity, BarChart3, KeyRound, Mail, Zap } from 'lucide-react';
 import { LoadingState } from '@/components/LoadingState';
 import { PageLayout } from '@/components/layout/PageLayout';
 import type { DesktopHeaderToolsProps } from '@/components/layout/DesktopHeaderTools';
@@ -12,7 +12,8 @@ import {
     CommunicationsSection,
     StatisticsSection,
     OperationsSection,
-    ChangeTierSection
+    ChangeTierSection,
+    WorkspaceAccessSection
 } from './admin';
 
 export function AdminPage() {
@@ -26,6 +27,7 @@ export function AdminPage() {
         { title: 'Statistics', path: '/admin/stats', icon: BarChart3 },
         { title: 'Operations', path: '/admin/operations', icon: Activity },
         { title: 'Change Tier', path: '/admin/change-tier', icon: Zap },
+        { title: 'Workspace Access', path: '/admin/access', icon: KeyRound },
     ].find(item => item.path === location.pathname)
         || { title: 'Communications', path: '/admin', icon: Mail };
     const ActiveIcon = activeNavItem.icon;
@@ -76,6 +78,7 @@ export function AdminPage() {
                     />
                 )} />
                 <Route path="change-tier" element={<ChangeTierSection />} />
+                <Route path="access" element={<WorkspaceAccessSection />} />
             </Routes></AdminMfaGate>
         </PageLayout>
     );

@@ -1,3 +1,4 @@
+import { eligibleOrganization } from '../launch/policy';
 import { Inject, Injectable } from '@nestjs/common';
 import { Pool, PoolClient } from 'pg';
 import { PG_POOL } from '../database/database.module';
@@ -348,7 +349,7 @@ export class SignatureCompletionJobsRepository {
          SELECT DISTINCT contact_id
          FROM signature_recipients
          WHERE document_id=$1 AND contact_id IS NOT NULL
-       ) recipient
+       ) recipient CROSS JOIN (SELECT $2::int id) scope WHERE ${eligibleOrganization('scope.id','workflows')}
        ON CONFLICT (event_key) WHERE event_key IS NOT NULL DO NOTHING`,
       [document.id, document.organization_id, document.title],
     );

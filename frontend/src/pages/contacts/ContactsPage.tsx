@@ -34,6 +34,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { ErrorState } from '@/components/ErrorState';
 import { OrganizationErrorState } from '@/components/OrganizationErrorState';
 import { useOnboardingTrigger } from '@/hooks/useOnboardingTrigger';
+import { useLaunch } from '@/contexts/launch-access';
 import { OnboardingModal } from '@/components/OnboardingModal';
 import { ONBOARDING_CONTENT } from '@/config/onboardingContent';
 import { Contact, ContactsResponse } from '@/types';
@@ -62,6 +63,8 @@ export function ContactsPage() {
 function ContactListPage() {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const access = useLaunch();
+  const bulkOffered = access.has('bulk');
 
   // Onboarding
   const { showModal: showOnboarding, handleComplete: completeOnboarding, handleDismiss: dismissOnboarding, handleClose: closeOnboarding } = useOnboardingTrigger('contacts');
@@ -261,7 +264,7 @@ function ContactListPage() {
     </Select>
   );
 
-  const contactActions = (
+  const contactActions = !bulkOffered && !access.has('export') ? undefined : (
     <DropdownMenu>
       <Tooltip>
         <TooltipTrigger asChild>
@@ -279,17 +282,21 @@ function ContactListPage() {
         <TooltipContent>Contact actions</TooltipContent>
       </Tooltip>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem onClick={() => setShowImportModal(true)} className="group/menu">
-          <Upload className="mr-2 h-4 w-4" />
-          Import CSV
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          onClick={() => organizationId && exportContactsCSV(organizationId)}
-          className="group/menu"
-        >
-          <Download className="mr-2 h-4 w-4" />
-          Export CSV
-        </DropdownMenuItem>
+        {bulkOffered && (
+          <DropdownMenuItem onClick={() => setShowImportModal(true)} className="group/menu">
+            <Upload className="mr-2 h-4 w-4" />
+            Import CSV
+          </DropdownMenuItem>
+        )}
+        {access.has('export') && (
+          <DropdownMenuItem
+            onClick={() => organizationId && exportContactsCSV(organizationId)}
+            className="group/menu"
+          >
+            <Download className="mr-2 h-4 w-4" />
+            Export CSV
+          </DropdownMenuItem>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -398,7 +405,7 @@ function ContactListPage() {
             </ResponsiveCardRail>
           </FramedSection>
           {/* Bulk actions */}
-          {selectedContacts.length > 0 && (
+          {bulkOffered && selectedContacts.length > 0 && (
             <Card className="mb-4 border-primary/30 bg-theme-tint dark:border-primary/40 dark:bg-theme-tint/20">
               <CardContent className="py-3">
                 <div className="flex items-center justify-between">
@@ -453,8 +460,8 @@ function ContactListPage() {
                 <ContactCardList
                   contacts={contacts}
                   selectedContacts={selectedContacts}
-                  onSelectContact={handleSelectContact}
-                  onSelectAll={handleSelectAll}
+                  onSelectContact={bulkOffered ? handleSelectContact : undefined}
+                  onSelectAll={bulkOffered ? handleSelectAll : undefined}
                   onContactClick={handleContactClick}
                   onDeleteContact={handleDeleteContact}
                 />

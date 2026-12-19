@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Pool, PoolClient } from 'pg';
 import { PG_POOL } from '../database/database.module';
+import { eligibleOrganization } from '../launch/policy';
 
 export type RecurringInvoiceItemValues = {
   productId: number | null;
@@ -913,7 +914,7 @@ export class RecurringInvoicesRepository {
     }>(
       `SELECT id, organization_id, created_by, next_run_date::text
        FROM recurring_invoice_templates
-       WHERE status = 'active'
+       WHERE status = 'active' AND ${eligibleOrganization('organization_id', 'recurring')}
          AND next_run_date <= CURRENT_DATE
          AND (end_date IS NULL OR end_date >= CURRENT_DATE)
        ORDER BY next_run_date, id

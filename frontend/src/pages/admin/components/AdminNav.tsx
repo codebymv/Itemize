@@ -7,7 +7,7 @@ import {
     SelectItem,
     SelectTrigger,
 } from '@/components/ui/select';
-import { Activity, Mail, BarChart3, Zap } from 'lucide-react';
+import { Activity, KeyRound, Mail, BarChart3, Zap } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 // Admin navigation items - Communications is now the default
@@ -16,6 +16,7 @@ const adminNav = [
     { title: 'Statistics', path: '/admin/stats', icon: BarChart3 },
     { title: 'Operations', path: '/admin/operations', icon: Activity },
     { title: 'Change Tier', path: '/admin/change-tier', icon: Zap },
+    { title: 'Workspace Access', path: '/admin/access', icon: KeyRound },
 ];
 
 export const AdminNav = () => {

@@ -1,6 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { PricingCards } from './PricingCards';
+import { LaunchContext, projectAccess } from '@/contexts/launch-access';
+
+const LAUNCH_SET = ['private', 'settings', 'export', 'crm', 'estimates', 'invoices', 'manualPayments'];
 
 describe('PricingCards', () => {
   it('shows the annual commitment alongside an accurate monthly equivalent', () => {
@@ -85,5 +88,107 @@ describe('PricingCards', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Subscribe to Solo' }));
     expect(onUpgrade).toHaveBeenCalledWith('starter');
+  });
+
+  it('lists only the tools a workspace is offered on its own plan cards', () => {
+    render(
+      <LaunchContext.Provider value={projectAccess([...LAUNCH_SET, 'invited', 'checkout'])}>
+        <PricingCards variant="dashboard" currentPlan="free" hideFree={false} showYearlyToggle={false} />
+      </LaunchContext.Provider>,
+    );
+
+    for (const line of [
+      'Workspace: lists, notes, and canvas',
+      'Organize and keep work in one place',
+      'Workspace included',
+      '5,000 contacts',
+      'Estimates and invoices',
+      '25,000 contacts',
+      'Own up to 3 organizations',
+    ]) {
+      expect(screen.getByText(line), line).toBeInTheDocument();
+    }
+    for (const line of [
+      'Full Workspace: lists, notes, whiteboards, and canvas',
+      '5,000 contacts and 3 calendars',
+      '5 workflows, 10 forms and 10 pages',
+      '3 seats per organization',
+      '1,000 metered emails per month',
+      'No monthly cap on signature documents',
+      '25 workflows, 50 forms and 50 pages',
+      '10,000 metered emails per month',
+    ]) {
+      expect(screen.queryByText(line), line).not.toBeInTheDocument();
+    }
+    expect(screen.getByText('$29')).toBeInTheDocument();
+    expect(screen.getByText('$49')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Upgrade to Solo' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Upgrade to Studio' })).toBeInTheDocument();
+  });
+
+  it('keeps a line once the workspace is offered what it promises', () => {
+    render(
+      <LaunchContext.Provider value={projectAccess([...LAUNCH_SET, 'estimateDelivery', 'signatures', 'team'])}>
+        <PricingCards variant="dashboard" currentPlan="starter" showYearlyToggle={false} />
+      </LaunchContext.Provider>,
+    );
+
+    expect(screen.getByText('Invoices and 25 documents first sent for signature per UTC month')).toBeInTheDocument();
+    expect(screen.getByText('3 seats per organization')).toBeInTheDocument();
+    expect(screen.getByText('1,000 metered emails per month')).toBeInTheDocument();
+    expect(screen.queryByText('5 workflows, 10 forms and 10 pages')).not.toBeInTheDocument();
+  });
+
+  it('replaces the plan actions with a plain note for a user who has not been invited', () => {
+    const onUpgrade = vi.fn();
+    render(
+      <LaunchContext.Provider value={projectAccess(LAUNCH_SET)}>
+        <PricingCards
+          variant="dashboard"
+          currentPlan="free"
+          starterTrialEligible
+          onUpgrade={onUpgrade}
+          showYearlyToggle={false}
+        />
+      </LaunchContext.Provider>,
+    );
+
+    expect(screen.queryByRole('button', { name: 'Start Solo Trial' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Upgrade to/ })).not.toBeInTheDocument();
+    expect(screen.getAllByText('An invitation is needed to change plans.')).toHaveLength(2);
+    expect(screen.queryByText('Start Solo free for 14 days. No credit card required.')).not.toBeInTheDocument();
+  });
+
+  it('lets an invited user start the trial while buying is not open yet', () => {
+    const onUpgrade = vi.fn();
+    render(
+      <LaunchContext.Provider value={projectAccess([...LAUNCH_SET, 'invited'])}>
+        <PricingCards
+          variant="dashboard"
+          currentPlan="free"
+          starterTrialEligible
+          onUpgrade={onUpgrade}
+          showYearlyToggle={false}
+        />
+      </LaunchContext.Provider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Start Solo Trial' }));
+    expect(onUpgrade).toHaveBeenCalledWith('starter');
+    expect(screen.queryByRole('button', { name: 'Upgrade to Studio' })).not.toBeInTheDocument();
+    expect(screen.getByText("Buying a plan isn't open for this workspace yet.")).toBeInTheDocument();
+  });
+
+  it('keeps the public plan cards complete whatever a workspace is offered', () => {
+    render(
+      <LaunchContext.Provider value={projectAccess(LAUNCH_SET)}>
+        <PricingCards showYearlyToggle={false} />
+      </LaunchContext.Provider>,
+    );
+
+    expect(screen.getByText('5 workflows, 10 forms and 10 pages')).toBeInTheDocument();
+    expect(screen.getByText('No monthly cap on signature documents')).toBeInTheDocument();
+    expect(screen.queryByText('An invitation is needed to change plans.')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Start Solo trial' }).length).toBeGreaterThan(0);
   });
 });

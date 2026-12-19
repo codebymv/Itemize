@@ -7,6 +7,7 @@ import logger from '@/lib/logger';
 import { loginWithGoogleAccessTokenViaGraphql } from '@/services/authGraphql';
 import type { SignupMode } from '@/services/authGraphql';
 import { safeLoginReturn } from '@/lib/loginReturn';
+import { INVITATION_NOTICE, invitationRequired } from '@/services/launchGraphql';
 
 /**
  * Google OAuth popup sign-in. Only use inside GoogleOAuthProvider
@@ -38,6 +39,10 @@ export function useGoogleSignIn() {
         navigate(redirectTo, { replace: true });
       } catch (error) {
         logger.error('Google login failed:', error);
+        if (invitationRequired(error)) {
+          toast({ ...INVITATION_NOTICE, variant: 'destructive' });
+          return;
+        }
         toast({
           title: 'Login failed',
           description: 'Failed to sign in with Google. Please try again.',

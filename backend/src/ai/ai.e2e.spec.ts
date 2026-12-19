@@ -23,6 +23,13 @@ describe('AI GraphQL HTTP contract', () => {
   const end = jest.fn();
   const originalGeminiKey = process.env.GEMINI_API_KEY;
   const originalOpenAiKey = process.env.OPENAI_API_KEY;
+  const launchKeys = ['ITEMIZE_DEFAULT_CAPABILITIES', 'ITEMIZE_ENABLED_PILOTS', 'ITEMIZE_OPERATOR_AVAILABLE'] as const;
+  const originalLaunch = launchKeys.map((key) => process.env[key]);
+  // This contract describes the assistant where it is available: every capability as it was before the launch boundary.
+  const asBefore = () => {
+    launchKeys.forEach((key) => delete process.env[key]);
+    process.env.ITEMIZE_DEFAULT_CAPABILITIES = 'legacy';
+  };
 
   beforeAll(async () => {
     process.env.JWT_SECRET = 'ai-e2e-secret';
@@ -31,6 +38,7 @@ describe('AI GraphQL HTTP contract', () => {
     process.env.NODE_ENV = 'test';
     delete process.env.GEMINI_API_KEY;
     delete process.env.OPENAI_API_KEY;
+    asBefore();
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(PG_POOL)
       .useValue({ query, end, connect: async () => ({ query, release: jest.fn() }) })
@@ -52,9 +60,30 @@ describe('AI GraphQL HTTP contract', () => {
     else process.env.GEMINI_API_KEY = originalGeminiKey;
     if (originalOpenAiKey === undefined) delete process.env.OPENAI_API_KEY;
     else process.env.OPENAI_API_KEY = originalOpenAiKey;
+    launchKeys.forEach((key, index) => {
+      if (originalLaunch[index] === undefined) delete process.env[key];
+      else process.env[key] = originalLaunch[index];
+    });
   });
 
-  beforeEach(() => query.mockReset());
+  beforeEach(() => {
+    query.mockReset();
+    asBefore();
+  });
+
+  it('keeps the public assistant off until it is switched on by its own name', async () => {
+    const issue = () => request(app.getHttpServer()).post('/graphql').send({ query: '{ marketingChatToken { token } }' }).expect(200);
+
+    // Nothing configured.
+    launchKeys.forEach((key) => delete process.env[key]);
+    expect((await issue()).body.errors[0].extensions).toMatchObject({ code: 'FORBIDDEN', reason: 'FEATURE_UNAVAILABLE' });
+
+    // Opening the workspace assistant for enrollment does not open the public one.
+    process.env.ITEMIZE_ENABLED_PILOTS = 'ai';
+    process.env.ITEMIZE_OPERATOR_AVAILABLE = 'true';
+    expect((await issue()).body.errors[0].extensions).toMatchObject({ code: 'FORBIDDEN', reason: 'FEATURE_UNAVAILABLE' });
+    expect(query).not.toHaveBeenCalled();
+  });
 
   it('issues and consumes a one-time public marketing capability', async () => {
     const issued = await request(app.getHttpServer())

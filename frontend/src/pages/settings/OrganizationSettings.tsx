@@ -1,4 +1,5 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import { useLaunch } from '@/contexts/launch-access';
 import { useNavigate } from 'react-router-dom';
 import {
   Building2,
@@ -220,6 +221,8 @@ export function OrganizationSettings({
   const currentRole = organization?.role ?? 'viewer';
   const canManage = currentRole === 'owner' || currentRole === 'admin';
   const isOwner = currentRole === 'owner';
+  const access = useLaunch();
+  const teamOffered = access.has('team');
   const currentUserId = Number(currentUser?.uid);
   const memberLimit = subscription?.limits?.users;
   const hasMemberLimit = typeof memberLimit === 'number' && memberLimit >= 0;
@@ -662,7 +665,7 @@ export function OrganizationSettings({
                 billing, features, and Workspace content.
               </SettingsInfoTooltip>
             </div>
-            {allowance?.canCreate ? (
+            {!access.invited ? null : allowance?.canCreate ? (
               <Dialog
                 open={createOrganizationOpen}
                 onOpenChange={(open) => {
@@ -716,7 +719,11 @@ export function OrganizationSettings({
               </Button>
             ) : null}
           </div>
-          {allowance && !allowance.canCreate && allowance.limit >= 0 && (
+          {!access.invited ? (
+            <p className="text-sm text-muted-foreground">
+              An invitation is needed to create another organization.
+            </p>
+          ) : allowance && !allowance.canCreate && allowance.limit >= 0 && (
             <p className="rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-sm text-muted-foreground">
               Upgrade or transfer ownership.
             </p>
@@ -818,228 +825,232 @@ export function OrganizationSettings({
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader className="flex-row items-center justify-between space-y-0">
-          <SettingsSectionTitle icon={Users}>
-            <span className="flex items-center gap-1.5">
-              Members
-              {canManage && (
-                <SettingsInfoTooltip label="About organization seats and invitations">
-                  Pending invitations reserve a seat and expire after seven days. Expiration
-                  dates appear in the invitation list.
-                </SettingsInfoTooltip>
-              )}
-            </span>
-          </SettingsSectionTitle>
-          {hasMemberLimit && (
-            <Badge variant={memberLimitReached ? 'outline' : 'secondary'}>
-              {usedSeats} of {memberLimit} seats
-            </Badge>
-          )}
-        </CardHeader>
-        <CardContent surface="inset" className="space-y-4">
-          {canManage && (
-            <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_9rem_auto]">
-              <Label htmlFor="member-email" className="sr-only">Member email</Label>
-              <Input
-                id="member-email"
-                type="email"
-                value={email}
-                placeholder="teammate@example.com"
-                aria-label="Member email"
-                disabled={memberLimitReached}
-                onChange={(event) => setEmail(event.target.value)}
-              />
-              <Label htmlFor="member-role" className="sr-only">Member role</Label>
-              <Select
-                value={inviteRole}
-                onValueChange={(value) => setInviteRole(value as typeof inviteRole)}
-                disabled={memberLimitReached}
-              >
-                <SelectTrigger id="member-role" aria-label="Member role"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {isOwner && <SelectItem value="admin">Admin</SelectItem>}
-                  <SelectItem value="member">Member</SelectItem>
-                  <SelectItem value="viewer">Viewer</SelectItem>
-                </SelectContent>
-              </Select>
-              <Button
-                onClick={() => void handleAddMember()}
-                disabled={memberSaving || memberLimitReached || !email.trim()}
-              >
-                {memberSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plus className="mr-2 h-4 w-4" />}
-                {memberLimitReached ? 'Plan limit reached' : 'Send invite'}
-              </Button>
-            </div>
-          )}
-
-          {canManage && invitations.length > 0 && (
-            <div className="space-y-2">
-              <p className="text-sm font-medium">Pending invitations</p>
-              <div className="divide-y rounded-lg border">
-                {invitations.map((invitation) => (
-                  <div key={invitation.id} className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-icon-accent">
-                      <Send className="h-4 w-4" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">{invitation.email}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {invitation.status === 'expired'
-                          ? 'Expired — resend to issue a new secure link'
-                          : `Expires ${new Date(invitation.expires_at).toLocaleDateString()}`}
-                      </p>
-                    </div>
-                    <Badge variant={invitation.status === 'expired' ? 'outline' : 'secondary'}>
-                      {invitation.status === 'expired' ? 'Expired' : roleLabel(invitation.role)}
-                    </Badge>
-                    <div className="flex items-center gap-1">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        aria-label={`Resend invitation to ${invitation.email}`}
-                        disabled={invitationActionPending(invitation.id)}
-                        onClick={() => void handleInvitationAction(invitation, 'resend')}
-                      >
-                        {invitationActionPending(invitation.id)
-                          ? <Loader2 className="h-4 w-4 animate-spin" />
-                          : <RefreshCw className="h-4 w-4" />}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        aria-label={`Revoke invitation to ${invitation.email}`}
-                        disabled={invitationActionPending(invitation.id)}
-                        onClick={() => void handleInvitationAction(invitation, 'revoke')}
-                      >
-                        <Trash2 className="h-4 w-4 text-destructive" />
-                      </Button>
-                    </div>
-                  </div>
-                ))}
+      {(teamOffered || members.length > 1 || invitations.length > 0) && (
+        <Card>
+          <CardHeader className="flex-row items-center justify-between space-y-0">
+            <SettingsSectionTitle icon={Users}>
+              <span className="flex items-center gap-1.5">
+                Members
+                {canManage && (
+                  <SettingsInfoTooltip label="About organization seats and invitations">
+                    Pending invitations reserve a seat and expire after seven days. Expiration
+                    dates appear in the invitation list.
+                  </SettingsInfoTooltip>
+                )}
+              </span>
+            </SettingsSectionTitle>
+            {hasMemberLimit && (
+              <Badge variant={memberLimitReached ? 'outline' : 'secondary'}>
+                {usedSeats} of {memberLimit} seats
+              </Badge>
+            )}
+          </CardHeader>
+          <CardContent surface="inset" className="space-y-4">
+            {canManage && teamOffered && (
+              <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_9rem_auto]">
+                <Label htmlFor="member-email" className="sr-only">Member email</Label>
+                <Input
+                  id="member-email"
+                  type="email"
+                  value={email}
+                  placeholder="teammate@example.com"
+                  aria-label="Member email"
+                  disabled={memberLimitReached}
+                  onChange={(event) => setEmail(event.target.value)}
+                />
+                <Label htmlFor="member-role" className="sr-only">Member role</Label>
+                <Select
+                  value={inviteRole}
+                  onValueChange={(value) => setInviteRole(value as typeof inviteRole)}
+                  disabled={memberLimitReached}
+                >
+                  <SelectTrigger id="member-role" aria-label="Member role"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {isOwner && <SelectItem value="admin">Admin</SelectItem>}
+                    <SelectItem value="member">Member</SelectItem>
+                    <SelectItem value="viewer">Viewer</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Button
+                  onClick={() => void handleAddMember()}
+                  disabled={memberSaving || memberLimitReached || !email.trim()}
+                >
+                  {memberSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plus className="mr-2 h-4 w-4" />}
+                  {memberLimitReached ? 'Plan limit reached' : 'Send invite'}
+                </Button>
               </div>
-            </div>
-          )}
+            )}
 
-          {loading ? (
-            <div className="h-24 animate-pulse rounded-lg bg-muted/50" />
-          ) : (
-            <div className="divide-y rounded-lg border">
-              {members.map((member) => {
-                const isSelf = member.user_id === currentUserId;
-                const canEdit = canManage && member.role !== 'owner' && !isSelf &&
-                  (isOwner || member.role !== 'admin');
-                const canTransfer = isOwner && member.role !== 'owner' && !isSelf &&
-                  Boolean(member.joined_at);
-                return (
-                  <div key={member.id} className="flex items-center gap-3 p-3">
-                    <UserAvatar avatarKey={isSelf ? currentUser?.avatarKey : member.avatar_key} name={member.user_name} email={member.email} className="h-9 w-9" />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium" title={member.user_name || member.email || 'Member'}>
-                        {member.user_name || member.email || 'Member'}
-                      </p>
-                      {member.user_name && (
-                        <p className="truncate text-xs text-muted-foreground" title={member.email}>
-                          {member.email}
+            {canManage && invitations.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-sm font-medium">Pending invitations</p>
+                <div className="divide-y rounded-lg border">
+                  {invitations.map((invitation) => (
+                    <div key={invitation.id} className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-icon-accent">
+                        <Send className="h-4 w-4" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium">{invitation.email}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {invitation.status === 'expired'
+                            ? 'Expired — resend to issue a new secure link'
+                            : `Expires ${new Date(invitation.expires_at).toLocaleDateString()}`}
                         </p>
-                      )}
-                    </div>
-                    <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-                      {canEdit ? (
-                        <Select
-                          value={member.role}
-                          onValueChange={(value) => void handleRoleChange(member, value)}
-                          disabled={memberActionId === member.id}
+                      </div>
+                      <Badge variant={invitation.status === 'expired' ? 'outline' : 'secondary'}>
+                        {invitation.status === 'expired' ? 'Expired' : roleLabel(invitation.role)}
+                      </Badge>
+                      <div className="flex items-center gap-1">
+                        {teamOffered && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`Resend invitation to ${invitation.email}`}
+                            disabled={invitationActionPending(invitation.id)}
+                            onClick={() => void handleInvitationAction(invitation, 'resend')}
+                          >
+                            {invitationActionPending(invitation.id)
+                              ? <Loader2 className="h-4 w-4 animate-spin" />
+                              : <RefreshCw className="h-4 w-4" />}
+                          </Button>
+                        )}
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Revoke invitation to ${invitation.email}`}
+                          disabled={invitationActionPending(invitation.id)}
+                          onClick={() => void handleInvitationAction(invitation, 'revoke')}
                         >
-                          <SelectTrigger className="h-9 w-28" aria-label={`Role for ${member.email}`}><SelectValue /></SelectTrigger>
-                          <SelectContent>
-                            {isOwner && <SelectItem value="admin">Admin</SelectItem>}
-                            <SelectItem value="member">Member</SelectItem>
-                            <SelectItem value="viewer">Viewer</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      ) : (
-                        <Badge variant="secondary">{roleLabel(member.role)}</Badge>
-                      )}
-                      {canTransfer && (
-                        <AlertDialog>
-                          <AlertDialogTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              aria-label={`Transfer ownership to ${member.email}`}
-                              disabled={memberActionId === member.id}
-                            >
-                              <Crown className="h-4 w-4 text-amber-600" />
-                            </Button>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent>
-                            <AlertDialogHeader>
-                              <AlertDialogTitle>
-                                Transfer ownership to {member.user_name || member.email}?
-                              </AlertDialogTitle>
-                              <AlertDialogDescription>
-                                They will become the organization owner. You will remain a member with the Admin role.
-                              </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                              <AlertDialogCancel>Cancel</AlertDialogCancel>
-                              <AlertDialogAction
-                                onClick={() => void handleTransferOwnership(member)}
-                                disabled={memberActionId !== null}
-                              >
-                                Transfer ownership
-                              </AlertDialogAction>
-                            </AlertDialogFooter>
-                          </AlertDialogContent>
-                        </AlertDialog>
-                      )}
-                      {canEdit && (
-                        <AlertDialog>
-                          <AlertDialogTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              aria-label={`Remove ${member.email}`}
-                              disabled={memberActionId === member.id}
-                            >
-                              {memberActionId === member.id
-                                ? <Loader2 className="h-4 w-4 animate-spin" />
-                                : <Trash2 className="h-4 w-4 text-destructive" />}
-                            </Button>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent>
-                            <AlertDialogHeader>
-                              <AlertDialogTitle>
-                                Remove {member.user_name || member.email}?
-                              </AlertDialogTitle>
-                              <AlertDialogDescription>
-                                They will immediately lose access to this organization and its content.
-                              </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                              <AlertDialogCancel>Cancel</AlertDialogCancel>
-                              <AlertDialogAction
-                                className="bg-destructive text-destructive-foreground interaction-button--destructive"
-                                onClick={() => void handleRemove(member)}
-                                disabled={memberActionId !== null}
-                              >
-                                Remove member
-                              </AlertDialogAction>
-                            </AlertDialogFooter>
-                          </AlertDialogContent>
-                        </AlertDialog>
-                      )}
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {loading ? (
+              <div className="h-24 animate-pulse rounded-lg bg-muted/50" />
+            ) : (
+              <div className="divide-y rounded-lg border">
+                {members.map((member) => {
+                  const isSelf = member.user_id === currentUserId;
+                  const canEdit = canManage && member.role !== 'owner' && !isSelf &&
+                    (isOwner || member.role !== 'admin');
+                  const canTransfer = teamOffered && isOwner && member.role !== 'owner' && !isSelf &&
+                    Boolean(member.joined_at);
+                  return (
+                    <div key={member.id} className="flex items-center gap-3 p-3">
+                      <UserAvatar avatarKey={isSelf ? currentUser?.avatarKey : member.avatar_key} name={member.user_name} email={member.email} className="h-9 w-9" />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium" title={member.user_name || member.email || 'Member'}>
+                          {member.user_name || member.email || 'Member'}
+                        </p>
+                        {member.user_name && (
+                          <p className="truncate text-xs text-muted-foreground" title={member.email}>
+                            {member.email}
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+                        {canEdit && teamOffered ? (
+                          <Select
+                            value={member.role}
+                            onValueChange={(value) => void handleRoleChange(member, value)}
+                            disabled={memberActionId === member.id}
+                          >
+                            <SelectTrigger className="h-9 w-28" aria-label={`Role for ${member.email}`}><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              {isOwner && <SelectItem value="admin">Admin</SelectItem>}
+                              <SelectItem value="member">Member</SelectItem>
+                              <SelectItem value="viewer">Viewer</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        ) : (
+                          <Badge variant="secondary">{roleLabel(member.role)}</Badge>
+                        )}
+                        {canTransfer && (
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                aria-label={`Transfer ownership to ${member.email}`}
+                                disabled={memberActionId === member.id}
+                              >
+                                <Crown className="h-4 w-4 text-amber-600" />
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>
+                                  Transfer ownership to {member.user_name || member.email}?
+                                </AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  They will become the organization owner. You will remain a member with the Admin role.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction
+                                  onClick={() => void handleTransferOwnership(member)}
+                                  disabled={memberActionId !== null}
+                                >
+                                  Transfer ownership
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        )}
+                        {canEdit && (
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                aria-label={`Remove ${member.email}`}
+                                disabled={memberActionId === member.id}
+                              >
+                                {memberActionId === member.id
+                                  ? <Loader2 className="h-4 w-4 animate-spin" />
+                                  : <Trash2 className="h-4 w-4 text-destructive" />}
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>
+                                  Remove {member.user_name || member.email}?
+                                </AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  They will immediately lose access to this organization and its content.
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction
+                                  className="bg-destructive text-destructive-foreground interaction-button--destructive"
+                                  onClick={() => void handleRemove(member)}
+                                  disabled={memberActionId !== null}
+                                >
+                                  Remove member
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {canManage && (
         <Card>

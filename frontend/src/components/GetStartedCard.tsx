@@ -24,6 +24,7 @@ import {
   type OrganizationBootstrap,
 } from '@/services/organizationBootstrapGraphql';
 import { useOrganization } from '@/hooks/useOrganization';
+import { useLaunch } from '@/contexts/launch-access';
 
 const STEP_COPY: Record<string, { label: string; description: string }> = {
   first_contact: {
@@ -68,6 +69,7 @@ export function GetStartedCard() {
   const navigate = useNavigate();
   const { organizationId } = useOrganization();
   const queryClient = useQueryClient();
+  const access = useLaunch();
   const queryKey = organizationBootstrapQueryKey(organizationId);
   const { iconBgClass, iconClass } = useStatStyles('theme');
 
@@ -92,13 +94,20 @@ export function GetStartedCard() {
   });
 
   if (isLoading || !data || data.dismissed) return null;
-  if (data.completedCount === data.totalCount) return null;
 
-  const percent = data.totalCount > 0
-    ? (data.completedCount / data.totalCount) * 100
+  // A step this workspace cannot take is left out, so the list can always be finished.
+  const steps = data.steps.filter((step) => access.allows(step.href)
+    && (step.id !== 'first_send' || access.has('estimateDelivery')));
+  const trimmed = steps.length !== data.steps.length;
+  const completedCount = trimmed ? steps.filter((step) => step.completed).length : data.completedCount;
+  const totalCount = trimmed ? steps.length : data.totalCount;
+  if (completedCount === totalCount) return null;
+
+  const percent = totalCount > 0
+    ? (completedCount / totalCount) * 100
     : 0;
-  const nextStep = data.steps.find((step) => !step.completed);
-  const isBusinessJourney = data.steps.some((step) => step.id === 'first_contact');
+  const nextStep = steps.find((step) => !step.completed);
+  const isBusinessJourney = steps.some((step) => step.id === 'first_contact');
 
   return (
     <Card className="@container mb-6">
@@ -109,7 +118,11 @@ export function GetStartedCard() {
             isBusinessJourney && '@[35rem]:flex @[35rem]:items-center @[35rem]:justify-between @[35rem]:gap-4',
           )}>
             <CardTitle className="text-base font-semibold">
-              {isBusinessJourney ? 'Get your first client approval' : 'Start your workspace'}
+              {!isBusinessJourney
+                ? 'Start your workspace'
+                : trimmed && !steps.some((step) => step.id === 'first_send')
+                  ? 'Set up your first estimate'
+                  : 'Get your first client approval'}
             </CardTitle>
             {!isBusinessJourney && (
               <p className="text-sm text-muted-foreground">
@@ -119,7 +132,7 @@ export function GetStartedCard() {
             <div className="mt-2 flex items-center gap-2 @[35rem]:mt-0 @[35rem]:shrink-0">
               <Progress value={percent} className="h-2 w-40 sm:w-56" />
               <span className="text-xs text-muted-foreground">
-                {data.completedCount}/{data.totalCount} complete
+                {completedCount}/{totalCount} complete
               </span>
             </div>
           </div>
@@ -134,7 +147,7 @@ export function GetStartedCard() {
         </div>
       </CardHeader>
       <CardContent className="space-y-1">
-        {data.steps.map((step) => (
+        {steps.map((step) => (
           <GetStartedRow
             key={step.id}
             step={step}

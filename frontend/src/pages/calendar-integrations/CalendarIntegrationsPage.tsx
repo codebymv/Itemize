@@ -39,6 +39,7 @@ import { AVAILABLE_PLANS_PATH } from '@/lib/settingsNavigation';
 import { QUERY_STALE_TIME_MS, shouldRetryQuery } from '@/lib/queryPolicy';
 import { CalendarAccountRow } from '@/components/integrations/CalendarAccountRow';
 import { GleamIntegration } from '@/components/integrations/GleamIntegration';
+import { useLaunch } from '@/contexts/launch-access';
 
 export function CalendarIntegrationsPage({
   embedded = false,
@@ -51,6 +52,7 @@ export function CalendarIntegrationsPage({
   const { isLoading: subscriptionLoading, isSubscribed } =
     useSubscriptionState();
   const queryClient = useQueryClient();
+  const access = useLaunch();
 
   const {
     organizationId,
@@ -337,8 +339,8 @@ export function CalendarIntegrationsPage({
             onRetry={() => void overviewQuery.refetch()}
           />
         ) : (
-          <div className="overflow-hidden rounded-lg border">
-            {organizationId && (
+          <div className={access.legacy ? 'overflow-hidden rounded-lg border' : 'overflow-hidden rounded-lg border [&>div:last-child]:border-b-0'}>
+            {organizationId && access.has('gleam') && (
               <GleamIntegration
                 key={organizationId}
                 organizationId={organizationId}
@@ -347,248 +349,262 @@ export function CalendarIntegrationsPage({
               />
             )}
 
-            <div className="border-b">
-              <IntegrationStatusRow
-                name="Google Calendar"
-                description="Sync availability and bookings with Google Calendar."
-                status={googleConnection ? 'connected' : 'disconnected'}
-                detail={googleConnection?.provider_email || undefined}
-                icon={<IntegrationProviderMark provider="google-calendar" />}
-                primaryLabel={googleConnection ? 'Add account' : 'Connect'}
-                onPrimary={() => void handleConnectGoogle()}
-                busy={connecting === 'google'}
-                expanded={expandedIntegration === 'google'}
-                onToggle={() => toggleIntegration('google')}
-                controlsId="google-integration-details"
-              />
-              {expandedIntegration === 'google' ? (
-                <div
-                  id="google-integration-details"
-                  className="border-t bg-muted/10 p-4 sm:p-5"
-                >
-                  <p className="text-sm font-medium">Calendar accounts</p>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Connected accounts supply availability and receive Itemize
-                    bookings.
-                  </p>
-                  {googleConnections.length > 0 ? (
-                    <div className="mt-4 divide-y overflow-hidden rounded-lg border bg-card">
-                      {googleConnections.map((connection) => (
-                        <CalendarAccountRow
-                          key={connection.id}
-                          connection={connection}
-                          organizationId={organizationId as number}
-                          onDisconnect={() =>
-                            void handleDisconnect(connection.id)
-                          }
-                          externalBusy={
-                            integrationPending &&
-                            activeIntegrationAction ===
-                              `disconnect-calendar-${connection.id}`
-                          }
-                        />
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="mt-4 rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-                      No Google Calendar account is connected yet.
+            {(access.has('calendarSync') || googleConnections.length > 0) && (
+              <div className="border-b">
+                <IntegrationStatusRow
+                  name="Google Calendar"
+                  description="Sync availability and bookings with Google Calendar."
+                  status={googleConnection ? 'connected' : 'disconnected'}
+                  detail={googleConnection?.provider_email || undefined}
+                  icon={<IntegrationProviderMark provider="google-calendar" />}
+                  primaryLabel={!access.has('calendarSync') ? undefined : googleConnection ? 'Add account' : 'Connect'}
+                  onPrimary={access.has('calendarSync') ? () => void handleConnectGoogle() : undefined}
+                  busy={connecting === 'google'}
+                  expanded={expandedIntegration === 'google'}
+                  onToggle={() => toggleIntegration('google')}
+                  controlsId="google-integration-details"
+                />
+                {expandedIntegration === 'google' ? (
+                  <div
+                    id="google-integration-details"
+                    className="border-t bg-muted/10 p-4 sm:p-5"
+                  >
+                    <p className="text-sm font-medium">Calendar accounts</p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Connected accounts supply availability and receive Itemize
+                      bookings.
                     </p>
-                  )}
-                </div>
-              ) : null}
-            </div>
+                    {googleConnections.length > 0 ? (
+                      <div className="mt-4 divide-y overflow-hidden rounded-lg border bg-card">
+                        {googleConnections.map((connection) => (
+                          <CalendarAccountRow
+                            key={connection.id}
+                            connection={connection}
+                            organizationId={organizationId as number}
+                            onDisconnect={() =>
+                              void handleDisconnect(connection.id)
+                            }
+                            externalBusy={
+                              integrationPending &&
+                              activeIntegrationAction ===
+                                `disconnect-calendar-${connection.id}`
+                            }
+                          />
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="mt-4 rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+                        No Google Calendar account is connected yet.
+                      </p>
+                    )}
+                  </div>
+                ) : null}
+              </div>
+            )}
 
-            <div className="border-b">
-              <IntegrationStatusRow
-                name="Facebook"
-                description="Bring Page messages into the Itemize inbox."
-                status={
-                  !overview?.facebookStatusAvailable
-                    ? 'unavailable'
-                    : facebookChannel
-                      ? 'connected'
-                      : 'disconnected'
-                }
-                detail={facebookChannel?.name || undefined}
-                icon={<IntegrationProviderMark provider="facebook" />}
-                primaryLabel={
-                  !overview?.facebookStatusAvailable
-                    ? 'Retry'
-                    : facebookChannel
-                      ? 'Reconnect'
-                      : 'Connect'
-                }
-                secondaryLabel="Inbox"
-                onPrimary={
-                  !overview?.facebookStatusAvailable
-                    ? () => void overviewQuery.refetch()
-                    : () => void handleConnectFacebook()
-                }
-                onSecondary={() => navigate('/social')}
-                onDisconnect={
-                  facebookChannel
-                    ? () => void handleDisconnectFacebook()
-                    : undefined
-                }
-                busy={
-                  connecting === 'facebook' ||
-                  activeIntegrationAction === 'disconnect-facebook'
-                }
-                expanded={expandedIntegration === 'facebook'}
-                onToggle={() => toggleIntegration('facebook')}
-                controlsId="facebook-integration-details"
-              />
-              {expandedIntegration === 'facebook' ? (
-                <div
-                  id="facebook-integration-details"
-                  className="grid gap-3 border-t bg-muted/10 p-4 text-sm sm:grid-cols-2 sm:p-5"
-                >
-                  <div className="rounded-lg border bg-card p-4">
-                    <p className="text-xs uppercase tracking-wide text-muted-foreground">
-                      Connected Page
-                    </p>
-                    <p className="mt-2 font-medium">
-                      {facebookChannel?.name || 'No Page connected'}
+            {(access.has('social') || facebookChannel) && (
+              <div className="border-b">
+                <IntegrationStatusRow
+                  name="Facebook"
+                  description="Bring Page messages into the Itemize inbox."
+                  status={
+                    !overview?.facebookStatusAvailable
+                      ? 'unavailable'
+                      : facebookChannel
+                        ? 'connected'
+                        : 'disconnected'
+                  }
+                  detail={facebookChannel?.name || undefined}
+                  icon={<IntegrationProviderMark provider="facebook" />}
+                  primaryLabel={
+                    !overview?.facebookStatusAvailable
+                      ? 'Retry'
+                      : !access.has('social')
+                        ? undefined
+                        : facebookChannel
+                          ? 'Reconnect'
+                          : 'Connect'
+                  }
+                  secondaryLabel="Inbox"
+                  onPrimary={
+                    !overview?.facebookStatusAvailable
+                      ? () => void overviewQuery.refetch()
+                      : () => void handleConnectFacebook()
+                  }
+                  onSecondary={access.allows('/social') ? () => navigate('/social') : undefined}
+                  onDisconnect={
+                    facebookChannel
+                      ? () => void handleDisconnectFacebook()
+                      : undefined
+                  }
+                  busy={
+                    connecting === 'facebook' ||
+                    activeIntegrationAction === 'disconnect-facebook'
+                  }
+                  expanded={expandedIntegration === 'facebook'}
+                  onToggle={() => toggleIntegration('facebook')}
+                  controlsId="facebook-integration-details"
+                />
+                {expandedIntegration === 'facebook' ? (
+                  <div
+                    id="facebook-integration-details"
+                    className="grid gap-3 border-t bg-muted/10 p-4 text-sm sm:grid-cols-2 sm:p-5"
+                  >
+                    <div className="rounded-lg border bg-card p-4">
+                      <p className="text-xs uppercase tracking-wide text-muted-foreground">
+                        Connected Page
+                      </p>
+                      <p className="mt-2 font-medium">
+                        {facebookChannel?.name || 'No Page connected'}
+                      </p>
+                    </div>
+                    <div className="rounded-lg border bg-card p-4">
+                      <p className="text-xs uppercase tracking-wide text-muted-foreground">
+                        Message destination
+                      </p>
+                      <p className="mt-2 font-medium">Itemize Inbox</p>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            )}
+
+            {(access.has('connect') || stripeConnected) && (
+              <div className="border-b">
+                <IntegrationStatusRow
+                  name="Stripe"
+                  description="Accept card payments on invoices to your Stripe account."
+                  status={
+                    !overview?.stripeStatusAvailable
+                      ? 'unavailable'
+                      : stripeConnected
+                        ? 'connected'
+                        : 'disconnected'
+                  }
+                  icon={<IntegrationProviderMark provider="stripe" />}
+                  primaryLabel={
+                    !overview?.stripeStatusAvailable
+                      ? 'Retry'
+                      : !access.has('connect')
+                        ? undefined
+                        : stripeConnected
+                          ? 'Reconnect'
+                          : 'Connect'
+                  }
+                  secondaryLabel="Payments"
+                  onPrimary={
+                    !overview?.stripeStatusAvailable
+                      ? () => void overviewQuery.refetch()
+                      : () => void handleConnectStripe()
+                  }
+                  onSecondary={access.allows('/payment-settings') ? () => navigate('/payment-settings') : undefined}
+                  onDisconnect={
+                    stripeConnected
+                      ? () => void handleDisconnectStripe()
+                      : undefined
+                  }
+                  busy={
+                    connecting === 'stripe' ||
+                    activeIntegrationAction === 'disconnect-stripe'
+                  }
+                  expanded={expandedIntegration === 'stripe'}
+                  onToggle={() => toggleIntegration('stripe')}
+                  controlsId="stripe-integration-details"
+                />
+                {expandedIntegration === 'stripe' ? (
+                  <div
+                    id="stripe-integration-details"
+                    className="border-t bg-muted/10 p-4 sm:p-5"
+                  >
+                    <p className="text-sm font-medium">Invoice payments</p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {stripeConnected
+                        ? 'Stripe is ready to process card payments from Itemize invoices.'
+                        : 'Connect Stripe to add secure card payment options to invoices.'}
                     </p>
                   </div>
-                  <div className="rounded-lg border bg-card p-4">
-                    <p className="text-xs uppercase tracking-wide text-muted-foreground">
-                      Message destination
+                ) : null}
+              </div>
+            )}
+
+            {access.has('workflows') && (
+              <div className="border-b">
+                <IntegrationStatusRow
+                  name="Webhooks"
+                  description="Send events to other tools from automations."
+                  status="available"
+                  icon={<IntegrationProviderMark provider="webhooks" />}
+                  primaryLabel="Open automations"
+                  onPrimary={() => navigate('/automations')}
+                  expanded={expandedIntegration === 'webhooks'}
+                  onToggle={() => toggleIntegration('webhooks')}
+                  controlsId="webhooks-integration-details"
+                />
+                {expandedIntegration === 'webhooks' ? (
+                  <div
+                    id="webhooks-integration-details"
+                    className="border-t bg-muted/10 p-4 sm:p-5"
+                  >
+                    <p className="text-sm font-medium">Automation delivery</p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Choose an Itemize event, add your endpoint, and control the
+                      payload from the automation builder.
                     </p>
-                    <p className="mt-2 font-medium">Itemize Inbox</p>
                   </div>
-                </div>
-              ) : null}
-            </div>
+                ) : null}
+              </div>
+            )}
 
-            <div className="border-b">
-              <IntegrationStatusRow
-                name="Stripe"
-                description="Accept card payments on invoices to your Stripe account."
-                status={
-                  !overview?.stripeStatusAvailable
-                    ? 'unavailable'
-                    : stripeConnected
+            {(access.has('calendarSync') || outlookConnections.length > 0) && (
+              <div>
+                <IntegrationStatusRow
+                  name="Outlook Calendar"
+                  description="Sync Outlook calendars for bookings."
+                  status={
+                    outlookConnections.some((connection) => connection.is_active)
                       ? 'connected'
-                      : 'disconnected'
-                }
-                icon={<IntegrationProviderMark provider="stripe" />}
-                primaryLabel={
-                  !overview?.stripeStatusAvailable
-                    ? 'Retry'
-                    : stripeConnected
-                      ? 'Reconnect'
-                      : 'Connect'
-                }
-                secondaryLabel="Payments"
-                onPrimary={
-                  !overview?.stripeStatusAvailable
-                    ? () => void overviewQuery.refetch()
-                    : () => void handleConnectStripe()
-                }
-                onSecondary={() => navigate('/payment-settings')}
-                onDisconnect={
-                  stripeConnected
-                    ? () => void handleDisconnectStripe()
-                    : undefined
-                }
-                busy={
-                  connecting === 'stripe' ||
-                  activeIntegrationAction === 'disconnect-stripe'
-                }
-                expanded={expandedIntegration === 'stripe'}
-                onToggle={() => toggleIntegration('stripe')}
-                controlsId="stripe-integration-details"
-              />
-              {expandedIntegration === 'stripe' ? (
-                <div
-                  id="stripe-integration-details"
-                  className="border-t bg-muted/10 p-4 sm:p-5"
-                >
-                  <p className="text-sm font-medium">Invoice payments</p>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {stripeConnected
-                      ? 'Stripe is ready to process card payments from Itemize invoices.'
-                      : 'Connect Stripe to add secure card payment options to invoices.'}
-                  </p>
-                </div>
-              ) : null}
-            </div>
-
-            <div className="border-b">
-              <IntegrationStatusRow
-                name="Webhooks"
-                description="Send events to other tools from automations."
-                status="available"
-                icon={<IntegrationProviderMark provider="webhooks" />}
-                primaryLabel="Open automations"
-                onPrimary={() => navigate('/automations')}
-                expanded={expandedIntegration === 'webhooks'}
-                onToggle={() => toggleIntegration('webhooks')}
-                controlsId="webhooks-integration-details"
-              />
-              {expandedIntegration === 'webhooks' ? (
-                <div
-                  id="webhooks-integration-details"
-                  className="border-t bg-muted/10 p-4 sm:p-5"
-                >
-                  <p className="text-sm font-medium">Automation delivery</p>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Choose an Itemize event, add your endpoint, and control the
-                    payload from the automation builder.
-                  </p>
-                </div>
-              ) : null}
-            </div>
-
-            <div>
-              <IntegrationStatusRow
-                name="Outlook Calendar"
-                description="Sync Outlook calendars for bookings."
-                status={
-                  outlookConnections.some((connection) => connection.is_active)
-                    ? 'connected'
-                    : 'soon'
-                }
-                icon={<IntegrationProviderMark provider="outlook-calendar" />}
-                primaryLabel={
-                  outlookConnections.length > 0 ? undefined : 'Coming soon'
-                }
-                expanded={expandedIntegration === 'outlook'}
-                onToggle={() => toggleIntegration('outlook')}
-                controlsId="outlook-integration-details"
-              />
-              {expandedIntegration === 'outlook' ? (
-                <div
-                  id="outlook-integration-details"
-                  className="border-t bg-muted/10 p-4 sm:p-5"
-                >
-                  {outlookConnections.length > 0 ? (
-                    <div className="divide-y overflow-hidden rounded-lg border bg-card">
-                      {outlookConnections.map((connection) => (
-                        <CalendarAccountRow
-                          key={connection.id}
-                          connection={connection}
-                          organizationId={organizationId as number}
-                          onDisconnect={() =>
-                            void handleDisconnect(connection.id)
-                          }
-                          externalBusy={
-                            integrationPending &&
-                            activeIntegrationAction ===
-                              `disconnect-calendar-${connection.id}`
-                          }
-                        />
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-sm text-muted-foreground">
-                      Outlook Calendar connection support is coming soon.
-                    </p>
-                  )}
-                </div>
-              ) : null}
-            </div>
+                      : 'soon'
+                  }
+                  icon={<IntegrationProviderMark provider="outlook-calendar" />}
+                  primaryLabel={
+                    outlookConnections.length > 0 ? undefined : 'Coming soon'
+                  }
+                  expanded={expandedIntegration === 'outlook'}
+                  onToggle={() => toggleIntegration('outlook')}
+                  controlsId="outlook-integration-details"
+                />
+                {expandedIntegration === 'outlook' ? (
+                  <div
+                    id="outlook-integration-details"
+                    className="border-t bg-muted/10 p-4 sm:p-5"
+                  >
+                    {outlookConnections.length > 0 ? (
+                      <div className="divide-y overflow-hidden rounded-lg border bg-card">
+                        {outlookConnections.map((connection) => (
+                          <CalendarAccountRow
+                            key={connection.id}
+                            connection={connection}
+                            organizationId={organizationId as number}
+                            onDisconnect={() =>
+                              void handleDisconnect(connection.id)
+                            }
+                            externalBusy={
+                              integrationPending &&
+                              activeIntegrationAction ===
+                                `disconnect-calendar-${connection.id}`
+                            }
+                          />
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">
+                        Outlook Calendar connection support is coming soon.
+                      </p>
+                    )}
+                  </div>
+                ) : null}
+              </div>
+            )}
           </div>
         )}
       </CardContent>

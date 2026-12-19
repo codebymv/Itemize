@@ -1,3 +1,4 @@
+import { eligibleOrganization } from '../launch/policy';
 import { contactCapacity, lockContactCreation } from '../contacts/contact-capacity';
 import { paidEntitlementSql } from '../billing/paid-entitlement.sql';
 import { Inject, Injectable, Logger } from '@nestjs/common';
@@ -99,7 +100,7 @@ export class PublicBookingsRepository {
            o.name as organization_name
          FROM calendars c
          JOIN organizations o ON c.organization_id = o.id
-         WHERE c.id = $1 AND c.is_active = TRUE
+         WHERE c.id = $1 AND c.is_active = TRUE AND ${eligibleOrganization('c.organization_id','booking')}
            AND ${paidEntitlementSql('o')}`,
         [calendarId],
       );
@@ -129,7 +130,7 @@ export class PublicBookingsRepository {
       const calendar = await client.query<SlotPolicyCalendarRow>(
         `SELECT id, duration_minutes, min_notice_hours, max_future_days, timezone
          FROM calendars
-         WHERE id = $1 AND is_active = TRUE
+         WHERE id = $1 AND is_active = TRUE AND ${eligibleOrganization('organization_id','booking')}
            AND EXISTS (SELECT 1 FROM organizations organization WHERE organization.id = calendars.organization_id
              AND ${paidEntitlementSql('organization')})`,
         [calendarId],
@@ -165,7 +166,7 @@ export class PublicBookingsRepository {
       }>(
         `SELECT id, organization_id, public_id, duration_minutes, assigned_to, min_notice_hours, timezone
          FROM calendars
-         WHERE id = $1 AND is_active = TRUE
+         WHERE id = $1 AND is_active = TRUE AND ${eligibleOrganization('organization_id','booking')}
            AND EXISTS (SELECT 1 FROM organizations organization WHERE organization.id = calendars.organization_id
              AND ${paidEntitlementSql('organization')})`,
         [resolvedCalendarId],
@@ -205,7 +206,7 @@ export class PublicBookingsRepository {
       const current = await client.query<typeof calendar>(
         `SELECT id, organization_id, public_id, duration_minutes, assigned_to, min_notice_hours, timezone
          FROM calendars
-         WHERE id = $1 AND is_active = TRUE
+         WHERE id = $1 AND is_active = TRUE AND ${eligibleOrganization('organization_id','booking')}
            AND EXISTS (SELECT 1 FROM organizations organization WHERE organization.id = calendars.organization_id
              AND ${paidEntitlementSql('organization')})
          FOR UPDATE`,
@@ -438,11 +439,9 @@ export class PublicBookingsRepository {
          workflow_id, organization_id, contact_id, trigger_type,
          entity_type, entity_id, payload, status, event_key,
          source, occurred_at, next_attempt_at
-       ) VALUES (
-         NULL, $1, $2, $3,
+       ) SELECT NULL, $1, $2, $3,
          'booking', $4, $5::jsonb, 'queued', $6,
-         'domain', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
-       )
+         'domain', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP FROM (SELECT $1::int id) scope WHERE ${eligibleOrganization('scope.id','workflows')}
        ON CONFLICT (event_key) WHERE event_key IS NOT NULL DO NOTHING`,
       [
         values.organizationId,

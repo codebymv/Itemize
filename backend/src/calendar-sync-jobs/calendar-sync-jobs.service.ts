@@ -1,3 +1,4 @@
+import { eligibleOrganization } from '../launch/policy';
 /**
  * Faithful port of the legacy calendar sync worker
  * (backend/src/jobs/calendar-sync-jobs.js): SKIP LOCKED claims with a
@@ -328,13 +329,13 @@ export class CalendarSyncJobsService {
         `WITH candidate AS (
            SELECT id
            FROM calendar_sync_jobs
-           WHERE (
+           WHERE ${eligibleOrganization('organization_id', 'calendarSync')} AND ((
                status IN ('queued', 'retry')
                AND next_attempt_at <= CURRENT_TIMESTAMP
              ) OR (
                status = 'processing'
                AND lease_expires_at <= CURRENT_TIMESTAMP
-             )
+             ))
            ORDER BY next_attempt_at, created_at, id
            FOR UPDATE SKIP LOCKED
            LIMIT 1

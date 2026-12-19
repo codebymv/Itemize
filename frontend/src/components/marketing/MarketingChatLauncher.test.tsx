@@ -1,8 +1,9 @@
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import MarketingChatLauncher from './MarketingChatLauncher';
+import { GraphqlRequestError } from '@/services/graphqlClient';
 
 const aiGraphqlMock = vi.hoisted(() => ({
   fetchMarketingChatToken: vi.fn(),
@@ -114,5 +115,57 @@ describe('MarketingChatLauncher', () => {
 
     expect(await screen.findByRole('dialog', { name: /ask about itemize/i })).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/ask about itemize/i)).toHaveValue('Talk to Sales');
+  });
+
+  it('keeps the launcher out of sight until the first answer arrives', async () => {
+    let answer: (token: string) => void = () => undefined;
+    aiGraphqlMock.fetchMarketingChatToken.mockReturnValue(new Promise<string>((resolve) => {
+      answer = resolve;
+    }));
+    render(<MarketingChatLauncher />);
+
+    const launcher = screen.getByRole('button', { name: /ask about itemize/i });
+    expect(launcher).toHaveClass('invisible');
+
+    await act(async () => {
+      answer('ask-token');
+    });
+    expect(launcher).not.toHaveClass('invisible');
+  });
+
+  it('removes the launcher without a message when the assistant is not offered', async () => {
+    aiGraphqlMock.fetchMarketingChatToken.mockRejectedValue(new GraphqlRequestError(
+      'This feature is unavailable for this workspace.',
+      200,
+      'FORBIDDEN',
+      'FEATURE_UNAVAILABLE',
+    ));
+    const view = render(<MarketingChatLauncher />);
+
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: /ask about itemize/i })).not.toBeInTheDocument();
+    });
+    expect(view.container).toBeEmptyDOMElement();
+
+    act(() => {
+      window.dispatchEvent(new CustomEvent('itemize:open-marketing-chat', {
+        detail: { prompt: 'Talk to Sales' },
+      }));
+    });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(view.container).toBeEmptyDOMElement();
+  });
+
+  it('keeps the launcher when the first answer fails for any other reason', async () => {
+    aiGraphqlMock.fetchMarketingChatToken.mockRejectedValue(new GraphqlRequestError(
+      'Too many requests',
+      429,
+      'RATE_LIMITED',
+    ));
+    render(<MarketingChatLauncher />);
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /ask about itemize/i })).not.toHaveClass('invisible');
+    });
   });
 });

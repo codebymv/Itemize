@@ -5,6 +5,9 @@ import { DeferredToaster } from "@/components/DeferredToaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { OrganizationProvider } from '@/contexts/OrganizationContext';
+import { LaunchProvider } from '@/contexts/LaunchProvider';
+import { WorkspaceBoundary } from '@/contexts/LaunchAccess';
+import { useLaunch } from '@/contexts/launch-access';
 import React, { useEffect, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation, useParams } from "react-router-dom";
 import { ThemeProvider } from "next-themes";
@@ -65,7 +68,8 @@ const SharedWhiteboardPage = React.lazy(() => import("./pages/SharedWhiteboardPa
 const SharedWireframePage = React.lazy(() => import("./pages/SharedWireframePage"));
 const SharedVaultPage = React.lazy(() => import("./pages/SharedVaultPage"));
 const CanvasPage = React.lazy(() => import("./pages/canvas"));
-const DashboardPage = React.lazy(() => import("./pages/DashboardPage"));
+const FullDashboard = React.lazy(() => import("./pages/DashboardPage"));
+const WorkspaceDashboard = React.lazy(() => import("./pages/dashboard/WorkspaceDashboard"));
 const SettingsPage = React.lazy(() => import("./pages/SettingsPage"));
 const AdminPage = React.lazy(() => import("./pages/AdminPage"));
 const ContactsPage = React.lazy(() => import("./pages/contacts/ContactsPage"));
@@ -187,8 +191,9 @@ const RootRedirect = () => {
   const { currentUser, loading } = useAuthState();
   const { isLoading, isSubscribed, subscription, error } = useSubscriptionState();
   const { refreshSubscription } = useSubscriptionFeatures();
+  const access = useLaunch();
 
-  if (loading || (currentUser && isLoading)) {
+  if (loading || (currentUser && (isLoading || access.loading))) {
     return <PageLoading className="min-h-screen" />;
   }
 
@@ -205,7 +210,7 @@ const RootRedirect = () => {
   }
 
   return currentUser
-    ? <Navigate to={preferredHomePath(isSubscribed)} replace />
+    ? <Navigate to={access.home(preferredHomePath(isSubscribed))} replace />
     : <Navigate to="/home" replace />;
 };
 
@@ -229,9 +234,15 @@ const PublicLayout = ({ children }: { children: React.ReactNode }) => {
 const AuthenticatedLayout = ({ children }: { children: React.ReactNode }) => {
   return (
     <AppShell>
-      {children}
+      <WorkspaceBoundary>{children}</WorkspaceBoundary>
     </AppShell>
   );
+};
+
+// The full dashboard reads reporting and payment data. Without both, the workspace gets the client-work view.
+const DashboardPage = () => {
+  const access = useLaunch();
+  return access.has('analytics') && access.has('manualPayments') ? <FullDashboard /> : <WorkspaceDashboard />;
 };
 
 const EntitledRoute = ({ requiredPlan = 'starter' }: { requiredPlan?: Plan }) => {
@@ -542,6 +553,7 @@ const App = () => {
           >
             <AuthProvider>
               <OrganizationProvider>
+                <LaunchProvider>
                 <OnboardingProvider>
                   <SubscriptionProviderWrapper>
                     <AISuggestProvider>
@@ -555,6 +567,7 @@ const App = () => {
                     </AISuggestProvider>
                   </SubscriptionProviderWrapper>
                 </OnboardingProvider>
+                </LaunchProvider>
               </OrganizationProvider>
             </AuthProvider>
           </BrowserRouter>

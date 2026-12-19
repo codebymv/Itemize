@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useLaunch } from '@/contexts/launch-access';
 import { CardAccentProvider, contrastTextFor, defaultCardAccent } from '@/lib/cardAccent';
 import { CardHeader, CardTitle } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -39,6 +40,7 @@ const WhiteboardCard: React.FC<WhiteboardCardProps> = ({
   const whiteboardDisplayColor = whiteboard.color_value || categoryColor || defaultCardAccent(); // Default to blue if no color is set
 
   const coarsePointer = useCoarsePointer();
+  const canShare = useLaunch().has('sharing') || Boolean(whiteboard.is_public);
   const [scaledCanvasHeight, setScaledCanvasHeight] = useState<number | undefined>(undefined);
 
   // State for delete confirmation modal
@@ -241,10 +243,12 @@ const WhiteboardCard: React.FC<WhiteboardCardProps> = ({
                         <Edit3 className="mr-2 h-4 w-4" />
                         Edit Title
                       </DropdownMenuItem>
-                      <DropdownMenuItem onClick={handleShareWhiteboard} className="group/menu font-raleway">
-                        <Share2 className="mr-2 h-4 w-4" />
-                        Share
-                      </DropdownMenuItem>
+                      {canShare && (
+                        <DropdownMenuItem onClick={handleShareWhiteboard} className="group/menu font-raleway">
+                          <Share2 className="mr-2 h-4 w-4" />
+                          Share
+                        </DropdownMenuItem>
+                      )}
                       <DropdownMenuItem onClick={() => void archive('whiteboard', whiteboard.id)} className="group/menu font-raleway">
                         <Archive className="mr-2 h-4 w-4" />
                         Archive

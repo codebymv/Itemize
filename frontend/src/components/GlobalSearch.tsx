@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, X, ChevronRight, LayoutDashboard, List, StickyNote, FileText, FileSignature, Users, Inbox, Zap, Calendar, BarChart3, PenTool, Workflow, Lock, Package, Megaphone, LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -10,9 +10,10 @@ import { EmptyState } from '@/components/EmptyState';
 import { ErrorState } from '@/components/ErrorState';
 import { FailureNotice } from '@/components/FailureNotice';
 import { useOrganization } from '@/hooks/useOrganization';
+import { useLaunch } from '@/contexts/launch-access';
 import { cn } from '@/lib/utils';
 import { searchOrganizationViaGraphql } from '@/services/globalSearchGraphql';
-import { getWorkspaceContentSnapshotViaGraphql } from '@/services/workspaceContentSnapshotGraphql';
+import { getWorkspaceContentSnapshotViaGraphql, type WorkspaceContentSnapshot } from '@/services/workspaceContentSnapshotGraphql';
 import { normalizeWhiteboardSearchRows } from './globalSearchUtils';
 import type { Invoice } from '@/services/invoicesApi';
 import type { SignatureDocument } from '@/services/signaturesApi';
@@ -32,7 +33,7 @@ interface GlobalSearchProps {
   hasPaidAccess: boolean;
 }
 
-const STATIC_PAGES: SearchResult[] = [
+const STATIC_PAGES: (SearchResult & { needs?: string })[] = [
   { id: 'page-dashboard', type: 'page', title: 'Dashboard', subtitle: 'Overview', icon: LayoutDashboard, href: '/dashboard' },
   { id: 'page-canvas', type: 'page', title: 'Canvas', subtitle: 'All content', icon: List, href: '/canvas' },
   { id: 'page-contacts', type: 'page', title: 'Contacts', subtitle: 'Manage contacts', icon: Users, href: '/contacts' },
@@ -42,7 +43,7 @@ const STATIC_PAGES: SearchResult[] = [
   { id: 'page-campaigns', type: 'page', title: 'Campaigns', subtitle: 'Email campaigns', icon: Megaphone, href: '/campaigns' },
   { id: 'page-segments', type: 'page', title: 'Segments', subtitle: 'Contact segments', icon: Package, href: '/segments' },
   { id: 'page-pipelines', type: 'page', title: 'Pipelines', subtitle: 'Deals & sales', icon: StickyNote, href: '/pipelines' },
-  { id: 'page-analytics', type: 'page', title: 'Analytics', subtitle: 'Statistics', icon: BarChart3, href: '/analytics' },
+  { id: 'page-analytics', type: 'page', title: 'Analytics', subtitle: 'Statistics', icon: BarChart3, href: '/dashboard', needs: 'analytics' },
   { id: 'page-forms', type: 'page', title: 'Forms', subtitle: 'Custom forms', icon: FileText, href: '/forms' },
   { id: 'page-settings', type: 'page', title: 'Settings', subtitle: 'Account settings', icon: FileText, href: '/settings' },
 ];
@@ -50,6 +51,7 @@ const STATIC_PAGES: SearchResult[] = [
 export function GlobalSearch({ open, onClose, hasPaidAccess }: GlobalSearchProps) {
   const navigate = useNavigate();
   const { organizationId } = useOrganization();
+  const access = useLaunch();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<SearchResult[]>([]);
   const [loading, setLoading] = useState(false);
@@ -58,6 +60,15 @@ export function GlobalSearch({ open, onClose, hasPaidAccess }: GlobalSearchProps
   const [selectedIndex, setSelectedIndex] = useState<number | string>(-1);
   const inputRef = useRef<HTMLInputElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
+
+  // One list for what is drawn and what the keyboard walks.
+  const pages = useMemo(() => {
+    const offered = STATIC_PAGES.filter((page) => access.allows(page.href) && (!page.needs || access.has(page.needs)));
+    return hasPaidAccess
+      ? offered
+      : offered.filter((page) => page.href === '/canvas' || page.href === '/settings');
+  }, [access, hasPaidAccess]);
+  const quickLinks = useMemo(() => (hasPaidAccess ? pages.slice(0, 5) : pages), [hasPaidAccess, pages]);
 
   const handleSelect = useCallback((result: SearchResult) => {
     navigate(result.href);
@@ -84,7 +95,7 @@ export function GlobalSearch({ open, onClose, hasPaidAccess }: GlobalSearchProps
         e.preventDefault();
         if (!query) {
           // Quick links navigation
-          const maxIndex = STATIC_PAGES.slice(0, 5).length - 1;
+          const maxIndex = quickLinks.length - 1;
           const currentNumIndex = typeof selectedIndex === 'number' && selectedIndex >= 0 ? selectedIndex : -1;
           setSelectedIndex(Math.min(currentNumIndex + 1, maxIndex));
         } else {
@@ -111,8 +122,8 @@ export function GlobalSearch({ open, onClose, hasPaidAccess }: GlobalSearchProps
       if (e.key === 'Enter') {
         e.preventDefault();
         if (typeof selectedIndex === 'number' && selectedIndex >= 0) {
-          if (!query && STATIC_PAGES[selectedIndex]) {
-            handleSelect(STATIC_PAGES[selectedIndex]);
+          if (!query && quickLinks[selectedIndex]) {
+            handleSelect(quickLinks[selectedIndex]);
           } else if (results[selectedIndex]) {
             handleSelect(results[selectedIndex]);
           }
@@ -125,7 +136,7 @@ export function GlobalSearch({ open, onClose, hasPaidAccess }: GlobalSearchProps
       window.addEventListener('keydown', handleKeyDown);
       return () => window.removeEventListener('keydown', handleKeyDown);
     }
-  }, [handleSelect, open, onClose, results, selectedIndex, query]);
+  }, [handleSelect, open, onClose, quickLinks, results, selectedIndex, query]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -144,10 +155,7 @@ export function GlobalSearch({ open, onClose, hasPaidAccess }: GlobalSearchProps
         const lowerQuery = query.toLowerCase();
         const allResults: SearchResult[] = [];
 
-        const searchablePages = hasPaidAccess
-          ? STATIC_PAGES
-          : STATIC_PAGES.filter((page) => page.href === '/canvas' || page.href === '/settings');
-        const matchedPages = searchablePages.filter(p =>
+        const matchedPages = pages.filter(p =>
           p.title.toLowerCase().includes(lowerQuery) ||
           p.subtitle?.toLowerCase().includes(lowerQuery)
         );
@@ -159,12 +167,23 @@ export function GlobalSearch({ open, onClose, hasPaidAccess }: GlobalSearchProps
               segments: [], campaigns: [], workflows: [], contacts: [], invoices: [], signatures: [],
             };
             const contentResults = await Promise.allSettled([
-              getWorkspaceContentSnapshotViaGraphql(controller.signal),
+              access.has('private')
+                ? getWorkspaceContentSnapshotViaGraphql(controller.signal)
+                : Promise.resolve<Pick<WorkspaceContentSnapshot, 'lists' | 'notes' | 'whiteboards' | 'wireframes' | 'vaults'>>({
+                    lists: [], notes: [], whiteboards: [], wireframes: [], vaults: [],
+                  }),
               hasPaidAccess && organizationId !== null
                 ? searchOrganizationViaGraphql(
                     query,
                     organizationId,
                     controller.signal,
+                    {
+                      campaigns: access.has('campaigns'),
+                      workflows: access.has('workflows'),
+                      contacts: access.has('crm'),
+                      invoices: access.has('invoices'),
+                      signatures: access.has('signatures'),
+                    },
                   )
                 : Promise.resolve(emptyOrganizationResults),
             ]);
@@ -409,7 +428,7 @@ export function GlobalSearch({ open, onClose, hasPaidAccess }: GlobalSearchProps
           }
         }
 
-        if (!controller.signal.aborted) setResults(allResults);
+        if (!controller.signal.aborted) setResults(allResults.filter((result) => access.allows(result.href)));
       } catch (error) {
         if (controller.signal.aborted) return;
         console.error('Search error', error);
@@ -424,7 +443,7 @@ export function GlobalSearch({ open, onClose, hasPaidAccess }: GlobalSearchProps
       clearTimeout(debounce);
       controller.abort();
     };
-  }, [query, hasPaidAccess, organizationId, searchAttempt]);
+  }, [access, pages, query, hasPaidAccess, organizationId, searchAttempt]);
 
   return (
     <Dialog open={open} onOpenChange={(nextOpen) => !nextOpen && onClose()}>
@@ -466,7 +485,9 @@ export function GlobalSearch({ open, onClose, hasPaidAccess }: GlobalSearchProps
               <Search className="mx-auto mb-3 h-12 w-12 text-primary/50" />
               <p className="text-lg font-medium text-foreground">Search for anything</p>
               <p className="text-sm text-muted-foreground">
-                {hasPaidAccess
+                {!access.legacy && !(access.has('campaigns') && access.has('workspaceExtras') && access.has('vault'))
+                  ? 'Type to find what you have saved in this workspace.'
+                  : hasPaidAccess
                   ? 'Type to find lists, notes, contacts, campaigns, and more.'
                   : 'Type to find lists, notes, whiteboards, wireframes, and vaults.'}
               </p>
@@ -474,17 +495,14 @@ export function GlobalSearch({ open, onClose, hasPaidAccess }: GlobalSearchProps
               <div className="mt-8 text-left max-w-sm mx-auto">
                 <p className="mb-3 px-2 text-xs font-semibold uppercase text-muted-foreground">Quick links</p>
                 <div className="space-y-1">
-                  {(hasPaidAccess
-                    ? STATIC_PAGES.slice(0, 5)
-                    : STATIC_PAGES.filter((page) => page.href === '/canvas' || page.href === '/settings')
-                  ).map((page, index) => (
+                  {quickLinks.map((page, index) => (
                     <button
                       key={page.id}
                       onClick={() => handleSelect(page)}
                       onMouseEnter={() => setSelectedIndex(`quick-${index}`)}
                       className={cn(
                         "interaction-row group flex w-full items-center gap-3 rounded-lg p-2 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-                        selectedIndex === `quick-${index}` && "bg-muted"
+                        (selectedIndex === `quick-${index}` || selectedIndex === index) && "bg-muted"
                       )}
                     >
                       <div className="flex h-8 w-8 items-center justify-center rounded-md bg-theme-tint text-icon-accent transition-colors group-hover:bg-theme-tint group-focus-visible:bg-theme-tint">

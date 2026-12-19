@@ -1,3 +1,4 @@
+import { eligibleOrganization } from '../launch/policy';
 import { randomBytes } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { Pool, PoolClient } from 'pg';
@@ -55,6 +56,10 @@ type ContactRow = {
   id: number; email: string | null; phone: string | null;
   first_name: string | null; last_name: string | null;
 };
+
+/** A review request is a discretionary send. One sent by text message needs the SMS capability as well. */
+const reviewRequestAllowed = () => `(${eligibleOrganization('organization_id', 'reviews')}
+  AND (channel <> 'sms' OR ${eligibleOrganization('organization_id', 'sms')}))`;
 
 @Injectable()
 export class ReputationRequestDeliveryRepository {
@@ -218,8 +223,8 @@ export class ReputationRequestDeliveryRepository {
   async due(limit: number): Promise<Array<{ id: number; organizationId: number }>> {
     const result = await this.pool.query<{ id: number; organization_id: number }>(
       `SELECT id,organization_id FROM review_request_deliveries
-       WHERE (status IN ('queued','retry') AND next_attempt_at <= CURRENT_TIMESTAMP)
-          OR (status='processing' AND lease_expires_at <= CURRENT_TIMESTAMP)
+       WHERE ${reviewRequestAllowed()} AND ((status IN ('queued','retry') AND next_attempt_at <= CURRENT_TIMESTAMP)
+          OR (status='processing' AND lease_expires_at <= CURRENT_TIMESTAMP))
        ORDER BY next_attempt_at,id LIMIT $1`,
       [limit],
     );
@@ -232,7 +237,7 @@ export class ReputationRequestDeliveryRepository {
         `UPDATE review_request_deliveries SET status='processing',attempt_count=attempt_count+1,
            lease_expires_at=CURRENT_TIMESTAMP + INTERVAL '30 seconds',claimed_by=$3,
            updated_at=CURRENT_TIMESTAMP
-         WHERE id=$1 AND organization_id=$2 AND (
+         WHERE id=$1 AND organization_id=$2 AND ${reviewRequestAllowed()} AND (
            (status IN ('queued','retry') AND next_attempt_at <= CURRENT_TIMESTAMP)
            OR (status='processing' AND lease_expires_at <= CURRENT_TIMESTAMP)
          ) RETURNING *`,

@@ -1,4 +1,5 @@
 import { UserAvatar } from '@/components/UserAvatar';
+import { useLaunch } from '@/contexts/launch-access';
 import React from 'react';
 import { useTheme } from 'next-themes';
 import { useAISuggest } from '@/context/AISuggestContext';
@@ -40,6 +41,7 @@ const Navbar: React.FC = () => {
   const { logout } = useAuthActions();
   const { theme, setTheme } = useTheme();
   const { aiEnabled, setAiEnabled } = useAISuggest();
+  const aiOffered = useLaunch().has('ai');
   const { toast } = useToast();
   const { subscription } = useSubscriptionState();
   const location = useLocation();
@@ -247,6 +249,8 @@ const Navbar: React.FC = () => {
                   <DropdownMenuSeparator />
                   
                   {/* AI Suggestions Section */}
+                  {aiOffered && (
+                  <>
                   <div className="px-2 py-2">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center">
@@ -264,6 +268,8 @@ const Navbar: React.FC = () => {
                   </div>
                   
                   <DropdownMenuSeparator />
+                  </>
+                  )}
                   <DropdownMenuItem onClick={() => handleNavigate('/help')}>
                     <Book className="mr-2 h-4 w-4 text-blue-600" />
                     <span className="flex-1">Help</span>

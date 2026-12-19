@@ -10,6 +10,7 @@ import { AuthEmailService } from './auth-email.service';
 import { AuthRepository } from './auth.repository';
 import { AuthMessagePayload, AuthSessionPayload } from './auth.types';
 import { SessionService } from './session.service';
+import { assertInvited } from '../launch/policy';
 import { SignupMode } from './auth.inputs';
 
 const VERIFICATION_MESSAGE =
@@ -33,6 +34,7 @@ export class IdentityLifecycleService {
     rawInvitationToken?: string,
   ): Promise<AuthMessagePayload> {
     const email = this.email(rawEmail);
+    assertInvited(email);
     const password = this.password(rawPassword);
     const name = this.name(rawName, email);
     const invitationToken = this.invitationToken(rawInvitationToken);

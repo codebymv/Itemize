@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { useLaunch } from '@/contexts/launch-access';
 import { formatCalendarDate } from '@/lib/calendar-date';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -153,6 +154,13 @@ export function InvoicesPage() {
     const [loadingPreview, setLoadingPreview] = useState(false);
     const [previewError, setPreviewError] = useState(false);
     
+    // What this workspace is offered decides which invoice actions are drawn.
+    const access = useLaunch();
+    const sendOffered = access.has('invoiceDelivery');
+    const linkOffered = access.has('connect');
+    const recurringOffered = access.has('recurring');
+    const paymentsOffered = access.has('manualPayments');
+
     // Send invoice modal state
     const [showSendModal, setShowSendModal] = useState(false);
     const [selectedInvoiceForSend, setSelectedInvoiceForSend] = useState<Invoice | null>(null);
@@ -708,22 +716,24 @@ export function InvoicesPage() {
                 ),
                 filters: (
                     <div className="flex items-center gap-2">
-                        <HeaderFilters
-                            label="Select invoice view"
-                            compactChildren={(
+                        {recurringOffered && (
+                            <HeaderFilters
+                                label="Select invoice view"
+                                compactChildren={(
+                                    <InvoiceViewSelect
+                                        value="invoices"
+                                        onValueChange={handleInvoiceViewChange}
+                                        compact
+                                    />
+                                )}
+                                preferExpanded
+                            >
                                 <InvoiceViewSelect
                                     value="invoices"
                                     onValueChange={handleInvoiceViewChange}
-                                    compact
                                 />
-                            )}
-                            preferExpanded
-                        >
-                            <InvoiceViewSelect
-                                value="invoices"
-                                onValueChange={handleInvoiceViewChange}
-                            />
-                        </HeaderFilters>
+                            </HeaderFilters>
+                        )}
                         <HeaderFilters
                             label="Filter invoices by status"
                             activeCount={headerFilterCount}
@@ -742,11 +752,13 @@ export function InvoicesPage() {
                         onChange={setSearchQuery}
                         activeCount={headerQueryCount}
                     >
-                        <InvoiceViewSelect
-                            value="invoices"
-                            onValueChange={handleInvoiceViewChange}
-                            compact
-                        />
+                        {recurringOffered && (
+                            <InvoiceViewSelect
+                                value="invoices"
+                                onValueChange={handleInvoiceViewChange}
+                                compact
+                            />
+                        )}
                         {statusFilter(true)}
                     </HeaderCombinedQuery>
                 ),
@@ -912,12 +924,12 @@ export function InvoicesPage() {
                                                             <DropdownMenuItem onClick={() => navigate(`/invoices/${invoice.id}`)} className="group/menu">
                                                                 <Pencil className="h-4 w-4 mr-2" />Edit
                                                             </DropdownMenuItem>
-                                                            {invoice.status === 'draft' && (
+                                                            {sendOffered && invoice.status === 'draft' && (
                                                                 <DropdownMenuItem onClick={() => handleOpenSendModal(invoice, false)} className="group/menu">
                                                                     <Send className="h-4 w-4 mr-2" />Send
                                                                 </DropdownMenuItem>
                                                             )}
-                                                            {['sent', 'viewed', 'partial', 'overdue'].includes(invoice.status) && (
+                                                            {sendOffered && ['sent', 'viewed', 'partial', 'overdue'].includes(invoice.status) && (
                                                                 <DropdownMenuItem onClick={() => handleOpenSendModal(invoice, true)} className="group/menu">
                                                                     <RefreshCw className="h-4 w-4 mr-2" />Resend
                                                                 </DropdownMenuItem>
@@ -932,18 +944,22 @@ export function InvoicesPage() {
                                                                     : <Download className="h-4 w-4 mr-2" />}
                                                                 Download PDF
                                                             </DropdownMenuItem>
-                                                            {invoice.amount_due > 0 && !['cancelled', 'refunded', 'paid'].includes(invoice.status) && (
+                                                            {(paymentsOffered || linkOffered) && invoice.amount_due > 0 && !['cancelled', 'refunded', 'paid'].includes(invoice.status) && (
                                                                 <>
                                                                     <DropdownMenuSeparator />
-                                                                    <DropdownMenuItem onClick={(e) => handleOpenPaymentModal(invoice, e)} className="group/menu">
-                                                                        <Wallet className="h-4 w-4 mr-2" />Record Payment
-                                                                    </DropdownMenuItem>
-                                                                    <DropdownMenuItem onClick={(e) => handleCreatePaymentLink(invoice, e)} className="group/menu">
-                                                                        <CreditCard className="h-4 w-4 mr-2" />Create Payment Link
-                                                                    </DropdownMenuItem>
+                                                                    {paymentsOffered && (
+                                                                        <DropdownMenuItem onClick={(e) => handleOpenPaymentModal(invoice, e)} className="group/menu">
+                                                                            <Wallet className="h-4 w-4 mr-2" />Record Payment
+                                                                        </DropdownMenuItem>
+                                                                    )}
+                                                                    {linkOffered && (
+                                                                        <DropdownMenuItem onClick={(e) => handleCreatePaymentLink(invoice, e)} className="group/menu">
+                                                                            <CreditCard className="h-4 w-4 mr-2" />Create Payment Link
+                                                                        </DropdownMenuItem>
+                                                                    )}
                                                                 </>
                                                             )}
-                                                            {!['cancelled', 'refunded'].includes(invoice.status)
+                                                            {recurringOffered && !['cancelled', 'refunded'].includes(invoice.status)
                                                                 && !invoice.is_recurring_source
                                                                 && !invoice.recurring_template_id && (
                                                                 <DropdownMenuItem onClick={(e) => handleOpenRecurringModal(invoice, e)} className="group/menu">
@@ -980,7 +996,7 @@ export function InvoicesPage() {
                                                 </span>
                                                 
                                                 {/* Recurring relationship links */}
-                                                {invoice.is_recurring_source && (
+                                                {recurringOffered && invoice.is_recurring_source && (
                                                     <Button
                                                         type="button"
                                                         variant="link"
@@ -995,7 +1011,7 @@ export function InvoicesPage() {
                                                         Recurring schedule
                                                     </Button>
                                                 )}
-                                                {invoice.recurring_template_id && (
+                                                {recurringOffered && invoice.recurring_template_id && (
                                                     <Button
                                                         type="button"
                                                         variant="link"
@@ -1050,7 +1066,7 @@ export function InvoicesPage() {
                                                         <Pencil className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
                                                         <ExpandedRowActionLabel full="Edit invoice" compact="Edit" />
                                                     </Button>
-                                                    {invoice.status === 'draft' && (
+                                                    {sendOffered && invoice.status === 'draft' && (
                                                         <Button
                                                             size="sm"
                                                             className="bg-primary interaction-button--primary text-primary-foreground text-xs sm:text-sm"
@@ -1063,7 +1079,7 @@ export function InvoicesPage() {
                                                             <ExpandedRowActionLabel full="Send Invoice" compact="Send" />
                                                         </Button>
                                                     )}
-                                                    {['sent', 'viewed', 'partial', 'overdue'].includes(invoice.status) && (
+                                                    {sendOffered && ['sent', 'viewed', 'partial', 'overdue'].includes(invoice.status) && (
                                                         <Button
                                                             size="sm"
                                                             className="bg-primary interaction-button--primary text-primary-foreground text-xs sm:text-sm"
@@ -1087,27 +1103,31 @@ export function InvoicesPage() {
                                                             : <Download className="h-3.5 w-3.5 md:h-4 md:w-4 mr-1.5 md:mr-2" />}
                                                         <ExpandedRowActionLabel full="Download PDF" compact="Download" />
                                                     </Button>
-                                                    {invoice.amount_due > 0 && !['cancelled', 'refunded', 'paid'].includes(invoice.status) && (
+                                                    {(paymentsOffered || linkOffered) && invoice.amount_due > 0 && !['cancelled', 'refunded', 'paid'].includes(invoice.status) && (
                                                         <>
-                                                            <Button
-                                                                size="sm"
-                                                                onClick={(e) => handleOpenPaymentModal(invoice, e)}
-                                                                className="bg-primary interaction-button--primary text-primary-foreground text-xs sm:text-sm"
-                                                            >
-                                                                <Wallet className="h-3.5 w-3.5 md:h-4 md:w-4 mr-1.5 md:mr-2" />
-                                                                <ExpandedRowActionLabel full="Record Payment" compact="Record" />
-                                                            </Button>
-                                                            <Button
-                                                                size="sm"
-                                                                onClick={(e) => handleCreatePaymentLink(invoice, e)}
-                                                                className="bg-primary interaction-button--primary text-primary-foreground text-xs sm:text-sm"
-                                                            >
-                                                                <CreditCard className="h-3.5 w-3.5 md:h-4 md:w-4 mr-1.5 md:mr-2" />
-                                                                <ExpandedRowActionLabel full="Payment Link" compact="Link" />
-                                                            </Button>
+                                                            {paymentsOffered && (
+                                                                <Button
+                                                                    size="sm"
+                                                                    onClick={(e) => handleOpenPaymentModal(invoice, e)}
+                                                                    className="bg-primary interaction-button--primary text-primary-foreground text-xs sm:text-sm"
+                                                                >
+                                                                    <Wallet className="h-3.5 w-3.5 md:h-4 md:w-4 mr-1.5 md:mr-2" />
+                                                                    <ExpandedRowActionLabel full="Record Payment" compact="Record" />
+                                                                </Button>
+                                                            )}
+                                                            {linkOffered && (
+                                                                <Button
+                                                                    size="sm"
+                                                                    onClick={(e) => handleCreatePaymentLink(invoice, e)}
+                                                                    className="bg-primary interaction-button--primary text-primary-foreground text-xs sm:text-sm"
+                                                                >
+                                                                    <CreditCard className="h-3.5 w-3.5 md:h-4 md:w-4 mr-1.5 md:mr-2" />
+                                                                    <ExpandedRowActionLabel full="Payment Link" compact="Link" />
+                                                                </Button>
+                                                            )}
                                                         </>
                                                     )}
-                                                    {!['cancelled', 'refunded'].includes(invoice.status)
+                                                    {recurringOffered && !['cancelled', 'refunded'].includes(invoice.status)
                                                         && !invoice.is_recurring_source
                                                         && !invoice.recurring_template_id && (
                                                         <Button

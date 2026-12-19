@@ -1,3 +1,4 @@
+import { eligibleOrganization } from '../launch/policy';
 import { contactCapacity, lockContactCreation } from '../contacts/contact-capacity';
 import { paidEntitlementSql } from '../billing/paid-entitlement.sql';
 import { Inject, Injectable } from '@nestjs/common';
@@ -221,11 +222,9 @@ export class PublicFormsRepository {
            workflow_id, organization_id, contact_id, trigger_type,
            entity_type, entity_id, payload, status, event_key,
            source, occurred_at, next_attempt_at
-         ) VALUES (
-           NULL, $1, $2, 'form_submitted',
+         ) SELECT NULL, $1, $2, 'form_submitted',
            'form_submission', $3, $4::jsonb, 'queued', $5,
-           'domain', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
-         )
+           'domain', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP FROM (SELECT $1::int id) scope WHERE ${eligibleOrganization('scope.id','workflows')}
          ON CONFLICT (event_key) WHERE event_key IS NOT NULL DO NOTHING`,
         [
           form.organization_id,
@@ -314,7 +313,7 @@ export class PublicFormsRepository {
       }
       const result = await client.query(
         `SELECT o.id FROM organizations o JOIN forms f ON f.organization_id = o.id
-         WHERE f.id = $1 AND ${paidEntitlementSql('o')}
+         WHERE f.id = $1 AND ${eligibleOrganization('f.organization_id','forms')} AND ${paidEntitlementSql('o')}
          ${lockEntitlement ? 'FOR SHARE OF o' : ''}`,
         [form.id],
       );

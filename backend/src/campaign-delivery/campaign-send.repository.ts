@@ -1,3 +1,4 @@
+import { eligibleOrganization } from '../launch/policy';
 import { emailCapacity, lockEmailUsage, recordEmailUsage } from '../billing/email-allowance';
 import { Inject, Injectable } from '@nestjs/common';
 import { Pool, PoolClient } from 'pg';
@@ -121,7 +122,7 @@ export class CampaignSendRepository {
       if (recipients.length === 0) return { kind: 'no_recipients' };
 
       const subscription = await client.query(
-        `SELECT id FROM organizations organization WHERE id=$1 AND ${paidEntitlementSql('organization')}`,
+        `SELECT id FROM organizations organization WHERE id=$1 AND ${eligibleOrganization('organization.id','campaigns')} AND ${paidEntitlementSql('organization')}`,
         [organizationId],
       );
       if (!subscription.rows[0]) return { kind: 'subscription_unavailable' };
@@ -186,7 +187,7 @@ export class CampaignSendRepository {
   async dueScheduled(limit: number): Promise<Array<{ id: number; organizationId: number; userId: number }>> {
     const result = await this.pool.query<{ id: number; organization_id: number; created_by: number }>(
       `SELECT id, organization_id, created_by FROM email_campaigns
-       WHERE status='scheduled' AND scheduled_at <= CURRENT_TIMESTAMP
+       WHERE ${eligibleOrganization('organization_id','campaigns')} AND status='scheduled' AND scheduled_at <= CURRENT_TIMESTAMP
          AND created_by IS NOT NULL
        ORDER BY scheduled_at, id LIMIT $1`, [limit],
     );
@@ -206,7 +207,7 @@ export class CampaignSendRepository {
            AND recipient.delivery_next_attempt_at <= CURRENT_TIMESTAMP)
          OR (recipient.delivery_status='processing'
            AND recipient.delivery_lease_expires_at <= CURRENT_TIMESTAMP)
-       ) AND ${paidEntitlementSql('organization')}
+       ) AND ${eligibleOrganization('organization.id','campaigns')} AND ${paidEntitlementSql('organization')}
        ORDER BY recipient.delivery_next_attempt_at, recipient.id LIMIT $1`,
       [limit],
     );
@@ -334,7 +335,7 @@ export class CampaignSendRepository {
          AND job.id=recipient.delivery_job_id
          AND campaign.id=recipient.campaign_id AND campaign.organization_id=recipient.organization_id
          AND organization.id=recipient.organization_id
-         AND ${paidEntitlementSql('organization')}
+         AND ${eligibleOrganization('organization.id','campaigns')} AND ${paidEntitlementSql('organization')}
          AND campaign.status='sending' AND (
            (recipient.delivery_status IN ('queued','retry')
              AND recipient.delivery_next_attempt_at <= CURRENT_TIMESTAMP)

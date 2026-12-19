@@ -1,3 +1,4 @@
+import { eligibleOrganization } from '../launch/policy';
 import { Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { Pool, PoolClient } from 'pg';
@@ -344,11 +345,9 @@ export class BookingsRepository {
            workflow_id, organization_id, contact_id, trigger_type,
            entity_type, entity_id, payload, status, event_key,
            source, occurred_at, next_attempt_at
-         ) VALUES (
-           NULL, $1, $2, 'booking_created',
+         ) SELECT NULL, $1, $2, 'booking_created',
            'booking', $3, $4::jsonb, 'queued', $5,
-           'domain', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
-         )
+           'domain', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP FROM (SELECT $1::int id) scope WHERE ${eligibleOrganization('scope.id','workflows')}
          ON CONFLICT (event_key) WHERE event_key IS NOT NULL DO NOTHING`,
         [
           organizationId,
@@ -415,11 +414,9 @@ export class BookingsRepository {
            workflow_id, organization_id, contact_id, trigger_type,
            entity_type, entity_id, payload, status, event_key,
            source, occurred_at, next_attempt_at
-         ) VALUES (
-           NULL, $1, $2, 'booking_cancelled',
+         ) SELECT NULL, $1, $2, 'booking_cancelled',
            'booking', $3, $4::jsonb, 'queued', $5,
-           'domain', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
-         )
+           'domain', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP FROM (SELECT $1::int id) scope WHERE ${eligibleOrganization('scope.id','workflows')}
          ON CONFLICT (event_key) WHERE event_key IS NOT NULL DO NOTHING`,
         [
           organizationId,
@@ -515,11 +512,9 @@ export class BookingsRepository {
            workflow_id, organization_id, contact_id, trigger_type,
            entity_type, entity_id, payload, status, event_key,
            source, occurred_at, next_attempt_at
-         ) VALUES (
-           NULL, $1, $2, 'booking_rescheduled',
+         ) SELECT NULL, $1, $2, 'booking_rescheduled',
            'booking', $3, $4::jsonb, 'queued', $5,
-           'domain', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
-         )`,
+           'domain', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP FROM (SELECT $1::int id) scope WHERE ${eligibleOrganization('scope.id','workflows')}`,
         [
           organizationId,
           booking.contact_id,

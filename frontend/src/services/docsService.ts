@@ -24,6 +24,35 @@ Itemize is a workspace for organizing work, invoicing clients, and collecting si
 - [Sharing](/help/!sharing)
 `;
 
+/** Pinned help sections that describe a single tool. Any other section is always shown. */
+const HELP_SECTION_TOOLS: Record<string, string> = {
+  '!workspace': 'private',
+  '!invoices': 'invoices',
+  '!signatures': 'signatures',
+  '!sharing': 'sharing',
+};
+
+/** True when the help section at `path` describes a tool the workspace is offered. */
+export function helpSectionOffered(path: string, has: (tool: string) => boolean): boolean {
+  const tool = HELP_SECTION_TOOLS[path];
+  return !tool || has(tool);
+}
+
+/** Drops the list entries of an article that point at a help section the workspace is not offered. */
+export function trimHelpContent(content: string, has: (tool: string) => boolean): string {
+  const hidden = Object.keys(HELP_SECTION_TOOLS).filter((path) => !helpSectionOffered(path, has));
+  if (hidden.length === 0) return content;
+  return content
+    .split('\n')
+    .filter((line) => {
+      const entry = line.match(/^\s*[-*]\s+(.*?)\r?$/)?.[1];
+      if (!entry) return true;
+      return !hidden.some((path) => entry.includes(`(/help/${path})`)
+        || entry.startsWith(`**${formatDocName(path)}**`));
+    })
+    .join('\n');
+}
+
 export function formatDocName(name: string): string {
   return name
     .replace(/^!+/, '')

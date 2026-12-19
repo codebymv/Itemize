@@ -1,3 +1,4 @@
+import { eligibleOrganization } from '../launch/policy';
 import { approvalMethod, effectiveStatus } from './estimate-approval.sql';
 import { Inject, Injectable } from '@nestjs/common';
 import { Pool, PoolClient } from 'pg';
@@ -846,7 +847,7 @@ export class EstimatesRepository {
        JOIN organizations organization ON organization.id=delivery.organization_id
        WHERE (
          delivery.delivery_type <> 'estimate_sent'
-         OR ${paidEntitlementSql('organization')}
+         OR (${eligibleOrganization('organization.id', 'estimateDelivery')} AND ${paidEntitlementSql('organization')})
        ) AND ((
          delivery.status IN ('queued', 'retry') AND delivery.next_attempt_at <= CURRENT_TIMESTAMP
        ) OR (
@@ -877,7 +878,7 @@ export class EstimatesRepository {
          AND organization.id=delivery.organization_id
          AND (
            delivery.delivery_type <> 'estimate_sent'
-           OR ${paidEntitlementSql('organization')}
+           OR (${eligibleOrganization('organization.id', 'estimateDelivery')} AND ${paidEntitlementSql('organization')})
          )
          AND (
            (delivery.status IN ('queued', 'retry') AND delivery.next_attempt_at <= CURRENT_TIMESTAMP)

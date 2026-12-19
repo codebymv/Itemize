@@ -69,6 +69,17 @@ export const stripMentionTokens = (text: string): string =>
 export const formatMentionToken = (token: MentionToken): string =>
   `${sigilFor(token.entityType)}[${token.label.replace(/[\]\n]/g, ' ').trim()}](${token.entityType}:${token.entityId})`;
 
+/**
+ * Sigils whose list the workspace is not offered: `@` needs clients, while
+ * `$` document references and `#` frames come with the workspace extras.
+ */
+export const closedSigils = (offered: (tool: string) => boolean): MentionTriggerChar[] => {
+  const closed: MentionTriggerChar[] = [];
+  if (!offered('crm')) closed.push('@');
+  if (!offered('workspaceExtras')) closed.push('$', '#');
+  return closed;
+};
+
 export interface MentionTrigger {
   /** Index of the sigil that opened the trigger. */
   start: number;

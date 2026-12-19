@@ -1,3 +1,4 @@
+import { eligibleOrganization } from '../launch/policy';
 import { Inject, Injectable } from '@nestjs/common';
 import { Pool, PoolClient } from 'pg';
 import { paidEntitlementSql } from '../billing/paid-entitlement.sql';
@@ -122,7 +123,7 @@ export class SignatureDeliveryJobsRepository {
          JOIN signature_recipients recipient ON recipient.id=reminder.recipient_id
            AND recipient.document_id=document.id
            AND recipient.organization_id=document.organization_id
-         WHERE reminder.status='pending' AND reminder.scheduled_at<=CURRENT_TIMESTAMP
+         WHERE ${eligibleOrganization('document.organization_id','signatures')} AND reminder.status='pending' AND reminder.scheduled_at<=CURRENT_TIMESTAMP
            AND document.status IN ('sent','in_progress')
            AND (document.expires_at IS NULL OR document.expires_at>=CURRENT_TIMESTAMP)
            AND recipient.status IN ('pending','sent','viewed')
@@ -214,7 +215,7 @@ export class SignatureDeliveryJobsRepository {
            JOIN organizations organization ON organization.id=outbox.organization_id
            WHERE ($2::bigint IS NULL OR outbox.id=$2) AND outbox.cancelled_at IS NULL
              AND (outbox.delivery_type NOT IN ('signature_request','signature_reminder')
-               OR ${paidEntitlementSql('organization')})
+               OR (${eligibleOrganization('organization.id','signatures')} AND ${paidEntitlementSql('organization')}))
              AND ((outbox.status IN ('queued','retry') AND outbox.next_attempt_at<=CURRENT_TIMESTAMP)
                OR (outbox.status='processing' AND outbox.lease_expires_at<=CURRENT_TIMESTAMP))
            ORDER BY outbox.next_attempt_at,outbox.created_at,outbox.id

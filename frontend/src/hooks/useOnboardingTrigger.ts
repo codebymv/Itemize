@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { useOnboarding } from '@/contexts/OnboardingContext';
 import { useAuthState } from '@/contexts/AuthContext';
 import { getOnboardingKeyForRoute } from '@/config/onboardingRouteMap';
+import { useLaunch } from '@/contexts/launch-access';
 
 /**
  * Hook to trigger onboarding for a specific feature
@@ -98,7 +99,9 @@ export const useOnboardingTrigger = (featureKey: string) => {
  */
 export const useRouteOnboarding = () => {
   const location = useLocation();
-  const onboardingKey = getOnboardingKeyForRoute(location.pathname);
+  // A route this workspace is not offered has no introduction to show.
+  const offered = useLaunch().allows(location.pathname);
+  const onboardingKey = offered ? getOnboardingKeyForRoute(location.pathname) : null;
   
   const { shouldShowOnboarding, markAsSeen, dismissOnboarding, loading } = useOnboarding();
   const { isAuthenticated } = useAuthState();

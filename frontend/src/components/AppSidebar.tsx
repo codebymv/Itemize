@@ -56,6 +56,7 @@ import {
 } from '@/services/organizationBootstrapGraphql';
 import { getWorkspaceDestinations, getWorkspaceLanding } from '@/lib/workspaceNavigation';
 import { AVAILABLE_PLANS_PATH } from '@/lib/settingsNavigation';
+import { useLaunch } from '@/contexts/launch-access';
 
 // Navigation items for the sidebar
 interface NavItem {
@@ -296,6 +297,7 @@ export function AppSidebar() {
     const { state, toggleSidebar, isMobile, setOpenMobile } = useSidebar();
     const { setSearchOpen } = useSearch();
     const { organizationId } = useOrganization();
+    const access = useLaunch();
     const {
         isLoading: isSubscriptionLoading,
         isSubscribed,
@@ -336,20 +338,29 @@ export function AppSidebar() {
     const focusedPaidItems = shouldFocusTrialNavigation
         ? paidItems.filter((item) => FIRST_RUN_PRIMARY_NAV.has(item.title))
         : paidItems;
-    const moreToolsItems = shouldFocusTrialNavigation
+    // Leaves out what this workspace is not offered, and any group left with nothing in it.
+    // A tool that only waits for a card on file stays listed: its page says what is missing.
+    const listed = (path: string) => access.allows(path) || access.needsCard(path);
+    const offered = (items: NavItem[]): NavItem[] => (access.legacy || access.loading ? items : items.flatMap((item) => {
+        if (!item.items) return listed(item.path) ? [item] : [];
+        const subItems = item.items.filter((subItem) => listed(subItem.path));
+        if (subItems.length === 0) return [];
+        return [{ ...item, items: subItems, path: listed(item.path) ? item.path : subItems[0].path }];
+    }));
+    const moreToolsItems = offered(shouldFocusTrialNavigation
         ? paidItems.filter((item) => !FIRST_RUN_PRIMARY_NAV.has(item.title))
-        : [];
+        : []);
     const subscriptionUnavailable = !!subscriptionError && !subscription;
-    const filteredMainNavItems = isSubscriptionLoading || subscriptionUnavailable
+    const filteredMainNavItems = offered(isSubscriptionLoading || subscriptionUnavailable || access.loading
         ? workspaceItems
         : isSubscribed
             ? focusedPaidItems
             : [
                 ...workspaceItems,
-                { title: 'Unlock business tools', icon: Zap, path: AVAILABLE_PLANS_PATH },
-            ];
-    const filteredSecondaryNavItems = secondaryNavItems;
-    const homePath = isSubscribed ? '/dashboard' : workspaceLanding.path;
+                ...(access.invited ? [{ title: 'Unlock business tools', icon: Zap, path: AVAILABLE_PLANS_PATH }] : []),
+            ]);
+    const filteredSecondaryNavItems = offered(secondaryNavItems);
+    const homePath = access.home(isSubscribed ? '/dashboard' : workspaceLanding.path);
 
     const isNavItemActive = React.useCallback((item: NavItem) => (
         location.pathname === item.path

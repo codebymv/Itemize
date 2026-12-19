@@ -1,3 +1,4 @@
+import { eligibleOrganization } from '../launch/policy';
 /**
  * Faithful port of the retained workflow webhook ingress
  * (backend/src/routes/webhooks.routes.js and the webhook branch of
@@ -88,7 +89,7 @@ export class WorkflowWebhooksService {
     const result = await this.pool.query<WorkflowRow>(
       `SELECT id, organization_id, name, trigger_type, is_active, webhook_secret
        FROM workflows
-       WHERE id = $1`,
+       WHERE id = $1 AND ${eligibleOrganization('organization_id','workflows')}`,
       [workflowId],
     );
     return result.rows[0] ?? null;

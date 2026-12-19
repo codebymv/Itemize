@@ -1,4 +1,5 @@
 import { useOrganization } from '@/hooks/useOrganization';
+import { useLaunch } from '@/contexts/launch-access';
 import { InvoiceDeliveryStatus } from './InvoiceDeliveryStatus';
 import React, { useState, useEffect } from 'react';
 import { formatCalendarDate } from '@/lib/calendar-date';
@@ -81,6 +82,7 @@ export function SendInvoiceModal({
     senderName,
 }: SendInvoiceModalProps) {
     const {organizationId}=useOrganization();
+    const paymentLinksOffered = useLaunch().has('connect');
     const [deliveryBlocked,setDeliveryBlocked]=useState(true);
     const [subject, setSubject] = useState('');
     const [message, setMessage] = useState('');
@@ -228,6 +230,7 @@ export function SendInvoiceModal({
                         </div>
 
                         {/* Include Payment Link Option */}
+                        {paymentLinksOffered && (
                         <div className="flex items-center space-x-2 p-3 bg-muted/50 rounded-lg">
                             <Checkbox
                                 id="includePaymentLink"
@@ -263,6 +266,7 @@ export function SendInvoiceModal({
                             </div>
                             <CreditCard className="h-4 w-4 text-muted-foreground" />
                         </div>
+                        )}
                     </div>
 
                     {/* Right Column - Preview (only shown when showPreview is true) */}

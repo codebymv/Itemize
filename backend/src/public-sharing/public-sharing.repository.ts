@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Pool } from 'pg';
 import { PG_POOL } from '../database/database.module';
+import { eligibleAccount } from '../launch/policy';
 import { NotificationsService } from '../notifications/notifications.service';
 
 type SharedOwnership = {
@@ -98,7 +99,7 @@ export class PublicSharingRepository {
               u.name as creator_name
        FROM lists l
        JOIN users u ON l.user_id = u.id
-       WHERE l.share_token = $1 AND l.is_public = TRUE`,
+       WHERE l.share_token = $1 AND l.is_public = TRUE AND ${eligibleAccount('l.user_id', 'sharing')}`,
       [token],
     );
     return result.rows[0] ?? null;
@@ -112,7 +113,7 @@ export class PublicSharingRepository {
               u.name as creator_name
        FROM notes n
        JOIN users u ON n.user_id = u.id
-       WHERE n.share_token = $1 AND n.is_public = TRUE`,
+       WHERE n.share_token = $1 AND n.is_public = TRUE AND ${eligibleAccount('n.user_id', 'sharing')}`,
       [token],
     );
     return result.rows[0] ?? null;
@@ -127,7 +128,7 @@ export class PublicSharingRepository {
               u.name as creator_name
        FROM whiteboards w
        JOIN users u ON w.user_id = u.id
-       WHERE w.share_token = $1 AND w.is_public = TRUE`,
+       WHERE w.share_token = $1 AND w.is_public = TRUE AND ${eligibleAccount('w.user_id', 'sharing')}`,
       [token],
     );
     return result.rows[0] ?? null;
@@ -142,7 +143,7 @@ export class PublicSharingRepository {
               u.name AS creator_name
        FROM wireframes w
        JOIN users u ON w.user_id = u.id
-       WHERE w.share_token = $1 AND w.is_public = TRUE`,
+       WHERE w.share_token = $1 AND w.is_public = TRUE AND ${eligibleAccount('w.user_id', 'sharing')}`,
       [token],
     );
     return result.rows[0] ?? null;
@@ -161,7 +162,7 @@ export class PublicSharingRepository {
               v.user_id AS owner_user_id
        FROM vaults v
        JOIN users u ON v.user_id = u.id
-       WHERE v.is_public = TRUE
+       WHERE v.is_public = TRUE AND ${eligibleAccount('v.user_id', 'vault', 'sharing')}
          AND (v.share_token = $1 OR v.share_token_hash = $2)`,
       [token, tokenHash],
     );

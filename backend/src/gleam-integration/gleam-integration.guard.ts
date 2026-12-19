@@ -6,6 +6,7 @@ import { createPublicKey } from 'node:crypto';
 import { Pool } from 'pg';
 import { Request } from 'express';
 import { z } from 'zod';
+import { organizationEnabled } from '../launch/policy';
 import { PG_POOL } from '../database/database.module';
 import { gleamError } from './gleam-errors';
 import { gleamKeyFingerprint } from './gleam-fingerprint';
@@ -76,7 +77,7 @@ export class GleamIntegrationGuard implements CanActivate {
       if (claims.exp <= now || claims.iat > now + 30 || claims.exp <= claims.iat || claims.exp - claims.iat > 300) throw new Error();
     } catch { gleamError(401, 'INVALID_CREDENTIAL'); }
     if (claims.scope !== required) gleamError(403, 'SCOPE_FORBIDDEN');
-    if (!gleamOrganizationAllowed(connection.organization_id)) gleamError(403, 'ROLLOUT_DISABLED');
+    if (!gleamOrganizationAllowed(connection.organization_id) || !await organizationEnabled(this.pool,connection.organization_id,'gleam')) gleamError(403, 'ROLLOUT_DISABLED');
     request.gleam = {
       connectionId: claims.connectionId, generation: claims.generation, sourceOrganizationId: claims.sub,
       organizationId: connection.organization_id,

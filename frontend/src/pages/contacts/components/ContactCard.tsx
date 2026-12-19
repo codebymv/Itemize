@@ -37,7 +37,8 @@ interface ContactCardProps {
     contact: Contact;
     isSelected: boolean;
     isExpanded: boolean;
-    onSelect: (id: number, selected: boolean) => void;
+    /** Omitted when the workspace has nothing to do with a selection. */
+    onSelect?: (id: number, selected: boolean) => void;
     onClick: (contact: Contact) => void;
     onDelete: (id: number) => void;
     onToggleExpand: (id: number) => void;
@@ -77,13 +78,15 @@ export function ContactCard({
                 <ExpandedRowHeader
                     leading={(
                         <>
-                            <span className="flex items-center" onClick={(e) => e.stopPropagation()}>
-                                <Checkbox
-                                    aria-label={`Select ${name}`}
-                                    checked={isSelected}
-                                    onCheckedChange={(checked) => onSelect(contact.id, !!checked)}
-                                />
-                            </span>
+                            {onSelect && (
+                                <span className="flex items-center" onClick={(e) => e.stopPropagation()}>
+                                    <Checkbox
+                                        aria-label={`Select ${name}`}
+                                        checked={isSelected}
+                                        onCheckedChange={(checked) => onSelect(contact.id, !!checked)}
+                                    />
+                                </span>
+                            )}
                             <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-theme-tint text-sm font-medium text-primary dark:text-icon-accent @[40rem]:h-10 @[40rem]:w-10">
                                 {getInitials(contact)}
                             </div>
@@ -238,7 +241,7 @@ export function ContactCard({
 interface ContactCardListProps {
     contacts: Contact[];
     selectedContacts: number[];
-    onSelectContact: (id: number, selected: boolean) => void;
+    onSelectContact?: (id: number, selected: boolean) => void;
     onSelectAll?: (selected: boolean) => void;
     onContactClick: (contact: Contact) => void;
     onDeleteContact: (id: number) => void;

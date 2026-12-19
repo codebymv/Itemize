@@ -29,6 +29,8 @@ import { createFrameMentionExtension, createWorkspaceActionsExtension } from './
 import type { FrameSurface } from '@/lib/frameSuggestions';
 import { useOrganization } from '@/hooks/useOrganization';
 import { useSubscription } from '@/contexts/SubscriptionContext';
+import { useLaunch } from '@/contexts/launch-access';
+import { closedSigils } from '@/lib/mentionTokens';
 
 interface RichNoteContentProps {
   content: string;
@@ -75,6 +77,7 @@ export const RichNoteContent: React.FC<RichNoteContentProps> = ({
   const navigate = useNavigate();
   const { organizationId } = useOrganization();
   const { hasFeature } = useSubscription();
+  const access = useLaunch();
   // The editor is created once; the mention plugin reads live values through this ref.
   const mentionContextRef = useRef<MentionContext>({
     organizationId: null,
@@ -87,6 +90,7 @@ export const RichNoteContent: React.FC<RichNoteContentProps> = ({
     contactId,
     actions,
     frames,
+    closed: closedSigils(access.has),
     onLinkContact,
     onUpgrade: () => navigate('/settings'),
   };

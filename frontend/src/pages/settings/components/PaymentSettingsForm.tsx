@@ -15,6 +15,7 @@ import { IntegrationProviderMark } from '@/components/brand/IntegrationProviderM
 import { SettingsSectionTitle } from '@/components/settings/SettingsPrimitives';
 import { IntegrationStatusRow } from '@/components/integrations/IntegrationStatusRow';
 import type { PaymentSettings } from '@/services/invoicesApi';
+import { useLaunch } from '@/contexts/launch-access';
 
 interface PaymentSettingsFormProps {
   settings: PaymentSettings;
@@ -35,6 +36,8 @@ export const PaymentSettingsForm: React.FC<PaymentSettingsFormProps> = ({
   onDisconnectStripe,
   connectingStripe = false,
 }) => {
+  // An account that is still connected keeps its row, so it can always be disconnected.
+  const connectOffered = useLaunch().has('connect');
   const handleTaxRateChange = (value: string) => {
     setTaxRateInput(value);
     const numValue = value === '' ? 0 : parseFloat(value);
@@ -172,6 +175,7 @@ export const PaymentSettingsForm: React.FC<PaymentSettingsFormProps> = ({
         </CardContent>
       </Card>
 
+      {(connectOffered || settings.stripe_connected) && (
       <Card>
         <CardHeader>
           <SettingsSectionTitle icon={CreditCard}>Online Payments</SettingsSectionTitle>
@@ -188,11 +192,13 @@ export const PaymentSettingsForm: React.FC<PaymentSettingsFormProps> = ({
                   : undefined}
               status={settings.stripe_connected ? 'connected' : 'disconnected'}
               icon={<IntegrationProviderMark provider="stripe" />}
-              primaryLabel={settings.stripe_connected
-                ? 'Reconnect'
-                : settings.stripe_account_id
-                  ? 'Continue setup'
-                  : 'Connect'}
+              primaryLabel={!connectOffered
+                ? undefined
+                : settings.stripe_connected
+                  ? 'Reconnect'
+                  : settings.stripe_account_id
+                    ? 'Continue setup'
+                    : 'Connect'}
               onPrimary={onConnectStripe}
               onDisconnect={settings.stripe_connected ? onDisconnectStripe : undefined}
               busy={connectingStripe}
@@ -200,6 +206,7 @@ export const PaymentSettingsForm: React.FC<PaymentSettingsFormProps> = ({
           </div>
         </CardContent>
       </Card>
+      )}
     </>
   );
 };

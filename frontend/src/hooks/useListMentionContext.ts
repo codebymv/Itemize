@@ -2,7 +2,9 @@ import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { MentionContext } from '@/components/workspace/MentionInput';
 import { useSubscription } from '@/contexts/SubscriptionContext';
+import { useLaunch } from '@/contexts/launch-access';
 import { useOrganization } from '@/hooks/useOrganization';
+import { closedSigils } from '@/lib/mentionTokens';
 import type { WorkspaceActionSurface } from '@/lib/workspaceActions';
 import type { FrameSurface } from '@/lib/frameSuggestions';
 
@@ -16,16 +18,18 @@ export const useListMentionContext = (
   const { organizationId } = useOrganization();
   const navigate = useNavigate();
   const canBind = hasFeature('contacts') && organizationId !== null;
+  // A sigil whose list the workspace is not offered stays plain text.
+  const closed = closedSigils(useLaunch().has).join('');
   return useMemo(
     () => ({
       organizationId,
       canBind,
       contactId: contactId ?? null,
-      triggers: ['@', '$', '/', '#'] as const,
+      triggers: (['@', '$', '/', '#'] as const).filter((sigil) => !closed.includes(sigil)),
       actions,
       frames,
       onUpgrade: () => navigate('/settings'),
     }),
-    [actions, canBind, contactId, frames, navigate, organizationId],
+    [actions, canBind, closed, contactId, frames, navigate, organizationId],
   );
 };
