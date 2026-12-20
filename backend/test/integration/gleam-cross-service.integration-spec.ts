@@ -24,9 +24,12 @@ acceptance('Gleam and Itemize paired handoff acceptance', () => {
   let notificationWorker: any, deliverEmail: any, notificationDropped=false, emailSends=0;
   let beforeStatusResponse: (() => Promise<void>) | undefined;
   const savedGlobalPrisma = (global as any).prisma;
+  const savedDefaults = process.env.ITEMIZE_DEFAULT_CAPABILITIES;
   let dropped = false, handoffPosts = 0;
   beforeAll(async () => {
     const root = path.resolve(process.env.GLEAM_TEST_RUNTIME_ROOT!);
+    // Exercise the rollout policy even when the integration harness defaults to legacy access.
+    process.env.ITEMIZE_DEFAULT_CAPABILITIES = 'private';
     require(path.join(root, 'backend/__tests__/env.js')); // Complete, inert provider placeholders; no live credentials.
     process.env.REDIS_URL = 'redis://127.0.0.1:1';
     const url = new URL(process.env.GLEAM_TEST_DATABASE_URL || 'http://invalid');
@@ -92,19 +95,25 @@ acceptance('Gleam and Itemize paired handoff acceptance', () => {
     notificationWorker = new ItemizeNotificationWorker(gleamDb, vault, 'https://itemize.test', global.fetch);
     const suffix = randomUUID();
     gleamActor = (await gleamDb.user.create({data: {email: `${suffix}@example.invalid`}})).id;
-    gleamOrg = (await gleamDb.organization.create({data: {name: 'Cross-service Gleam', slug: suffix, plan: 'PROFESSIONAL'}})).id;
+    gleamOrg = (await gleamDb.organization.create({data: {name: 'Cross-service Gleam', slug: suffix, plan: 'PROFESSIONAL', launchLegacy: true}})).id;
     process.env.ITEMIZE_ALLOWED_ORGANIZATION_IDS = gleamOrg;
     await gleamDb.organizationMember.create({data: {userId: gleamActor, organizationId: gleamOrg, role: 'OWNER', acceptedAt: new Date()}});
     agent = (await gleamDb.agent.create({data: {userId: gleamActor, organizationId: gleamOrg, name: 'Synthetic agent', systemPrompt: 'Test only'}})).id;
     const users = await pool.query("INSERT INTO users(email,name,provider,email_verified) VALUES($1,'Cross owner','email',true),($2,'Cross assignee','email',true) RETURNING id", [`${suffix}@test.itemize`,`${suffix}-assignee@test.itemize`]);
     [actor,assignee] = users.rows.map(row => row.id);
-    org = (await pool.query("INSERT INTO organizations(name,slug) VALUES('Cross-service Itemize',$1) RETURNING id", [suffix])).rows[0].id;
+    org = (await pool.query("INSERT INTO organizations(name,slug,launch_legacy) VALUES('Cross-service Itemize',$1,true) RETURNING id", [suffix])).rows[0].id;
     process.env.GLEAM_ALLOWED_ORGANIZATION_IDS = String(org);
     await pool.query("INSERT INTO organization_members(organization_id,user_id,role,joined_at) VALUES($1,$2,'owner',NOW()),($1,$3,'member',NOW())", [org,actor,assignee]);
   }, 120000);
   afterAll(async () => {
+    if (savedDefaults === undefined) delete process.env.ITEMIZE_DEFAULT_CAPABILITIES;
+    else process.env.ITEMIZE_DEFAULT_CAPABILITIES = savedDefaults;
     fetcher?.mockRestore();
     if (gleamDb && gleamOrg) {
+      // Clear the whole CRM destination before deleting its connection.
+      await gleamDb.agent.updateMany({where: {organizationId: gleamOrg}, data: {
+        crmEnabled: false, crmDestinationProvider: null, itemizeConnectionId: null,
+      }});
       for (const model of ['itemizeHandoffDelivery','itemizeConnectionAudit','itemizePairingAttempt','itemizeConnection','bookingNotification','bookingHandoffRequest']) await gleamDb[model].deleteMany({where: {organizationId: gleamOrg}});
       await gleamDb.organization.delete({where: {id: gleamOrg}}); await gleamDb.user.delete({where: {id: gleamActor}});
     }
@@ -112,7 +121,26 @@ acceptance('Gleam and Itemize paired handoff acceptance', () => {
     if (pool && org) {await pool.query('DELETE FROM organizations WHERE id=$1', [org]); await pool.query('DELETE FROM users WHERE id=ANY($1::int[])', [[actor,assignee]]);}
     if (app) await app.close(); else if (pool) await pool.end();
   });
-  it('pairs through both HTTP boundaries and recovers one assigned task after response loss', async () => {
+  it('denies a new Professional Gleam workspace before contacting Itemize, even on the rollout list', async () => {
+    const fresh = await gleamDb.organization.create({data: {
+      name: 'New Gleam workspace', slug: randomUUID(), plan: 'PROFESSIONAL',
+      members: {create: {userId: gleamActor, role: 'OWNER', acceptedAt: new Date()}},
+    }});
+    const before = fetcher.mock.calls.length;
+    try {
+      process.env.ITEMIZE_ALLOWED_ORGANIZATION_IDS = fresh.id;
+      expect(fresh.launchLegacy).toBe(false);
+      await expect(pairService.start(fresh.id, gleamActor, {
+        organizationId: fresh.id, idempotencyKey: randomUUID(), code: randomBytes(32).toString('hex'),
+      })).rejects.toMatchObject({statusCode: 403, code: 'APPROVAL_REQUIRED'});
+      expect(fetcher.mock.calls).toHaveLength(before);
+      expect(await gleamDb.itemizePairingAttempt.count({where: {organizationId: fresh.id}})).toBe(0);
+    } finally {
+      process.env.ITEMIZE_ALLOWED_ORGANIZATION_IDS = gleamOrg;
+      await gleamDb.organization.delete({where: {id: fresh.id}});
+    }
+  });
+  it('pairs eligible existing workspaces through both HTTP boundaries and recovers one assigned task after response loss', async () => {
     const auth = await new JwtService().signAsync({id: actor}, {secret: process.env.JWT_SECRET, expiresIn: '5m'});
     const graphql = (query: string, variables: object) => request(app.getHttpServer()).post('/graphql')
       .set('Cookie', `itemize_auth=${auth}; csrf-token=cross-test`).set('x-csrf-token', 'cross-test').set('x-organization-id', String(org)).send({query,variables});
@@ -129,6 +157,13 @@ acceptance('Gleam and Itemize paired handoff acceptance', () => {
     expect(approved.body.errors).toBeUndefined(); expect(approved.body.data.approveGleamPairing.pairing.state).toBe('approved');
     expect((await graphql(approveQuery, approveInput)).body.data).toEqual(approved.body.data);
     await pairService.refresh(gleamOrg, gleamActor, connectionId);
+    expect(await gleamDb.agent.findUniqueOrThrow({where: {id: agent}}))
+      .toMatchObject({crmEnabled: false, itemizeConnectionId: null});
+    // Pairing alone must never opt every agent into sharing caller details.
+    await gleamDb.agent.update({where: {id: agent}, data: {
+      crmEnabled: true, crmDestinationProvider: 'ITEMIZE', crmSyncTrigger: 'on_conversion',
+      itemizeConnectionId: connectionId,
+    }});
     const sid = `CA${randomUUID().replaceAll('-', '')}`;
     await gleamDb.call.create({data: {userId: gleamActor, organizationId: gleamOrg, agentId: agent, callSid: sid,
       direction: 'inbound', from: '+12025550100', to: '+12025550101'}});

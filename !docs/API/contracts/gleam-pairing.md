@@ -25,7 +25,18 @@ Gleam requires `ITEMIZE_PAIRING_ENABLED=true`, a deployment-controlled HTTPS `IT
 
 Itemize requires `GLEAM_PAIRING_ENABLED=true`, a deployment-controlled HTTPS `GLEAM_API_ORIGIN`, and configured `CALENDAR_TOKEN_ENCRYPTION_KEYS` / `CALENDAR_TOKEN_ACTIVE_KEY_ID` for its existing application key ring. The peer-origin helper rejects credentials, paths, query strings and fragments, does not follow redirects, limits responses to 16 KiB, and applies a ten-second timeout. Customer input never selects either peer origin.
 
-These settings remain disabled/unconfigured in real environments. No production migration, connection, export, commit or push was performed during implementation.
+Check the effective rollout settings in each environment. Pairing uses its own
+authenticated handoff, receipt, task status and notification APIs. Each product
+handles its own Stripe subscriptions. Pairing requires no Stripe events from
+the other product's account.
+
+The current Gleam release requires an existing workspace with legacy access,
+a Professional or Enterprise plan, and rollout approval. A new Professional
+workspace on the rollout list is still refused before contacting Itemize.
+The acceptance suite checks that refusal separately from the eligible pair.
+The eligible fixture explicitly selects the approved connection as its agent's
+Itemize CRM destination and sets the sync trigger to `on_conversion`. Pairing
+alone leaves the agent disconnected from the export workflow.
 
 ## Verification and remaining release work
 
