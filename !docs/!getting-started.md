@@ -1,6 +1,6 @@
 # Getting Started with Itemize
 
-New organizations start on **Free**. You can set up a private workspace without a card or a trial.
+Choose **Free** for private lists and notes, or start a **14-day Solo trial** to work with contacts, estimates and invoice drafts. Neither option requires a card. The trial ends without an automatic charge.
 
 ## Set up your workspace
 

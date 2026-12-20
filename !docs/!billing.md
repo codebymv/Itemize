@@ -1,6 +1,8 @@
 # Billing
 
-Each organization has its own plan. **New organizations start on Free** with private lists and notes, settings and contact export. Creating an account does not start a trial or a subscription.
+Each organization has its own plan. Choose **Free** at signup for private lists and notes, settings and contact export. Choose **Start Free Trial** to try Solo for 14 days. Neither option requires a card.
+
+The trial adds contacts, estimates, invoice drafts and manual payment tracking. It does not authorize client delivery, payment collection or team invitations. When the trial expires, paid tools pause without an automatic charge. You can keep using the Free tools.
 
 ## Pilot access
 
