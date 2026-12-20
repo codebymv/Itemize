@@ -1,5 +1,6 @@
 import { eligibleOrganization } from '../launch/policy';
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import * as Sentry from '@sentry/node';
 import { Pool, PoolClient } from 'pg';
 import { PG_POOL } from '../database/database.module';
 import {
@@ -20,7 +21,35 @@ type InvoicePaymentRow = {
   invoice_number: string;
   created_by: number | null;
   customer_name: string | null;
+  stripe_payment_intent_id: string | null;
 };
+
+/** The link a checkout was opened from, as this system recorded it when it issued the link. */
+type IssuedLink = {
+  organization_id: number;
+  invoice_id: number;
+  amount: string | null;
+  currency: string | null;
+  status: string;
+  account: string | null;
+};
+
+type PaidCheckout = {
+  sessionId: string;
+  reference: string;
+  amount: string;
+  currency: string;
+  account: string | null;
+  metadataOrganizationId: string | null;
+};
+
+export type PaymentHoldReason =
+  | 'invoice_missing' | 'link_missing' | 'link_mismatch' | 'link_retired'
+  | 'organization_mismatch' | 'account_mismatch' | 'invoice_closed'
+  | 'currency_mismatch' | 'amount_mismatch' | 'exceeds_balance';
+
+const PAYABLE = ['draft', 'sent', 'viewed', 'partial', 'overdue'];
+const cents = (value: unknown): number => Math.round(Number(value) * 100);
 
 @Injectable()
 export class InvoiceWebhooksRepository {
@@ -159,10 +188,15 @@ export class InvoiceWebhooksRepository {
       session.paymentReference,
     ]);
     const existing = await client.query(
-      'SELECT id FROM payments WHERE stripe_payment_intent_id = $1 LIMIT 1',
+      `SELECT false AS held FROM payments WHERE stripe_payment_intent_id = $1
+       UNION ALL SELECT true FROM invoice_payment_holds WHERE payment_reference = $1
+       LIMIT 1`,
       [session.paymentReference],
     );
     if (existing.rows.length > 0) {
+      if (existing.rows[0].held) {
+        return { received: true, duplicateEvent: false, handled: false, reason: 'payment_held' };
+      }
       return {
         received: true,
         duplicateEvent: false,
@@ -173,36 +207,28 @@ export class InvoiceWebhooksRepository {
 
     const invoiceResult = await client.query<InvoicePaymentRow>(
       `SELECT id, organization_id, contact_id, total, amount_paid, amount_due,
-              currency, status, invoice_number, created_by, customer_name
+              currency, status, invoice_number, created_by, customer_name, stripe_payment_intent_id
        FROM invoices
        WHERE id = $1
        FOR UPDATE`,
       [session.invoiceId],
     );
-    const invoice = invoiceResult.rows[0];
-    if (!invoice) {
-      this.logger.warn('Stripe checkout references a missing invoice', {
-        eventId: event.id,
-        sessionId: session.id,
-        invoiceId: session.invoiceId,
-      });
-      return {
-        received: true,
-        duplicateEvent: false,
-        handled: false,
-        reason: 'invoice_not_found',
-      };
-    }
-    if (
-      session.metadataOrganizationId &&
-      session.metadataOrganizationId !== String(invoice.organization_id)
-    ) {
-      this.logger.warn('Stripe checkout organization metadata mismatched invoice ownership', {
-        eventId: event.id,
-        sessionId: session.id,
-        invoiceId: session.invoiceId,
-        invoiceOrganizationId: invoice.organization_id,
-      });
+    const invoice = invoiceResult.rows[0] ?? null;
+    const paid: PaidCheckout = {
+      sessionId: session.id,
+      reference: session.paymentReference,
+      amount: session.amount,
+      currency: session.currency,
+      account: session.stripeAccountId,
+      metadataOrganizationId: session.metadataOrganizationId,
+    };
+    // The invoice named by the checkout is not enough. Anyone with a connected
+    // account can open a checkout that names any invoice.
+    const problem = invoice
+      ? await this.settlementProblem(client, paid, invoice)
+      : 'invoice_missing';
+    if (!invoice || problem) {
+      return this.hold(client, event.id, paid, invoice, problem ?? 'invoice_missing');
     }
 
     const inserted = await client.query<{ id: number }>(
@@ -325,6 +351,156 @@ export class InvoiceWebhooksRepository {
         },
       } : {}),
     };
+  }
+
+  /**
+   * Why a paid checkout cannot be credited as it stands, or null when it pays
+   * a link this system issued: for this invoice and organization, on the
+   * organization's own connected account, for the amount and currency the link
+   * asked for, and for no more than the balance still owed.
+   */
+  private async settlementProblem(
+    client: PoolClient,
+    paid: PaidCheckout,
+    invoice: InvoicePaymentRow,
+  ): Promise<PaymentHoldReason | null> {
+    // A link is issued on request or with an invoice email. One checkout can serve both.
+    const issued = await client.query<IssuedLink>(
+      `SELECT organization_id, invoice_id, amount, currency, status, account
+       FROM (
+         SELECT 0 AS preference, intent.id, intent.organization_id, intent.invoice_id,
+                intent.amount_due::text AS amount, intent.currency, intent.status,
+                intent.stripe_account_id AS account
+         FROM invoice_payment_link_intents intent
+         WHERE intent.provider_session_id = $1
+         UNION ALL
+         SELECT 1, delivery.id, delivery.organization_id, delivery.invoice_id,
+                delivery.payload->'invoice'->>'amount_due',
+                COALESCE(delivery.payload->'invoice'->>'currency', 'USD'),
+                CASE WHEN delivery.status = 'sent' THEN 'ready' ELSE 'unconfirmed' END,
+                delivery.payment_account_id
+         FROM invoice_email_deliveries delivery
+         WHERE delivery.payment_session_id = $1
+       ) issued
+       ORDER BY preference, id DESC
+       LIMIT 1`,
+      [paid.sessionId],
+    );
+    const link = issued.rows[0];
+    if (!link) return 'link_missing';
+    if (
+      Number(link.invoice_id) !== Number(invoice.id) ||
+      Number(link.organization_id) !== Number(invoice.organization_id)
+    ) {
+      return 'link_mismatch';
+    }
+    if (
+      paid.metadataOrganizationId !== String(invoice.organization_id)
+    ) {
+      return 'organization_mismatch';
+    }
+    const own = await this.connectedAccount(client, invoice.organization_id);
+    if (
+      !paid.account ||
+      paid.account !== own ||
+      link.account !== paid.account
+    ) {
+      return 'account_mismatch';
+    }
+    // Expired, replaced, or never handed to the payer.
+    if (link.status !== 'ready' || invoice.stripe_payment_intent_id !== paid.sessionId) return 'link_retired';
+    if (!PAYABLE.includes(invoice.status)) return 'invoice_closed';
+    if (
+      paid.currency !== String(invoice.currency || '').toUpperCase() ||
+      paid.currency !== String(link.currency || '').toUpperCase()
+    ) {
+      return 'currency_mismatch';
+    }
+    if (cents(paid.amount) <= 0 || cents(paid.amount) !== cents(link.amount)) return 'amount_mismatch';
+    if (cents(paid.amount) > cents(invoice.amount_due)) return 'exceeds_balance';
+    return null;
+  }
+
+  /**
+   * Records a paid checkout that must not be credited, and tells the people who
+   * can settle it. Nothing is added to an invoice or to the payment history.
+   */
+  private async hold(
+    client: PoolClient,
+    eventId: string,
+    paid: PaidCheckout,
+    invoice: InvoicePaymentRow | null,
+    reason: PaymentHoldReason,
+  ): Promise<StripeInvoiceWebhookRepositoryResult> {
+    const inserted = await client.query(
+      `INSERT INTO invoice_payment_holds (
+         stripe_event_id, provider_session_id, payment_reference, stripe_account_id,
+         organization_id, invoice_id, amount, currency, reason
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7::numeric, $8, $9)
+       ON CONFLICT DO NOTHING
+       RETURNING id`,
+      [
+        eventId,
+        paid.sessionId,
+        paid.reference,
+        paid.account,
+        invoice?.organization_id ?? null,
+        invoice?.id ?? null,
+        paid.amount,
+        paid.currency,
+        reason,
+      ],
+    );
+    if (inserted.rowCount === 1) {
+      this.logger.warn('Card payment held for review', { reason });
+      Sentry.captureMessage(`Card payment held for review: ${reason}`, 'warning');
+      // The owner hears about it only when the money reached their own account.
+      const own = invoice
+        ? await this.connectedAccount(client, invoice.organization_id)
+        : null;
+      if (invoice && paid.account && paid.account === own) {
+        const amount = new Intl.NumberFormat('en-US', {
+          style: 'currency',
+          currency: paid.currency,
+        }).format(Number(paid.amount));
+        await this.notifications.createForOrganizationOwnerWithClient(client, {
+          organizationId: invoice.organization_id,
+          preferredUserId: invoice.created_by,
+          eventType: 'invoice.payment_held',
+          entityType: 'invoice',
+          entityId: invoice.id,
+          dedupeKey: `invoice:${invoice.id}:payment-held:${paid.reference}`,
+          payload: {
+            invoiceNumber: invoice.invoice_number,
+            amount: paid.amount,
+            currency: paid.currency,
+            reason,
+          },
+          category: 'billing',
+          priority: 'high',
+          title: 'Card payment held for review',
+          body: `A card payment of ${amount} for ${invoice.invoice_number} did not match what the invoice asked for, so it was not applied. Support has been told and will review it.`,
+          href: `/invoices/${invoice.id}`,
+        });
+      }
+    }
+    return {
+      received: true,
+      duplicateEvent: false,
+      handled: false,
+      reason: 'payment_held',
+    };
+  }
+
+  private async connectedAccount(
+    client: PoolClient,
+    organizationId: number,
+  ): Promise<string | null> {
+    const settings = await client.query<{ stripe_account_id: string | null }>(
+      'SELECT stripe_account_id FROM payment_settings WHERE organization_id = $1 AND stripe_connected FOR SHARE',
+      [organizationId],
+    );
+    return settings.rows[0]?.stripe_account_id?.trim() || null;
   }
 
   private async notificationRecipient(

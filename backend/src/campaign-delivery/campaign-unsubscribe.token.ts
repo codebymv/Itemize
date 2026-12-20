@@ -9,25 +9,67 @@ export type CampaignUnsubscribeClaims = {
   email: string;
 };
 
-const secret = (): Buffer => {
-  const dedicated = process.env.CAMPAIGN_UNSUBSCRIBE_SECRET?.trim();
-  if (dedicated) {
-    if (dedicated.length < 32) {
-      throw new Error('CAMPAIGN_UNSUBSCRIBE_SECRET must be at least 32 characters');
-    }
-    return Buffer.from(dedicated);
-  }
-  const legacy = process.env.JWT_SECRET?.trim();
-  if (!legacy) {
-    throw new Error('Campaign unsubscribe tokens require CAMPAIGN_UNSUBSCRIBE_SECRET or JWT_SECRET');
-  }
-  return createHash('sha256')
-    .update(`itemize-campaign-unsubscribe-key-v1:${legacy}`)
+const MINIMUM = 32;
+
+/** The key every link was signed with before this capability had a secret of its own. */
+export const derivedCampaignUnsubscribeKey = (accountSecret: string): Buffer =>
+  createHash('sha256')
+    .update(`itemize-campaign-unsubscribe-key-v1:${accountSecret}`)
     .digest();
+
+const dedicated = (): Buffer | null => {
+  const value = process.env.CAMPAIGN_UNSUBSCRIBE_SECRET?.trim();
+  if (!value) return null;
+  if (value.length < MINIMUM) {
+    throw new Error(`CAMPAIGN_UNSUBSCRIBE_SECRET must be at least ${MINIMUM} characters`);
+  }
+  return Buffer.from(value);
 };
 
-const signature = (claims: CampaignUnsubscribeClaims): string =>
-  createHmac('sha256', secret())
+const derived = (): Buffer | null => {
+  const value = process.env.JWT_SECRET?.trim();
+  return value ? derivedCampaignUnsubscribeKey(value) : null;
+};
+
+/**
+ * Keys that no longer sign anything but still honour a link already sitting in
+ * an inbox. An entry is either an earlier dedicated secret, or `sha256:` and the
+ * 64 hex digits of a derived key carried across an account-secret rotation.
+ */
+export function retiredCampaignUnsubscribeKeys(
+  value = process.env.CAMPAIGN_UNSUBSCRIBE_PREVIOUS_SECRETS,
+): Buffer[] {
+  return (value ?? '').split(',').map((entry) => entry.trim()).filter(Boolean).map((entry) => {
+    const carried = /^sha256:([a-f\d]{64})$/i.exec(entry);
+    if (carried) return Buffer.from(carried[1], 'hex');
+    if (entry.length < MINIMUM || entry.toLowerCase().startsWith('sha256:')) {
+      throw new Error(
+        `CAMPAIGN_UNSUBSCRIBE_PREVIOUS_SECRETS entries must be at least ${MINIMUM} characters, or sha256: and 64 hex digits`,
+      );
+    }
+    return Buffer.from(entry);
+  });
+}
+
+const signingKey = (): Buffer => {
+  const key = dedicated() ?? derived();
+  if (!key) {
+    throw new Error('Campaign unsubscribe tokens require CAMPAIGN_UNSUBSCRIBE_SECRET or JWT_SECRET');
+  }
+  return key;
+};
+
+const verificationKeys = (): Buffer[] => {
+  const keys = [dedicated(), derived(), ...retiredCampaignUnsubscribeKeys()]
+    .filter((key): key is Buffer => key !== null);
+  if (keys.length === 0) {
+    throw new Error('Campaign unsubscribe tokens require CAMPAIGN_UNSUBSCRIBE_SECRET or JWT_SECRET');
+  }
+  return keys;
+};
+
+const signature = (claims: CampaignUnsubscribeClaims, key: Buffer): string =>
+  createHmac('sha256', key)
     .update([
       'itemize-campaign-unsubscribe-v1',
       claims.recipientId,
@@ -39,7 +81,7 @@ const signature = (claims: CampaignUnsubscribeClaims): string =>
 
 export const campaignUnsubscribeToken = (
   claims: CampaignUnsubscribeClaims,
-): string => `${claims.recipientId}.${signature(claims)}`;
+): string => `${claims.recipientId}.${signature(claims, signingKey())}`;
 
 export const campaignUnsubscribeRecipientId = (token: string): number | null => {
   const matched = TOKEN.exec(token);
@@ -54,9 +96,14 @@ export const campaignUnsubscribeTokenMatches = (
 ): boolean => {
   const matched = TOKEN.exec(token);
   if (!matched || Number(matched[1]) !== claims.recipientId) return false;
-  const expected = Buffer.from(signature(claims));
   const actual = Buffer.from(matched[2]);
-  return expected.length === actual.length && timingSafeEqual(expected, actual);
+  let accepted = false;
+  // Every key is tried, so the time taken does not say which one signed the link.
+  for (const key of verificationKeys()) {
+    const expected = Buffer.from(signature(claims, key));
+    if (expected.length === actual.length && timingSafeEqual(expected, actual)) accepted = true;
+  }
+  return accepted;
 };
 
 export const campaignUnsubscribeUrl = (token: string): string => {

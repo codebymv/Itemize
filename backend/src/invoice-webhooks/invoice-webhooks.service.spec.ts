@@ -47,6 +47,7 @@ describe('InvoiceWebhooksService', () => {
       refund: null,
       session: {
         id: 'cs_invoice_1',
+        stripeAccountId: null,
         invoiceId: 12,
         metadataOrganizationId: '4',
         paymentReference: 'pi_invoice_1',
@@ -141,6 +142,7 @@ describe('InvoiceWebhooksService', () => {
       refund: null,
       session: {
         id: 'cs_expired_1',
+        stripeAccountId: null,
         invoiceId: 12,
         metadataOrganizationId: '4',
         paymentReference: 'cs_expired_1',

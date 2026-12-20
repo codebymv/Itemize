@@ -17,7 +17,9 @@ describe('Canonical Stripe subscription lookup', () => {
     const subscription = { id: 'sub_unit', customer: 'cus_unit', status: 'canceled' };
     retrieve.mockResolvedValue(subscription);
     expect(await new StripeSubscriptionStateProvider().retrieve('sub_unit')).toEqual(subscription);
-    expect(retrieve).toHaveBeenCalledWith('sub_unit');
+    expect(retrieve).toHaveBeenCalledWith('sub_unit', {
+      expand: ['default_payment_method', 'customer.invoice_settings.default_payment_method'],
+    });
     expect(Stripe).toHaveBeenCalledWith('sk_test_unit', { timeout: 10_000, maxNetworkRetries: 1 });
   });
 

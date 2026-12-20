@@ -39,6 +39,20 @@ describe('runtime configuration', () => {
     ).toThrow('PORT');
   });
 
+  it('stops the start on an unsubscribe secret that could not sign or verify', () => {
+    const strong = 'unsubscribe-secret-with-enough-length-0123456789';
+    expect(() => validateRuntimeEnvironment({
+      CAMPAIGN_UNSUBSCRIBE_SECRET: strong,
+      CAMPAIGN_UNSUBSCRIBE_PREVIOUS_SECRETS: `${strong}-earlier, sha256:${'ab'.repeat(32)}`,
+    })).not.toThrow();
+    expect(() => validateRuntimeEnvironment({ CAMPAIGN_UNSUBSCRIBE_SECRET: 'short' }))
+      .toThrow('CAMPAIGN_UNSUBSCRIBE_SECRET');
+    expect(() => validateRuntimeEnvironment({ CAMPAIGN_UNSUBSCRIBE_PREVIOUS_SECRETS: 'short' }))
+      .toThrow('CAMPAIGN_UNSUBSCRIBE_PREVIOUS_SECRETS');
+    expect(() => validateRuntimeEnvironment({ CAMPAIGN_UNSUBSCRIBE_PREVIOUS_SECRETS: 'sha256:abc' }))
+      .toThrow('CAMPAIGN_UNSUBSCRIBE_PREVIOUS_SECRETS');
+  });
+
   it('rejects two owners for the same worker in one runtime', () => {
     expect(() =>
       validateRuntimeEnvironment({

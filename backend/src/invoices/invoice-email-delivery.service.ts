@@ -100,6 +100,7 @@ export class InvoiceEmailDeliveryService {
     if (claimed.payload.includePaymentLink && !paymentUrl) {
       const invoice = claimed.payload.invoice;
       try {
+        const stripeAccountId = await this.invoices.findConnectedStripeAccountId(organizationId);
         const link = await this.paymentLinks.getOrCreate({
           invoiceId: claimed.invoice_id,
           invoiceNumber: String(invoice.invoice_number),
@@ -111,7 +112,7 @@ export class InvoiceEmailDeliveryService {
           existingSessionId: invoice.stripe_payment_intent_id
             ? String(invoice.stripe_payment_intent_id) : null,
           idempotencyKey: `invoice-payment:${organizationId}:${claimed.id}:public-result-v1`,
-          stripeAccountId: await this.invoices.findConnectedStripeAccountId(organizationId),
+          stripeAccountId,
         });
         if (link.kind === 'rejected') {
           return this.result(await this.invoices.failEmailDelivery(
@@ -119,7 +120,7 @@ export class InvoiceEmailDeliveryService {
           ), replayed);
         }
         const linked = await this.invoices.recordPaymentLink(
-          organizationId, deliveryId, link.sessionId, link.url, claimed.attempt_count,
+          organizationId, deliveryId, link.sessionId, link.url, claimed.attempt_count, stripeAccountId,
         );
         if (!linked) {
           const current = await this.invoices.findEmailDelivery(organizationId, deliveryId);

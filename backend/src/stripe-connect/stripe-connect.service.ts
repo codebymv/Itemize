@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Pool, PoolClient } from 'pg';
+import { itemizeGraphqlError } from '../common/graphql-error';
 import { PG_POOL } from '../database/database.module';
 import { eligibleOrganization } from '../launch/policy';
 import {
@@ -40,6 +41,13 @@ export class StripeConnectService {
     organizationId: number,
     returnUrl?: unknown,
   ): Promise<string> {
+    if (!(await this.owns(userId, organizationId))) {
+      throw itemizeGraphqlError(
+        'Only the organization owner can connect a payment account',
+        'FORBIDDEN',
+        { reason: 'OWNER_REQUIRED' },
+      );
+    }
     const state = createStripeConnectState({
       userId,
       organizationId,
@@ -166,13 +174,26 @@ export class StripeConnectService {
     const verified = verifyStripeConnectState(state, {
       maxAgeMs: ONBOARDING_STATE_MAX_AGE_MS,
     });
+    // The link was signed for the person who started it. It is honoured only
+    // while that person still owns the organization, however recent it is.
+    if (!(await this.owns(verified.userId, verified.organizationId))) {
+      throw new Error('Invalid Stripe state');
+    }
+    return verified;
+  }
+
+  /**
+   * Where client payments land is the owner's decision in every organization,
+   * whenever it was created. A member, a viewer or someone since removed is
+   * refused at the start and again when the provider sends them back.
+   */
+  private async owns(userId: number, organizationId: number): Promise<boolean> {
     const membership = await this.pool.query(
       `SELECT 1 FROM organization_members
-       WHERE user_id = $1 AND organization_id = $2
+       WHERE user_id = $1 AND organization_id = $2 AND role = 'owner'
          AND ${eligibleOrganization('organization_id', 'connect')}`,
-      [verified.userId, verified.organizationId],
+      [userId, organizationId],
     );
-    if (membership.rows.length === 0) throw new Error('Invalid Stripe state');
-    return verified;
+    return membership.rows.length > 0;
   }
 }

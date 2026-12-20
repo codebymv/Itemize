@@ -7,6 +7,7 @@ import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/configure-app';
 import { PG_POOL } from '../../src/database/database.module';
 import { InvoicesRepository } from '../../src/invoices/invoices.repository';
+import { PaymentHoldsService } from '../../src/payment-holds/payment-holds.service';
 
 describe('Stripe invoice webhook retained HTTP contract', () => {
   let app: NestExpressApplication;
@@ -18,6 +19,15 @@ describe('Stripe invoice webhook retained HTTP contract', () => {
   let rollbackInvoiceId: number;
   let expiredInvoiceId: number;
   let invoices: InvoicesRepository;
+  const account = 'acct_TestMerchant';
+  async function issue(id: number, event: string, amount: number, owner: string | null = account) {
+    await pool.query(`INSERT INTO invoice_payment_link_intents
+      (organization_id, invoice_id, idempotency_key, amount_due, currency, invoice_number,
+       status, provider_session_id, stripe_account_id)
+      SELECT organization_id, id, $2, $3, currency, invoice_number, 'ready', $4, $5
+      FROM invoices WHERE id=$1`, [id, event, amount, 'cs_' + event, owner]);
+    await pool.query('UPDATE invoices SET stripe_payment_intent_id=$2 WHERE id=$1', [id, 'cs_' + event]);
+  }
   const secret = 'whsec_invoice_webhook_integration';
   const stripe = new Stripe('sk_test_invoice_webhook_integration');
   const originalSecret = process.env.STRIPE_WEBHOOK_SECRET;
@@ -92,6 +102,10 @@ describe('Stripe invoice webhook retained HTTP contract', () => {
       ],
     );
     [invoiceId, rollbackInvoiceId, expiredInvoiceId] = invoiceRows.rows.map((row) => Number(row.id));
+    await pool.query(`INSERT INTO payment_settings (organization_id, stripe_account_id, stripe_connected)
+      VALUES ($1, $2, true)`, [organizationId, account]);
+    await issue(invoiceId, 'evt_nest_invoice', 25);
+    await issue(rollbackInvoiceId, 'evt_nest_rollback', 10);
 
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(PG_POOL)
@@ -108,6 +122,7 @@ describe('Stripe invoice webhook retained HTTP contract', () => {
 
   afterAll(async () => {
     if (pool) {
+      await pool.query('DELETE FROM invoice_payment_holds WHERE stripe_event_id = ANY($1::text[])', [fixtureEventIds]);
       await pool.query(
         'DELETE FROM stripe_webhook_events WHERE event_id = ANY($1::text[])',
         [fixtureEventIds],
@@ -136,6 +151,7 @@ describe('Stripe invoice webhook retained HTTP contract', () => {
   ): string => JSON.stringify({
     id: eventId,
     type: 'checkout.session.completed',
+    account,
     data: {
       object: {
         id: `cs_${eventId}`,
@@ -164,7 +180,6 @@ describe('Stripe invoice webhook retained HTTP contract', () => {
       invoiceId,
       'pi_nest_invoice',
       2500,
-      '2147483647',
     );
     const responses = await Promise.all([deliver(payload), deliver(payload)]);
     expect(responses.map((response) => response.status)).toEqual([200, 200]);
@@ -259,13 +274,13 @@ describe('Stripe invoice webhook retained HTTP contract', () => {
       `INSERT INTO invoice_payment_link_intents (
          organization_id, invoice_id, requested_by_user_id, idempotency_key,
          amount_due, currency, invoice_number, customer_name, customer_email,
-         status, provider_session_id, payment_url
+         status, provider_session_id, payment_url, stripe_account_id
        ) SELECT organization_id, id, $2, 'expired-original', amount_due,
                 currency, invoice_number, customer_name, customer_email,
-                'ready', $3, 'https://checkout.stripe.test/expired'
+                'ready', $3, 'https://checkout.stripe.test/expired', $4
          FROM invoices WHERE id = $1
        RETURNING id`,
-      [expiredInvoiceId, userId, sessionId],
+      [expiredInvoiceId, userId, sessionId, account],
     );
     await pool.query(
       `UPDATE invoices
@@ -329,7 +344,7 @@ describe('Stripe invoice webhook retained HTTP contract', () => {
       'pi_nest_expired_paid',
       1500,
     );
-    await deliver(paid).expect(200);
+    expect((await deliver(paid).expect(200)).body.data.reason).toBe('payment_held');
     const lateExpiration = JSON.stringify({
       ...JSON.parse(expiredPayload),
       id: 'evt_nest_expired_after_paid',
@@ -343,10 +358,62 @@ describe('Stripe invoice webhook retained HTTP contract', () => {
     expect((await pool.query(
       `SELECT status, amount_paid, amount_due FROM invoices WHERE id = $1`,
       [expiredInvoiceId],
-    )).rows[0]).toEqual({ status: 'paid', amount_paid: '15.00', amount_due: '0.00' });
+    )).rows[0]).toEqual({ status: 'sent', amount_paid: '0.00', amount_due: '15.00' });
     expect((await pool.query(
       `SELECT status FROM invoice_payment_link_intents WHERE id = $1`,
       [intent.rows[0].id],
-    )).rows[0]).toEqual({ status: 'paid' });
+    )).rows[0]).toEqual({ status: 'rejected' });
+  });
+
+  it.each([
+    ['unknown', 'link_missing'], ['otherInvoice', 'link_mismatch'], ['metadata', 'organization_mismatch'],
+    ['platform', 'account_mismatch'], ['otherAccount', 'account_mismatch'], ['previousAccount', 'account_mismatch'],
+    ['legacy', 'account_mismatch'], ['superseded', 'link_retired'], ['closed', 'invoice_closed'],
+    ['currency', 'currency_mismatch'], ['amount', 'amount_mismatch'], ['overpaid', 'exceeds_balance'],
+  ])('holds a %s payment without changing the ledger, even on a second event', async (variant, reason) => {
+    const event = 'evt_hold_' + variant;
+    const reference = 'pi_hold_' + variant;
+    const target = variant === 'closed' ? invoiceId : expiredInvoiceId;
+    fixtureEventIds.push(event, event + '_retry');
+    if (variant !== 'unknown') {
+      await issue(variant === 'otherInvoice' ? invoiceId : target, event, variant === 'overpaid' ? 16 : 15,
+        variant === 'legacy' ? null : variant === 'previousAccount' ? 'acct_Old' : account);
+    }
+    if (variant === 'superseded') await issue(target, event + '_latest', 15);
+    const body = JSON.parse(completed(event, target, reference,
+      variant === 'amount' ? 1400 : variant === 'overpaid' ? 1600 : 1500));
+    if (variant === 'platform') delete body.account;
+    if (variant === 'otherAccount') body.account = 'acct_Other';
+    if (variant === 'currency') body.data.object.currency = 'eur';
+    if (variant === 'metadata') body.data.object.metadata.organization_id = '2147483647';
+    expect((await deliver(JSON.stringify(body)).expect(200)).body.data).toMatchObject({ handled: false, reason: 'payment_held' });
+    const held = await pool.query('SELECT id, reason FROM invoice_payment_holds WHERE payment_reference=$1', [reference]);
+    expect(held.rows).toEqual([{ id: expect.any(String), reason }]);
+    // Even when a new event would pass the checks, a person now owns the decision.
+    if (variant === 'unknown') await issue(target, event, 15);
+    expect((await deliver(JSON.stringify({ ...body, id: event + '_retry' })).expect(200)).body.data.reason).toBe('payment_held');
+    expect((await pool.query('SELECT id FROM payments WHERE stripe_payment_intent_id=$1', [reference])).rowCount).toBe(0);
+    expect((await pool.query('SELECT amount_due FROM invoices WHERE id=$1', [expiredInvoiceId])).rows[0].amount_due).toBe('15.00');
+    const holds = app.get(PaymentHoldsService);
+    const id = held.rows[0].id;
+    expect(await holds.list('open')).toContainEqual(expect.objectContaining({ id, reason }));
+    const close = { id, resolution: 'dismissed', note: 'Confirmed duplicate' };
+    await expect(holds.resolve(userId, { ...close, note: ' ' })).rejects.toThrow();
+    await expect(holds.resolve(userId, close)).resolves.toMatchObject({ status: 'resolved' });
+    await expect(holds.resolve(userId, close)).rejects.toThrow('already closed');
+  });
+
+  it('credits the exact active link issued with a sent invoice email', async () => {
+    const event = 'evt_paid_by_email';
+    fixtureEventIds.push(event);
+    const session = 'cs_' + event;
+    await pool.query(`INSERT INTO invoice_email_deliveries(organization_id, invoice_id, idempotency_key,
+      recipient_email, subject, payload, payment_session_id, payment_account_id, status)
+      SELECT organization_id, id, $2, customer_email, 'Your invoice',
+        jsonb_build_object('invoice', to_jsonb(invoices)), $3, $4, 'sent' FROM invoices WHERE id=$1`,
+      [expiredInvoiceId, event, session, account]);
+    await pool.query('UPDATE invoices SET stripe_payment_intent_id=$2 WHERE id=$1', [expiredInvoiceId, session]);
+    expect((await deliver(completed(event, expiredInvoiceId, 'pi_email', 1500)).expect(200)).body.data.handled).toBe(true);
+    expect((await pool.query('SELECT amount_due FROM invoices WHERE id=$1', [expiredInvoiceId])).rows[0].amount_due).toBe('0.00');
   });
 });

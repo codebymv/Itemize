@@ -67,7 +67,7 @@ describe('Invoice delivery attempt ownership', () => {
   it('stops before sending if another worker owns payment-link persistence', async () => {
     const {service,repository,email,pdf} = setup();
     await expect(service.send(1,2,9,input)).resolves.toMatchObject({emailSent:false,status:'processing'});
-    expect(repository.recordPaymentLink).toHaveBeenCalledWith(1,7,'cs-7','https://pay.test/7',2);
+    expect(repository.recordPaymentLink).toHaveBeenCalledWith(1,7,'cs-7','https://pay.test/7',2,null);
     expect(email.send).not.toHaveBeenCalled();
     expect(pdf.render).not.toHaveBeenCalled();
   });

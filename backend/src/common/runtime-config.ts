@@ -1,4 +1,5 @@
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
+import { retiredCampaignUnsubscribeKeys } from '../campaign-delivery/campaign-unsubscribe.token';
 import { otherAppSenders } from '../email-webhooks/other-app-email-policy';
 import { validateLaunchEnvironment } from '../launch/policy';
 
@@ -94,6 +95,8 @@ export function validateRuntimeEnvironment(
   if (campaignUnsubscribeSecret && campaignUnsubscribeSecret.length < 32) {
     throw new Error('CAMPAIGN_UNSUBSCRIBE_SECRET must be at least 32 characters');
   }
+  // A malformed entry would silently stop honouring links already sent, so it stops the start instead.
+  retiredCampaignUnsubscribeKeys(environment.CAMPAIGN_UNSUBSCRIBE_PREVIOUS_SECRETS ?? '');
 
   if (environment.NODE_ENV === 'production') {
     for (const key of ['DATABASE_URL', 'JWT_SECRET', 'FRONTEND_URL'] as const) {

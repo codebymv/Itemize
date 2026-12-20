@@ -16,7 +16,9 @@ export class StripeSubscriptionStateProvider {
     // Canceled subscriptions remain retrievable. A missing resource or provider
     // outage must retry, never fall back to the potentially obsolete snapshot.
     try {
-      return await this.stripe.subscriptions.retrieve(subscriptionId);
+      return await this.stripe.subscriptions.retrieve(subscriptionId, {
+        expand: ['default_payment_method', 'customer.invoice_settings.default_payment_method'],
+      });
     } catch {
       // SDK errors can contain credentials or provider object details; the
       // controller and reconciliation worker only need a safe retry reason.

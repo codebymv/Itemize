@@ -34,7 +34,10 @@ describe('StripeConnectService', () => {
         .mockResolvedValueOnce({ rows: [] }),
       release: jest.fn(),
     } as unknown as jest.Mocked<PoolClient>;
-    const pool = { connect: jest.fn().mockResolvedValue(client) } as unknown as Pool;
+    const pool = {
+      connect: jest.fn().mockResolvedValue(client),
+      query: jest.fn().mockResolvedValue({ rows: [{ '?column?': 1 }] }),
+    } as unknown as Pool;
     stripe.retrieveAccount.mockResolvedValue({
       stripeAccountId: 'acct_Existing123',
       chargesEnabled: false,
@@ -57,6 +60,56 @@ describe('StripeConnectService', () => {
       returnPath: '/payment-settings',
     });
     expect(client.release).toHaveBeenCalledTimes(1);
+    const [ownership, identity] = (pool.query as jest.Mock).mock.calls[0];
+    expect(ownership).toContain("role = 'owner'");
+    expect(identity).toEqual([5, 9]);
+  });
+
+  it('refuses to start for anyone but the owner, before any account or link exists', async () => {
+    const pool = {
+      connect: jest.fn(),
+      query: jest.fn().mockResolvedValue({ rows: [] }),
+    } as unknown as Pool;
+    const service = new StripeConnectService(stripe, pool);
+
+    await expect(service.start(5, 9, '/payment-settings')).rejects.toMatchObject({
+      extensions: { code: 'FORBIDDEN', reason: 'OWNER_REQUIRED' },
+    });
+    expect(pool.connect).not.toHaveBeenCalled();
+    expect(stripe.createAccount).not.toHaveBeenCalled();
+    expect(stripe.retrieveAccount).not.toHaveBeenCalled();
+    expect(stripe.createOnboardingLink).not.toHaveBeenCalled();
+  });
+
+  it('refuses a return or a resume once its signer no longer owns the organization', async () => {
+    const pool = {
+      connect: jest.fn(),
+      query: jest.fn().mockResolvedValue({ rows: [] }),
+    } as unknown as Pool;
+    const service = new StripeConnectService(stripe, pool);
+    const state = createStripeConnectState({ userId: 5, organizationId: 9, returnUrl: '/payment-settings' });
+
+    await expect(service.complete(state)).rejects.toThrow('Invalid Stripe state');
+    await expect(service.refresh(state)).rejects.toThrow('Invalid Stripe state');
+    expect((pool.query as jest.Mock).mock.calls.every(([sql]) => String(sql).includes("role = 'owner'"))).toBe(true);
+    expect(pool.query).toHaveBeenCalledTimes(2);
+    expect(pool.connect).not.toHaveBeenCalled();
+    expect(stripe.retrieveAccount).not.toHaveBeenCalled();
+    expect(stripe.createOnboardingLink).not.toHaveBeenCalled();
+  });
+
+  it('refuses a return that is older than a day, whoever signed it', async () => {
+    const pool = { connect: jest.fn(), query: jest.fn() } as unknown as Pool;
+    const service = new StripeConnectService(stripe, pool);
+    const stale = createStripeConnectState(
+      { userId: 5, organizationId: 9, returnUrl: '/payment-settings' },
+      { now: Date.now() - 24 * 60 * 60 * 1000 - 1000 },
+    );
+
+    await expect(service.complete(stale)).rejects.toThrow('Expired or invalid OAuth state');
+    await expect(service.refresh(stale)).rejects.toThrow('Expired or invalid OAuth state');
+    expect(pool.query).not.toHaveBeenCalled();
+    expect(stripe.createOnboardingLink).not.toHaveBeenCalled();
   });
 
   it('marks onboarding complete only when details and charges are active', async () => {

@@ -275,6 +275,8 @@ export class BillingRepository {
     await this.pool.query(
       `UPDATE organizations SET
          plan = $1, subscription_status = $2, stripe_subscription_id = $3,
+         launch_card_verified_at = CASE WHEN stripe_subscription_id = $3 THEN launch_card_verified_at END,
+         launch_card_check_due = NULL,
          billing_period = $4, billing_period_start = $5,
          billing_period_end = $6, trial_ends_at = $7,
          cancel_at_period_end = $8, emails_limit = $9, sms_limit = $10,

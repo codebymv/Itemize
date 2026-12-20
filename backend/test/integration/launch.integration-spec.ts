@@ -48,7 +48,9 @@ const billing = {
    */
   widestTrial: `plan='unlimited', subscription_status='trialing', trial_ends_at=NOW() + INTERVAL '7 days', stripe_subscription_id=NULL, emails_limit=1000`,
   /** What checkout gives: an active subscription. Studio, because social is not sold on Solo. */
-  card: `plan='unlimited', subscription_status='active', trial_ends_at=NULL, stripe_subscription_id='sub_synthetic_' || id, emails_limit=1000`,
+  card: `plan='unlimited', subscription_status='active', trial_ends_at=NULL, stripe_subscription_id='sub_synthetic_' || id, launch_card_verified_at=NOW(), emails_limit=1000`,
+  noMethod: `plan='unlimited', subscription_status='active', stripe_subscription_id='sub_synthetic_' || id, launch_card_verified_at=NULL`,
+  stale: `plan='unlimited', subscription_status='active', stripe_subscription_id='sub_synthetic_' || id, launch_card_verified_at=NOW() - INTERVAL '25 hours'`,
   /** A renewal that failed. */
   lapsed: `plan='unlimited', subscription_status='past_due', trial_ends_at=NULL, stripe_subscription_id='sub_synthetic_' || id, emails_limit=1000`,
 } as const;
@@ -455,6 +457,8 @@ describe('product boundary', () => {
       expect(await attempt('card', false)).toEqual(refused);
       // An enrollment without a card. First where no plan guard objects, so the missing card is the only reason left.
       expect(await attempt('widestTrial', true)).toEqual(refused);
+      expect(await attempt('noMethod', true)).toEqual(refused);
+      expect(await attempt('stale', true)).toEqual(refused);
       // Then the trial the product starts, a failed renewal, and the free plan.
       const onTrial = await attempt('trial', true);
       expect(onTrial.worker).toBe(false);

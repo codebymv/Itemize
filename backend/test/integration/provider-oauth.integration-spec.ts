@@ -345,6 +345,139 @@ describe('Provider OAuth protocol', () => {
     expect(replay.body.data).toEqual({ disconnectStripe: true });
   });
 
+  describe('payment onboarding belongs to the owner', () => {
+    const start = (token: string, organizationId: number) => {
+      const csrf = 'stripe-owner-csrf';
+      return request(app.getHttpServer())
+        .post('/graphql')
+        .set('Cookie', `itemize_auth=${token}; csrf-token=${csrf}`)
+        .set('x-csrf-token', csrf)
+        .set('x-organization-id', String(organizationId))
+        .send({ query: 'mutation { startStripeConnect(returnUrl: "/payment-settings") }' });
+    };
+    const follow = (route: 'return' | 'refresh', state: string) => request(app.getHttpServer())
+      .get(`/api/invoice-integrations/stripe/${route}?state=${encodeURIComponent(state)}`);
+    const settings = async () => (await pool.query(
+      'SELECT stripe_account_id, stripe_connected FROM payment_settings WHERE organization_id = $1',
+      [owner.org.id],
+    )).rows[0];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const colleague = async (role: string): Promise<any> => {
+      const seeded = await dbHelper.seedUser(
+        `provider-${role}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@test.itemize`,
+        `Provider ${role}`,
+      );
+      await pool.query(
+        `INSERT INTO organization_members (organization_id, user_id, role, joined_at) VALUES ($1, $2, $3, NOW())`,
+        [owner.org.id, seeded.user.id, role],
+      );
+      return seeded;
+    };
+
+    beforeEach(async () => {
+      fakeStripe.onboardingStates = [];
+      await pool.query(
+        `INSERT INTO payment_settings (organization_id, stripe_account_id, stripe_connected, stripe_connected_at)
+         VALUES ($1, 'acct_parity123', FALSE, NULL)
+         ON CONFLICT (organization_id) DO UPDATE SET
+           stripe_account_id = EXCLUDED.stripe_account_id, stripe_connected = FALSE, stripe_connected_at = NULL`,
+        [owner.org.id],
+      );
+    });
+
+    it.each(['admin', 'member', 'viewer'])('refuses a start by a %s, and creates no link', async (role) => {
+      const person = await colleague(role);
+      const refused = await start(person.token, owner.org.id);
+      expect(refused.body.data ?? null).toBeNull();
+      expect(refused.body.errors?.[0]?.extensions).toMatchObject({ code: 'FORBIDDEN' });
+      expect(fakeStripe.onboardingStates).toEqual([]);
+      expect(await settings()).toMatchObject({ stripe_account_id: 'acct_parity123', stripe_connected: false });
+    });
+
+    it.each(['admin', 'member', 'viewer'])('refuses a return and a resume signed for a %s', async (role) => {
+      const person = await colleague(role);
+      const state = createStripeConnectState({ userId: person.user.id, organizationId: owner.org.id });
+
+      const returned = await follow('return', state);
+      expect(returned.status).toBe(302);
+      expect(returned.headers.location).toBe('https://app.itemize.test/payment-settings?error=onboarding_failed');
+      const resumed = await follow('refresh', state);
+      expect(resumed.headers.location).toBe('https://app.itemize.test/payment-settings?error=onboarding_expired');
+      expect(fakeStripe.onboardingStates).toEqual([]);
+      expect(await settings()).toMatchObject({ stripe_connected: false });
+    });
+
+    it('refuses the link of an owner who has since been demoted or removed', async () => {
+      const former = await dbHelper.seedUser(`provider-former-owner-${Date.now()}@test.itemize`, 'Former Owner');
+      const account = { stripeAccountId: 'acct_former123', chargesEnabled: true, detailsSubmitted: true };
+      const create = jest.spyOn(fakeStripe, 'createAccount')
+        .mockResolvedValue({ ...account, chargesEnabled: false, detailsSubmitted: false });
+      const retrieve = jest.spyOn(fakeStripe, 'retrieveAccount').mockResolvedValue(account);
+      const connected = async () => (await pool.query(
+        'SELECT stripe_connected FROM payment_settings WHERE organization_id = $1', [former.org.id],
+      )).rows[0]?.stripe_connected;
+      try {
+        const started = await start(former.token, former.org.id);
+        expect(started.body.errors).toBeUndefined();
+        const state = new URL(started.body.data.startStripeConnect).searchParams.get('state') as string;
+        expect(fakeStripe.onboardingStates).toEqual([state]);
+
+        // Demoted: the same signed link no longer completes or resumes, and a new start is refused.
+        await pool.query(
+          `UPDATE organization_members SET role = 'member' WHERE organization_id = $1 AND user_id = $2`,
+          [former.org.id, former.user.id],
+        );
+        expect((await follow('return', state)).headers.location).toContain('error=onboarding_failed');
+        expect((await follow('refresh', state)).headers.location).toContain('error=onboarding_expired');
+        const demoted = await start(former.token, former.org.id);
+        expect(demoted.body.errors?.[0]?.extensions).toMatchObject({ code: 'FORBIDDEN', reason: 'OWNER_REQUIRED' });
+
+        // Removed: neither the link nor a new start.
+        await pool.query(
+          'DELETE FROM organization_members WHERE organization_id = $1 AND user_id = $2',
+          [former.org.id, former.user.id],
+        );
+        expect((await follow('return', state)).headers.location).toContain('error=onboarding_failed');
+        const removed = await start(former.token, former.org.id);
+        expect(removed.body.data ?? null).toBeNull();
+        expect(removed.body.errors?.length).toBeGreaterThan(0);
+
+        // The account would have counted as connected, so only the refusal kept it off.
+        expect(fakeStripe.onboardingStates).toEqual([state]);
+        expect(await connected()).toBe(false);
+      } finally {
+        create.mockRestore();
+        retrieve.mockRestore();
+      }
+    });
+
+    it('refuses a return older than a day and one signed with another secret, and still completes a current one', async () => {
+      const day = 24 * 60 * 60 * 1000;
+      const stale = createStripeConnectState(
+        { userId: owner.user.id, organizationId: owner.org.id },
+        { now: Date.now() - day - 1000 },
+      );
+      expect((await follow('return', stale)).headers.location).toContain('error=onboarding_failed');
+      expect((await follow('refresh', stale)).headers.location).toContain('error=onboarding_expired');
+
+      const forged = createStripeConnectState(
+        { userId: owner.user.id, organizationId: owner.org.id },
+        { secret: 'a-different-secret-that-this-server-never-used' },
+      );
+      expect((await follow('return', forged)).headers.location).toContain('error=onboarding_failed');
+      expect(fakeStripe.onboardingStates).toEqual([]);
+      expect(await settings()).toMatchObject({ stripe_connected: false });
+
+      const current = createStripeConnectState(
+        { userId: owner.user.id, organizationId: owner.org.id },
+        { now: Date.now() - day + 60_000 },
+      );
+      expect((await follow('return', current)).headers.location)
+        .toBe('https://app.itemize.test/payment-settings?stripe_connected=true');
+      expect(await settings()).toMatchObject({ stripe_connected: true });
+    });
+  });
+
   it('refuses the disconnect mutation without a session or CSRF evidence', async () => {
     const anonymous = await request(app.getHttpServer())
       .post('/graphql')

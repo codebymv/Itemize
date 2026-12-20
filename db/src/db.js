@@ -333,6 +333,7 @@ const {
 
 // Import Index migrations (performance optimization)
 const { runLaunchMigration } = require('./db_launch_migrations');
+const { runPaymentHoldMigration } = require('./db_payment_hold_migrations');
 const { runOperationsMigration } = require('./db_operations_migrations');
 const { runEstimateApprovalMigration } = require('./db_estimate_approval_migrations');
 const { runAllIndexMigrations, addDealsIndexes } = require('./db_indexes_migrations');
@@ -1204,6 +1205,12 @@ const initializeDatabase = async (pool) => {
     await runMigrationOnce(pool, 'estimate_approvals_v1', runEstimateApprovalMigration);
     await runMigrationOnce(pool, 'operations_health_v1', runOperationsMigration);
     await runMigrationOnce(pool, 'launch_policy_v1', runLaunchMigration);
+    await runMigrationOnce(pool, 'invoice_payment_holds_v1', runPaymentHoldMigration);
+    await runMigrationOnce(pool, 'launch_card_evidence_v1', async (database) => {
+      await database.query(`ALTER TABLE organizations
+        ADD COLUMN IF NOT EXISTS launch_card_verified_at TIMESTAMPTZ,
+        ADD COLUMN IF NOT EXISTS launch_card_check_due TIMESTAMPTZ`);
+    });
 
     const elapsed = Date.now() - startTime;
     console.log(`✅ Database initialized successfully in ${elapsed}ms`);

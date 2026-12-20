@@ -15,6 +15,7 @@ import {
   boundedInteger,
   SubscriptionWebhookJobsService,
 } from './subscription-webhook-jobs.service';
+import { SubscriptionWebhooksService } from './subscription-webhooks.service';
 
 @Injectable()
 export class SubscriptionWebhookJobsSchedulerService
@@ -26,7 +27,7 @@ export class SubscriptionWebhookJobsSchedulerService
   private timer: NodeJS.Timeout | null = null;
   private running = false;
 
-  constructor(private readonly jobs: SubscriptionWebhookJobsService) {}
+  constructor(private readonly jobs: SubscriptionWebhookJobsService, private readonly subscriptions: SubscriptionWebhooksService) {}
 
   onApplicationBootstrap(): void {
     if (process.env.SUBSCRIPTION_WEBHOOK_NEST_JOBS_ENABLED !== 'true') return;
@@ -60,6 +61,7 @@ export class SubscriptionWebhookJobsSchedulerService
       const [notificationSummary, reconciliationSummary] = await Promise.all([
         this.jobs.runNotifications(),
         this.jobs.runReconciliation(),
+        this.subscriptions.refreshCards(),
       ]);
       if (notificationSummary.claimed > 0) {
         this.logger.log(

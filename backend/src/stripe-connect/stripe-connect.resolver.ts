@@ -1,7 +1,8 @@
 /**
  * Authenticated, CSRF-protected, organization-scoped entry points for
- * Stripe onboarding and local payment disablement. There is deliberately
- * no plan gate so an organization can always disable its connection.
+ * Stripe onboarding and local payment disablement. Onboarding belongs to
+ * the organization owner. There is deliberately no plan gate on disabling,
+ * so an organization can always disable its connection.
  */
 import { Args, Mutation, Resolver } from '@nestjs/graphql';
 import { CsrfProtected, OrganizationScoped } from '../common/metadata';

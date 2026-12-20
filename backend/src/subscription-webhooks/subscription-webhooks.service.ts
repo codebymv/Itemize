@@ -54,6 +54,7 @@ const SUBSCRIPTION_STATUSES = new Set([
 
 type StripeObject = {
   id: string;
+  default_payment_method?: unknown;
   customer?: unknown;
   subscription?: unknown;
   parent?: { subscription_details?: { subscription?: unknown } | null } | null;
@@ -109,6 +110,16 @@ const idFromReference = (value: unknown): string | null => {
     ? ((value as { id: string }).id)
     : null;
 };
+
+/** Only inspect the expanded method from the canonical provider read.
+ * No method identifier, PAN or card details enter a snapshot or the database. */
+export function hasAttachedCard(subscription: StripeObject, customerId: string | null): boolean {
+  const customer = subscription.customer as { invoice_settings?: { default_payment_method?: unknown } } | null;
+  const method = (subscription.default_payment_method ?? customer?.invoice_settings?.default_payment_method) as
+    { id?: string; type?: string; customer?: unknown; card?: unknown } | null;
+  return !!customerId && idFromReference(customer) === customerId && subscription.status === 'active'
+    && !!method?.id && method.type === 'card' && !!method.card && idFromReference(method.customer) === customerId;
+}
 
 export function normalizeStripeSubscriptionEvent(
   event: unknown,
@@ -349,6 +360,29 @@ export class SubscriptionWebhooksService {
       [eventId],
     );
     return result;
+  }
+
+  /** Claim a bounded batch. An intervening webhook supersedes this claim. */
+  async refreshCards(): Promise<void> {
+    const { rows } = await this.pool.query<{
+      id: number; stripe_customer_id: string; stripe_subscription_id: string; claim: string;
+    }>(`UPDATE organizations SET launch_card_check_due = NOW() + INTERVAL '15 minutes'
+        WHERE id IN (SELECT id FROM organizations
+          WHERE NOT launch_legacy AND subscription_status = 'active'
+            AND stripe_customer_id IS NOT NULL AND stripe_subscription_id IS NOT NULL
+            AND (launch_card_check_due IS NULL OR launch_card_check_due <= NOW())
+          ORDER BY launch_card_check_due NULLS FIRST, id LIMIT 5 FOR UPDATE SKIP LOCKED)
+        RETURNING id, stripe_customer_id, stripe_subscription_id, launch_card_check_due::text AS claim`);
+    await Promise.all(rows.map(async row => {
+      const current = await this.providerState.retrieve(row.stripe_subscription_id);
+      const verified = current.id === row.stripe_subscription_id && hasAttachedCard(current, row.stripe_customer_id);
+      await this.pool.query(`UPDATE organizations SET
+        launch_card_verified_at = CASE WHEN $2 THEN NOW() END,
+        launch_card_check_due = NOW() + INTERVAL '6 hours'
+        WHERE id=$1 AND stripe_customer_id=$3 AND stripe_subscription_id=$4
+          AND launch_card_check_due=$5::timestamptz AND subscription_status='active'`,
+        [row.id, verified, row.stripe_customer_id, row.stripe_subscription_id, row.claim]);
+    }));
   }
 
   private async applyCurrentSubscription(
@@ -599,6 +633,8 @@ export class SubscriptionWebhooksService {
          canceled_at = CASE WHEN $2::varchar = 'canceled' THEN COALESCE(canceled_at, $19) ELSE NULL END,
          subscription_provider_updated_at = $19,
          subscription_provider_event_id = $20,
+         launch_card_verified_at = CASE WHEN $22 THEN CURRENT_TIMESTAMP END,
+         launch_card_check_due = CURRENT_TIMESTAMP + INTERVAL '6 hours',
          updated_at = CURRENT_TIMESTAMP
        WHERE id = $21`,
       [
@@ -623,6 +659,7 @@ export class SubscriptionWebhooksService {
         normalized.eventCreatedAt,
         normalized.eventId,
         org.id,
+        hasAttachedCard(object, normalized.customerId),
       ],
     );
 
@@ -679,6 +716,7 @@ export class SubscriptionWebhooksService {
          plan = $1,
          subscription_status = $3::varchar,
          stripe_subscription_id = CASE WHEN $2 THEN NULL ELSE stripe_subscription_id END,
+         launch_card_verified_at = NULL, launch_card_check_due = NULL,
          cancel_at_period_end = CASE WHEN $2 THEN FALSE ELSE cancel_at_period_end END,
          emails_limit = CASE WHEN $2 THEN $4 ELSE emails_limit END,
          sms_limit = CASE WHEN $2 THEN $5 ELSE sms_limit END,

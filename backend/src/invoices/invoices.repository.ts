@@ -640,6 +640,7 @@ export class InvoicesRepository {
     intentId: number,
     sessionId: string,
     paymentUrl: string,
+    stripeAccountId: string | null = null,
   ): Promise<InvoicePaymentLinkIntentRow> {
     return this.transaction(async (client) => {
       const locked = await client.query<InvoicePaymentLinkIntentRow>(
@@ -666,11 +667,11 @@ export class InvoicesRepository {
         const reconciled = await client.query<InvoicePaymentLinkIntentRow>(
           `UPDATE invoice_payment_link_intents
            SET status = 'reconciliation_required',
-               provider_session_id = $3, payment_url = $4,
+               provider_session_id = $3, payment_url = $4, stripe_account_id = $5,
                last_error = 'Invoice balance or state changed after Stripe creation',
                updated_at = CURRENT_TIMESTAMP
            WHERE id = $1 AND organization_id = $2 RETURNING *`,
-          [intentId, organizationId, sessionId, paymentUrl],
+          [intentId, organizationId, sessionId, paymentUrl, stripeAccountId],
         );
         return reconciled.rows[0];
       }
@@ -684,9 +685,9 @@ export class InvoicesRepository {
       const completed = await client.query<InvoicePaymentLinkIntentRow>(
         `UPDATE invoice_payment_link_intents
          SET status = 'ready', provider_session_id = $3, payment_url = $4,
-             last_error = NULL, updated_at = CURRENT_TIMESTAMP
+             stripe_account_id = $5, last_error = NULL, updated_at = CURRENT_TIMESTAMP
          WHERE id = $1 AND organization_id = $2 RETURNING *`,
-        [intentId, organizationId, sessionId, paymentUrl],
+        [intentId, organizationId, sessionId, paymentUrl, stripeAccountId],
       );
       return completed.rows[0];
     });
@@ -888,15 +889,16 @@ export class InvoicesRepository {
     sessionId: string,
     paymentUrl: string,
     attemptCount: number,
+    stripeAccountId: string | null = null,
   ): Promise<InvoiceEmailDeliveryRow | null> {
     return this.transaction(async (client) => {
       const delivery = await client.query<InvoiceEmailDeliveryRow>(
         `UPDATE invoice_email_deliveries
-         SET payment_session_id = $3, payment_url = $4,
+         SET payment_session_id = $3, payment_url = $4, payment_account_id = $6,
              updated_at = CURRENT_TIMESTAMP
          WHERE id = $1 AND organization_id = $2 AND status = 'processing' AND attempt_count = $5
          RETURNING *`,
-        [deliveryId, organizationId, sessionId, paymentUrl, attemptCount],
+        [deliveryId, organizationId, sessionId, paymentUrl, attemptCount, stripeAccountId],
       );
       if (!delivery.rows[0]) return null;
       await client.query(

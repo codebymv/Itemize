@@ -100,6 +100,7 @@ import { APP_INTERCEPTOR } from '@nestjs/core';
 import { LaunchInterceptor } from './launch/launch.interceptor';
 import { LaunchGuard } from './launch/launch.guard';
 import { LaunchModule } from './launch/launch.module';
+import { PaymentHoldsModule } from './payment-holds/payment-holds.module';
 import { SalesDocumentEditorModule } from './sales-document-editor/sales-document-editor.module';
 
 // Apollo's conditional exports expose distinct ESM/CJS private HeaderMap types to
@@ -118,6 +119,7 @@ const apolloPlugins = [
     BillingModule,
     AdminOperationsModule,
     LaunchModule,
+    PaymentHoldsModule,
     AdminMessagingModule,
     MessagingDeliveryModule,
     AnalyticsModule,

@@ -6,6 +6,8 @@ export type StripeCheckoutSession = {
   paymentStatus: string | null;
   amount: string | null;
   currency: string | null;
+  /** The connected account the event was raised on. Absent for a platform event. */
+  stripeAccountId: string | null;
 };
 
 export type StripeInvoiceEvent = {

@@ -70,7 +70,7 @@ export class InvoicePaymentLinkService {
         ), replayed);
       }
       return this.result(await this.invoices.completePaymentLink(
-        organizationId, intent.id, provider.sessionId, provider.url,
+        organizationId, intent.id, provider.sessionId, provider.url, stripeAccountId,
       ), replayed);
     } catch (error) {
       return this.result(await this.invoices.failPaymentLink(

@@ -43,6 +43,7 @@ export const graphqlRules: Record<string, Classified> = {
   AdminOperations: { default: 'open' },
   DeliveryReconciliation: { default: 'open' },
   LaunchAdmin: { default: 'open' },
+  PaymentHoldsAdmin: { default: 'open' },
   Launch: { default: 'open' },
   Foundation: { default: 'open' },
   Notifications: { default: 'open' },

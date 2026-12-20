@@ -84,7 +84,7 @@ export class AdminOperationsService {
         const provider = providers.find(row => row.id === item.name);
         const value = { id: item.name, name: healthLabels[item.name], required: true,
           status: !stale && item.outcome === 'ok' ? 'operational' : 'incomplete',
-          detail: (stale ? 'Check overdue' : item.outcome) + ' ? ' + item.checked_at.toISOString() };
+          detail: (stale ? 'Check overdue' : item.outcome) + ' - ' + item.checked_at.toISOString() };
         if (provider) Object.assign(provider, value);
         else providers.push(value);
       }

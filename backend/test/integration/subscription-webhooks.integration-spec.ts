@@ -8,6 +8,7 @@ import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/configure-app';
 import { PG_POOL } from '../../src/database/database.module';
 import { StripeSubscriptionStateProvider } from '../../src/subscription-webhooks/stripe-subscription-state.provider';
+import { SubscriptionWebhooksService } from '../../src/subscription-webhooks/subscription-webhooks.service';
 
 const webhookSecret = 'whsec_subscription_parity';
 const stripe = new Stripe('sk_test_subscription_parity');
@@ -85,6 +86,32 @@ describe('Stripe subscription webhook retained HTTP parity (NestJS vs legacy ori
     }
     return req.send(payload);
   };
+
+  it('verifies an attached card from current provider state and revokes it on refresh', async () => {
+    const customerId = 'cus_card_fixture';
+    const subscriptionId = 'sub_card_fixture';
+    const owner = await createBillingOrganization('card-proof', customerId, subscriptionId);
+    const event = subscriptionEvent({ customerId, subscriptionId, eventId: 'evt_card_fixture', priceId: 'price_starter_monthly' });
+    const method = { id: 'pm_fixture', customer: customerId, type: 'card', card: {} };
+    const publish = (payment: unknown) => currentSubscriptions.set(subscriptionId, {
+      ...event.data.object, default_payment_method: payment,
+    });
+    const proof = async () => (await pool.query(
+      'SELECT launch_card_verified_at IS NOT NULL AS verified FROM organizations WHERE id=$1', [owner.org.id],
+    )).rows[0].verified;
+    publish(method);
+    await signedPost(app.getHttpServer(), event, { publish: false }).expect(200);
+    expect(await proof()).toBe(true);
+    for (const [payment, expected] of [
+      [null, false], [{ ...method, customer: null }, false], [{ ...method, customer: 'cus_other' }, false],
+      [{ ...method, type: 'us_bank_account' }, false], [method, true],
+    ] as const) {
+      publish(payment);
+      await pool.query('UPDATE organizations SET launch_legacy=false, launch_card_check_due=NULL WHERE id=$1', [owner.org.id]);
+      await app.get(SubscriptionWebhooksService).refreshCards();
+      expect(await proof()).toBe(expected);
+    }
+  });
 
   const createBillingOrganization = async (
     label: string,

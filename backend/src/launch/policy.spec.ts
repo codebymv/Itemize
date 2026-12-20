@@ -12,12 +12,12 @@ import {
 
 const organization = (overrides: Partial<PolicyState> = {}): PolicyState => ({
   launch_legacy: false, plan: 'free', subscription_status: 'none', trial_ends_at: null, stripe_subscription_id: null,
-  enrolled: [], history: [], role: 'owner', email: 'owner@example.invalid', ...overrides,
+  launch_card_verified_at: null, enrolled: [], history: [], role: 'owner', email: 'owner@example.invalid', ...overrides,
 });
 const future = () => new Date(Date.now() + 7 * 86_400_000);
 const trial = { plan: 'starter', subscription_status: 'trialing', trial_ends_at: future() };
 // Studio, because social is not sold on Solo.
-const card = { plan: 'unlimited', subscription_status: 'active', stripe_subscription_id: 'sub_synthetic' };
+const card = { plan: 'unlimited', subscription_status: 'active', stripe_subscription_id: 'sub_synthetic', launch_card_verified_at: new Date() };
 const enrolledIn = (...names: Capability[]) => ({ enrolled: names, history: names });
 
 describe('launch policy', () => {
@@ -153,6 +153,8 @@ describe('launch policy', () => {
       expect(cardOnFile(organization({ ...card, subscription_status: 'canceled' }))).toBe(false);
       expect(cardOnFile(organization({ ...card, stripe_subscription_id: null }))).toBe(false);
       expect(cardOnFile(organization({ ...card, plan: 'free' }))).toBe(false);
+      expect(cardOnFile(organization({ ...card, launch_card_verified_at: null }))).toBe(false);
+      expect(cardOnFile(organization({ ...card, launch_card_verified_at: new Date(0) }))).toBe(false);
       expect(cardOnFile(organization(card))).toBe(true);
     });
 

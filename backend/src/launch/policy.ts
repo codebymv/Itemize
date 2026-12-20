@@ -98,6 +98,7 @@ export type PolicyState = PaidEntitlementState & {
   launch_legacy: boolean;
   /** Set only by a subscription bought through checkout. A trial started without a card has none. */
   stripe_subscription_id: string | null;
+  launch_card_verified_at: Date | null;
   /** Pilots the organization holds an unexpired enrollment for. */
   enrolled: string[];
   /** Pilots the organization has ever been enrolled in. Their history stays readable. */
@@ -107,16 +108,17 @@ export type PolicyState = PaidEntitlementState & {
 };
 
 /**
- * A real payment method. The database holds no card record, so the evidence is
- * an active subscription that checkout created. A trial has no subscription id
- * and a failed renewal is not active, so neither counts.
+ * Evidence comes from a fresh provider read. Never infer an attached payment
+ * method from subscription status. A stalled refresh worker closes access.
  */
-export const cardOnFile = (state: Pick<PolicyState, 'plan' | 'subscription_status' | 'trial_ends_at' | 'stripe_subscription_id'>) =>
-  hasPaidEntitlement(state) && state.subscription_status === 'active' && Boolean(state.stripe_subscription_id);
+export const cardOnFile = (state: Pick<PolicyState, 'plan' | 'subscription_status' | 'trial_ends_at' | 'stripe_subscription_id' | 'launch_card_verified_at'>) =>
+  hasPaidEntitlement(state) && state.subscription_status === 'active' && Boolean(state.stripe_subscription_id)
+  && (state.launch_card_verified_at?.getTime() ?? 0) > Date.now() - 86_400_000;
 
 /** `cardOnFile`, for a query. */
 export const cardOnFileSql = (organization: string): string => `(${paidEntitlementSql(organization)}
-    AND ${organization}.subscription_status = 'active' AND ${organization}.stripe_subscription_id IS NOT NULL)`;
+    AND ${organization}.subscription_status = 'active' AND ${organization}.stripe_subscription_id IS NOT NULL
+    AND COALESCE(${organization}.launch_card_verified_at > CURRENT_TIMESTAMP - INTERVAL '24 hours', FALSE))`;
 
 const planAllows = (state: PolicyState, feature: Capability) => {
   if (gated.includes(feature)) return cardOnFile(state) && (feature !== 'social' || state.plan !== 'starter');
@@ -207,7 +209,7 @@ type Db = Pick<Pool | PoolClient, 'query'>;
 export async function loadPolicy(db: Db, userId: number, organizationId?: number): Promise<PolicyState | undefined> {
   const { rows } = await db.query<PolicyState>(
     `SELECT o.launch_legacy, o.plan, o.subscription_status, o.trial_ends_at, o.stripe_subscription_id,
-            m.role, u.email,
+            o.launch_card_verified_at, m.role, u.email,
             ARRAY(SELECT e.capability FROM launch_enrollments e
                    WHERE e.organization_id = o.id AND e.enabled
                      AND (e.expires_at IS NULL OR e.expires_at > CURRENT_TIMESTAMP)) AS enrolled,

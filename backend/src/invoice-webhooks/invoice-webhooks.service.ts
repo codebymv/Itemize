@@ -49,7 +49,7 @@ export class InvoiceWebhooksService {
       type === 'checkout.session.completed' ||
       type === 'checkout.session.expired'
     ) {
-      session = this.session(event.data?.object);
+      session = this.session(event.data?.object, event.account);
     } else if (
       type === 'account.updated' ||
       type === 'account.application.deauthorized'
@@ -128,8 +128,12 @@ export class InvoiceWebhooksService {
     };
   }
 
-  private session(value: unknown): StripeCheckoutSession {
+  private session(value: unknown, account: unknown): StripeCheckoutSession {
     if (!value || typeof value !== 'object') throw new StripeInvoiceWebhookInputError();
+    const stripeAccountId = this.optionalText(account, 255);
+    if (stripeAccountId !== null && !STRIPE_ACCOUNT_ID.test(stripeAccountId)) {
+      throw new StripeInvoiceWebhookInputError();
+    }
     const source = value as Record<string, unknown>;
     const metadata = source.metadata && typeof source.metadata === 'object'
       ? source.metadata as Record<string, unknown>
@@ -162,6 +166,7 @@ export class InvoiceWebhooksService {
       paymentStatus,
       amount,
       currency,
+      stripeAccountId,
     };
   }
 
