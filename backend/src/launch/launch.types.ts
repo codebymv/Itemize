@@ -20,7 +20,7 @@ export class LaunchOrganization {
   @Field() grandfathered: boolean;
   @Field() plan: string;
   @Field() subscriptionStatus: string;
-  /** An active subscription that checkout created. A trial is not one. */
+  /** Recent provider confirmation of a card attached to the paying customer. */
   @Field() cardOnFile: boolean;
   @Field(() => [LaunchEnrollment]) enrollments: LaunchEnrollment[];
 }
@@ -39,6 +39,7 @@ export class LaunchPilot {
 /** What this environment is configured to offer. Names and switches, never a secret. */
 @ObjectType()
 export class LaunchEnvironment {
+  @Field() canApprove: boolean;
   @Field() signupMode: string;
   /** Every organization is treated as it was before the policy, so enrollment changes nothing. */
   @Field() preserving: boolean;

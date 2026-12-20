@@ -53,6 +53,7 @@ export class BillingService {
         if (subscription && mapped && definition) {
           await this.billing.synchronizeSubscription(
             organizationId,
+            row.stripe_customer_id as string,
             subscription,
             mapped.planId,
             mapped.period,
@@ -136,7 +137,7 @@ export class BillingService {
         throw this.providerFailure(error);
       }
       try {
-        const replacement = await this.replaceMissingCustomer(organizationId);
+        const replacement = await this.replaceMissingCustomer(organizationId, customer.customerId);
         providerResult = await this.startProviderCheckout(
           organizationId,
           replacement,
@@ -285,7 +286,7 @@ export class BillingService {
 
   private async startProviderCheckout(
     organizationId: number,
-    customer: { customerId: string; existed: boolean },
+    customer: { customerId: string; existed: boolean; boundSubscription?: boolean },
     priceId: string,
     successUrl: string,
     cancelUrl: string,
@@ -310,6 +311,11 @@ export class BillingService {
           checkoutCreated: false,
         };
       }
+      // A new subscription cannot reconcile until the terminal callback has
+      // released the old binding. Never sell a plan we cannot attach.
+      if (customer.boundSubscription) {
+        throw new Error('Subscription reconciliation pending');
+      }
     }
     return {
       session: {
@@ -328,18 +334,20 @@ export class BillingService {
 
   private async replaceMissingCustomer(
     organizationId: number,
+    previousCustomerId: string,
   ): Promise<{ customerId: string; existed: boolean }> {
     const organization = await this.billing.checkoutOrganization(organizationId);
     if (!organization) {
       throw itemizeGraphqlError('Organization not found', 'NOT_FOUND');
     }
+    if (organization.stripeCustomerId !== previousCustomerId) throw new Error('Billing identity changed during checkout');
     const customerId = await this.stripe.createCustomer({
       name: organization.name,
       email: organization.ownerEmail,
       organizationId,
-      generation: String(Date.now()),
+      generation: previousCustomerId,
     });
-    await this.billing.replaceStripeCustomer(organizationId, customerId);
+    await this.billing.replaceStripeCustomer(organizationId, customerId, previousCustomerId);
     return { customerId, existed: false };
   }
 

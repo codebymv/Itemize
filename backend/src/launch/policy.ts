@@ -39,6 +39,8 @@ export const signupMode = (): 'open' | 'invite' =>
 export const switchedOff = (feature: AnyCapability) =>
   words(process.env.ITEMIZE_DISABLED_CAPABILITIES).includes(feature);
 const operatorAvailable = () => flag('ITEMIZE_OPERATOR_AVAILABLE');
+export const canApprove = (id: number | undefined) => !!id && id > 0 &&
+  process.env.ITEMIZE_LAUNCH_APPROVER_USER_ID?.trim() === String(id);
 const pilotSwitchedOn = (feature: AnyCapability) =>
   words(process.env.ITEMIZE_ENABLED_PILOTS).includes(feature) && operatorAvailable();
 
@@ -98,6 +100,7 @@ export type PolicyState = PaidEntitlementState & {
   launch_legacy: boolean;
   /** Set only by a subscription bought through checkout. A trial started without a card has none. */
   stripe_subscription_id: string | null;
+  stripe_customer_id: string | null;
   launch_card_verified_at: Date | null;
   /** Pilots the organization holds an unexpired enrollment for. */
   enrolled: string[];
@@ -111,14 +114,18 @@ export type PolicyState = PaidEntitlementState & {
  * Evidence comes from a fresh provider read. Never infer an attached payment
  * method from subscription status. A stalled refresh worker closes access.
  */
-export const cardOnFile = (state: Pick<PolicyState, 'plan' | 'subscription_status' | 'trial_ends_at' | 'stripe_subscription_id' | 'launch_card_verified_at'>) =>
+export const cardOnFile = (state: Pick<PolicyState, 'plan' | 'subscription_status' | 'trial_ends_at' | 'stripe_subscription_id' | 'stripe_customer_id' | 'launch_card_verified_at'>) =>
   hasPaidEntitlement(state) && state.subscription_status === 'active' && Boolean(state.stripe_subscription_id)
-  && (state.launch_card_verified_at?.getTime() ?? 0) > Date.now() - 86_400_000;
+  && Boolean(state.stripe_customer_id)
+  && (state.launch_card_verified_at?.getTime() ?? 0) > Date.now() - 86_400_000
+  && (state.launch_card_verified_at?.getTime() ?? 0) <= Date.now();
 
 /** `cardOnFile`, for a query. */
 export const cardOnFileSql = (organization: string): string => `(${paidEntitlementSql(organization)}
     AND ${organization}.subscription_status = 'active' AND ${organization}.stripe_subscription_id IS NOT NULL
-    AND COALESCE(${organization}.launch_card_verified_at > CURRENT_TIMESTAMP - INTERVAL '24 hours', FALSE))`;
+    AND NULLIF(${organization}.stripe_customer_id, '') IS NOT NULL AND ${organization}.stripe_subscription_id <> ''
+    AND COALESCE(${organization}.launch_card_verified_at > CURRENT_TIMESTAMP - INTERVAL '24 hours'
+      AND ${organization}.launch_card_verified_at <= CURRENT_TIMESTAMP, FALSE))`;
 
 const planAllows = (state: PolicyState, feature: Capability) => {
   if (gated.includes(feature)) return cardOnFile(state) && (feature !== 'social' || state.plan !== 'starter');
@@ -209,7 +216,7 @@ type Db = Pick<Pool | PoolClient, 'query'>;
 export async function loadPolicy(db: Db, userId: number, organizationId?: number): Promise<PolicyState | undefined> {
   const { rows } = await db.query<PolicyState>(
     `SELECT o.launch_legacy, o.plan, o.subscription_status, o.trial_ends_at, o.stripe_subscription_id,
-            o.launch_card_verified_at, m.role, u.email,
+            o.launch_card_verified_at, o.stripe_customer_id, m.role, u.email,
             ARRAY(SELECT e.capability FROM launch_enrollments e
                    WHERE e.organization_id = o.id AND e.enabled
                      AND (e.expires_at IS NULL OR e.expires_at > CURRENT_TIMESTAMP)) AS enrolled,
@@ -299,6 +306,10 @@ export async function organizationEnabled(db: Db, organizationId: number, featur
 
 /** Refuses to start on a misspelt name. A typo in the off switch would otherwise leave a capability on. */
 export function validateLaunchEnvironment(environment: Environment = process.env): void {
+  const approver = environment.ITEMIZE_LAUNCH_APPROVER_USER_ID?.trim();
+  if (approver && (!/^[1-9]\d{0,9}$/.test(approver) || Number(approver) > 2147483647)) {
+    throw new Error('ITEMIZE_LAUNCH_APPROVER_USER_ID must be a single positive user id');
+  }
   const mode = environment.ITEMIZE_SIGNUP_MODE?.trim();
   if (mode && mode !== 'open' && mode !== 'invite') {
     throw new Error('ITEMIZE_SIGNUP_MODE must be either "open" or "invite"');

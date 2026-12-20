@@ -263,7 +263,7 @@ function WorkspaceAccessSection() {
                                                     <span className="font-medium">{toolName(pilot.capability)}</span>
                                                     <span className="block text-muted-foreground">{status.note}</span>
                                                 </span>
-                                                <Button
+                                                {(status.enrolled || environment.canApprove) && <Button
                                                     type="button"
                                                     size="sm"
                                                     variant={status.enrolled ? 'outline' : 'default'}
@@ -272,7 +272,7 @@ function WorkspaceAccessSection() {
                                                     onClick={() => void change(pilot, !status.enrolled)}
                                                 >
                                                     {status.enrolled ? 'Withdraw' : 'Enroll'}
-                                                </Button>
+                                                </Button>}
                                             </li>
                                         );
                                     })}

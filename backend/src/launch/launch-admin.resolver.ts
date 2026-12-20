@@ -5,7 +5,7 @@ import { CsrfProtected, PlatformAdminScoped } from '../common/metadata';
 import { RequestContextService } from '../request-context/request-context.service';
 import { LaunchEnrollmentService } from './launch-enrollment.service';
 import { LaunchEnvironment, LaunchOrganization, SetLaunchEnrollmentInput } from './launch.types';
-import { describeEnvironment } from './policy';
+import { canApprove, describeEnvironment } from './policy';
 
 /** Platform administrators only. A workspace owner cannot enroll their own organization. */
 @UseGuards(AdminAccessGuard)
@@ -17,7 +17,7 @@ export class LaunchAdminResolver {
   /** What this environment offers, so the operator can see what an enrollment would do here. */
   @Query(() => LaunchEnvironment)
   adminLaunchEnvironment(): LaunchEnvironment {
-    return describeEnvironment();
+    return { ...describeEnvironment(), canApprove: canApprove(this.context.current().identity?.userId) };
   }
 
   @Query(() => LaunchOrganization)

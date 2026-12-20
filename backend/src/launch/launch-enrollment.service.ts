@@ -4,7 +4,7 @@ import { itemizeGraphqlError } from '../common/graphql-error';
 import { PG_POOL } from '../database/database.module';
 import { isCapability, isPilot } from './capabilities';
 import { LaunchEnrollment, LaunchOrganization, SetLaunchEnrollmentInput } from './launch.types';
-import { cardOnFileSql } from './policy';
+import { canApprove, cardOnFileSql } from './policy';
 
 const invalid = (message: string, field: string) => itemizeGraphqlError(message, 'BAD_USER_INPUT', { field });
 
@@ -56,6 +56,9 @@ export class LaunchEnrollmentService {
   }
 
   async set(actorUserId: number, input: SetLaunchEnrollmentInput): Promise<LaunchOrganization> {
+    if (input.enabled && !canApprove(actorUserId)) {
+      throw itemizeGraphqlError('Only the designated approver can grant access', 'FORBIDDEN');
+    }
     if (!isCapability(input.capability) || !isPilot(input.capability)) {
       throw invalid('Only a pilot can be enrolled. The launch set is configured for the environment.', 'capability');
     }

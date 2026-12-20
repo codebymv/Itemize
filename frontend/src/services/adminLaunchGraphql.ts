@@ -30,6 +30,7 @@ export type LaunchEnvironment = {
   defaultSet: string[];
   disabled: string[];
   operatorAvailable: boolean;
+  canApprove: boolean;
   visitorAssistant: boolean;
   pilots: LaunchPilot[];
 };
@@ -41,7 +42,7 @@ export const getLaunchEnvironment = async (): Promise<LaunchEnvironment> => {
   const data = await graphqlRequest<{ adminLaunchEnvironment: LaunchEnvironment }, Record<string, never>>(
     `query AdminLaunchEnvironment {
       adminLaunchEnvironment {
-        signupMode preserving defaultSet disabled operatorAvailable visitorAssistant
+        signupMode preserving defaultSet disabled operatorAvailable visitorAssistant canApprove
         pilots { capability open ready needsCard }
       }
     }`, {},

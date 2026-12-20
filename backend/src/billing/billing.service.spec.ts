@@ -97,6 +97,14 @@ describe('BillingService', () => {
     expect(service.plans().every((plan) => Boolean(plan.pricing))).toBe(true);
   });
 
+  it('waits for reconciliation before selling a replacement subscription to the same customer', async () => {
+    repository.ensureCustomer.mockResolvedValue({ customerId: 'cus_pending', existed: true, boundSubscription: true });
+    provider.activeSubscription.mockResolvedValue(null);
+    await expect(service.checkout(4, checkout)).rejects.toBeInstanceOf(Error);
+    expect(provider.activeSubscription).toHaveBeenCalledWith('cus_pending', true);
+    expect(provider.createCheckoutSession).not.toHaveBeenCalled();
+  });
+
   it('starts one Solo trial for an eligible Free organization without Stripe', async () => {
     const trialStart = new Date();
     const trialEnd = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
@@ -321,7 +329,7 @@ describe('BillingService', () => {
     ).resolves.toEqual({
       url: 'https://stripe.test/checkout',
     });
-    expect(repository.replaceStripeCustomer).toHaveBeenCalledWith(4, 'cus_new');
+      expect(repository.replaceStripeCustomer).toHaveBeenCalledWith(4, 'cus_new', 'cus_deleted');
     expect(provider.createCheckoutSession).toHaveBeenCalledWith(
       expect.objectContaining({ customerId: 'cus_new' }),
     );

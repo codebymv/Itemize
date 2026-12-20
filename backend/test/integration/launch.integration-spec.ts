@@ -48,9 +48,10 @@ const billing = {
    */
   widestTrial: `plan='unlimited', subscription_status='trialing', trial_ends_at=NOW() + INTERVAL '7 days', stripe_subscription_id=NULL, emails_limit=1000`,
   /** What checkout gives: an active subscription. Studio, because social is not sold on Solo. */
-  card: `plan='unlimited', subscription_status='active', trial_ends_at=NULL, stripe_subscription_id='sub_synthetic_' || id, launch_card_verified_at=NOW(), emails_limit=1000`,
+  card: `plan='unlimited', subscription_status='active', trial_ends_at=NULL, stripe_subscription_id='sub_synthetic_' || id, stripe_customer_id='cus_synthetic_' || id, launch_card_verified_at=NOW(), emails_limit=1000`,
   noMethod: `plan='unlimited', subscription_status='active', stripe_subscription_id='sub_synthetic_' || id, launch_card_verified_at=NULL`,
   stale: `plan='unlimited', subscription_status='active', stripe_subscription_id='sub_synthetic_' || id, launch_card_verified_at=NOW() - INTERVAL '25 hours'`,
+  future: `plan='unlimited', subscription_status='active', stripe_subscription_id='sub_synthetic_' || id, launch_card_verified_at=NOW() + INTERVAL '1 day'`,
   /** A renewal that failed. */
   lapsed: `plan='unlimited', subscription_status='past_due', trial_ends_at=NULL, stripe_subscription_id='sub_synthetic_' || id, emails_limit=1000`,
 } as const;
@@ -459,6 +460,7 @@ describe('product boundary', () => {
       expect(await attempt('widestTrial', true)).toEqual(refused);
       expect(await attempt('noMethod', true)).toEqual(refused);
       expect(await attempt('stale', true)).toEqual(refused);
+      expect(await attempt('future', true)).toEqual(refused);
       // Then the trial the product starts, a failed renewal, and the free plan.
       const onTrial = await attempt('trial', true);
       expect(onTrial.worker).toBe(false);
@@ -766,6 +768,28 @@ describe('product boundary', () => {
       await enroll();
     });
 
+    beforeEach(() => { process.env.ITEMIZE_LAUNCH_APPROVER_USER_ID = String(admin.id); });
+
+    it('rejects undesignated grants and renewals, while a second MFA administrator can withdraw', async () => {
+      const responder = await person('responder', 'ADMIN');
+      const sid = randomUUID();
+      await pool.query('INSERT INTO admin_mfa(user_id,enabled_at) VALUES ($1,NOW())', [responder.id]);
+      await pool.query(`INSERT INTO auth_sessions(id,user_id,expires_at,admin_verified_at)
+        VALUES ($1,$2,NOW()+INTERVAL '1 hour',NOW())`, [sid, responder.id]);
+      responder.token = await jwt.signAsync({ id: responder.id, sid }, { secret: process.env.JWT_SECRET, expiresIn: '30m' });
+      const change = (who: Person, grant = true) => enrollment(who, 'checkout', 'Review workspace access', grant);
+      delete process.env.ITEMIZE_LAUNCH_APPROVER_USER_ID;
+      expect((await change(admin)).errors?.[0]?.extensions?.code).toBe('FORBIDDEN');
+      process.env.ITEMIZE_LAUNCH_APPROVER_USER_ID = String(admin.id);
+      expect((await change(responder)).errors?.[0]?.extensions?.code).toBe('FORBIDDEN');
+      expect((await change(admin)).errors).toBeUndefined();
+      expect((await change(responder)).errors?.[0]?.extensions?.code).toBe('FORBIDDEN');
+      expect((await change(responder, false)).errors).toBeUndefined();
+      const audit = await pool.query(`SELECT enabled, actor_user_id FROM launch_enrollment_audit
+        WHERE organization_id=$1 AND capability='checkout' ORDER BY id`, [fresh.org]);
+      expect(audit.rows).toEqual([{ enabled: true, actor_user_id: admin.id }, { enabled: false, actor_user_id: responder.id }]);
+    });
+
     it('belongs to a platform administrator, never to the workspace owner', async () => {
       const refused = await enrollment(fresh.owner, 'estimateDelivery', 'Owner tries to enroll their own organization');
       expect(refused.errors?.[0]?.extensions?.code).toBe('FORBIDDEN');
@@ -790,7 +814,7 @@ describe('product boundary', () => {
       ]);
       expect(refusedByBoundary(await run(operation('sendEstimate')))).toBe(true);
       const audit = await pool.query(
-        `SELECT capability, enabled, reason, actor_user_id FROM launch_enrollment_audit WHERE organization_id = $1 ORDER BY id`, [fresh.org],
+        `SELECT capability, enabled, reason, actor_user_id FROM launch_enrollment_audit WHERE organization_id = $1 AND capability='estimateDelivery' ORDER BY id`, [fresh.org],
       );
       expect(audit.rows).toEqual([
         { capability: 'estimateDelivery', enabled: true, reason, actor_user_id: admin.id },

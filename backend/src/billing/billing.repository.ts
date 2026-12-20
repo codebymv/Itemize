@@ -57,6 +57,19 @@ const statusSelection = `
   landing_pages_limit, forms_limit, calendars_limit, trial_ends_at,
   trial_started_at, trial_end_acknowledged_at, cancel_at_period_end, canceled_at`;
 
+// A card, subscription and paid entitlement belong to the former customer.
+// A local trial or independently granted plan has no provider subscription.
+// Keep it intact even if checkout is abandoned. Never delete the event ledgers.
+const assignCustomer = `UPDATE organizations SET stripe_customer_id = $1,
+  launch_card_verified_at = NULL, launch_card_check_due = NULL,
+  stripe_subscription_id = NULL, cancel_at_period_end = FALSE,
+  subscription_status = CASE WHEN stripe_subscription_id IS NOT NULL
+    THEN 'none' ELSE subscription_status END,
+  plan = CASE WHEN stripe_subscription_id IS NOT NULL
+    THEN 'free' ELSE plan END,
+  updated_at = NOW()
+  WHERE id = $2 AND stripe_customer_id IS NOT DISTINCT FROM $3::varchar`;
+
 @Injectable()
 export class BillingRepository {
   constructor(@Inject(PG_POOL) private readonly pool: Pool) {}
@@ -142,14 +155,15 @@ export class BillingRepository {
   async ensureCustomer(
     organizationId: number,
     create: (name: string, ownerEmail: string) => Promise<string>,
-  ): Promise<{ customerId: string; existed: boolean }> {
+  ): Promise<{ customerId: string; existed: boolean; boundSubscription?: boolean }> {
     return this.transaction(async (client) => {
       const result = await client.query<{
         name: string;
         owner_email: string | null;
         stripe_customer_id: string | null;
+        stripe_subscription_id: string | null;
       }>(
-        `SELECT o.name, o.stripe_customer_id,
+        `SELECT o.name, o.stripe_customer_id, o.stripe_subscription_id,
                 (SELECT BTRIM(u.email)
                  FROM organization_members om
                  JOIN users u ON u.id = om.user_id
@@ -167,15 +181,10 @@ export class BillingRepository {
       if (!row) throw new Error('Organization not found');
       if (!row.owner_email) throw new Error('Organization owner email not found');
       if (row.stripe_customer_id) {
-        return { customerId: row.stripe_customer_id, existed: true };
+        return { customerId: row.stripe_customer_id, existed: true, boundSubscription: !!row.stripe_subscription_id };
       }
       const customerId = await create(row.name, row.owner_email);
-      await client.query(
-        `UPDATE organizations
-         SET stripe_customer_id = $1, updated_at = NOW()
-         WHERE id = $2`,
-        [customerId, organizationId],
-      );
+      await client.query(assignCustomer, [customerId, organizationId, null]);
       return { customerId, existed: false };
     });
   }
@@ -183,13 +192,10 @@ export class BillingRepository {
   async replaceStripeCustomer(
     organizationId: number,
     customerId: string,
+    previousCustomerId: string,
   ): Promise<void> {
-    await this.pool.query(
-      `UPDATE organizations
-       SET stripe_customer_id = $1, updated_at = NOW()
-       WHERE id = $2`,
-      [customerId, organizationId],
-    );
+    const result = await this.pool.query(assignCustomer, [customerId, organizationId, previousCustomerId]);
+    if (result.rowCount !== 1) throw new Error('Billing identity changed during checkout');
   }
 
   async portalCustomer(organizationId: number): Promise<string | null> {
@@ -257,6 +263,7 @@ export class BillingRepository {
 
   async synchronizeSubscription(
     organizationId: number,
+    expectedCustomerId: string,
     subscription: BillingSubscription,
     planId: BillingPlanId,
     billingPeriod: BillingPeriod,
@@ -283,7 +290,9 @@ export class BillingRepository {
          api_calls_limit = $11, contacts_limit = $12, users_limit = $13,
          workflows_limit = $14, landing_pages_limit = $15,
          forms_limit = $16, calendars_limit = $17, updated_at = NOW()
-       WHERE id = $18`,
+       WHERE id = $18 AND stripe_customer_id = $19
+         AND (stripe_subscription_id IS NULL OR stripe_subscription_id = $3)
+         AND (subscription_status IS NULL OR subscription_status = 'none')`,
       [
         planId,
         subscription.status,
@@ -303,6 +312,7 @@ export class BillingRepository {
         limits.forms,
         limits.calendars,
         organizationId,
+        expectedCustomerId,
       ],
     );
   }

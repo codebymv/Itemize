@@ -9,6 +9,9 @@ import { configureApp } from '../../src/configure-app';
 import { PG_POOL } from '../../src/database/database.module';
 import { StripeSubscriptionStateProvider } from '../../src/subscription-webhooks/stripe-subscription-state.provider';
 import { SubscriptionWebhooksService } from '../../src/subscription-webhooks/subscription-webhooks.service';
+import { BillingRepository } from '../../src/billing/billing.repository';
+import { enabled, loadPolicy, organizationEnabled } from '../../src/launch/policy';
+import { launchValues, readiness } from '../launch-fixtures';
 
 const webhookSecret = 'whsec_subscription_parity';
 const stripe = new Stripe('sk_test_subscription_parity');
@@ -91,7 +94,7 @@ describe('Stripe subscription webhook retained HTTP parity (NestJS vs legacy ori
     const customerId = 'cus_card_fixture';
     const subscriptionId = 'sub_card_fixture';
     const owner = await createBillingOrganization('card-proof', customerId, subscriptionId);
-    const event = subscriptionEvent({ customerId, subscriptionId, eventId: 'evt_card_fixture', priceId: 'price_starter_monthly' });
+    const event = subscriptionEvent({ customerId, subscriptionId, eventId: 'evt_card_' + owner.org.id, priceId: 'price_starter_monthly' });
     const method = { id: 'pm_fixture', customer: customerId, type: 'card', card: {} };
     const publish = (payment: unknown) => currentSubscriptions.set(subscriptionId, {
       ...event.data.object, default_payment_method: payment,
@@ -111,6 +114,73 @@ describe('Stripe subscription webhook retained HTTP parity (NestJS vs legacy ori
       await app.get(SubscriptionWebhooksService).refreshCards();
       expect(await proof()).toBe(expected);
     }
+  });
+
+  it.each([true, false])('preserves a local plan across abandoned checkout, legacy=%s', async legacy => {
+    const owner = await createBillingOrganization('abandon-' + legacy, 'cus_pending_' + legacy);
+    const org = owner.org.id;
+    const billing = app.get(BillingRepository);
+    await pool.query(`UPDATE organizations SET launch_legacy=$2, stripe_customer_id=NULL,
+      subscription_status='active', stripe_subscription_id=NULL, launch_card_verified_at=NOW() WHERE id=$1`, [org, legacy]);
+    const check = async () => {
+      const row = (await pool.query(`SELECT plan, subscription_status, stripe_subscription_id, launch_card_verified_at
+        FROM organizations WHERE id=$1`, [org])).rows[0];
+      expect(row).toEqual({ plan: 'starter', subscription_status: 'active', stripe_subscription_id: null, launch_card_verified_at: null });
+      const previous = process.env;
+      process.env = { ...previous, ...launchValues, ...readiness, ITEMIZE_OPERATOR_AVAILABLE: 'true',
+        ITEMIZE_ENABLED_PILOTS: 'estimateDelivery' };
+      try {
+        expect(await organizationEnabled(pool, org, 'estimateDelivery')).toBe(legacy);
+      } finally { process.env = previous; }
+    };
+    await billing.ensureCustomer(org, async () => 'cus_assigned_' + org);
+    await check();
+    await billing.replaceStripeCustomer(org, 'cus_replacement_' + org, 'cus_assigned_' + org);
+    await check();
+  });
+
+  it('never transfers card proof to a different customer or restores it from a late callback', async () => {
+    const saved = process.env;
+    process.env = { ...saved, ...launchValues, ...readiness,
+      STRIPE_BILLING_WEBHOOK_SECRET: webhookSecret,
+      ITEMIZE_OPERATOR_AVAILABLE: 'true', ITEMIZE_ENABLED_PILOTS: 'estimateDelivery' };
+    try {
+      const owner = await createBillingOrganization('identity', 'cus_initial');
+      const org = owner.org.id;
+      const billing = app.get(BillingRepository);
+      const actor = (await pool.query('SELECT user_id FROM organization_members WHERE organization_id=$1', [org])).rows[0].user_id;
+      await pool.query(`UPDATE organizations SET launch_legacy=false, stripe_customer_id=NULL,
+        subscription_status='active', stripe_subscription_id='sub_orphan', launch_card_verified_at=NOW() WHERE id=$1`, [org]);
+      await pool.query(`INSERT INTO launch_enrollments(organization_id,capability,enabled,reason,updated_by)
+        VALUES ($1,'estimateDelivery',true,'Local review',$2)`, [org, actor]);
+      const permits = async (allowed: boolean) => {
+        expect(enabled((await loadPolicy(pool, actor, org))!, 'estimateDelivery', { write: true })).toBe(allowed);
+        expect(await organizationEnabled(pool, org, 'estimateDelivery')).toBe(allowed);
+      };
+      const deliver = async (key: string, customerId: string, subscriptionId: string, card = true) => {
+        const event = subscriptionEvent({ customerId, subscriptionId, eventId: 'evt_identity_' + key + org });
+        currentSubscriptions.set(subscriptionId, { ...event.data.object,
+          default_payment_method: card ? { id: 'pm_local', type: 'card', card: {}, customer: customerId } : null });
+        return signedPost(app.getHttpServer(), event, { publish: false }).expect(200);
+      };
+      await billing.ensureCustomer(org, async () => 'cus_old');
+      await permits(false);
+      await deliver('activated', 'cus_old', 'sub_old');
+      await permits(true);
+      await billing.replaceStripeCustomer(org, 'cus_new', 'cus_old');
+      await permits(false);
+      await expect(billing.replaceStripeCustomer(org, 'cus_race', 'cus_old')).rejects.toThrow('identity changed');
+      expect((await deliver('late', 'cus_old', 'sub_old')).body.status).toBe('unmatched');
+      await permits(false);
+      await deliver('empty', 'cus_new', 'sub_new', false);
+      await permits(false);
+      await deliver('fresh', 'cus_new', 'sub_new');
+      await permits(true);
+      expect((await deliver('later', 'cus_old', 'sub_old')).body.status).toBe('unmatched');
+      await permits(true);
+      expect((await pool.query(`SELECT 1 FROM stripe_subscription_webhook_events
+        WHERE stripe_event_id=$2 AND organization_id=$1`, [org, 'evt_identity_activated' + org])).rowCount).toBe(1);
+    } finally { process.env = saved; }
   });
 
   const createBillingOrganization = async (

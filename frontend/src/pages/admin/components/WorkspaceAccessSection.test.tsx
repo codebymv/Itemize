@@ -22,6 +22,7 @@ const environment: launch.LaunchEnvironment = {
     defaultSet: ['private', 'crm', 'estimates'],
     disabled: [],
     operatorAvailable: true,
+    canApprove: true,
     visitorAssistant: false,
     pilots: [
         { capability: 'estimateDelivery', open: true, ready: true, needsCard: true },
@@ -92,6 +93,15 @@ describe('WorkspaceAccessSection', () => {
         expect(await within(pilots).findByText('Enrolled, waiting for a card on file')).toBeInTheDocument();
         expect(within(pilots).getByRole('button', { name: 'Withdraw Estimate email' })).toBeInTheDocument();
         expect(toast).toHaveBeenCalledWith({ title: 'Enrolled', description: 'Estimate email for Harbor Studio' });
+    });
+
+    it('keeps withdrawal available to responders while hiding grants', async () => {
+        vi.mocked(launch.getLaunchEnvironment).mockResolvedValue({ ...environment, canApprove: false });
+        vi.mocked(launch.searchLaunchOrganizations).mockResolvedValue([organization({ enrollments: [enrolled('estimateDelivery')] })]);
+        render(<WorkspaceAccessSection />);
+        await findWorkspace();
+        expect(await screen.findByRole('button', { name: 'Withdraw Estimate email' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: /^Enroll / })).not.toBeInTheDocument();
     });
 
     it('withdraws an enrollment', async () => {
