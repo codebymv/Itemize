@@ -32,7 +32,6 @@ import {
 // Layout components
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import AppShell from "@/components/AppShell";
 import { PublicPageHeader } from "@/components/layout/PublicPageHeader";
 import { PageLayout } from '@/components/layout/PageLayout';
 import { Crown } from 'lucide-react';
@@ -53,6 +52,8 @@ const ResetPassword = React.lazy(() => import("./pages/ResetPassword"));
 const RecoverAccount = React.lazy(() => import("./pages/RecoverAccount"));
 
 // Pages - Lazy loaded for code splitting (reduces initial bundle size)
+// Only signed-in routes need the workspace navigation, trials and notification center.
+const AppShell = React.lazy(() => import("./components/AppShell"));
 const UserHome = React.lazy(() => import("./pages/UserHome"));
 const DocsPage = React.lazy(() => import("./pages/DocsPage"));
 const StatusPage = React.lazy(() => import("./pages/StatusPage"));
