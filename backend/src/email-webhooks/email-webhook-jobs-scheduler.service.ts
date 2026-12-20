@@ -1,3 +1,4 @@
+import { workerPulse } from '../admin-operations/worker-health';
 /**
  * Explicitly owned email webhook reconciliation cadence. Each new runtime
  * reconsiders known receipt evidence before draining the normal leased queue.
@@ -65,7 +66,9 @@ export class EmailWebhookJobsSchedulerService
           `Email webhook reconciliation jobs completed ${JSON.stringify(summary)}`,
         );
       }
+      workerPulse('EMAIL_WEBHOOK_NEST_JOBS_ENABLED', true);
     } catch (error) {
+      workerPulse('EMAIL_WEBHOOK_NEST_JOBS_ENABLED', false);
       this.logger.error(
         'Email webhook reconciliation cycle failed',
         error instanceof Error ? error.stack : String(error),

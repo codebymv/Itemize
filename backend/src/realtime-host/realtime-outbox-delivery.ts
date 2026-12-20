@@ -1,3 +1,4 @@
+import { workerPulse } from '../admin-operations/worker-health';
 /**
  * Faithful port of the retained realtime outbox delivery worker
  * (backend/src/jobs/realtime-outbox-jobs.js). The worker must run in
@@ -371,7 +372,9 @@ export function startRealtimeOutboxDelivery(
       if (summary.claimed > 0 || summary.expired > 0) {
         logger.log(`Delivery cycle completed: ${JSON.stringify(summary)}`);
       }
+      workerPulse('REALTIME_HOST_NESTJS_ENABLED', true);
     } catch (error) {
+      workerPulse('REALTIME_HOST_NESTJS_ENABLED', false);
       logger.error(`Delivery cycle failed: ${redactRealtimeError(error)}`);
     } finally {
       running = false;

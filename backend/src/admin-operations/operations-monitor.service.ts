@@ -5,8 +5,10 @@ import * as Sentry from '@sentry/node';
 import { PG_POOL } from '../database/database.module';
 import { ResendAdminEmailProvider } from '../admin-messaging/admin-email.provider';
 import { archiveCheck, credentialChecks, expiryOutcome, Outcome } from './credential-checks';
+import { saveHeartbeats, workerLabels, workerOutcome, workerSummaries } from './worker-health';
 
 export const healthLabels: Record<string, string> = {
+  ...workerLabels,
   openaiExpiry: 'OpenAI key expiry', openaiUsage: 'OpenAI requests',
   openai: 'OpenAI', gemini: 'Gemini', s3: 'AWS', stripe: 'Stripe', resend: 'Resend',
   twilio: 'Twilio', archive: 'Backup freshness', backup: 'Backup execution',
@@ -49,9 +51,17 @@ export class OperationsMonitor implements OnApplicationBootstrap, OnApplicationS
         this.lastArchive = archiveSlot;
         pending.push(archiveCheck(now).then(result => this.record('archive', result)));
       }
+      pending.push(this.checkWorkers(now));
       await Promise.all(pending);
       await this.flush();
     } finally { this.running = false; }
+  }
+
+  async checkWorkers(now: Date) {
+    await saveHeartbeats(this.pool);
+    for (const row of await workerSummaries(this.pool)) {
+      await this.record(row.owner, workerOutcome(row, now));
+    }
   }
 
   reportOpenAi(outcome: Outcome) {

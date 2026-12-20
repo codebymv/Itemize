@@ -1,3 +1,4 @@
+import { workerPulse } from '../admin-operations/worker-health';
 /**
  * NestJS replacement for the legacy daily 9:00 AM trial reminder cron
  * (backend/src/jobs/trialReminderCron.js '0 9 * * *'). Default-off
@@ -60,7 +61,9 @@ export class TrialRemindersSchedulerService
             `Trial reminder job completed ${JSON.stringify(summary)}`,
           );
         }
+        workerPulse('TRIAL_REMINDER_NEST_JOBS_ENABLED', true);
       } catch (error) {
+        workerPulse('TRIAL_REMINDER_NEST_JOBS_ENABLED', false);
         this.logger.error(
           'Trial reminder job failed',
           error instanceof Error ? error.stack : String(error),

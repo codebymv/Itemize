@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { workerSummaries } from './worker-health';
 import { Pool, PoolClient } from 'pg';
 import { PG_POOL } from '../database/database.module';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -195,6 +196,8 @@ const ADMIN_JOB_QUEUES = [
 
 @Injectable()
 export class AdminOperationsRepository {
+  workers() { return workerSummaries(this.pool); }
+
   async health() {
     return (await this.pool.query<{ name: string; outcome: string; checked_at: Date }>(
       'SELECT name,outcome,checked_at FROM operations_health ORDER BY name')).rows;

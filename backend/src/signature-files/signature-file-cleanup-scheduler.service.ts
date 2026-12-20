@@ -1,3 +1,4 @@
+import { workerPulse } from '../admin-operations/worker-health';
 /**
  * NestJS replacement for the legacy 15-minute signature file cleanup
  * cron (backend/src/jobs/signature-worker-scheduler.js). Default-off
@@ -75,7 +76,9 @@ export class SignatureFileCleanupSchedulerService
           `Signature file cleanup cycle completed ${JSON.stringify(summary)}`,
         );
       }
+      workerPulse('SIGNATURE_FILE_CLEANUP_NEST_ENABLED', true);
     } catch (error) {
+      workerPulse('SIGNATURE_FILE_CLEANUP_NEST_ENABLED', false);
       this.logger.error(
         'Signature file cleanup cycle failed',
         error instanceof Error ? error.stack : String(error),

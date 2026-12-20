@@ -1,3 +1,4 @@
+import { workerPulse } from '../admin-operations/worker-health';
 import { Injectable, Logger, OnApplicationBootstrap, BeforeApplicationShutdown } from '@nestjs/common';
 import { CampaignSendService } from '../campaign-delivery/campaign-send.service';
 import { CampaignTestEmailService } from '../campaign-delivery/campaign-test-email.service';
@@ -48,7 +49,9 @@ export class DeliveryRecoverySchedulerService implements OnApplicationBootstrap,
       if (Object.values(result as Record<string, unknown>).some(value => typeof value === 'number' && value > 0)) {
         this.logger.log(`${job.flag}: ${JSON.stringify(result)}`);
       }
+      workerPulse(job.flag, true);
     }).catch(() => {
+      workerPulse(job.flag, false);
       // Provider errors can contain tokens or recipient data; queue rows retain diagnostics.
       this.logger.error(`${job.flag} cycle failed; inspect queue status`);
     }).finally(() => this.active.delete(job.flag));

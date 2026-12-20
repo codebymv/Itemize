@@ -1,3 +1,4 @@
+import { workerPulse } from '../admin-operations/worker-health';
 /**
  * NestJS replacement for the legacy per-minute calendar sync cron
  * (backend/src/scheduler.js, CALENDAR_SYNC_JOBS_ENABLED). Default-off
@@ -62,7 +63,9 @@ export class CalendarSyncJobsSchedulerService
           `Calendar sync jobs completed ${JSON.stringify(summary)}`,
         );
       }
+      workerPulse('CALENDAR_SYNC_NEST_JOBS_ENABLED', true);
     } catch (error) {
+      workerPulse('CALENDAR_SYNC_NEST_JOBS_ENABLED', false);
       this.logger.error(
         'Calendar sync cycle failed',
         error instanceof Error ? error.stack : String(error),

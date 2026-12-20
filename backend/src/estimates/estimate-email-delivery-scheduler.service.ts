@@ -1,3 +1,4 @@
+import { workerPulse } from '../admin-operations/worker-health';
 import {
   Injectable,
   Logger,
@@ -57,7 +58,9 @@ implements OnApplicationBootstrap, OnApplicationShutdown {
       if (result.attempted > 0) {
         this.logger.log(`Estimate email delivery cycle ${JSON.stringify(result)}`);
       }
+      workerPulse('ESTIMATE_EMAIL_DELIVERY_SCHEDULER_ENABLED', true);
     } catch (error) {
+      workerPulse('ESTIMATE_EMAIL_DELIVERY_SCHEDULER_ENABLED', false);
       this.logger.error(
         'Estimate email delivery cycle failed',
         error instanceof Error ? error.stack : String(error),

@@ -1,3 +1,4 @@
+import { workerPulse } from '../admin-operations/worker-health';
 import { Injectable, Logger, OnApplicationBootstrap, OnApplicationShutdown } from '@nestjs/common';
 import { boundedInteger } from '../workflow-jobs/workflow-job.util';
 import { ReputationRequestDeliveryService } from './reputation-request-delivery.service';
@@ -48,7 +49,9 @@ implements OnApplicationBootstrap, OnApplicationShutdown {
     try {
       const result = await this.runCycle();
       if (result.attempted > 0) this.logger.log(`Review-request delivery cycle ${JSON.stringify(result)}`);
+      workerPulse('REPUTATION_REQUEST_DELIVERY_SCHEDULER_ENABLED', true);
     } catch (error) {
+      workerPulse('REPUTATION_REQUEST_DELIVERY_SCHEDULER_ENABLED', false);
       this.logger.error(
         'Review-request delivery cycle failed',
         error instanceof Error ? error.stack : String(error),

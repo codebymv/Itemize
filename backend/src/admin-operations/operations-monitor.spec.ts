@@ -63,10 +63,12 @@ describe('private health checks', () => {
     process.env.OPERATIONS_ALERT_EMAIL='operator@example.invalid';
     const query = jest.fn().mockResolvedValueOnce({rows:[
       {name:'backup',outcome:'failed',incident_id:'one'},{name:'archive',outcome:'stale',incident_id:'two'},
+      {name:'INVOICE_EMAIL_RECOVERY_ENABLED',outcome:'stale',incident_id:'three'},
       {name:'unexpected value',outcome:'ok',incident_id:'three'}]});
     const send = jest.fn().mockResolvedValue({kind:'sent'});
     await new OperationsMonitor({query} as never,{send}).flush();
-    expect(send).toHaveBeenCalledTimes(2);
+    expect(send).toHaveBeenCalledTimes(3);
+    expect(send.mock.calls[2][0].html).toContain('invoice email recovery');
     expect(send.mock.calls[0][0].html).toContain('Backup execution');
     expect(send.mock.calls[1][0].idempotencyKey).toBe('health-two');
   });

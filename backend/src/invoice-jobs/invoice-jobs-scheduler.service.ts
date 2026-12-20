@@ -1,3 +1,4 @@
+import { workerPulse } from '../admin-operations/worker-health';
 /**
  * NestJS replacement for the legacy daily 6:00 AM invoice cron
  * (backend/src/scheduler.js '0 6 * * *', America/New_York). Default-off
@@ -52,7 +53,9 @@ export class InvoiceJobsSchedulerService
       try {
         await this.jobs.runAll();
         this.logger.log('Scheduled invoice jobs completed');
+        workerPulse('INVOICE_NEST_JOBS_ENABLED', true);
       } catch (error) {
+        workerPulse('INVOICE_NEST_JOBS_ENABLED', false);
         this.logger.error(
           'Scheduled invoice jobs failed',
           error instanceof Error ? error.stack : String(error),

@@ -1,3 +1,4 @@
+import { workerPulse } from '../admin-operations/worker-health';
 import {
   Injectable,
   Logger,
@@ -57,7 +58,9 @@ export class SocialMessageDeliverySchedulerService
       if (result.attempted) {
         this.logger.log(`Social delivery cycle ${JSON.stringify(result)}`);
       }
+      workerPulse('SOCIAL_MESSAGE_DELIVERY_SCHEDULER_ENABLED', true);
     } catch (error) {
+      workerPulse('SOCIAL_MESSAGE_DELIVERY_SCHEDULER_ENABLED', false);
       this.logger.error(
         'Social delivery cycle failed',
         error instanceof Error ? error.stack : String(error),

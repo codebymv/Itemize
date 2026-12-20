@@ -5,6 +5,7 @@ import { ResendTrialReminderEmailProvider } from '../../src/trial-reminders/tria
 import { ResendWorkflowEmailProvider } from '../../src/workflow-jobs/workflow-side-effect.providers';
 import { EmailWebhooksService } from '../../src/email-webhooks/email-webhooks.service';
 import { sendDurableEmail } from '../../src/common/durable-email';
+import { saveHeartbeats, workerLabels, workerOutcome, workerPulse, workerSummaries } from '../../src/admin-operations/worker-health';
 
 describe('remaining transactional email crash recovery', () => {
   let pool: Pool;
@@ -59,6 +60,39 @@ describe('remaining transactional email crash recovery', () => {
     expect((await pool.query('SELECT provider_status FROM delivery_provider_receipts WHERE source=$1 AND delivery_id=$2',[source,deliveryId])).rows[0].provider_status).toBe('delivered');
   });
 
+  it('reports real worker completions, missing cycles, failed cycles and recovery', async () => {
+    const previous = process.env;
+    const owner = 'INVOICE_EMAIL_RECOVERY_ENABLED';
+    process.env = { ...previous, ...Object.fromEntries(Object.keys(workerLabels).map(key => [key, 'true'])) };
+    try {
+      workerPulse(owner, true);
+      await saveHeartbeats(pool);
+      const workers = await workerSummaries(pool);
+      expect(workers.length).toBe(Object.keys(workerLabels).length);
+      const row = workers.find(item => item.owner === owner)!;
+      expect(row.completed_at).toBeInstanceOf(Date);
+      expect(workerOutcome(row, new Date())).toBe('ok');
+      expect(workerOutcome(row, new Date(Date.now() + 240000))).toBe('stale');
+      for (const property of ['held', 'dead', 'expired']) {
+        expect(workerOutcome({ ...row, [property]: 1 }, new Date())).toBe('failed');
+      }
+      expect(workerOutcome({ ...row, due: new Date(0) }, new Date())).toBe('stale');
+      for (const success of [false, true]) {
+        workerPulse(owner, success);
+        await saveHeartbeats(pool);
+        const updated = (await workerSummaries(pool)).find(item => item.owner === owner)!;
+        expect(workerOutcome(updated, new Date())).toBe(success ? 'ok' : 'failed');
+      }
+    } finally { process.env = previous; }
+  });
+
+  it('treats a definite rejection as terminal without an automatic repeat', async () => {
+    const reject = jest.spyOn(global,'fetch').mockResolvedValue(new Response('{}', { status: 422 }));
+    await expect(sendDurableEmail(pool,{source:'estimate',organizationId,deliveryId:980003},
+      'denied',{html:'Synthetic'},'re_test')).rejects.toMatchObject({retryable:false,providerOutcomeUnknown:false});
+    expect(reject).toHaveBeenCalledTimes(1);
+  });
+
   it('saves real provider evidence before returning acceptance and flags a receipt-write failure', async () => {
     const identity = {source:'workflow' as const,organizationId,deliveryId:980001};
     const mock = jest.spyOn(global,'fetch').mockImplementation(async () => new Response(JSON.stringify({id:'remaining-provider-id'})));
@@ -87,7 +121,7 @@ describe('remaining transactional email crash recovery', () => {
     await pool.query(`INSERT INTO trial_reminder_deliveries(organization_id,trial_ends_at,provider_id,status)
       VALUES ($1,NOW(),'tenant-conflict','sent')`,[other.org.id]);
     const webhook = new EmailWebhooksService(pool,null as any);
-    await expect(webhook.processResendEvent('tenant-conflict-event',{type:'email.delivered',created_at:new Date().toISOString(),data:{email_id:'tenant-conflict'}}))
+    await expect(webhook.processResendEvent('tenant-conflict-event-' + organizationId,{type:'email.delivered',created_at:new Date().toISOString(),data:{email_id:'tenant-conflict'}}))
       .resolves.toMatchObject({pending:true,reason:'ambiguous'});
     expect((await pool.query("SELECT provider_status FROM delivery_provider_receipts WHERE idempotency_key='tenant-conflict'")).rows[0].provider_status).toBeNull();
   });

@@ -1,3 +1,4 @@
+import { workerPulse } from '../admin-operations/worker-health';
 import {
   Injectable,
   Logger,
@@ -44,8 +45,10 @@ export class AccountDeletionSchedulerService
           await this.emails.sendAccountDeletionCanceled(result.user);
         }
       }
+      workerPulse('ACCOUNT_DELETION', true);
       return results.length;
     } catch (error) {
+      workerPulse('ACCOUNT_DELETION', false);
       this.logger.error(
         `Account deletion cycle failed: ${error instanceof Error ? error.message : 'unknown error'}`,
       );

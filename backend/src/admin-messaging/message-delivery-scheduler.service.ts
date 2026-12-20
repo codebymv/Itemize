@@ -1,3 +1,4 @@
+import { workerPulse } from '../admin-operations/worker-health';
 import {
   Injectable,
   Logger,
@@ -52,7 +53,9 @@ implements OnApplicationBootstrap, OnApplicationShutdown {
       if (result.attempted) {
         this.logger.log(`Message delivery cycle ${JSON.stringify(result)}`);
       }
+      workerPulse('MESSAGE_DELIVERY_SCHEDULER_ENABLED', true);
     } catch (error) {
+      workerPulse('MESSAGE_DELIVERY_SCHEDULER_ENABLED', false);
       this.logger.error(
         'Message delivery cycle failed',
         error instanceof Error ? error.stack : String(error),

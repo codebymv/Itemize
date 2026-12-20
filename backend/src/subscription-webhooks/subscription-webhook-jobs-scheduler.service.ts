@@ -1,3 +1,4 @@
+import { workerPulse } from '../admin-operations/worker-health';
 /**
  * NestJS replacement for the legacy per-minute subscription webhook
  * cron (backend/src/scheduler.js): notification and reconciliation
@@ -73,7 +74,9 @@ export class SubscriptionWebhookJobsSchedulerService
           `Subscription webhook reconciliation jobs completed ${JSON.stringify(reconciliationSummary)}`,
         );
       }
+      workerPulse('SUBSCRIPTION_WEBHOOK_NEST_JOBS_ENABLED', true);
     } catch (error) {
+      workerPulse('SUBSCRIPTION_WEBHOOK_NEST_JOBS_ENABLED', false);
       this.logger.error(
         'Subscription webhook job cycle failed',
         error instanceof Error ? error.stack : String(error),

@@ -1,3 +1,4 @@
+import { workerPulse } from '../admin-operations/worker-health';
 import {
   Injectable,
   Logger,
@@ -89,7 +90,9 @@ implements OnApplicationBootstrap, OnApplicationShutdown {
       if (result.completion.claimed > 0 || result.delivery.claimed > 0) {
         this.logger.log(`Signature job cycle ${JSON.stringify(result)}`);
       }
+      workerPulse('SIGNATURE_JOBS_SCHEDULER_ENABLED', true);
     } catch (error) {
+      workerPulse('SIGNATURE_JOBS_SCHEDULER_ENABLED', false);
       this.logger.error(
         'Signature job cycle failed',
         error instanceof Error ? error.stack : String(error),

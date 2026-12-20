@@ -1,3 +1,4 @@
+import { workerPulse } from '../admin-operations/worker-health';
 import { Injectable, Logger, OnApplicationBootstrap, BeforeApplicationShutdown } from '@nestjs/common';
 import { WorkflowEnrollmentJobsService, WorkflowEnrollmentRun } from './workflow-enrollment-jobs.service';
 import { boundedInteger } from './workflow-job.util';
@@ -87,7 +88,9 @@ export class WorkflowJobsSchedulerService implements OnApplicationBootstrap, Bef
       if (Object.values(result).some((phase) => phase.claimed > 0)) {
         this.logger.log(`Workflow job cycle completed ${JSON.stringify(result)}`);
       }
+      workerPulse('WORKFLOW_NEST_SCHEDULER_ENABLED', true);
     } catch {
+      workerPulse('WORKFLOW_NEST_SCHEDULER_ENABLED', false);
       // Match delivery recovery: provider exceptions can include recipient data
       // and credentials. Persisted queue diagnostics retain redacted failures.
       this.logger.error('Workflow job cycle failed; inspect queue status');

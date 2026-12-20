@@ -1,3 +1,4 @@
+import { workerPulse } from '../admin-operations/worker-health';
 /**
  * NestJS replacement for the legacy per-minute social webhook cron
  * (backend/src/scheduler.js): processing and reconciliation queues run
@@ -100,7 +101,9 @@ export class SocialWebhookJobsSchedulerService
           `Social webhook reconciliation jobs completed ${JSON.stringify(reconciliationSummary)}`,
         );
       }
+      workerPulse('SOCIAL_WEBHOOK_NEST_JOBS_ENABLED', true);
     } catch (error) {
+      workerPulse('SOCIAL_WEBHOOK_NEST_JOBS_ENABLED', false);
       this.logger.error(
         'Social webhook job cycle failed',
         error instanceof Error ? error.stack : String(error),

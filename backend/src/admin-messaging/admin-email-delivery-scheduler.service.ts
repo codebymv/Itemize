@@ -1,3 +1,4 @@
+import { workerPulse } from '../admin-operations/worker-health';
 import { Injectable, Logger, OnApplicationBootstrap, OnApplicationShutdown } from '@nestjs/common';
 import { boundedInteger } from '../workflow-jobs/workflow-job.util';
 import { AdminEmailDeliveryService } from './admin-email-delivery.service';
@@ -31,7 +32,9 @@ export class AdminEmailDeliverySchedulerService implements OnApplicationBootstra
     try {
       const result = await this.runCycle();
       if (result.attempted) this.logger.log(`Admin email delivery cycle ${JSON.stringify(result)}`);
+      workerPulse('ADMIN_EMAIL_DELIVERY_SCHEDULER_ENABLED', true);
     } catch (error) {
+      workerPulse('ADMIN_EMAIL_DELIVERY_SCHEDULER_ENABLED', false);
       this.logger.error('Admin email delivery cycle failed', error instanceof Error ? error.stack : String(error));
     } finally { this.running = false; }
   }

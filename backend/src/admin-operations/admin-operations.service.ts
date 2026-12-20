@@ -1,4 +1,5 @@
 import { healthLabels } from './operations-monitor.service';
+import { workerLabels, workerOutcome } from './worker-health';
 import { Injectable } from '@nestjs/common';
 import { BillingPlanId, planDefinition } from '../billing/billing.constants';
 import { itemizeGraphqlError } from '../common/graphql-error';
@@ -78,7 +79,16 @@ export class AdminOperationsService {
     });
     const providers = this.providers();
     if (process.env.OPERATIONS_MONITOR_ENABLED === 'true') {
+      for (const row of await this.repository.workers()) {
+        const age = row.due ? Math.max(0, Math.floor((now - row.due.getTime()) / 1000)) : 0;
+        providers.push({
+          id: row.owner, name: workerLabels[row.owner], required: true,
+          status: workerOutcome(row, snapshot.asOf) === 'ok' ? 'operational' : 'incomplete',
+          detail: `Last success ${row.completed_at?.toISOString() ?? 'pending'} · oldest due ${age}s · held ${row.held} · dead ${row.dead} · expired leases ${row.expired}`,
+        });
+      }
       for (const item of await this.repository.health()) {
+        if (Object.hasOwn(workerLabels, item.name)) continue;
         if (!Object.hasOwn(healthLabels, item.name)) continue;
         const stale = !['backup','openaiUsage'].includes(item.name) && now - item.checked_at.getTime() > 35*60_000;
         const provider = providers.find(row => row.id === item.name);
