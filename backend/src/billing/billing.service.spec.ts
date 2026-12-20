@@ -20,6 +20,7 @@ describe('BillingService', () => {
   const provider = {
     isConfigured: jest.fn(() => true),
     createCustomer: jest.fn(),
+    subscriptionAttempt: jest.fn(async () => ({ key: 'attempt', pending: null, ambiguous: false, previous: false })),
     activeSubscription: jest.fn(),
     createCheckoutSession: jest.fn(),
     createPortalSession: jest.fn(),

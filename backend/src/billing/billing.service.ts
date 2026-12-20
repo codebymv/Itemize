@@ -13,6 +13,7 @@ import {
 import { CreateBillingCheckoutInput } from './billing.inputs';
 import { BillingRepository, BillingStatusRow } from './billing.repository';
 import { StripeBillingProvider } from './stripe-billing.provider';
+import { PendingCheckoutConflict } from './subscription-attempt';
 import {
   BillingPlan,
   BillingSession,
@@ -292,7 +293,8 @@ export class BillingService {
     cancelUrl: string,
     idempotencyKey: string,
   ): Promise<{ session: BillingSession; checkoutCreated: boolean }> {
-    if (customer.existed) {
+    const attempt = await this.stripe.subscriptionAttempt(customer.customerId);
+    if (customer.existed || attempt.previous || attempt.pending) {
       const active = await this.stripe.activeSubscription(customer.customerId, true);
       if (active) {
         // Recoverable unpaid subscriptions also belong in the portal: starting
@@ -325,7 +327,7 @@ export class BillingService {
           organizationId,
           successUrl,
           cancelUrl,
-          idempotencyKey,
+          attempt,
         }),
       },
       checkoutCreated: true,
@@ -352,6 +354,9 @@ export class BillingService {
   }
 
   private providerFailure(error: unknown): never {
+    if (error instanceof PendingCheckoutConflict) {
+      throw itemizeGraphqlError(error.message, 'CONFLICT', { reason: 'CHECKOUT_PENDING' });
+    }
     const message = this.safeProviderMessage(error);
     this.logger.warn(
       `Billing provider request failed (${this.providerErrorCode(error)}): ${message}`,

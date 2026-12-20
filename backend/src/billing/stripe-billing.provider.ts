@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import Stripe from 'stripe';
+import { pendingSubscriptionUrl, subscriptionAttempt, SubscriptionAttempt } from './subscription-attempt';
 
 export type BillingSubscription = {
   id: string;
@@ -84,32 +85,38 @@ export class StripeBillingProvider {
     };
   }
 
+  subscriptionAttempt(customerId: string): Promise<SubscriptionAttempt> {
+    this.requireConfiguration();
+    return subscriptionAttempt(this.stripe, customerId);
+  }
+
   async createCheckoutSession(input: {
     customerId: string;
     priceId: string;
     organizationId: number;
     successUrl: string;
     cancelUrl: string;
-    idempotencyKey: string;
+    attempt: SubscriptionAttempt;
   }): Promise<string> {
     this.requireConfiguration();
-    const session = await this.stripe.checkout.sessions.create(
-      {
-        customer: input.customerId,
-        mode: 'subscription',
-        payment_method_types: ['card'],
-        line_items: [{ price: input.priceId, quantity: 1 }],
-        success_url: input.successUrl,
-        cancel_url: input.cancelUrl,
-        metadata: {
-          organizationId: String(input.organizationId),
-          type: 'subscription_upgrade',
-        },
+    const params: Stripe.Checkout.SessionCreateParams = {
+      customer: input.customerId,
+      mode: 'subscription',
+      payment_method_types: ['card'],
+      line_items: [{ price: input.priceId, quantity: 1 }],
+      success_url: input.successUrl,
+      cancel_url: input.cancelUrl,
+      metadata: {
+        organizationId: String(input.organizationId),
+        type: 'subscription_upgrade',
+        checkoutPriceId: input.priceId,
       },
-      {
-        idempotencyKey: `billing-checkout:${input.organizationId}:${input.idempotencyKey}`,
-      },
-    );
+    };
+    const pending = pendingSubscriptionUrl(input.attempt, params);
+    if (pending) return pending;
+    const session = await this.stripe.checkout.sessions.create(params, {
+      idempotencyKey: input.attempt.key,
+    });
     if (!session.url) throw new Error('Stripe did not return a checkout URL');
     return session.url;
   }
