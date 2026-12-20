@@ -4,6 +4,8 @@ describe('AuthEmailService', () => {
   const originalEnvironment = process.env;
   const originalFetch = global.fetch;
   const fetchMock = jest.fn();
+  const query = jest.fn();
+  const service = () => new AuthEmailService({ query } as never);
 
   beforeEach(() => {
     process.env = {
@@ -13,7 +15,8 @@ describe('AuthEmailService', () => {
       APP_URL: 'https://itemize.cloud',
       EMAIL_ASSET_ORIGIN: 'https://itemize.cloud',
     };
-    fetchMock.mockReset().mockResolvedValue({ ok: true });
+    query.mockReset().mockResolvedValue({ rowCount: 1 });
+    fetchMock.mockReset().mockResolvedValue({ ok: true, json: async () => ({ id: 'provider-auth' }) });
     global.fetch = fetchMock as typeof fetch;
   });
 
@@ -39,7 +42,8 @@ describe('AuthEmailService', () => {
     ['account recovered', (service: AuthEmailService) => service.sendAccountDeletionRecovered({ email: 'ada@example.com', name: 'Ada' })],
     ['deletion canceled', (service: AuthEmailService) => service.sendAccountDeletionCanceled({ email: 'ada@example.com', name: 'Ada' })],
   ])('uses the branded transactional shell for %s mail', async (_name, send) => {
-    await expect(send(new AuthEmailService())).resolves.toBe(true);
+    await expect(send(service())).resolves.toBe(true);
+    expect(query.mock.calls[0][1]).toEqual(['provider-auth', 'auth']);
     const request = JSON.parse(String(fetchMock.mock.calls[0][1].body));
     expect(request.html).toContain('background:#f1f5f9');
     expect(request.html).toContain('https://itemize.cloud/cover.png');
@@ -53,7 +57,7 @@ describe('AuthEmailService', () => {
   });
 
   it('escapes account names in branded body content', async () => {
-    await new AuthEmailService().sendVerification(
+    await service().sendVerification(
       { email: 'ada@example.com', name: '<img src=x onerror=alert(1)>' },
       'token',
     );
@@ -65,7 +69,7 @@ describe('AuthEmailService', () => {
   it('preserves an invitation capability in the verification link', async () => {
     const invitationToken = 'a'.repeat(64);
 
-    await new AuthEmailService().sendVerification(
+    await service().sendVerification(
       { email: 'ada@example.com', name: 'Ada' },
       'verification-token',
       invitationToken,
@@ -76,5 +80,11 @@ describe('AuthEmailService', () => {
       `https://itemize.cloud/verify-email?token=verification-token&invitation=${invitationToken}`,
     );
     expect(request.html).toContain(`invitation=${invitationToken}`);
+  });
+
+  it('does not retry a provider-accepted message if saving its receipt fails', async () => {
+    query.mockRejectedValueOnce(new Error('unavailable'));
+    await expect(service().sendWelcome({ email: 'ada@example.com', name: 'Ada' })).resolves.toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

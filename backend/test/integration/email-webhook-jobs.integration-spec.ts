@@ -4,6 +4,11 @@ import { Pool } from 'pg';
 import { AppModule } from '../../src/app.module';
 import { PG_POOL } from '../../src/database/database.module';
 import { EmailWebhookJobsService } from '../../src/email-webhooks/email-webhook-jobs.service';
+import { EmailWebhooksService } from '../../src/email-webhooks/email-webhooks.service';
+import { recordSystemEmail } from '../../src/email-webhooks/system-email-receipts';
+import { randomUUID } from 'node:crypto';
+import { AuthEmailService } from '../../src/auth/auth-email.service';
+import { OperationsMonitor } from '../../src/admin-operations/operations-monitor.service';
 
 type EventRow = {
   processing_status: string;
@@ -130,6 +135,99 @@ describe('Email webhook reconciliation worker (legacy behavior pinned)', () => {
       await cleanup.teardown();
     }
   }, 60000);
+
+  const receive = (delivery: string, id: string, from = 'noreply@itemize.cloud') =>
+    app.get(EmailWebhooksService).processResendEvent(delivery, {
+      type: 'email.delivered', created_at: new Date().toISOString(), data: { email_id: id, from },
+    });
+
+  it('reconciles verification, welcome and operator deliveries using only the returned provider IDs', async () => {
+    const original = process.env;
+    const ids = [randomUUID(), randomUUID(), randomUUID()];
+    const incident = randomUUID();
+    const mockFetch = jest.spyOn(global, 'fetch').mockRejectedValue(new Error('unexpected network access'));
+    try {
+      process.env = { ...original, RESEND_API_KEY: 'local-test', OPERATIONS_ALERT_EMAIL: 'ops@example.invalid' };
+      const user = { name: 'QA', email: 'qa@example.invalid' };
+      for (const id of ids.slice(0, 2)) {
+        mockFetch.mockResolvedValueOnce(Response.json({ id }));
+      }
+      const auth = app.get(AuthEmailService);
+      expect(await auth.sendVerification(user, 'private-verification-token')).toBe(true);
+      expect(await auth.sendWelcome(user)).toBe(true);
+      expect(mockFetch).toHaveBeenCalledTimes(2);
+      const send = jest.fn().mockResolvedValue({ kind: 'sent', providerId: ids[2] });
+      await pool.query(`INSERT INTO operations_health(name,outcome,incident_id)
+        VALUES ('backup','failed',$1)`, [incident]);
+      const monitor = new OperationsMonitor(pool, { send });
+      await monitor.flush();
+      await monitor.flush();
+      expect(send).toHaveBeenCalledTimes(1);
+      const results = await Promise.all(ids.map(id => receive(randomUUID(), id)));
+      expect(results.map(r => r.reason)).toEqual(['system_auth', 'system_auth', 'system_operations']);
+      expect(results.every(r => r.matched && !r.pending)).toBe(true);
+      const receipts = await pool.query('SELECT * FROM system_email_receipts WHERE provider_id=ANY($1::text[])', [ids]);
+      expect(receipts.rows).toHaveLength(3);
+      expect(Object.keys(receipts.rows[0]).sort()).toEqual(['provider_id', 'recorded_at', 'source']);
+    } finally {
+      mockFetch.mockRestore();
+      process.env = original;
+      await pool.query('DELETE FROM operations_health WHERE incident_id=$1', [incident]);
+    }
+  });
+
+  it.each(['auth', 'operations'] as const)('matches %s mail without a tenant and deduplicates callbacks', async source => {
+    const id = randomUUID(), delivery = randomUUID();
+    await Promise.all([recordSystemEmail(pool, source, id), recordSystemEmail(pool, source, id)]);
+    const results = await Promise.all([receive(delivery, id), receive(delivery, id)]);
+    expect(results.filter(r => r.matched)).toHaveLength(1);
+    expect(results.filter(r => r.duplicate)).toHaveLength(1);
+    expect(await eventRow(delivery)).toMatchObject({
+      processing_status: 'processed', reconciliation_status: 'not_required',
+      reconciliation_reason: 'system_' + source, matched_email_log_id: null,
+    });
+    expect((await pool.query('SELECT source FROM system_email_receipts WHERE provider_id=$1', [id])).rows)
+      .toEqual([{ source }]);
+    await expect(recordSystemEmail(pool, source === 'auth' ? 'operations' : 'auth', id))
+      .rejects.toThrow('Conflicting system email receipt');
+  });
+
+  it('recovers an early callback only with its exact receipt, including after exhausted retries', async () => {
+    const id = randomUUID(), delivery = randomUUID();
+    expect(await receive(delivery, id)).toMatchObject({ pending: true, reason: 'unmatched' });
+    expect((await nestJobs.run({ maxAttempts: 1 })).deadLetter).toBe(1);
+    await recordSystemEmail(pool, 'auth', randomUUID());
+    expect((await eventRow(delivery)).reconciliation_status).toBe('dead_letter');
+    await recordSystemEmail(pool, 'auth', id);
+    const runs = await Promise.all([nestJobs.run(), nestJobs.run()]);
+    expect(runs[0].resolved + runs[1].resolved).toBe(1);
+    expect(await eventRow(delivery)).toMatchObject({
+      processing_status: 'processed', reconciliation_status: 'resolved',
+      reconciliation_reason: 'system_auth', reconciliation_last_error: null,
+    });
+  });
+
+  it('does not usurp a tenant message or a signed other-app event', async () => {
+    const previous = process.env.RESEND_OTHER_APP_SENDERS;
+    const ids = [randomUUID(), randomUUID()];
+    try {
+      process.env.RESEND_OTHER_APP_SENDERS = 'sender@other.example';
+      const external = randomUUID();
+      const target = await seedTarget(external);
+      await recordSystemEmail(pool, 'operations', external);
+      expect(await receive(ids[0], external)).toMatchObject({ pending: true, reason: 'ambiguous' });
+      const row = await pool.query('SELECT status FROM email_logs WHERE id=$1', [target.logId]);
+      expect(row.rows[0].status).toBe('sent');
+      const other = randomUUID();
+      await recordSystemEmail(pool, 'auth', other);
+      expect(await receive(ids[1], other, 'sender@other.example'))
+        .toMatchObject({ pending: true, reason: 'sender_conflict' });
+    } finally {
+      if (previous === undefined) delete process.env.RESEND_OTHER_APP_SENDERS;
+      else process.env.RESEND_OTHER_APP_SENDERS = previous;
+      await pool.query('DELETE FROM email_webhook_events WHERE svix_id=ANY($1::text[])', [ids]);
+    }
+  });
 
   const runners: Array<{
     name: string;

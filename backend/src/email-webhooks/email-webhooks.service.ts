@@ -4,6 +4,7 @@ import { Pool, PoolClient } from 'pg';
 import { PG_POOL } from '../database/database.module';
 import { NotificationsService } from '../notifications/notifications.service';
 import { verifiedOtherAppSender } from './other-app-email-policy';
+import type { SystemEmailSource } from './system-email-receipts';
 
 export class EmailWebhookInputError extends Error {
   constructor(message: string) {
@@ -289,7 +290,24 @@ export class EmailWebhooksService {
     const targets = await this.loadTargets(client, normalized.externalId);
     if (verifiedOtherAppSender(normalized.details.otherAppSender)
       && ['signed_webhook', 'resend_api'].includes(normalized.details.senderEvidence ?? '')) {
-      return this.classifyOtherApplication(client, normalized, targets.organizationCount > 0);
+      return this.classifyOtherApplication(client, normalized, targets.hasOwner);
+    }
+    if (targets.systemSource) {
+      if (targets.hasTenantTarget || await this.hasAdditionalTarget(client, normalized.externalId)) {
+        return this.markPending(client, normalized, 'ambiguous');
+      }
+      // Keep the actual event type, including failures, without assigning a
+      // tenant or applying campaign, suppression or notification side effects.
+      await client.query(
+        `UPDATE email_webhook_events SET processing_status='processed',
+         processed_at=CURRENT_TIMESTAMP, reconciliation_reason=$2,
+         reconciliation_status=CASE WHEN $3 THEN 'resolved' ELSE 'not_required' END,
+         reconciled_at=CASE WHEN $3 THEN CURRENT_TIMESTAMP ELSE NULL END,
+         reconciliation_next_attempt_at=NULL, reconciliation_lease_expires_at=NULL,
+         reconciliation_last_error=NULL WHERE svix_id=$1`,
+        [normalized.deliveryId, 'system_' + targets.systemSource, options.reconciliation === true],
+      );
+      return { duplicate: false, matched: true, reason: 'system_' + targets.systemSource };
     }
     if (targets.organizationCount === 0) {
       return this.markPending(client, normalized, 'unmatched');
@@ -414,13 +432,11 @@ export class EmailWebhooksService {
       const normalized = normalizedEmailWebhookFromClaim(locked.rows[0]);
       normalized.details = { ...normalized.details, otherAppSender: sender, senderEvidence: 'resend_api' };
       const targets = await this.loadTargets(client, row.external_id);
-      return this.classifyOtherApplication(client, normalized, targets.organizationCount > 0, apply);
+      return this.classifyOtherApplication(client, normalized, targets.hasOwner, apply);
     });
   }
 
-  private async classifyOtherApplication(
-    client: PoolClient, event: NormalizedEvent, hasTarget: boolean, apply = true,
-  ): Promise<EmailWebhookResult> {
+  private async hasAdditionalTarget(client: PoolClient, externalId: string): Promise<boolean> {
     // These outboxes are not all handled by the normal outcome matcher yet.
     // Their provider evidence still prevents classifying Itemize mail as unrelated.
     const additional = await client.query<{ found: boolean }>(`SELECT EXISTS (
@@ -432,8 +448,14 @@ export class EmailWebhooksService {
       UNION ALL SELECT 1 FROM message_delivery_jobs WHERE provider_id=$1 AND channel='email'
       UNION ALL SELECT 1 FROM workflow_side_effect_outbox WHERE provider_id=$1 AND effect_type='email'
       UNION ALL SELECT 1 FROM stripe_subscription_webhook_events WHERE notification_provider_id=$1
-    ) AS found`, [event.externalId]);
-    if (hasTarget || additional.rows[0].found) {
+    ) AS found`, [externalId]);
+    return additional.rows[0].found;
+  }
+
+  private async classifyOtherApplication(
+    client: PoolClient, event: NormalizedEvent, hasTarget: boolean, apply = true,
+  ): Promise<EmailWebhookResult> {
+    if (hasTarget || await this.hasAdditionalTarget(client, event.externalId)) {
       return apply ? this.markPending(client, event, 'sender_conflict')
         : { duplicate: false, matched: false, pending: true, reason: 'sender_conflict' };
     }
@@ -474,6 +496,9 @@ export class EmailWebhooksService {
     campaignRecipient: TargetRow | null;
     emailLog: TargetRow | null;
     organizationCount: number;
+    hasTenantTarget: boolean;
+    hasOwner: boolean;
+    systemSource: SystemEmailSource | null;
     deliveryReceipt: DeliveryReceiptRow | null;
   }> {
     const emailLogResult = await client.query<TargetRow>(
@@ -508,6 +533,12 @@ export class EmailWebhooksService {
       `SELECT source,delivery_id,organization_id,provider_status,provider_status_at
        FROM delivery_provider_receipts WHERE provider_id=$1 FOR UPDATE`, [externalId],
     );
+    const system = await client.query<{ source: SystemEmailSource }>(
+      'SELECT source FROM system_email_receipts WHERE provider_id=$1', [externalId],
+    );
+    const systemSource = system.rows[0]?.source ?? null;
+    const hasTenantTarget = [emailLogResult, campaignResult, deliveryOwners, receiptResult]
+      .some(result => result.rows.length > 0);
     const organizationIds = new Set(
       [
         ...emailLogResult.rows.map((row) => row.organization_id),
@@ -520,6 +551,9 @@ export class EmailWebhooksService {
       campaignRecipient: campaignResult.rows[0] || null,
       emailLog: emailLogResult.rows[0] || null,
       organizationCount: organizationIds.size,
+      hasTenantTarget,
+      hasOwner: hasTenantTarget || systemSource !== null,
+      systemSource,
       deliveryReceipt: receiptResult.rows[0] || null,
     };
   }

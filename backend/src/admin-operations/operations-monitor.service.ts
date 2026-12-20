@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
 import * as Sentry from '@sentry/node';
 import { PG_POOL } from '../database/database.module';
+import { recordSystemEmail } from '../email-webhooks/system-email-receipts';
 import { ResendAdminEmailProvider } from '../admin-messaging/admin-email.provider';
 import { archiveCheck, credentialChecks, expiryOutcome, Outcome } from './credential-checks';
 import { saveHeartbeats, workerLabels, workerOutcome, workerSummaries } from './worker-health';
@@ -103,6 +104,7 @@ export class OperationsMonitor implements OnApplicationBootstrap, OnApplicationS
           html: '<p>' + message + '</p><p>Review the operations dashboard.</p>',
           idempotencyKey: 'health-' + row.incident_id });
         if (receipt.kind !== 'sent') throw new Error();
+        await recordSystemEmail(this.pool, 'operations', receipt.providerId);
         await this.pool.query('UPDATE operations_health SET notified_at=NOW() WHERE incident_id=$1', [row.incident_id]);
       } catch { Sentry.captureMessage('Operator notification unavailable', 'error'); }
     }

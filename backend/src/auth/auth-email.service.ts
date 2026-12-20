@@ -1,4 +1,7 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import type { Pool } from 'pg';
+import { PG_POOL } from '../database/database.module';
+import { recordSystemEmail } from '../email-webhooks/system-email-receipts';
 import {
   brandedTransactionalEmail,
   transactionalEmailAssetOrigin,
@@ -18,6 +21,8 @@ const escapeHtml = (value: string): string =>
 @Injectable()
 export class AuthEmailService {
   private readonly logger = new Logger(AuthEmailService.name);
+
+  constructor(@Inject(PG_POOL) private readonly pool: Pool) {}
 
   sendMfaChanged(user: AuthEmailUser): Promise<boolean> {
     const text = 'Your Itemize administrator authenticator was enrolled, replaced, or entered recovery. If this was not you, contact the Itemize maintainer immediately.';
@@ -230,6 +235,14 @@ export class AuthEmailService {
       if (!response.ok) {
         this.logger.error(`Transactional auth email failed with HTTP ${response.status}`);
         return false;
+      }
+      try {
+        const receipt = await response.json() as { id?: unknown };
+        await recordSystemEmail(this.pool, 'auth', receipt.id);
+      } catch {
+        // The provider already accepted this message. Retrying the send can
+        // issue duplicate verification or password-reset mail.
+        this.logger.error('Accepted auth email needs delivery receipt review');
       }
       return true;
     } catch (error) {

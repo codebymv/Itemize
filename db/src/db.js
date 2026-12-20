@@ -335,6 +335,7 @@ const {
 const { runLaunchMigration } = require('./db_launch_migrations');
 const { runPaymentHoldMigration } = require('./db_payment_hold_migrations');
 const { runOperationsMigration } = require('./db_operations_migrations');
+const { runSystemEmailMigration } = require('./db_system_email_migrations');
 const { runEstimateApprovalMigration } = require('./db_estimate_approval_migrations');
 const { runAllIndexMigrations, addDealsIndexes } = require('./db_indexes_migrations');
 
@@ -1211,6 +1212,7 @@ const initializeDatabase = async (pool) => {
         ADD COLUMN IF NOT EXISTS launch_card_verified_at TIMESTAMPTZ,
         ADD COLUMN IF NOT EXISTS launch_card_check_due TIMESTAMPTZ`);
     });
+    await runMigrationOnce(pool, 'system_email_receipts_v1', runSystemEmailMigration);
 
     const elapsed = Date.now() - startTime;
     console.log(`✅ Database initialized successfully in ${elapsed}ms`);

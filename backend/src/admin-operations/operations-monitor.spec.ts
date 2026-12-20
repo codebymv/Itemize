@@ -65,11 +65,14 @@ describe('private health checks', () => {
       {name:'backup',outcome:'failed',incident_id:'one'},{name:'archive',outcome:'stale',incident_id:'two'},
       {name:'INVOICE_EMAIL_RECOVERY_ENABLED',outcome:'stale',incident_id:'three'},
       {name:'unexpected value',outcome:'ok',incident_id:'three'}]});
-    const send = jest.fn().mockResolvedValue({kind:'sent'});
+    query.mockResolvedValue({ rowCount: 1 });
+    const send = jest.fn().mockResolvedValue({kind:'sent',providerId:'provider-ops'});
     await new OperationsMonitor({query} as never,{send}).flush();
     expect(send).toHaveBeenCalledTimes(3);
     expect(send.mock.calls[2][0].html).toContain('invoice email recovery');
     expect(send.mock.calls[0][0].html).toContain('Backup execution');
     expect(send.mock.calls[1][0].idempotencyKey).toBe('health-two');
+    expect(query.mock.calls[1][1]).toEqual(['provider-ops', 'operations']);
+    expect(query.mock.calls[3][0]).toContain('notified_at=NOW()');
   });
 });

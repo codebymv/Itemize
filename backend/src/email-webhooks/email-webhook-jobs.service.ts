@@ -97,8 +97,10 @@ export class EmailWebhookJobsService {
        WHERE processing_status='pending'
          AND reconciliation_status IN ('pending','retry','dead_letter')
          AND reconciliation_reason='unmatched'
-         AND EXISTS (SELECT 1 FROM delivery_provider_receipts receipt
-                     WHERE receipt.provider_id=event.external_id)`,
+         AND (EXISTS (SELECT 1 FROM delivery_provider_receipts receipt
+                     WHERE receipt.provider_id=event.external_id)
+           OR EXISTS (SELECT 1 FROM system_email_receipts system_receipt
+                     WHERE system_receipt.provider_id=event.external_id))`,
     );
     return result.rowCount ?? 0;
   }
