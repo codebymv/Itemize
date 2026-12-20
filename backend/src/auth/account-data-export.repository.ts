@@ -7,6 +7,16 @@ type AccountDataExportRow = {
   data: Record<string, unknown>;
 };
 
+// Keep the line and payment projections explicit. Payment rows also contain
+// internal notes, card details, receipt links and processor references.
+const exportedLine = `jsonb_build_object(
+  'name', line.name, 'description', line.description,
+  'quantity', line.quantity, 'unit_price', line.unit_price,
+  'tax_rate', line.tax_rate, 'tax_amount', line.tax_amount,
+  'discount_amount', line.discount_amount, 'total', line.total,
+  'sort_order', line.sort_order
+)`;
+
 @Injectable()
 export class AccountDataExportRepository {
   constructor(@Inject(PG_POOL) private readonly pool: Pool) {}
@@ -63,15 +73,35 @@ export class AccountDataExportRepository {
                  ), '[]'::jsonb),
                  'invoices', COALESCE((
                    SELECT jsonb_agg(
-                     to_jsonb(invoice) - ARRAY[
+                     (to_jsonb(invoice) - ARRAY[
                        'public_token', 'payment_token', 'stripe_checkout_session_id', 'stripe_payment_intent_id', 'stripe_hosted_invoice_url'
-                     ] ORDER BY invoice.id
+                     ]) || jsonb_build_object(
+                       'items', COALESCE((
+                         SELECT jsonb_agg(${exportedLine} ORDER BY line.sort_order, line.id)
+                         FROM invoice_items line
+                         WHERE line.organization_id = o.id AND line.invoice_id = invoice.id
+                       ), '[]'::jsonb),
+                       'payments', COALESCE((
+                         SELECT jsonb_agg(jsonb_build_object(
+                           'id', p.id, 'amount', p.amount, 'currency', p.currency,
+                           'payment_method', p.payment_method, 'status', p.status, 'paid_at', p.paid_at,
+                           'refund_amount', p.refund_amount, 'refunded_at', p.refunded_at
+                         ) ORDER BY p.paid_at, p.id)
+                         FROM payments p
+                         WHERE p.organization_id = o.id AND p.invoice_id = invoice.id
+                       ), '[]'::jsonb)
+                     ) ORDER BY invoice.id
                    )
                    FROM invoices invoice WHERE invoice.organization_id = o.id
                  ), '[]'::jsonb),
                  'estimates', COALESCE((
                    SELECT jsonb_agg(
                      (to_jsonb(estimate) || jsonb_build_object('status', ${effectiveStatus('estimate')},
+                       'items', COALESCE((
+                         SELECT jsonb_agg(${exportedLine} ORDER BY line.sort_order, line.id)
+                         FROM estimate_items line
+                         WHERE line.organization_id = o.id AND line.estimate_id = estimate.id
+                       ), '[]'::jsonb),
                        'approval', (SELECT jsonb_build_object('method', a.method, 'approvedAt', a.approved_at,
                          'recordedBy', a.recorded_by, 'reason', a.reason)
                          FROM estimate_approvals a JOIN estimate_matching_deliveries m USING (organization_id, estimate_id, delivery_id)

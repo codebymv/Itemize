@@ -3353,4 +3353,74 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
     ).expect(200);
     expect(hidden.body.errors[0].extensions.code).toBe('NOT_FOUND');
   });
+
+  it('exports owner estimate and invoice lines and a scoped payment ledger without processor details', async () => {
+    // The recurring rollback test deliberately leaves a duplicate invoice number.
+    await pool.query(
+      `INSERT INTO payment_settings (organization_id, invoice_prefix, next_invoice_number)
+       VALUES ($1, 'EXPORT-', 1)
+       ON CONFLICT (organization_id) DO UPDATE SET
+         invoice_prefix = EXCLUDED.invoice_prefix,
+         next_invoice_number = EXCLUDED.next_invoice_number`,
+      [organizationId],
+    );
+    const estimateId = await makeDraft();
+    const link = await deliver(estimateId, 'export');
+    await request(app.getHttpServer()).post(link + '/accept').expect(200);
+    const converted = await convert(estimateId);
+    expect(converted.body.errors).toBeUndefined();
+    const invoiceId = Number(converted.body.data.convertEstimateToInvoice.invoiceId);
+
+    for (const amount of ['10.00', '16.00']) {
+      const paid = await graphql(memberToken, organizationId, `mutation Pay(
+        $id: Int!, $input: RecordInvoicePaymentInput!, $key: String!
+      ) { recordInvoicePayment(invoiceId: $id, input: $input, idempotencyKey: $key) {
+        payment { id }
+      } }`, {
+        id: invoiceId,
+        key: `owner-export-payment-${invoiceId}-${amount.split('.')[0]}`,
+        input: { amount, paymentMethod: 'CASH', notes: 'private-payment-note' },
+      });
+      expect(paid.body.errors).toBeUndefined();
+    }
+    await pool.query(
+      `UPDATE payments SET receipt_url = 'https://example.invalid/private-receipt',
+         stripe_charge_id = 'private-charge', card_last4 = '4242'
+       WHERE organization_id = $1 AND invoice_id = $2`,
+      [organizationId, invoiceId],
+    );
+
+    const snapshot = async (token: string, org: number) => {
+      const result = await graphql(token, org, 'query { viewerDataExport { data } }');
+      expect(result.body.errors).toBeUndefined();
+      const workspaces = result.body.data.viewerDataExport.data.ownedWorkspaceData;
+      expect(workspaces).toHaveLength(1);
+      expect(workspaces[0].organization.id).toBe(org);
+      return workspaces[0];
+    };
+    const workspace = await snapshot(memberToken, organizationId);
+    const estimate = workspace.estimates.find((row: { id: number }) => row.id === estimateId);
+    const invoice = workspace.invoices.find((row: { id: number }) => row.id === invoiceId);
+    expect(estimate.approval.method).toBeTruthy();
+    expect(estimate.items).toEqual([expect.objectContaining({
+      name: 'Consulting', quantity: 2, unit_price: 12.5, tax_amount: 2, total: 27,
+    })]);
+    expect(invoice.items).toEqual(estimate.items);
+    expect(invoice).toMatchObject({ total: 26, amount_paid: 26, amount_due: 0 });
+    expect(invoice.payments).toEqual([10, 16].map(amount => ({
+      id: expect.any(Number),
+      amount,
+      currency: 'USD',
+      payment_method: 'cash',
+      status: 'succeeded',
+      paid_at: expect.any(String),
+      refund_amount: 0,
+      refunded_at: null,
+    })));
+    expect(JSON.stringify(invoice)).not.toMatch(/private-payment-note|private-receipt|private-charge|card_last4/);
+
+    const other = await snapshot(outsiderToken, outsiderOrganizationId);
+    expect(other.invoices).not.toContainEqual(expect.objectContaining({ id: invoiceId }));
+    expect(other.estimates).not.toContainEqual(expect.objectContaining({ id: estimateId }));
+  });
 });
