@@ -1,6 +1,6 @@
 # Workspace
 
-Start with a private canvas for lists and notes. New Free workspaces include both. Whiteboards, frames, client links and sharing depend on your organization’s access. See [Billing](/help/!billing) for plan and pilot details.
+Start with a private canvas for lists and notes. New Free workspaces include both. Whiteboards, frames, client links and sharing depend on your organization’s access.
 
 ## Lists and notes
 
@@ -34,3 +34,4 @@ Type `$` to reference an invoice, estimate or payment and see its current status
 
 - [Invoices](/help/!invoices)
 - [Sharing](/help/!sharing)
+- [Billing](/help/!billing) explains plan and pilot access.

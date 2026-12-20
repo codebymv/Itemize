@@ -39,4 +39,7 @@ Transferring ownership keeps the subscription with the organization. The new own
 
 The email allowance covers campaigns, direct contact email and workflow email. Campaigns and direct emails count when queued. Workflow emails count when delivery starts. Retries, booking and form notifications, and other system emails do not add to the count.
 
-The email and signature allowances reset at 00:00 UTC on the first day of each month, including on yearly subscriptions. See [Signatures](/help/!signatures) for how documents count and [Invoices](/help/!invoices) for recording payments.
+The email and signature allowances reset at 00:00 UTC on the first day of each month, including on yearly subscriptions.
+
+- [Signatures](/help/!signatures) explains which documents count toward your allowance.
+- [Invoices](/help/!invoices) explains how to record a payment.

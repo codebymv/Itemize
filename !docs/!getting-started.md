@@ -8,7 +8,7 @@ New organizations start on **Free**. You can set up a private workspace without 
 2. Create a note for details you want to keep beside the list. Use categories to organize related cards.
 3. Open **Settings** to review your profile and organization details. You can also export existing contacts as a CSV file.
 
-See [Workspace](/help/!workspace) for canvas controls and how to restore archived items.
+- [Workspace](/help/!workspace) explains canvas controls and how to restore archived items.
 
 ## When you’re ready to work with clients
 
