@@ -108,7 +108,7 @@ export const LandingNav: React.FC = () => {
   };
 
   const handleGetStarted = () => {
-    navigate('/register?mode=trial');
+    navigate('/register?mode=free');
   };
 
   const handleSignIn = () => {
@@ -336,7 +336,7 @@ export const LandingNav: React.FC = () => {
               onClick={handleGetStarted}
               className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-lg shadow-blue-500/25"
             >
-              Start Free Trial
+              Get Started Free
               <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
           </div>
@@ -425,7 +425,7 @@ export const LandingNav: React.FC = () => {
                     }}
                     className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white"
                   >
-                    Start Free Trial
+                    Get Started Free
                     <ArrowRight className="ml-2 h-4 w-4" />
                   </Button>
                 </div>

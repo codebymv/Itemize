@@ -144,7 +144,7 @@ export const WorkspaceContactLink: React.FC<WorkspaceContactLinkProps> = ({
           variant="subtle"
           size="compact"
           className="font-raleway"
-          description="Link this to a client to turn it into estimates, invoices, and signature requests."
+          description="Link this to a client to prepare estimates and invoice drafts."
         >
           Link to a client
         </UpgradeCTA>

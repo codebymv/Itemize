@@ -2,8 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Home, Book, MessageSquare, Twitter, Github, Mail, ArrowUp, Palette, Activity, Globe } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
+import { Home, Book, Twitter, Github, Mail, ArrowUp, Palette, Activity, Globe } from 'lucide-react';
 import { useAuthState } from '@/contexts/AuthContext';
 import { PUBLIC_SHELL_WIDTH } from '@/components/layout/PageContainer';
 import { cn } from '@/lib/utils';
@@ -11,7 +10,6 @@ import { cn } from '@/lib/utils';
 const Footer: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { toast } = useToast();
   const { currentUser } = useAuthState();
 
   const currentYear = new Date().getFullYear();
@@ -25,13 +23,6 @@ const Footer: React.FC = () => {
 
   const handleNavigate = (path: string) => {
     navigate(path);
-  };
-
-  const handleContact = () => {
-    toast({
-      title: 'Contact Us',
-      description: 'Email us at support@itemize.cloud',
-    });
   };
 
   return (
@@ -127,9 +118,9 @@ const Footer: React.FC = () => {
               <Button variant="outline" size="icon" aria-label="Itemize on GitHub" onClick={() => window.open('https://github.com/codebymv/itemize', '_blank')}>
                 <Github className="h-4 w-4" />
               </Button>
-              {/* <Button variant="outline" size="icon" onClick={handleContact}>
-                <Mail className="h-4 w-4" />
-              </Button> */}
+              <Button asChild variant="outline" size="icon">
+                <a href="mailto:support@itemize.cloud" aria-label="Contact Itemize"><Mail className="h-4 w-4" /></a>
+              </Button>
               <Button variant="outline" size="icon" aria-label="codebymv portfolio" onClick={() => window.open('https://codebymv.com', '_blank')}>
                 <Globe className="h-4 w-4" />
               </Button>

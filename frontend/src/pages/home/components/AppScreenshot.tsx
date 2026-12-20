@@ -1,6 +1,16 @@
 import React, { memo } from 'react';
 import { Monitor, Lock } from 'lucide-react';
 
+// Reserve each screenshot's space before it loads so menu links land on the right section.
+const screenshotSizes: Record<string, { width: number; height: number }> = {
+  '/screenshots/dashboard.webp': { width: 1600, height: 1000 },
+  '/screenshots/workspaces.png': { width: 1858, height: 1019 },
+  '/screenshots/contacts.png': { width: 1219, height: 750 },
+  '/screenshots/pipelines.png': { width: 1215, height: 749 },
+  '/screenshots/calendars.png': { width: 2560, height: 1600 },
+  '/screenshots/automations.png': { width: 1222, height: 743 },
+};
+
 interface AppScreenshotProps {
   /** Label shown inside the placeholder (e.g. "Dashboard", "Pipeline View") */
   label: string;
@@ -70,6 +80,7 @@ const AppScreenshot = memo(function AppScreenshot({
           <img
             src={src.endsWith('.webp') ? src.replace(/\.webp$/i, '.png') : src}
             alt={alt || label}
+            {...screenshotSizes[src]}
             className={`w-full h-auto object-contain object-top`}
             loading={priority ? "eager" : "lazy"}
             {...(priority ? { fetchpriority: "high" } : {})}

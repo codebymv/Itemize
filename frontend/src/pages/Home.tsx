@@ -18,22 +18,17 @@ import {
   Sparkles,
   CheckSquare,
   StickyNote,
-  Palette,
+  Archive,
   Map,
 } from 'lucide-react';
 import Footer from '@/components/Footer';
+import FeatureShowcase from './home/components/FeatureShowcase';
+import { IntegrationGrid } from './home/components/IntegrationLogos';
+import PublicPricing from './home/components/PublicPricing';
 import AppScreenshot from './home/components/AppScreenshot';
 import { useRevealClass } from '@/hooks/useScrollReveal';
 
 const BackgroundClouds = lazy(() => import('@/components/ui/BackgroundClouds'));
-const FeatureShowcase = lazy(() => import('./home/components/FeatureShowcase'));
-const IntegrationGrid = lazy(() =>
-  import('./home/components/IntegrationLogos').then(m => ({ default: m.IntegrationGrid }))
-);
-const PricingCards = lazy(() =>
-  import('@/components/subscription').then(m => ({ default: m.PricingCards }))
-);
-
 /* ═══════════════════════════════════════════════════════════════ */
 /* Reusable reveal wrapper for sections                           */
 /* ═══════════════════════════════════════════════════════════════ */
@@ -60,7 +55,7 @@ const Home: React.FC = () => {
   const { isAuthenticated, token, currentUser } = useAuthState();
   const navigate = useNavigate();
   const navigatedRef = React.useRef(false);
-  const [belowFoldReady, setBelowFoldReady] = useState(false);
+  const [showClouds, setShowClouds] = useState(false);
   const textColor = 'text-foreground';
   const secondaryTextColor = 'text-muted-foreground';
   const mutedTextColor = 'text-muted-foreground';
@@ -77,14 +72,13 @@ const Home: React.FC = () => {
     }
   }, [currentUser, navigate, isAuthenticated, token]);
 
-  // FlashCore pattern: below-fold + Three.js only after scroll / late timeout
-  // so dashboard shot and clouds cannot steal mobile LCP from H1.
+  // Defer the decoration, but keep section geometry stable for navigation links.
   useEffect(() => {
     let done = false;
     const enable = () => {
       if (done) return;
       done = true;
-      setBelowFoldReady(true);
+      setShowClouds(true);
       window.removeEventListener('scroll', onScroll);
     };
     const onScroll = () => {
@@ -98,24 +92,17 @@ const Home: React.FC = () => {
     };
   }, []);
 
-  const [pricingPeriod, setPricingPeriod] = useState<'monthly' | 'yearly'>('monthly');
-
   const handleGetStarted = () => navigate('/register?mode=trial');
-  const handleChoosePlan = (plan: 'free' | 'starter' | 'unlimited' | 'pro') => {
-    if (isAuthenticated) {
-      navigate('/settings');
-      return;
-    }
-    if (plan === 'free') {
-      navigate('/register?mode=free');
-      return;
-    }
-    navigate('/register?mode=trial');
-  };
+
+  useEffect(() => {
+    if (window.location.hash !== '#pricing') return;
+    const frame = window.requestAnimationFrame(() => document.getElementById('pricing')?.scrollIntoView());
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
 
   return (
     <div className="min-h-screen bg-background overflow-hidden relative">
-      {belowFoldReady ? (
+      {showClouds ? (
         <Suspense fallback={null}>
           <BackgroundClouds cloudCount={4} />
         </Suspense>
@@ -154,7 +141,7 @@ const Home: React.FC = () => {
               >
                 Quote a job,{' '}
                 <span className="lh-accent inline-block whitespace-nowrap text-blue-600 dark:text-blue-400">
-                  send its invoice
+                  draft its invoice
                 </span>
                 <br />
                 and see what&apos;s still owed.
@@ -171,13 +158,13 @@ const Home: React.FC = () => {
                   className={`rounded-xl px-8 py-6 ${accentGradient} ${accentGradientHover} text-white text-lg font-semibold shadow-xl shadow-blue-500/20 transition-all duration-300 hover:shadow-2xl hover:shadow-blue-500/30 hover:-translate-y-0.5`}
                   size="lg"
                 >
-                  Start Free Trial
+                  Start Solo Trial
                   <ArrowRight className="ml-2 h-5 w-5" />
                 </Button>
               </div>
 
               <div className="flex flex-wrap gap-6 justify-center">
-                {['14-day Solo trial', 'No credit card required', 'Cancel anytime'].map((text) => (
+                {['14-day Solo trial', 'No credit card required', 'No automatic charge'].map((text) => (
                   <span key={text} className={`flex items-center gap-2 text-sm font-medium ${mutedTextColor}`}>
                     <CheckCircle className="h-4 w-4 text-emerald-500" />
                     {text}
@@ -204,13 +191,11 @@ const Home: React.FC = () => {
           </div>
         </section>
 
-        {belowFoldReady ? (
-        <>
         {/* SECTION 2: PROBLEM STATEMENT */}
         <section
           id="problem"
           className="py-20 md:py-32"
-          style={{ contain: 'layout style', contentVisibility: 'auto', containIntrinsicSize: 'auto 900px' }}
+          style={{ contain: 'layout style' }}
         >
           <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
             <RevealSection>
@@ -341,7 +326,7 @@ const Home: React.FC = () => {
                 <div className="screenshot-perspective">
                   <AppScreenshot
                     label="Workspaces"
-                    sublabel="Lists, Notes, and Whiteboards alongside your CRM"
+                    sublabel="Private lists and notes"
                     accentFrom="from-blue-500"
                     accentTo="to-indigo-600"
                     showChrome={true}
@@ -370,13 +355,13 @@ const Home: React.FC = () => {
                     <span className={`bg-clip-text text-transparent ${accentGradient}`}>Workspace Canvas</span>
                   </h2>
                   <p className={`text-lg leading-relaxed ${secondaryTextColor} mb-8`}>
-                    Keep lists, notes and whiteboards alongside your customer records.
+                    Start with private lists and notes. Keep the next step for each project in view.
                   </p>
                   <ul className="space-y-5 mb-10">
                     {[
                       { icon: CheckSquare, text: 'Lists for project tasks and follow-ups' },
                       { icon: StickyNote, text: 'Rich notes with formatting and media' },
-                      { icon: Palette, text: 'Whiteboards for brainstorming' },
+                      { icon: Archive, text: 'Archive completed projects' },
                       { icon: Sparkles, text: 'Search your workspace' },
                     ].map((item, i) => (
                       <li key={i} className="flex items-center gap-4">
@@ -388,7 +373,7 @@ const Home: React.FC = () => {
                     ))}
                   </ul>
                   <Button
-                    onClick={() => handleChoosePlan('free')}
+                    onClick={() => navigate('/register?mode=free')}
                     className={`rounded-xl px-6 py-5 ${accentGradient} ${accentGradientHover} text-white font-semibold shadow-lg shadow-blue-500/25 transition-all duration-300 hover:shadow-xl hover:shadow-blue-500/30 hover:-translate-y-0.5`}
                   >
                     Try Workspaces Free
@@ -404,7 +389,7 @@ const Home: React.FC = () => {
         {/* SECTION 5: FEATURE DEEP-DIVES                                  */}
         {/* Screenshot-based showcases with scroll reveal                  */}
         {/* ═══════════════════════════════════════════════════════════════ */}
-        <section id="features" className="py-20 md:py-32" style={{ contain: 'layout style', contentVisibility: 'auto' }}>
+        <section id="features" className="py-20 md:py-32" style={{ contain: 'layout style' }}>
           <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
             <RevealSection>
               <div className="text-center mb-20">
@@ -415,13 +400,11 @@ const Home: React.FC = () => {
                   Keep track of each job
                 </h2>
                 <p className={`max-w-2xl mx-auto text-lg ${secondaryTextColor}`}>
-                  Organize contacts, estimates and the next steps for each customer.
+                  Try contacts, estimates and invoice drafts with Solo. Booking, automation and integrations require separate access.
                 </p>
               </div>
             </RevealSection>
 
-            {belowFoldReady ? (
-            <Suspense fallback={<div className="h-[600px] w-full animate-pulse bg-slate-100 dark:bg-slate-800 rounded-3xl" />}>
               <div className="space-y-28 md:space-y-36">
                 {/* Feature 1: Contact Management */}
                 <FeatureShowcase
@@ -463,10 +446,6 @@ const Home: React.FC = () => {
                   screenshot={{ label: 'Automations', sublabel: 'Visual workflow builder with drag-and-drop nodes', accentFrom: 'from-pink-500', accentTo: 'to-rose-500', src: '/screenshots/automations.png' }}
                 />
               </div>
-            </Suspense>
-            ) : (
-              <div style={{ minHeight: 600 }} aria-hidden="true" />
-            )}
           </div>
         </section>
 
@@ -474,7 +453,7 @@ const Home: React.FC = () => {
         {/* SECTION 6: INTEGRATIONS                                        */}
         {/* Real brand logos in a grid                                     */}
         {/* ═══════════════════════════════════════════════════════════════ */}
-        <section id="integrations" className="pt-20 md:pt-32 pb-10 md:pb-16 bg-card/60" style={{ contain: 'layout style', contentVisibility: 'auto' }}>
+        <section id="integrations" className="pt-20 md:pt-32 pb-10 md:pb-16 bg-card/60" style={{ contain: 'layout style' }}>
           <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
             <RevealSection>
               <div className="text-center mb-16">
@@ -491,11 +470,7 @@ const Home: React.FC = () => {
             </RevealSection>
 
             <RevealSection variant="fade-up" delay={150}>
-              {belowFoldReady ? (
-              <Suspense fallback={<div className="h-40 w-full animate-pulse bg-slate-100 dark:bg-slate-800 rounded-2xl" />}><IntegrationGrid /></Suspense>
-              ) : (
-                <div style={{ minHeight: 160 }} aria-hidden="true" />
-              )}
+              <IntegrationGrid />
             </RevealSection>
           </div>
         </section>
@@ -542,41 +517,7 @@ const Home: React.FC = () => {
         {/* ═══════════════════════════════════════════════════════════════ */}
         {/* SECTION 8: PRICING                                             */}
         {/* ═══════════════════════════════════════════════════════════════ */}
-        <section id="pricing" className="pt-10 md:pt-16 pb-20 md:pb-32 bg-card/60">
-          <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
-            <RevealSection>
-              <div className="text-center mb-14">
-                <p className="text-sm font-bold uppercase tracking-widest text-blue-600 dark:text-blue-400 mb-4">
-                  Pricing
-                </p>
-                <h2 className={`landing-heading text-3xl md:text-4xl lg:text-5xl font-extrabold ${textColor} mb-5`}>
-                  Plans for your business to scale
-                </h2>
-                <p className={`max-w-2xl mx-auto text-lg ${secondaryTextColor}`}>
-                  Start with a 14-day Solo trial. Choose Studio later in settings. Each organization has its own subscription.
-                </p>
-              </div>
-            </RevealSection>
-
-            <RevealSection variant="fade-up" delay={100}>
-              <div className={`${cardBgColor} rounded-2xl p-6 md:p-10 border ${cardBorderColor}`}>
-                {belowFoldReady ? (
-                <Suspense fallback={<div className="h-64 w-full animate-pulse bg-slate-100 dark:bg-slate-800 rounded-xl" />}>
-                  <PricingCards
-                    variant="landing"
-                    showYearlyToggle
-                    billingPeriod={pricingPeriod}
-                    onBillingPeriodChange={setPricingPeriod}
-                    onUpgrade={handleChoosePlan}
-                  />
-                </Suspense>
-                ) : (
-                  <div style={{ minHeight: 256 }} aria-hidden="true" />
-                )}
-              </div>
-            </RevealSection>
-          </div>
-        </section>
+        <PublicPricing />
 
         {/* ═══════════════════════════════════════════════════════════════ */}
         {/* SECTION 9: FINAL CTA                                           */}
@@ -593,18 +534,18 @@ const Home: React.FC = () => {
               </h2>
               <p className={`text-lg md:text-xl ${secondaryTextColor} mb-10 max-w-2xl mx-auto leading-relaxed`}>
                 Keep estimates, invoices and balances together.
-                Start your Solo trial today.
+                Try Solo for 14 days.
               </p>
               <Button
                 onClick={handleGetStarted}
                 className={`rounded-xl px-10 py-7 ${accentGradient} ${accentGradientHover} text-white text-lg font-semibold shadow-xl shadow-blue-500/25 transition-all duration-300 hover:shadow-2xl hover:shadow-blue-500/35 hover:-translate-y-0.5`}
                 size="lg"
               >
-                Get Started Free
+                Start Solo Trial
                 <ArrowRight className="ml-2 h-5 w-5" />
               </Button>
               <p className={`mt-6 text-sm ${mutedTextColor}`}>
-                No credit card required. 14-day Solo trial.
+                No card required. Your trial ends without a charge.
               </p>
             </RevealSection>
           </div>
@@ -614,10 +555,7 @@ const Home: React.FC = () => {
         {/* FOOTER                                                         */}
         {/* ═══════════════════════════════════════════════════════════════ */}
         <Footer />
-        </>
-        ) : (
-          <div style={{ minHeight: 2400 }} aria-hidden="true" />
-        )}
+
       </div>
     </div>
   );

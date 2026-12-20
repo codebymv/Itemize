@@ -95,12 +95,13 @@ export function UpgradeCTA({
         default: 'bg-gradient-to-r from-primary to-indigo-600 hover:from-primary-hover hover:to-indigo-700 text-white',
         outline: cn('border-2 bg-transparent hover:bg-opacity-10', planMeta.borderColor, planMeta.color),
         ghost: cn('hover:bg-opacity-10', planMeta.color),
-        subtle: cn(planMeta.bgColor, planMeta.color, 'hover:opacity-80'),
+        subtle: 'bg-muted text-foreground',
     };
 
     return (
         <Button
             asChild
+            variant={variant === 'subtle' ? 'ghost' : variant}
             size={size}
             className={cn(
                 variantStyles[variant],

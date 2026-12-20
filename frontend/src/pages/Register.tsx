@@ -162,8 +162,8 @@ function RegisterForm() {
             {invitationToken
               ? 'Use the invited email address to join your team workspace.'
               : isTrial
-                ? 'Explore the complete Solo toolkit. No credit card required.'
-                : 'Workspace tools, free for as long as you need.'}
+                ? 'Try contacts, estimates, invoice drafts and manual payment tracking. No card or automatic charge. Client delivery requires separate approval.'
+                : 'Get private lists and notes, settings and contact export. No card required.'}
           </CardDescription>
           {inviteOnly && (
             <p role="status" className="rounded-md border border-border bg-muted/50 px-3 py-2 text-left text-sm text-foreground">
@@ -175,7 +175,7 @@ function RegisterForm() {
               {isTrial ? (
                 <>Only need workspace tools? <Link className="text-blue-600 underline" to="/register?mode=free">Choose Free</Link></>
               ) : (
-                <>Need CRM, invoicing, and signatures? <Link className="text-blue-600 underline" to="/register?mode=trial">Try Solo</Link></>
+                <>Need contacts and invoice drafts? <Link className="text-blue-600 underline" to="/register?mode=trial">Try Solo for 14 days</Link></>
               )}
             </p>
           )}
