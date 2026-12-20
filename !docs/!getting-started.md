@@ -1,26 +1,21 @@
 # Getting Started with Itemize
 
-Itemize is a workspace for organizing work, invoicing clients, and collecting signatures — without stacking extra tools.
+New organizations start on **Free**. You can set up a private workspace without a card or a trial.
 
-## What you can do
+## Set up your workspace
 
-- **Workspace** — lists, notes, and whiteboards on a canvas
-- **Invoices** — create, tax, send, and track payment
-- **Signatures** — send documents to sign in the browser
-- **Sharing** — publish a list, note, or whiteboard with a link
+1. Open **Workspace** and create a list for a project. Add tasks and check them off as you go.
+2. Create a note for details you want to keep beside the list. Use categories to organize related cards.
+3. Open **Settings** to review your profile and organization details. You can also export existing contacts as a CSV file.
 
-## Guides
+See [Workspace](/help/!workspace) for canvas controls and how to restore archived items.
 
-- [Workspace](/help/!workspace)
-- [Invoices](/help/!invoices)
-- [Signatures](/help/!signatures)
-- [Billing](/help/!billing)
-- [Sharing](/help/!sharing)
+## When you’re ready to work with clients
 
-## Plans
+Checkout is available by invitation during the pilot. The organization owner can check **Settings** for available billing options. [Billing](/help/!billing) explains plan prices and what each plan covers.
 
-Solo is for freelancers needing signature, invoicing, and organization tools. Studio adds unlimited signatures, higher limits, and automations. See [Billing](/help/!billing) for details.
+Access varies by organization. Existing organizations keep their current access. If a control is missing, check your role and ask your organization owner which features are enabled.
 
-## Developers
-
-Building on Itemize? Open [API](/help/API) in the sidebar.
+- [Invoices](/help/!invoices) explains drafts, PDFs and payments.
+- [Signatures](/help/!signatures) covers sending limits and signing.
+- [Sharing](/help/!sharing) explains what a public link makes visible.

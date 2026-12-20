@@ -1,20 +1,18 @@
 # Sharing
 
-Share lists, notes, whiteboards, and vaults with a link — without giving someone your whole workspace.
+New workspaces start private. Public links require sharing access for your organization. If **Share** is missing, check with your organization owner.
 
-## Public links
+## Publish one item
 
-Open an item, choose share, and copy the public link. Anyone with the link can view the shared item.
+Open the list, note, whiteboard or vault you want to share. Review the contents, choose **Share** and copy the link. Anyone with the link can view the published item.
 
-## Shared page
+A canvas link does not give access to your contacts, invoices, deals or other cards. Check the text of the item itself for anything you want to keep private.
 
-**Shared** in the sidebar lists items you have already published. Unshare from there or from the item itself.
+## Stop sharing
 
-## What stays private
-
-Contacts, invoices, and deals are not shared by a canvas link. Share only the list, note, whiteboard, or vault you selected.
+Open **Shared** in the sidebar to see published items. Unshare an item there or from the item itself.
 
 ## Next
 
 - [Workspace](/help/!workspace)
-- [Invoices](/help/!invoices)
+- [Billing](/help/!billing)

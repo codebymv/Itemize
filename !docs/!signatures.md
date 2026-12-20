@@ -1,23 +1,19 @@
 # Signatures
 
-Send a document for e-signature and follow it until it is signed.
+Signature requests require access for your organization. During the pilot, sending also requires approval and a verified payment card. Check [Billing](/help/!billing) before planning a client signing.
 
 ## Send a document
 
-Open **Documents** (or start from an invoice when you need a signature with billing). Add the file, place signature fields, and send it to your client.
+Open **Documents** or start from an invoice. Add the file, place signature fields and review the recipient before sending. You can track status in the documents list. Your client signs in a browser without creating an account.
 
-## Limits
+## How documents count
 
 - **Solo** includes 25 documents first sent for signing per UTC calendar month.
-- **Studio** includes unlimited e-signatures.
+- **Studio** includes unlimited signature requests.
 
-Drafts and unsent copies do not count. A document uses one allowance when its initial send is accepted, regardless of recipient count. Reminders and retries do not count again; cancellation does not return the allowance. The month resets at 00:00 UTC on the first day, including on annual subscriptions.
+A document counts once when its first send is accepted, regardless of the number of recipients. Drafts, unsent copies, reminders and retries do not count. Canceling a sent request does not restore the allowance.
 
-Upgrade from Settings if you hit the Solo cap.
-
-## After you send
-
-Track status from the documents list. Your client signs in the browser — no extra account required for them.
+The allowance resets at 00:00 UTC on the first day of each month, including on annual plans. If you reach the Solo limit, wait for the reset or ask the organization owner to review available plans in **Settings**.
 
 ## Next
 

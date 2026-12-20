@@ -1,57 +1,42 @@
 # Billing
 
-Plans are billed per organization. Upgrade anytime from Settings.
+Each organization has its own plan. **New organizations start on Free** with private lists and notes, settings and contact export. Creating an account does not start a trial or a subscription.
 
-## Solo
+## Pilot access
 
-For freelancers needing signature, invoicing, and organization tools. Includes the full Workspace, contacts and pipelines, invoices, 25 e-signatures per month, inbox, forms, landing pages, and three team members including the owner. A user who owns a live Solo organization may own up to three organizations total.
+Checkout is by invitation. If your organization is invited, its owner can open **Settings** to review the available plans. If checkout is missing, you can keep using your private workspace.
 
-## Studio
+A paid plan lets you work with contacts, prepare estimates and invoices, and record payments received elsewhere. Email delivery and other tools that contact clients require separate approval and a verified payment card. An invoice draft does not send an email or charge a client.
 
-Everything in Solo, plus unlimited e-signatures, 25,000 contacts and ten team members including the owner, automations, priority support, and no organization-ownership cap.
+Plan limits apply to features enabled for your organization. Existing organizations keep their current access. Check which tools are available before subscribing.
 
-## Organization ownership and billing
+## Plans and prices
 
-Billing and paid features belong to each organization. A live plan on any organization
-you own sets how many organizations you may own: Free allows one, Solo allows three,
-and Studio allows unlimited. Additional organizations start on Free and must be
-upgraded separately to use paid features.
+| Plan | Monthly | Yearly | Limits for enabled tools |
+|---|---|---|---|
+| Solo | $29 | $290 | 3 team members including the owner and 25 documents sent for signature per month |
+| Studio | $49 | $490 | 10 team members including the owner, 25,000 contacts and unlimited signature requests |
 
-Transferring ownership keeps the organization's subscription with that organization.
-The new owner must have room under the allowance that would apply after the
-transfer. A downgrade or expired trial never deletes an existing organization; it
-prevents creating or accepting ownership of another organization while the owner
-is at or above the new limit.
+All prices are in USD. Yearly subscriptions are billed up front and cost the same as ten monthly payments.
+
+Solo supports workspace tools, contacts, pipelines, invoices, signatures, inbox, forms and landing pages. Studio also supports automations and priority support.
+
+## Managing a subscription
+
+The owner can open the Stripe customer portal from **Settings** to update payment details, download invoices, change plans or cancel. Review the effective date, amount and any prorations before confirming a plan or billing interval change.
+
+Cancellation takes effect at the end of the paid period. Past-due or unpaid subscriptions pause paid access. Stored data stays in the organization. If a subscription or trial expires, paid workflows pause and public forms and calendars stop accepting new submissions and bookings. Existing attendee status and cancellation links continue to work while valid.
+
+## Organization ownership
+
+Free allows one organization. An active Solo plan on an organization you own allows up to three organizations in total. Studio removes the ownership limit. Each additional organization starts on Free and needs its own subscription for paid tools.
+
+Transferring ownership keeps the subscription with the organization. The new owner needs room under the limit that will apply after the transfer. If your limit drops, existing organizations stay in place. You can create or accept another organization once you’re below the limit.
 
 ## Usage
 
-Settings shows email, SMS, and API usage. Meters stay visible even at 0%.
+**Settings** shows email, SMS and API usage. A usage meter can show zero even when a feature is unavailable.
 
-Email allowance is shared by campaigns, direct contact email, and workflow email. Campaign/contact messages count once when queued; workflow messages count when delivery starts. Retries do not count again. Booking/form notifications and other system transactional messages are excluded. Email allowance resets at 00:00 UTC on the first day of every month, including annual plans.
+The email allowance covers campaigns, direct contact email and workflow email. Campaigns and direct emails count when queued. Workflow emails count when delivery starts. Retries, booking and form notifications, and other system emails do not add to the count.
 
-Solo signature allowance counts each document first sent for signing, not draft creation. Unsent copies, reminders, and retries do not consume another allowance. See [Signatures](/help/!signatures).
-
-## Yearly billing
-
-Solo costs $29/month or $290/year; Studio costs $49/month or $490/year (USD).
-Yearly is billed up front and saves about 17% versus month-to-month.
-
-## Managing access
-
-The organization owner manages billing from Settings. Existing subscriptions open
-Stripe's customer portal for payment details, invoices, plan changes, and cancellation.
-The portal shows the amount and any prorations before a change is confirmed.
-Cancellation takes effect at the end of the paid period. Review the portal's
-effective date and proration preview before confirming a plan or billing-interval
-change. Period-end timing for all plan changes has not yet been verified.
-
-Paid tools require an active subscription or an unexpired trial. Past-due and unpaid
-subscriptions pause paid access until resolved. Expiry or cancellation preserves
-stored data. Public forms and calendars stop accepting new submissions and bookings;
-existing attendee booking-status and cancellation links remain available while valid.
-Queued paid-workflow deliveries pause until paid access resumes.
-
-## Next
-
-- [Invoices](/help/!invoices)
-- [Signatures](/help/!signatures)
+The email and signature allowances reset at 00:00 UTC on the first day of each month, including on yearly subscriptions. See [Signatures](/help/!signatures) for how documents count and [Invoices](/help/!invoices) for recording payments.
