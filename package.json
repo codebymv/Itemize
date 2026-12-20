@@ -4,6 +4,7 @@
   "description": "Itemize full-stack application",
   "private": true,
   "scripts": {
+    "capacity": "node scripts/capacity/index.js",
     "dev": "concurrently \"npm run dev:graphql\" \"npm run dev:frontend\" \"npm run docs:watch\"",
     "dev:graphql": "npm run start:dev --workspace itemize-graphql-api",
     "dev:frontend": "cd frontend && npm run dev",
