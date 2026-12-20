@@ -166,10 +166,31 @@ type FindPaymentPageOptions = {
 
 @Injectable()
 export class PaymentsRepository {
+  private zoneNames?: Promise<string[]>;
+  private refreshZonesAt = 0;
+
   constructor(
     @Inject(PG_POOL) private readonly pool: Pool,
     private readonly notifications: NotificationsService,
   ) {}
+
+  // Enumerating pg_timezone_names reads the server's zone files. Share only
+  // the names, never an organization's setting, a UTC offset or a date range.
+  private paymentZoneNames(): Promise<string[]> {
+    if (!this.zoneNames || Date.now() >= this.refreshZonesAt) {
+      this.refreshZonesAt = Infinity;
+      this.zoneNames = this.pool.query<{ name: string }>('SELECT name FROM pg_timezone_names')
+        .then(({ rows }) => {
+          this.refreshZonesAt = Date.now() + 60 * 60 * 1000;
+          return rows.map(({ name }) => name);
+        })
+        .catch((error) => {
+          this.zoneNames = undefined;
+          throw error;
+        });
+    }
+    return this.zoneNames;
+  }
 
   async periodRange(
     organizationId: number,
@@ -181,10 +202,9 @@ export class PaymentsRepository {
       time_zone: string;
     }>(
       `WITH organization_zone AS (
-         SELECT COALESCE(zone.name, 'UTC') AS time_zone
+         SELECT CASE WHEN organization.settings->>'timezone' = ANY($3::text[])
+           THEN organization.settings->>'timezone' ELSE 'UTC' END AS time_zone
          FROM organizations organization
-         LEFT JOIN pg_timezone_names zone
-           ON zone.name = organization.settings->>'timezone'
          WHERE organization.id = $1
        )
        SELECT
@@ -210,7 +230,7 @@ export class PaymentsRepository {
          CURRENT_TIMESTAMP AS end_at,
          time_zone
        FROM organization_zone`,
-      [organizationId, period],
+      [organizationId, period, await this.paymentZoneNames()],
     );
     const row = result.rows[0];
     if (!row) throw new Error('Payment period organization was not found');

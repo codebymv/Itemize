@@ -6,6 +6,8 @@ import request from 'supertest';
 import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/configure-app';
 import { PG_POOL } from '../../src/database/database.module';
+import { PaymentsRepository } from '../../src/payments/payments.repository';
+import { PaymentPeriod } from '../../src/payments/payment.types';
 
 describe('Payment history GraphQL PostgreSQL contract', () => {
   let app: NestExpressApplication;
@@ -279,6 +281,31 @@ describe('Payment history GraphQL PostgreSQL contract', () => {
     ).expect(200);
     expect(outsider.body.data.payments.pageInfo.total).toBe(1);
     expect(outsider.body.data.payments.nodes[0].amount).toBe('999.00');
+  });
+
+  it('uses each current organization zone and PostgreSQL local midnight, with UTC for invalid settings', async () => {
+    const repository = app.get(PaymentsRepository);
+    const updateZone = (id: number, zone: string) => pool.query(
+      "UPDATE organizations SET settings = jsonb_build_object('timezone', $2::text) WHERE id = $1",
+      [id, zone],
+    );
+    await updateZone(organizationId, 'America/Phoenix');
+    await updateZone(outsiderOrganizationId, 'Asia/Kathmandu');
+    for (const [id, zone] of [[organizationId, 'America/Phoenix'], [outsiderOrganizationId, 'Asia/Kathmandu']] as const) {
+      const range = await repository.periodRange(id, PaymentPeriod.LAST_7_DAYS);
+      expect(range.timeZone).toBe(zone);
+      const { rows } = await pool.query(
+        'SELECT (($1::timestamptz AT TIME ZONE $2)::date - 6)::timestamp AT TIME ZONE $2 AS expected',
+        [range.endAt, zone],
+      );
+      expect(range.startAt).toEqual(rows[0].expected);
+    }
+    await updateZone(organizationId, 'America/New_York');
+    expect((await repository.periodRange(organizationId, PaymentPeriod.LAST_30_DAYS)).timeZone).toBe('America/New_York');
+    await updateZone(organizationId, 'Invalid/Zone');
+    expect((await repository.periodRange(organizationId, PaymentPeriod.ALL_TIME)).timeZone).toBe('UTC');
+    await pool.query("UPDATE organizations SET settings = '{}' WHERE id = ANY($1::int[])", [[organizationId, outsiderOrganizationId]]);
+    expect((await repository.periodRange(organizationId, PaymentPeriod.ALL_TIME)).timeZone).toBe('UTC');
   });
 
   it('returns period metadata and currency-safe authoritative totals', async () => {
