@@ -73,7 +73,7 @@ export class SalesDocumentEditorService {
         : Promise.resolve(null),
       estimateId == null
         ? Promise.resolve(null)
-        : this.estimates.get(organizationId, estimateId),
+        : this.estimates.get(organizationId, estimateId, userId),
       estimateId == null
         ? Promise.resolve([])
         : this.references.referencesTo(userId, 'estimate', estimateId),

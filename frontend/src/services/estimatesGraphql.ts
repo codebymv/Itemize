@@ -47,6 +47,7 @@ export type GraphqlEstimate = {
   currency: string;
   status: Estimate['status'];
   approvalMethod?: Estimate['approval_method'];
+  approvalDetails?: Estimate['approval_details'];
   termsLocked?: boolean;
   notes: string | null;
   termsAndConditions: string | null;
@@ -77,6 +78,7 @@ const coreFields = `
 
 export const estimateDetailFields = `
   ${coreFields}
+  approvalDetails { approvedAt recordedBy reason }
   items {
     id estimateId organizationId productId productName name description
     quantity unitPrice taxRate taxAmount discountAmount total sortOrder
@@ -125,6 +127,7 @@ export const mapEstimate = (estimate: GraphqlEstimate): Estimate => ({
   email_delivery_status: estimate.emailDeliveryStatus ?? null,
   status: estimate.status,
   approval_method: estimate.approvalMethod ?? null,
+  approval_details: estimate.approvalDetails ?? null,
   terms_locked: estimate.termsLocked ?? estimate.status !== 'draft',
   notes: estimate.notes,
   terms_and_conditions: estimate.termsAndConditions,

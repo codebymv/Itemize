@@ -157,7 +157,7 @@ describe('product boundary classification', () => {
       'gleam-integration/gleam-pairing.service.ts': ['gleam'],
       'invoice-jobs/invoice-jobs.service.ts': ['recurring'],
       'invoice-webhooks/invoice-webhooks.repository.ts': ['workflows'],
-      'invoices/invoices.repository.ts': ['invoiceDelivery'],
+      'invoices/invoices.repository.ts': ['connect', 'invoiceDelivery'],
       'payments/payments.repository.ts': ['workflows'],
       'public-bookings/public-bookings.repository.ts': ['booking', 'workflows'],
       'public-forms/public-forms.repository.ts': ['forms', 'workflows'],

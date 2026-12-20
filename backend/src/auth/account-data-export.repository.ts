@@ -51,7 +51,7 @@ export class AccountDataExportRepository {
              SELECT jsonb_agg(
                jsonb_build_object(
                  'organization', to_jsonb(o) - ARRAY[
-                   'stripe_customer_id', 'stripe_subscription_id'
+                   'stripe_customer_id', 'stripe_subscription_id', 'launch_card_verified_at', 'launch_card_check_due'
                  ],
                  'contacts', COALESCE((
                    SELECT jsonb_agg(to_jsonb(contact) ORDER BY contact.id)
@@ -64,14 +64,18 @@ export class AccountDataExportRepository {
                  'invoices', COALESCE((
                    SELECT jsonb_agg(
                      to_jsonb(invoice) - ARRAY[
-                       'public_token', 'payment_token', 'stripe_checkout_session_id'
+                       'public_token', 'payment_token', 'stripe_checkout_session_id', 'stripe_payment_intent_id', 'stripe_hosted_invoice_url'
                      ] ORDER BY invoice.id
                    )
                    FROM invoices invoice WHERE invoice.organization_id = o.id
                  ), '[]'::jsonb),
                  'estimates', COALESCE((
                    SELECT jsonb_agg(
-                     (to_jsonb(estimate) || jsonb_build_object('status', ${effectiveStatus('estimate')})) - ARRAY[
+                     (to_jsonb(estimate) || jsonb_build_object('status', ${effectiveStatus('estimate')},
+                       'approval', (SELECT jsonb_build_object('method', a.method, 'approvedAt', a.approved_at,
+                         'recordedBy', a.recorded_by, 'reason', a.reason)
+                         FROM estimate_approvals a JOIN estimate_matching_deliveries m USING (organization_id, estimate_id, delivery_id)
+                         WHERE a.organization_id=o.id AND a.estimate_id=estimate.id))) - ARRAY[
                        'public_token', 'accept_token', 'decline_token'
                      ] ORDER BY estimate.id
                    )

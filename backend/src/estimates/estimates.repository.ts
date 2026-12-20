@@ -232,6 +232,19 @@ const selection = `
 export class EstimatesRepository {
   constructor(@Inject(PG_POOL) private readonly pool: Pool) {}
 
+  async approvalDetails(organizationId: number, estimateId: number, viewerId: number) {
+    const result = await this.pool.query<{ approvedAt: Date; recordedBy: number | null; reason: string | null }>(
+      `SELECT a.approved_at AS "approvedAt", a.recorded_by AS "recordedBy", a.reason
+         FROM estimate_approvals a
+         JOIN estimate_matching_deliveries m USING (organization_id, estimate_id, delivery_id)
+         JOIN organization_members member ON member.organization_id = a.organization_id
+        WHERE a.organization_id = $1 AND a.estimate_id = $2 AND member.user_id = $3
+          AND member.role IN ('owner', 'admin') AND member.joined_at IS NOT NULL`,
+      [organizationId, estimateId, viewerId],
+    );
+    return result.rows[0] ?? null;
+  }
+
   async findPage(
     criteria: EstimateCriteria,
   ): Promise<{ rows: EstimateRow[]; total: number }> {

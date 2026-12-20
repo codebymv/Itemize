@@ -603,6 +603,7 @@ export function EstimateEditorPage() {
     const statusVisual = getEstimateStatusVisual(effectiveStatus);
     const EstimateStatusIcon = statusVisual.icon;
     const manual = bootstrapQuery.data?.estimate?.approval_method === 'manual';
+    const approval = bootstrapQuery.data?.estimate?.approval_details;
     const canConvert = status === 'accepted' && !bootstrapQuery.data?.estimate?.converted_invoice_id;
     const hasSecondaryAction = !isNew && ((sendOffered && status === 'draft') || canConvert);
     const estimateActions = hasSecondaryAction ? (
@@ -718,6 +719,13 @@ export function EstimateEditorPage() {
 
                 {locked && (
                     <div className="space-y-3 rounded-lg border p-4 text-sm">
+                        {approval && (
+                            <div className="space-y-1 break-words">
+                                <p>{manual ? 'Recorded' : 'Approved by recipient'} {new Date(approval.approvedAt).toLocaleString()}
+                                    {approval.recordedBy != null && <> by user #{approval.recordedBy}</>}</p>
+                                {approval.reason && <p className="whitespace-pre-wrap">{approval.reason}</p>}
+                            </div>
+                        )}
                         <p>{status === 'unknown' ? 'The original approval could not be verified. ' : ''}
                             {status === 'draft' ? 'Delivery is pending or needs review. You can edit again if delivery fails.' :
                                 'These terms are locked. Create a new estimate for any changes.'}</p>

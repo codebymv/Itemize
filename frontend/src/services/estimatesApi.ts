@@ -51,6 +51,7 @@ export interface Estimate {
   currency: string;
   status: EstimateStatus;
   approval_method?: 'manual' | 'recipient' | null;
+  approval_details?: { approvedAt: string; recordedBy: number | null; reason: string | null } | null;
   terms_locked?: boolean;
   notes?: string | null;
   terms_and_conditions?: string | null;

@@ -38,7 +38,7 @@ export class EstimatesResolver {
   @OrganizationScoped()
   @Query(() => Estimate)
   estimate(@Args('id', { type: () => Int }) id: number): Promise<Estimate> {
-    return this.estimates.get(this.organizationId(), id);
+    return this.estimates.get(this.organizationId(), id, this.userId());
   }
 
   @CsrfProtected()

@@ -680,6 +680,15 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
     const prepared = await repository.prepareEmailDelivery(organizationId, memberId, invoiceId, 'lease-fence', sendInput('lease-fence'));
     if (prepared.kind !== 'created') throw new Error('Expected a new delivery');
     const deliveryId = Number(prepared.delivery.id);
+    const previous = process.env.ITEMIZE_DISABLED_CAPABILITIES;
+    try {
+      process.env.ITEMIZE_DISABLED_CAPABILITIES = 'connect';
+      expect(await repository.dueEmailDeliveryIds(100)).not.toContainEqual({ id: deliveryId, organizationId });
+      expect(await repository.claimEmailDelivery(organizationId, deliveryId)).toBeNull();
+    } finally {
+      if (previous === undefined) delete process.env.ITEMIZE_DISABLED_CAPABILITIES;
+      else process.env.ITEMIZE_DISABLED_CAPABILITIES = previous;
+    }
     const first = (await repository.claimEmailDelivery(organizationId, deliveryId))!;
     expect(first).not.toBeNull();
     expect(await repository.claimEmailDelivery(organizationId, deliveryId)).toBeNull();
@@ -1739,6 +1748,18 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
       .toEqual({ status: 'accepted', approvalMethod: 'manual' });
     const record = await pool.query('SELECT recorded_by, reason FROM estimate_approvals WHERE estimate_id=$1', [id]);
     expect(record.rows).toEqual([{ recorded_by: memberId, reason: 'Signed copy received in person' }]);
+    const read = async () => (await graphql(memberToken, organizationId,
+      'query Approval($id: Int!) { estimate(id:$id) { approvalDetails { approvedAt recordedBy reason } } }', { id })).body.data.estimate.approvalDetails;
+    const details = { approvedAt: expect.any(String), recordedBy: memberId, reason: 'Signed copy received in person' };
+    expect(await read()).toEqual(details);
+    try {
+      for (const role of ['admin', 'member', 'viewer']) {
+        await pool.query(roleSql, [organizationId, memberId, role]);
+        expect(await read()).toEqual(role === 'admin' ? details : null);
+      }
+    } finally {
+      await pool.query(roleSql, [organizationId, memberId, 'owner']);
+    }
     await request(app.getHttpServer()).post(link + '/accept').expect(404);
     expect((await convert(id)).body.errors).toBeUndefined();
   });

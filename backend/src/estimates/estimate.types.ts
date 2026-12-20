@@ -54,6 +54,18 @@ export class EstimateItem {
 }
 
 @ObjectType()
+export class EstimateApprovalDetails {
+  @Field(() => GraphQLISODateTime)
+  approvedAt: Date;
+
+  @Field(() => Int, { nullable: true })
+  recordedBy: number | null;
+
+  @Field(() => String, { nullable: true })
+  reason: string | null;
+}
+
+@ObjectType()
 export class Estimate {
   @Field(() => Int)
   id: number;
@@ -114,6 +126,9 @@ export class Estimate {
 
   @Field(() => String, { nullable: true })
   approvalMethod?: string | null;
+
+  @Field(() => EstimateApprovalDetails, { nullable: true })
+  approvalDetails?: EstimateApprovalDetails | null;
 
   @Field(() => Boolean)
   termsLocked?: boolean;

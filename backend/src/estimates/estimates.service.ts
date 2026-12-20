@@ -53,11 +53,15 @@ export class EstimatesService {
     };
   }
 
-  async get(organizationId: number, estimateId: number): Promise<Estimate> {
+  async get(organizationId: number, estimateId: number, viewerId?: number): Promise<Estimate> {
     this.id(estimateId, 'id');
     const aggregate = await this.estimates.findById(organizationId, estimateId);
     if (!aggregate) this.notFound();
-    return this.mapAggregate(aggregate);
+    const detail = this.mapAggregate(aggregate);
+    if (viewerId && detail.approvalMethod) {
+      detail.approvalDetails = await this.estimates.approvalDetails(organizationId, estimateId, viewerId);
+    }
+    return detail;
   }
 
   async create(
@@ -182,7 +186,7 @@ export class EstimatesService {
     if (outcome !== 'recorded') {
       throw itemizeGraphqlError('Approval requires a current, unexpired delivery', 'CONFLICT');
     }
-    return this.get(organizationId, estimateId);
+    return this.get(organizationId, estimateId, userId);
   }
 
   async convertToInvoice(

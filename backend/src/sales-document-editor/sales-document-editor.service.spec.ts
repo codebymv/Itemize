@@ -101,6 +101,6 @@ describe('SalesDocumentEditorService', () => {
     const unlisted = await service.estimateBootstrap(42, 7, 51, 99);
     expect(unlisted.initialContact).toEqual({ id: 99 });
     expect(contacts.get).toHaveBeenCalledWith(42, 99);
-    expect(estimates.get).toHaveBeenCalledWith(42, 51);
+    expect(estimates.get).toHaveBeenCalledWith(42, 51, 7);
   });
 });

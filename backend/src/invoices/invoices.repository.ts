@@ -852,7 +852,9 @@ export class InvoicesRepository {
     const result = await this.pool.query<{ id: number; organization_id: number }>(
       `SELECT delivery.id, delivery.organization_id FROM invoice_email_deliveries delivery
        JOIN organizations organization ON organization.id=delivery.organization_id
-       WHERE ${eligibleOrganization('organization.id', 'invoiceDelivery')} AND ${paidEntitlementSql('organization')} AND (
+       WHERE ${eligibleOrganization('organization.id', 'invoiceDelivery')} AND ${paidEntitlementSql('organization')}
+         AND (delivery.payload->>'includePaymentLink' IS DISTINCT FROM 'true' OR ${eligibleOrganization('organization.id', 'connect')})
+         AND (
          (delivery.status IN ('queued', 'retry') AND delivery.next_attempt_at <= CURRENT_TIMESTAMP)
          OR (delivery.status = 'processing' AND delivery.lease_expires_at <= CURRENT_TIMESTAMP)
        ) ORDER BY delivery.next_attempt_at, delivery.id LIMIT $1`,
@@ -875,6 +877,7 @@ export class InvoicesRepository {
        FROM organizations organization
        WHERE delivery.id = $1 AND delivery.organization_id = $2
          AND organization.id=delivery.organization_id AND ${eligibleOrganization('organization.id', 'invoiceDelivery')} AND ${paidEntitlementSql('organization')}
+         AND (delivery.payload->>'includePaymentLink' IS DISTINCT FROM 'true' OR ${eligibleOrganization('organization.id', 'connect')})
          AND ((delivery.status IN ('queued', 'retry') AND delivery.next_attempt_at <= CURRENT_TIMESTAMP)
            OR (delivery.status = 'processing' AND delivery.lease_expires_at <= CURRENT_TIMESTAMP))
        RETURNING delivery.*`,
