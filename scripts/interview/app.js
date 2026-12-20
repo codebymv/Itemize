@@ -12,13 +12,13 @@ const mutations = new Set([
   'recordInvoicePayment',
 ]);
 
-function permittedDocument(query) {
+function permittedDocument(query, journey) {
   try {
     const document = parse(query, { maxTokens: 10000 });
     return document.definitions.every(node =>
       node.kind !== Kind.OPERATION_DEFINITION || node.operation === 'query' ||
       (node.operation === 'mutation' && node.selectionSet.selections.every(field =>
-        field.kind === Kind.FIELD && mutations.has(field.name.value))));
+        field.kind === Kind.FIELD && (mutations.has(field.name.value) || journey?.allowed.has(field.name.value)))));
   } catch {
     return false;
   }
@@ -86,7 +86,7 @@ function mailbox(inbox, origin) {
     (messages.reverse().join('') || '<p>Waiting for an estimate…</p>') + '</body></html>';
 }
 
-async function createApp(pool, site, origin, key, inbox) {
+async function createApp(pool, site, origin, key, inbox, journey) {
   require('reflect-metadata');
   const { Test } = require('@nestjs/testing');
   // The normal request logger writes directly to the process streams.
@@ -102,23 +102,24 @@ async function createApp(pool, site, origin, key, inbox) {
     require('../../backend/src/invoices/invoice-delivery.providers');
 
   const sink = {
-    async send({ idempotencyKey, subject, text, to, cc = [] }) {
+    async send({ idempotencyKey, subject, text, to, cc = [], pdf }) {
       if (![to, ...cc].every(address => address.endsWith('.invalid'))) {
         return { kind: 'rejected', message: 'Synthetic recipients only' };
       }
-      if (!inbox.has(idempotencyKey)) inbox.set(idempotencyKey, { subject, text, receipt: randomUUID() });
+      if (!inbox.has(idempotencyKey)) inbox.set(idempotencyKey, { subject, text, pdf, receipt: randomUUID() });
       return { kind: 'sent', providerId: inbox.get(idempotencyKey).receipt };
     },
   };
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+  const builder = Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(PG_POOL).useValue(pool)
     .overrideProvider(AccountDeletionSchedulerService).useValue({})
     .overrideProvider(ESTIMATE_EMAIL_PROVIDER).useValue(sink)
     .overrideProvider(INVOICE_EMAIL_PROVIDER).useValue(sink)
     .overrideProvider(INVOICE_PAYMENT_LINK_PROVIDER).useValue({
       getOrCreate: async () => ({ kind: 'rejected', message: 'Local only' }),
-    })
-    .compile();
+    });
+  if (journey) journey.providers(builder);
+  const moduleRef = await builder.compile();
   const app = moduleRef.createNestApplication({ bodyParser: false, logger: false });
   configureApp(app);
   // This launcher closes the browser, server and database together.
@@ -135,7 +136,9 @@ async function createApp(pool, site, origin, key, inbox) {
     if (/^\/api\/public\/estimates\/[\w-]{32,128}(?:\/(?:accept|decline))?$/.test(req.path)) return next();
     if (['/icon.png', '/textblack.png'].includes(req.path)) return next();
     if (req.cookies.interview !== key) return res.sendStatus(403);
-    if (req.path === '/graphql' && req.method === 'POST' && permittedDocument(req.body?.query)) return next();
+    if (req.path === '/graphql' && req.method === 'POST' && permittedDocument(req.body?.query, journey)) return next();
+    if (journey && req.method === 'POST' && req.path === '/api/billing/webhook') return next();
+    if (journey && req.method === 'GET' && req.path === '/api/contacts/export/csv') return next();
     if (req.method !== 'GET' || /^\/graphql/i.test(req.path)) return res.sendStatus(403);
     if (/^\/api\//i.test(req.path) && !/^\/api\/invoices\/\d+\/pdf$/.test(req.path)) return res.sendStatus(403);
     if (req.path === '/mail') return res.type('html').send(mailbox(inbox, origin));

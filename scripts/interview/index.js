@@ -10,7 +10,8 @@ const { once } = require('node:events');
 
 const host = '127.0.0.1';
 const root = path.resolve(__dirname, '../..');
-const check = process.argv[2] === '--check';
+const solo = process.argv[2] === '--solo';
+const check = solo || process.argv[2] === '--check';
 const secret = () => randomBytes(32).toString('hex');
 const report = message => process.stdout.write(`Local interview | ${message}\n`);
 let phase = 'setup';
@@ -131,6 +132,8 @@ async function main() {
       ESTIMATE_EMAIL_DELIVERY_SCHEDULER_INTERVAL_MS: '1000',
     });
     phase = 'schema';
+    const journey = solo ? require('./solo') : null;
+    if (journey) journey.configure();
     await database.initialize();
     stop.signal.throwIfAborted();
     phase = 'frontend';
@@ -143,9 +146,9 @@ async function main() {
     require('ts-node').register({ project: path.join(root, 'backend/tsconfig.json'), transpileOnly: true });
     const key = secret();
     const inbox = new Map();
-    app = await createApp(database.pool, site, origin, key, inbox);
+    app = await createApp(database.pool, site, origin, key, inbox, journey);
     phase = 'fixture';
-    const fixture = await require('./fixture')(app, database.pool, secret());
+    const fixture = solo ? null : await require('./fixture')(app, database.pool, secret());
     stop.signal.throwIfAborted();
     await app.listen(port, host);
     phase = 'browser';
@@ -170,8 +173,14 @@ async function main() {
     });
     phase = 'sessions';
     const { openDemo, rehearse } = require('./rehearsal');
-    const pages = await openDemo(browser, directory, origin, key, fixture);
-    if (check) {
+    const pages = solo ? null : await openDemo(browser, directory, origin, key, fixture);
+    if (solo) {
+      for (const width of [1440, 390]) {
+        await journey.run({ app, browser, directory, origin, key, inbox, pool: database.pool, width,
+          stage: name => { phase = width + ' ' + name; report(phase); } });
+      }
+      if (blockedConnection) throw new Error('Unexpected connection attempt');
+    } else if (check) {
       await rehearse(pages, fixture, inbox, name => { phase = name; });
       stop.signal.throwIfAborted();
       if (blockedConnection) throw new Error('Unexpected connection attempt');
@@ -193,7 +202,8 @@ async function main() {
   if (check && !process.exitCode) report('Rehearsal passed');
 }
 
-main().catch(() => {
+main().catch(error => {
+  if (solo) report(error.name + ' ' + (error.stack?.match(/(?:solo|rehearsal)\.js:\d+/)?.[0] ?? ''));
   report(`Stopped during ${phase}`);
   process.exitCode = 1;
 });

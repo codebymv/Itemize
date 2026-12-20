@@ -13,7 +13,7 @@ async function graphql(page, query, variables = {}, org, csrf) {
     });
     return response.json();
   }, { query, variables, org, csrf });
-  assert.ok(result.data && !result.errors);
+  assert.ok(result.data && !result.errors, result.errors?.[0]?.extensions?.code || 'GraphQL failed');
   return result.data;
 }
 
@@ -81,7 +81,7 @@ async function rehearse({ owner, recipient, origin, blocked }, { org, draft, tas
     clientTasks { nodes { title status } } csrfToken { token }
   }`, {}, org);
   assert.ok(initial.currentUser.emailVerified);
-  assert.deepEqual(initial.billingStatus, { plan: 'starter', subscriptionStatus: 'trialing' });
+  assert.deepEqual(initial.billingStatus, { plan: 'starter', subscriptionStatus: draft.purchased ? 'active' : 'trialing' });
   assert.deepEqual(initial.estimates.nodes, [{ status: 'draft', total: '200.00' }]);
   assert.deepEqual(initial.clientTasks.nodes, [{ title: task.title, status: 'pending' }]);
   assert.equal(initial.invoices.nodes.length, 0);
@@ -139,6 +139,20 @@ async function rehearse({ owner, recipient, origin, blocked }, { org, draft, tas
     previewInvoiceEmail(input: {message:"Menu artwork", includePaymentLink:false}) { html }
   }`);
   assert.ok(previewInvoiceEmail.html.includes('Menu artwork') && !previewInvoiceEmail.html.includes('Pay now'));
+  if (draft.purchased) {
+    stage('invoice delivery');
+    const sent = await execute(`mutation Deliver($id:Int!, $key:String!) {
+      sendInvoice(id:$id,input:{subject:"Your menu",message:"Menu artwork",includePaymentLink:false,idempotencyKey:$key}) {
+        emailSent status
+      }
+    }`, { id: invoiceId, key: randomUUID() });
+    assert.ok(sent.sendInvoice.emailSent, sent.sendInvoice.status);
+    const letter = [...inbox.values()].find(item => item.pdf);
+    assert.ok(letter && letter.pdf.length > 0 && !letter.text.includes('Pay now'));
+    assert.equal([...inbox.values()].filter(item => item.pdf).length, 1);
+    // The worker also sends the owner a separate decision notice.
+    assert.equal([...inbox.values()].filter(item => item.text.includes(origin + '/estimate/')).length, 1);
+  }
 
   stage('manual receipt');
   const paymentKey = randomUUID();
@@ -163,4 +177,4 @@ async function rehearse({ owner, recipient, origin, blocked }, { org, draft, tas
   assert.equal(blocked.size, 0);
 }
 
-module.exports = { openDemo, rehearse };
+module.exports = { graphql, openDemo, rehearse };
