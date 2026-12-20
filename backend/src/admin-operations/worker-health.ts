@@ -12,9 +12,13 @@ export function workerPulse(owner: string, success: boolean) {
 }
 
 type Owner = { flag: string; interval: number; cadence?: string; streams: string[] };
-const stream = (table: string, prefix = '', filter = 'TRUE') =>
-  `SELECT ` + prefix + `status AS status, ` + prefix + `next_attempt_at AS due, ` + prefix +
-  `lease_expires_at AS lease FROM ` + table + ` WHERE ` + filter;
+const stream = (table: string, prefix = '', filter = 'TRUE') => {
+  const next = prefix + 'next_attempt_at';
+  // Mirror the claim queries when an initial attempt has no retry timestamp.
+  const due = table.endsWith('_webhook_events') ? `COALESCE(${next},received_at)`
+    : table.startsWith('workflow_') ? `COALESCE(${next},created_at)` : next;
+  return `SELECT ${prefix}status AS status, ${due} AS due, ${prefix}lease_expires_at AS lease FROM ${table} WHERE ${filter}`;
+};
 const scheduled = (table: string, date: string, predicate: string) =>
   `SELECT 'queued' AS status, ` + date + `::timestamptz AS due, NULL::timestamptz AS lease FROM ` + table + ` WHERE ` + predicate;
 const daily = 86400000;
@@ -32,16 +36,24 @@ const owners: Owner[] = [
   { flag: 'INVOICE_LOGO_CLEANUP_SCHEDULER_ENABLED', interval: 3600000, streams: [stream('invoice_logo_deletion_jobs')] },
   { flag: 'CALENDAR_SYNC_NEST_JOBS_ENABLED', interval: 60000, cadence: 'CALENDAR_SYNC_NEST_JOBS_INTERVAL_MS', streams: [stream('calendar_sync_jobs')] },
   { flag: 'EMAIL_WEBHOOK_NEST_JOBS_ENABLED', interval: 60000, cadence: 'EMAIL_WEBHOOK_NEST_JOBS_INTERVAL_MS', streams: [stream('email_webhook_events','reconciliation_')] },
-  { flag: 'INVOICE_NEST_JOBS_ENABLED', interval: daily, streams: [scheduled('recurring_invoice_templates','next_run_date',"status='active'")] },
+  { flag: 'INVOICE_NEST_JOBS_ENABLED', interval: daily, streams: [
+    scheduled('recurring_invoice_templates','next_run_date',"status='active' AND (end_date IS NULL OR end_date >= CURRENT_DATE)"),
+    scheduled('invoices','(due_date + 1)',"status IN ('sent','viewed','partial') AND due_date < CURRENT_DATE AND amount_due > 0"),
+    scheduled('estimates','(valid_until + 1)',"status='sent' AND valid_until < CURRENT_DATE"),
+  ] },
   { flag: 'TRIAL_REMINDER_NEST_JOBS_ENABLED', interval: daily, streams: [stream('trial_reminder_deliveries')] },
   { flag: 'REPUTATION_REQUEST_DELIVERY_SCHEDULER_ENABLED', interval: 30000, cadence: 'REPUTATION_REQUEST_DELIVERY_INTERVAL_MS', streams: [stream('review_request_deliveries')] },
   { flag: 'SIGNATURE_FILE_CLEANUP_NEST_ENABLED', interval: 900000, cadence: 'SIGNATURE_FILE_CLEANUP_NEST_INTERVAL_MS', streams: [stream('signature_file_deletion_jobs')] },
   { flag: 'SIGNATURE_JOBS_SCHEDULER_ENABLED', interval: 60000, cadence: 'SIGNATURE_JOBS_SCHEDULER_INTERVAL_MS', streams: [stream('signature_completion_jobs'), stream('signature_delivery_outbox')] },
   { flag: 'SOCIAL_MESSAGE_DELIVERY_SCHEDULER_ENABLED', interval: 30000, cadence: 'SOCIAL_MESSAGE_DELIVERY_INTERVAL_MS', streams: [stream('social_message_delivery_jobs')] },
   { flag: 'SOCIAL_WEBHOOK_NEST_JOBS_ENABLED', interval: 60000, cadence: 'SOCIAL_WEBHOOK_NEST_JOBS_INTERVAL_MS', streams: [stream('social_webhook_events','work_'),stream('social_webhook_events','reconciliation_')] },
-  { flag: 'SUBSCRIPTION_WEBHOOK_NEST_JOBS_ENABLED', interval: 60000, cadence: 'SUBSCRIPTION_WEBHOOK_NEST_JOBS_INTERVAL_MS', streams: [stream('stripe_subscription_webhook_events','notification_'),stream('stripe_subscription_webhook_events','reconciliation_')] },
+  { flag: 'SUBSCRIPTION_WEBHOOK_NEST_JOBS_ENABLED', interval: 60000, cadence: 'SUBSCRIPTION_WEBHOOK_NEST_JOBS_INTERVAL_MS', streams: [
+    stream('stripe_subscription_webhook_events','notification_'), stream('stripe_subscription_webhook_events','reconciliation_'),
+    scheduled('organizations','COALESCE(launch_card_check_due,updated_at)',"NOT launch_legacy AND subscription_status='active' AND stripe_customer_id IS NOT NULL AND stripe_subscription_id IS NOT NULL"),
+  ] },
   { flag: 'WORKFLOW_NEST_SCHEDULER_ENABLED', interval: 60000, cadence: 'WORKFLOW_NEST_SCHEDULER_INTERVAL_MS', streams: [
     stream('workflow_triggers'), stream('workflow_side_effect_outbox'),
+    scheduled('workflows','next_trigger_at',"trigger_type='scheduled' AND is_active AND scheduled_contact_id IS NOT NULL"),
     "SELECT CASE WHEN status='active' THEN 'queued' ELSE status END, next_action_at, execution_lease_expires_at FROM workflow_enrollments",
   ] },
   { flag: 'REALTIME_HOST_NESTJS_ENABLED', interval: 10000, streams: [stream('realtime_event_outbox')] },

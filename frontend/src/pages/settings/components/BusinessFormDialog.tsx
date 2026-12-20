@@ -131,8 +131,8 @@ export const BusinessFormDialog: React.FC<BusinessFormDialogProps> = ({
                 {formData.logo_url ? (
                   <div className="flex items-center gap-4 p-3 border rounded-lg">
                     <img
-                      src={formData.logo_url.startsWith('blob:') || formData.logo_url.startsWith('http') 
-                        ? formData.logo_url 
+                      src={formData.logo_url.startsWith('blob:') || formData.logo_url.startsWith('http')
+                        ? formData.logo_url
                         : getAssetUrl(formData.logo_url)}
                       alt="Business Logo"
                       className="h-12 w-auto object-contain rounded border bg-white"

@@ -67,6 +67,17 @@ describe('remaining transactional email crash recovery', () => {
     try {
       workerPulse(owner, true);
       await saveHeartbeats(pool);
+      const event = 'worker-first-attempt-' + organizationId;
+      await pool.query(`INSERT INTO email_webhook_events
+        (svix_id, event_type, external_id, event_created_at, received_at, reconciliation_status)
+        VALUES ($1,'email.delivered',$1,NOW(),NOW() - INTERVAL '20 minutes','pending')`, [event]);
+      try {
+        const webhook = (await workerSummaries(pool)).find(item => item.owner === 'EMAIL_WEBHOOK_NEST_JOBS_ENABLED')!;
+        expect(webhook.due).toBeInstanceOf(Date);
+        expect(webhook.due!.getTime()).toBeLessThan(Date.now() - 19 * 60_000);
+      } finally {
+        await pool.query('DELETE FROM email_webhook_events WHERE svix_id=$1', [event]);
+      }
       const workers = await workerSummaries(pool);
       expect(workers.length).toBe(Object.keys(workerLabels).length);
       const row = workers.find(item => item.owner === owner)!;
