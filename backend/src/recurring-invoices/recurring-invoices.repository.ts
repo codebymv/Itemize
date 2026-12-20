@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { Pool, PoolClient } from 'pg';
 import { PG_POOL } from '../database/database.module';
 import { eligibleOrganization } from '../launch/policy';
+import { earliestAutomaticRun, recurringTermDays } from './schedule';
 
 export type RecurringInvoiceItemValues = {
   productId: number | null;
@@ -44,6 +45,7 @@ export type RecurringInvoiceRow = {
   start_date: string;
   end_date: string | null;
   next_run_date: string | null;
+  needs_review?: boolean;
   last_generated_at: Date | null;
   status: string;
   items: unknown;
@@ -136,6 +138,7 @@ export type RecurringInvoiceGenerationOutcome =
   | { kind: 'not-found' }
   | { kind: 'completed' }
   | { kind: 'not-due' }
+  | { kind: 'owner-required' }
   | { kind: 'invalid-template' };
 
 export type ScheduledRecurringInvoiceFailure = {
@@ -171,6 +174,7 @@ const selection = `
   r.id, r.organization_id, r.template_name, r.contact_id,
   r.customer_name, r.customer_email, r.customer_phone, r.customer_address,
   r.frequency, r.start_date::text, r.end_date::text, r.next_run_date::text,
+  COALESCE(r.status <> 'completed' AND r.next_run_date < ${earliestAutomaticRun}, false) AS needs_review,
   r.last_generated_at, r.status, r.items, r.subtotal, r.tax_amount,
   r.discount_amount, r.discount_type, r.discount_value, r.total, r.currency,
   r.notes, r.payment_terms, r.custom_fields, r.source_invoice_id,
@@ -703,6 +707,7 @@ export class RecurringInvoicesRepository {
         notes: string | null;
         payment_terms: string | null;
         today: string;
+        held: boolean;
       }>(
         `SELECT r.id,
                 CASE WHEN c.id IS NULL THEN NULL ELSE r.contact_id END AS contact_id,
@@ -711,6 +716,7 @@ export class RecurringInvoicesRepository {
                 r.next_run_date::text, r.status, r.items, r.subtotal,
                 r.tax_amount, r.discount_amount, r.discount_type,
                 r.discount_value, r.total, r.notes, r.payment_terms,
+                r.next_run_date < ${earliestAutomaticRun} AS held,
                 CURRENT_DATE::text AS today
          FROM recurring_invoice_templates r
          LEFT JOIN contacts c
@@ -758,6 +764,7 @@ export class RecurringInvoicesRepository {
         scheduledRunDate !== undefined &&
         (
           template.status !== 'active' ||
+          template.held ||
           template.next_run_date !== scheduledRunDate ||
           scheduledRunDate > template.today ||
           (template.end_date !== null && template.end_date < template.today)
@@ -766,9 +773,16 @@ export class RecurringInvoicesRepository {
         return { kind: 'not-due' };
       }
       if (template.status === 'completed') return { kind: 'completed' };
+      if (template.held) {
+        const owner = await client.query(
+          `SELECT 1 FROM organization_members WHERE organization_id=$1 AND user_id=$2
+             AND role='owner' AND joined_at IS NOT NULL FOR SHARE`, [organizationId, userId],
+        );
+        if (!owner.rowCount) return { kind: 'owner-required' };
+      }
 
       const items = this.generationItems(template.items);
-      const paymentTermDays = this.paymentTermDays(template.payment_terms);
+      const paymentTermDays = recurringTermDays(template.payment_terms);
       if (
         !items ||
         paymentTermDays === null ||
@@ -915,7 +929,7 @@ export class RecurringInvoicesRepository {
       `SELECT id, organization_id, created_by, next_run_date::text
        FROM recurring_invoice_templates
        WHERE status = 'active' AND ${eligibleOrganization('organization_id', 'recurring')}
-         AND next_run_date <= CURRENT_DATE
+         AND next_run_date BETWEEN ${earliestAutomaticRun} AND CURRENT_DATE
          AND (end_date IS NULL OR end_date >= CURRENT_DATE)
        ORDER BY next_run_date, id
        LIMIT $1`,
@@ -1165,14 +1179,6 @@ export class RecurringInvoicesRepository {
       template.discount_value,
       template.total,
     ].every((value) => money.test(String(value)));
-  }
-
-  private paymentTermDays(value: string | null): number | null {
-    if (value === null || value.trim() === '') return 30;
-    const days = Number.parseInt(value, 10);
-    return Number.isSafeInteger(days) && Math.abs(days) <= 36_500
-      ? days
-      : null;
   }
 
   private nextRunDate(currentDate: string, frequency: string): string | null {

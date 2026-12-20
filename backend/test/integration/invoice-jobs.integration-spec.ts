@@ -4,6 +4,8 @@ import { Pool } from 'pg';
 import { AppModule } from '../../src/app.module';
 import { PG_POOL } from '../../src/database/database.module';
 import { InvoiceJobsService } from '../../src/invoice-jobs/invoice-jobs.service';
+import { RecurringInvoicesRepository } from '../../src/recurring-invoices/recurring-invoices.repository';
+import { saveHeartbeats, workerSummaries, workerOutcome } from '../../src/admin-operations/worker-health';
 
 describe('Daily invoice jobs (legacy behavior pinned)', () => {
   let app: NestExpressApplication;
@@ -258,6 +260,52 @@ describe('Daily invoice jobs (legacy behavior pinned)', () => {
     }
     const [nest] = outcomes;
     expect(nest.status).toBe('completed');
+  });
+
+  it('holds old cycles for review on both automatic paths without touching their dates or counters', async () => {
+    const owner = await seedOwner('missed');
+    const org = owner.org.id;
+    const template = await seedRecurringTemplate(org, owner.user.id, 'missed');
+    const { rows: [before] } = await pool.query(`UPDATE recurring_invoice_templates
+      SET next_run_date=CURRENT_DATE-10, payment_terms='Net 30' WHERE id=$1
+      RETURNING next_run_date::text AS due, updated_at`, [template]);
+    const scheduled = new RecurringInvoicesRepository(pool);
+    const counter = async () => (await pool.query('SELECT next_invoice_number FROM payment_settings WHERE organization_id=$1', [org])).rows;
+    const starting = await counter();
+    const original = process.env;
+    process.env = { ...original, INVOICE_NEST_JOBS_ENABLED: 'true' };
+    try {
+      await nestJobs.runRecurringInvoiceGeneration();
+      await scheduled.generateDue(100);
+      expect((await scheduled.findById(org, template))?.needs_review).toBe(true);
+      expect((await scheduled.generateNow(org, owner.user.id, template, 'scheduled-missed', before.due)).kind).toBe('not-due');
+      expect((await scheduled.generateNow(org, null, template, 'manual-missing-owner')).kind).toBe('owner-required');
+      await saveHeartbeats(pool);
+      const summary = (await workerSummaries(pool)).find(row => row.owner === 'INVOICE_NEST_JOBS_ENABLED')!;
+      expect(summary.held).toBeGreaterThanOrEqual(1);
+      expect(workerOutcome(summary, new Date())).toBe('failed');
+      expect((await pool.query('SELECT 1 FROM invoices WHERE recurring_template_id=$1', [template])).rowCount).toBe(0);
+      expect(await counter()).toEqual(starting);
+      expect((await pool.query(`SELECT next_run_date::text AS due, updated_at FROM recurring_invoice_templates WHERE id=$1`, [template])).rows[0]).toEqual(before);
+      expect((await scheduled.generateNow(org, owner.user.id, template, 'manual-verified-owner')).kind).toBe('generated');
+      expect((await scheduled.findById(org, template))?.needs_review).toBe(false);
+      await scheduled.generateNow(org, owner.user.id, template, 'manual-verified-owner');
+      expect((await pool.query('SELECT 1 FROM invoices WHERE recurring_template_id=$1', [template])).rowCount).toBe(1);
+    } finally { process.env = original; }
+  });
+
+  it('reports rolled-back templates while completing valid terms and estimate expiry', async () => {
+    const owner = await seedOwner('mixed');
+    const bad = await seedRecurringTemplate(owner.org.id, owner.user.id, 'invalid');
+    const good = await seedRecurringTemplate(owner.org.id, owner.user.id, 'valid');
+    const estimate = await seedExpiredEstimate(owner.org.id, 'mixed');
+    await pool.query(`UPDATE recurring_invoice_templates SET payment_terms =
+      CASE WHEN id=$1 THEN 'invalid' ELSE 'Net 14' END WHERE id IN ($1, $2)`, [bad, good]);
+    await expect(nestJobs.runAll()).rejects.toMatchObject({ failedTemplates: [bad] });
+    expect((await pool.query(`SELECT recurring_template_id, due_date - CURRENT_DATE AS days
+      FROM invoices WHERE recurring_template_id IN ($1,$2)`, [bad, good])).rows).toEqual([{ recurring_template_id: good, days: 14 }]);
+    expect((await pool.query('SELECT last_generated_at FROM recurring_invoice_templates WHERE id=$1', [bad])).rows[0].last_generated_at).toBeNull();
+    expect((await pool.query('SELECT status FROM estimates WHERE id=$1', [estimate])).rows[0].status).toBe('expired');
   });
 
   it('expires stale estimates identically', async () => {

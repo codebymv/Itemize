@@ -356,6 +356,9 @@ export class RecurringInvoicesService {
         { reason: 'RECURRING_INVOICE_NOT_DUE' },
       );
     }
+    if (outcome.kind === 'owner-required') {
+      throw itemizeGraphqlError('Only the workspace owner can generate a missed invoice', 'FORBIDDEN');
+    }
     throw itemizeGraphqlError(
       'Recurring invoice contains invalid generation data',
       'BAD_USER_INPUT',
@@ -452,6 +455,7 @@ export class RecurringInvoicesService {
       startDate: row.start_date,
       endDate: row.end_date,
       nextRunDate: row.next_run_date,
+      needsReview: Boolean(row.needs_review),
       lastGeneratedAt: row.last_generated_at,
       status: row.status,
       items: this.storedItems(row.items),

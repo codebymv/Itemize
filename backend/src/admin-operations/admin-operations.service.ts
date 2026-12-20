@@ -84,7 +84,8 @@ export class AdminOperationsService {
         providers.push({
           id: row.owner, name: workerLabels[row.owner], required: true,
           status: workerOutcome(row, snapshot.asOf) === 'ok' ? 'operational' : 'incomplete',
-          detail: `Last success ${row.completed_at?.toISOString() ?? 'pending'} · oldest due ${age}s · held ${row.held} · dead ${row.dead} · expired leases ${row.expired}`,
+          detail: `Last success ${row.completed_at?.toISOString() ?? 'pending'} · oldest due ${age}s · held ${row.held} · dead ${row.dead} · expired leases ${row.expired}`
+            + (row.owner === 'INVOICE_NEST_JOBS_ENABLED' && row.held ? ' · Review missed recurring schedules individually' : ''),
         });
       }
       for (const item of await this.repository.health()) {

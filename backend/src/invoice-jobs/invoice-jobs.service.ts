@@ -1,12 +1,13 @@
 import { eligibleOrganization } from '../launch/policy';
+import { earliestAutomaticRun, recurringTermDays } from '../recurring-invoices/schedule';
 /**
- * Faithful port of the legacy daily invoice jobs
+ * Daily invoice jobs based on the legacy worker
  * (backend/src/jobs/invoice-jobs.js): overdue detection, recurring
  * invoice generation, and estimate expiry. The recurring claim
  * re-reads the due template FOR UPDATE SKIP LOCKED inside its own
  * transaction, allocates the organization-scoped invoice number
  * through the shared payment_settings sequence, and advances or
- * completes the template exactly like the legacy job. The template
+ * completes the template. Old missed cycles require review. The template
  * column list mirrors backend/src/routes/recurring-columns.js.
  */
 import { Inject, Injectable, Logger } from '@nestjs/common';
@@ -93,6 +94,12 @@ export type GeneratedInvoice = {
   invoice_id: number;
   invoice_number: string;
 };
+
+export class RecurringBatchError extends Error {
+  constructor(readonly failedTemplates: number[]) {
+    super(`Recurring generation failed for ${failedTemplates.length} template(s)`);
+  }
+}
 
 export type ExpiredEstimateRow = {
   id: number;
@@ -183,12 +190,13 @@ export class InvoiceJobsService {
          FROM recurring_invoice_templates r
          JOIN organizations organization ON organization.id = r.organization_id
          WHERE ${eligibleOrganization('r.organization_id','recurring')} AND r.status = 'active'
-         AND r.next_run_date <= CURRENT_DATE
+         AND r.next_run_date BETWEEN ${earliestAutomaticRun} AND CURRENT_DATE
          AND (r.end_date IS NULL OR r.end_date >= CURRENT_DATE)
          AND ${paidEntitlementSql('organization')}`,
       );
 
       const generated: GeneratedInvoice[] = [];
+      const failed: number[] = [];
       for (const candidate of templatesResult.rows) {
         try {
           await client.query('BEGIN');
@@ -196,10 +204,10 @@ export class InvoiceJobsService {
             `SELECT ${recurringTemplateColumns('r')}, c.email as contact_email
              FROM recurring_invoice_templates r
              JOIN organizations organization ON organization.id = r.organization_id
-             LEFT JOIN contacts c ON r.contact_id = c.id
+             LEFT JOIN contacts c ON r.contact_id = c.id AND c.organization_id = r.organization_id
              WHERE r.id = $1 AND ${eligibleOrganization('r.organization_id','recurring')}
              AND r.status = 'active'
-             AND r.next_run_date <= CURRENT_DATE
+             AND r.next_run_date BETWEEN ${earliestAutomaticRun} AND CURRENT_DATE
              AND (r.end_date IS NULL OR r.end_date >= CURRENT_DATE)
              AND ${paidEntitlementSql('organization')}
              FOR UPDATE OF r SKIP LOCKED`,
@@ -211,17 +219,11 @@ export class InvoiceJobsService {
           }
 
           const template = claimedResult.rows[0];
+          const days = recurringTermDays(template.payment_terms);
+          if (days === null) throw new Error('Unsupported recurring payment terms');
           const invoiceNumber = await allocateInvoiceNumber(
             client,
             template.organization_id,
-          );
-
-          const dueDate = new Date();
-          dueDate.setDate(
-            dueDate.getDate() +
-              (template.payment_terms
-                ? parseInt(String(template.payment_terms), 10)
-                : 30),
           );
 
           const items: RecurringItem[] =
@@ -235,7 +237,7 @@ export class InvoiceJobsService {
                customer_name, customer_email,
                due_date, subtotal, tax_amount, discount_amount, discount_type, discount_value,
                total, amount_due, notes, recurring_template_id, created_by
-             ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+             ) VALUES ($1, $2, $3, $4, $5, CURRENT_DATE + $6::int, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
              RETURNING id`,
             [
               template.organization_id,
@@ -243,7 +245,7 @@ export class InvoiceJobsService {
               template.contact_id,
               template.customer_name,
               template.customer_email || template.contact_email,
-              dueDate.toISOString().split('T')[0],
+              days,
               template.subtotal,
               template.tax_amount,
               template.discount_amount,
@@ -350,18 +352,12 @@ export class InvoiceJobsService {
             invoice_id: invoiceId,
             invoice_number: invoiceNumber,
           });
-          this.logger.log(
-            `Generated invoice ${invoiceNumber} from recurring template ${template.template_name}`,
-          );
-        } catch (templateError) {
+        } catch {
           await client.query('ROLLBACK');
-          this.logger.error(
-            `Error generating invoice from template ${candidate.id}: ${
-              (templateError as Error).message
-            }`,
-          );
+          failed.push(candidate.id);
         }
       }
+      if (failed.length) throw new RecurringBatchError(failed);
       return generated;
     } finally {
       client.release();
@@ -384,7 +380,10 @@ export class InvoiceJobsService {
 
   async runAll(): Promise<void> {
     await this.runOverdueDetection();
-    await this.runRecurringInvoiceGeneration();
-    await this.runEstimateExpiryCheck();
+    try {
+      await this.runRecurringInvoiceGeneration();
+    } finally {
+      await this.runEstimateExpiryCheck();
+    }
   }
 }

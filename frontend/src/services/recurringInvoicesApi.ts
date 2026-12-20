@@ -41,6 +41,7 @@ export interface RecurringInvoice {
   start_date: string;
   end_date?: string | null;
   next_run_date?: string | null;
+  needs_review?: boolean;
   last_generated_at?: string | null;
   status: RecurringStatus;
   items?: RecurringInvoiceItem[];

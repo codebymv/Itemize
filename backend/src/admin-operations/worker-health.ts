@@ -1,4 +1,5 @@
 import type { Pool } from 'pg';
+import { earliestAutomaticRun } from '../recurring-invoices/schedule';
 
 // A completion is emitted by the worker itself. A timer firing alone is not a heartbeat.
 // Coalesce ticks in memory so even very frequent realtime cycles cost one write per sweep.
@@ -37,7 +38,9 @@ const owners: Owner[] = [
   { flag: 'CALENDAR_SYNC_NEST_JOBS_ENABLED', interval: 60000, cadence: 'CALENDAR_SYNC_NEST_JOBS_INTERVAL_MS', streams: [stream('calendar_sync_jobs')] },
   { flag: 'EMAIL_WEBHOOK_NEST_JOBS_ENABLED', interval: 60000, cadence: 'EMAIL_WEBHOOK_NEST_JOBS_INTERVAL_MS', streams: [stream('email_webhook_events','reconciliation_')] },
   { flag: 'INVOICE_NEST_JOBS_ENABLED', interval: daily, streams: [
-    scheduled('recurring_invoice_templates','next_run_date',"status='active' AND (end_date IS NULL OR end_date >= CURRENT_DATE)"),
+    `SELECT CASE WHEN next_run_date < ${earliestAutomaticRun} THEN 'held' ELSE 'queued' END AS status,
+       next_run_date::timestamptz AS due, NULL::timestamptz AS lease FROM recurring_invoice_templates
+       WHERE status='active' AND (end_date IS NULL OR end_date >= CURRENT_DATE)`,
     scheduled('invoices','(due_date + 1)',"status IN ('sent','viewed','partial') AND due_date < CURRENT_DATE AND amount_due > 0"),
     scheduled('estimates','(valid_until + 1)',"status='sent' AND valid_until < CURRENT_DATE"),
   ] },
@@ -82,7 +85,7 @@ export async function saveHeartbeats(pool: Pool) {
 // All identifiers are fixed above. Future schedules must not look like stuck deliveries.
 export async function workerSummaries(pool: Pool) {
   const parts = owners.map(({flag,streams}) => `SELECT '` + flag + `' AS owner,
-    min(due) FILTER (WHERE status IN ('queued','pending','retry') AND due <= NOW()) AS due,
+    min(due) FILTER (WHERE status IN ('queued','pending','retry','held') AND due <= NOW()) AS due,
     count(*) FILTER (WHERE status IN ('held','reconciliation_required'))::int AS held,
     count(*) FILTER (WHERE status IN ('failed','dead_letter'))::int AS dead,
     count(*) FILTER (WHERE lease <= NOW() AND status IN ('processing','queued','running'))::int AS expired

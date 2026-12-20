@@ -139,7 +139,7 @@ export function RecurringInvoicesPage() {
         featureKey: onboardingFeatureKey,
     } = useRouteOnboarding();
 
-    const { organizationId, error: initError, isLoading: orgLoading } = useOrganization({ onError: () => 'Failed to initialize.' });
+    const { organizationId, organization, error: initError, isLoading: orgLoading } = useOrganization({ onError: () => 'Failed to initialize.' });
     const [searchQuery, setSearchQuery] = useState('');
     const [debouncedSearch, setDebouncedSearch] = useState('');
     const [activeTab, setActiveTab] = useState<string>('all');
@@ -744,7 +744,7 @@ export function RecurringInvoicesPage() {
                                                             {recurring.status !== 'completed' && (
                                                                 <DropdownMenuItem 
                                                                     onClick={(e) => handleGenerateNow(recurring.id, e)}
-                                                                    disabled={generatingInvoice === recurring.id}
+                                                                    disabled={generatingInvoice === recurring.id || (recurring.needs_review && organization?.role !== 'owner')}
                                                                     className="group/menu"
                                                                 >
                                                                     <FileText className="h-4 w-4 mr-2" />
@@ -796,7 +796,12 @@ export function RecurringInvoicesPage() {
                                             <div className="mt-2 px-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                                                 <span className="expanded-row-header__value-inline font-semibold text-foreground">{formatCurrency(recurring.total)}</span>
                                                 {recurring.status === 'active' && recurring.next_run_date && (
-                                                    <span>Next invoice: {formatDate(recurring.next_run_date)}</span>
+                                                    <span>{recurring.needs_review ? 'Missed invoice' : 'Next invoice'} · {formatDate(recurring.next_run_date)}</span>
+                                                )}
+                                                {recurring.needs_review && (
+                                                    <span className="font-medium text-amber-700 dark:text-amber-300">
+                                                        Automatic generation on hold. The owner should review invoice history before generating a missed invoice.
+                                                    </span>
                                                 )}
                                                 <span>
                                                     {recurring.invoices_generated} invoice{recurring.invoices_generated === 1 ? '' : 's'} generated
@@ -829,7 +834,7 @@ export function RecurringInvoicesPage() {
                                                             size="sm"
                                                             className="bg-primary interaction-button--primary text-primary-foreground"
                                                             onClick={(e) => handleGenerateNow(recurring.id, e)}
-                                                            disabled={generatingInvoice === recurring.id}
+                                                            disabled={generatingInvoice === recurring.id || (recurring.needs_review && organization?.role !== 'owner')}
                                                         >
                                                             <FileText className="h-4 w-4 mr-2" />
                                                             <ExpandedRowActionLabel

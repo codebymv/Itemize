@@ -55,6 +55,9 @@ export class RecurringInvoice {
   @Field(() => String, { nullable: true })
   nextRunDate: string | null;
 
+  @Field()
+  needsReview: boolean;
+
   @Field(() => GraphQLISODateTime, { nullable: true })
   lastGeneratedAt: Date | null;
 

@@ -27,6 +27,7 @@ export type GraphqlRecurringInvoice = {
   startDate: string;
   endDate: string | null;
   nextRunDate: string | null;
+  needsReview?: boolean;
   lastGeneratedAt: string | null;
   status: RecurringInvoice['status'];
   items?: GraphqlRecurringItem[];
@@ -61,7 +62,7 @@ type GraphqlRecurringHistoryEntry = {
 
 const coreFields = `
   id organizationId templateName contactId customerName customerEmail
-  frequency startDate endDate nextRunDate lastGeneratedAt status subtotal
+  frequency startDate endDate nextRunDate needsReview lastGeneratedAt status subtotal
   taxAmount discountAmount discountType discountValue total currency notes
   paymentTerms customFields sourceInvoiceId createdById createdAt updatedAt
   contactFirstName contactLastName contactEmail sourceInvoiceNumber
@@ -166,6 +167,7 @@ export const mapRecurringInvoice = (row: GraphqlRecurringInvoice): RecurringInvo
   start_date: row.startDate,
   end_date: row.endDate,
   next_run_date: row.nextRunDate,
+  needs_review: row.needsReview,
   last_generated_at: row.lastGeneratedAt,
   status: row.status,
   items: row.items?.map(mapItem),
