@@ -5,8 +5,8 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
 import { configureApp } from './configure-app';
 
-// Sentry error tracking, mirroring the legacy origin's init
-// (backend/src/index.js): dsn-gated, environment-tagged, 10% traces.
+import { safeEvent } from './common/safe-event';
+
 if (process.env.SENTRY_DSN) {
   /* eslint-disable @typescript-eslint/no-var-requires */
   const Sentry = require('@sentry/node');
@@ -14,8 +14,10 @@ if (process.env.SENTRY_DSN) {
   Sentry.init({
     dsn: process.env.SENTRY_DSN,
     environment: process.env.NODE_ENV || 'development',
-    tracesSampleRate: 0.1,
-    profilesSampleRate: 0.1,
+    sendDefaultPii: false,
+    maxBreadcrumbs: 0,
+    beforeSend: safeEvent,
+    beforeSendTransaction: () => null,
   });
   Logger.log('Sentry error tracking initialized', 'Bootstrap');
 }

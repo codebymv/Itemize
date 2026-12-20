@@ -1,4 +1,5 @@
 import * as Sentry from '@sentry/react';
+import { safeEvent } from './safe-event';
 
 export const initSentry = () => {
   const sentryDsn = import.meta.env.VITE_SENTRY_DSN;
@@ -17,14 +18,10 @@ export const initSentry = () => {
     Sentry.init({
       dsn: sentryDsn,
       environment,
-      integrations: [
-        Sentry.browserTracingIntegration()
-      ],
-      tracesSampleRate: environment === 'production' ? 0.1 : 1.0,
-      beforeBreadcrumb(breadcrumb) {
-        return breadcrumb.category === 'xhr' ? null : breadcrumb;
-      },
-      beforeSend(event, hint) {
+      sendDefaultPii: false,
+      maxBreadcrumbs: 0,
+      beforeSendTransaction: () => null,
+      beforeSend(event) {
         const isStaleAssetError = event.exception?.values?.some(exception =>
           exception.type === 'ChunkLoadError'
           || exception.value?.includes('Loading CSS chunk')
@@ -34,7 +31,7 @@ export const initSentry = () => {
           return null;
         }
 
-        return event;
+        return safeEvent(event);
       }
     });
 

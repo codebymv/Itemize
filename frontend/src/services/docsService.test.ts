@@ -1,12 +1,16 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import api from '../lib/api';
 import {
   DEVELOPERS_FOLDER_PATH,
+  docsService,
   formatDocName,
   groupHelpStructure,
   helpSectionOffered,
   parentPaths,
   trimHelpContent,
 } from './docsService';
+
+vi.mock('../lib/api', () => ({ default: { get: vi.fn() } }));
 
 describe('help docs tree helpers', () => {
   it('strips bang and dollar prefixes from display names', () => {
@@ -104,5 +108,52 @@ describe('help sections for a workspace with a limited set of tools', () => {
     const article = '- [Signatures](/help/!signatures)\n- [Sharing](/help/!sharing)\n';
 
     expect(trimHelpContent(article, () => true)).toBe(article);
+  });
+});
+
+describe('help when the server does not answer', () => {
+  const get = vi.mocked(api.get);
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    get.mockReset();
+  });
+
+  it('falls back to the customer articles the server lists, and to nothing else', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    get.mockRejectedValue(new Error('Network Error'));
+
+    const structure = await docsService.getDocStructure();
+
+    expect(get).toHaveBeenCalledWith('/docs/structure');
+    expect(structure).toEqual([
+      { name: 'Getting Started', path: '!getting-started', type: 'file' },
+      { name: 'Workspace', path: '!workspace', type: 'file' },
+      { name: 'Invoices', path: '!invoices', type: 'file' },
+      { name: 'Signatures', path: '!signatures', type: 'file' },
+      { name: 'Billing', path: '!billing', type: 'file' },
+      { name: 'Sharing', path: '!sharing', type: 'file' },
+    ]);
+    // Nothing is left to group under Developers.
+    expect(groupHelpStructure(structure)).toEqual(structure);
+  });
+
+  it('asks for an article by the path in its address', async () => {
+    get.mockResolvedValue({ data: { content: '# Billing' } });
+
+    await expect(docsService.getDocContent('!billing')).resolves.toBe('# Billing');
+    expect(get).toHaveBeenCalledWith('/docs/content?path=!billing');
+  });
+
+  it('shows a way back when the server refuses a document that is not a customer article', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    get.mockRejectedValue(Object.assign(new Error('Request failed with status code 404'), {
+      response: { status: 404, data: { error: 'Document not found', path: 'API/api-overview' } },
+    }));
+
+    const content = await docsService.getDocContent('API/api-overview');
+
+    expect(content).toContain('could not be loaded');
+    expect(content).toContain('[Help home](/help/!getting-started)');
   });
 });

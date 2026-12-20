@@ -1,30 +1,31 @@
 /**
- * Documentation help-center API, ported from the legacy origin
- * (backend/src/routes/docs.js): markdown content reads with a
- * directory-containment guard, the recursive structure listing with
- * the !-first ordering, and content search with excerpts. Serves the
- * synced docs mirror (backend/docs) in deployments and the !docs
- * source when running inside the monorepo.
+ * Help-center API, ported from the legacy origin
+ * (backend/src/routes/docs.js): markdown content reads, the structure
+ * listing and content search with excerpts. Reads the synced docs mirror
+ * (backend/docs) in deployments and the !docs source when running inside
+ * the monorepo.
+ *
+ * The routes are public and the tree they read also holds operational
+ * records, so each of them answers for the customer help corpus alone.
+ * See help-corpus.ts.
  */
 import { Controller, Get, Query, Res } from '@nestjs/common';
 import { Response } from 'express';
 import { existsSync, statSync } from 'node:fs';
-import { readdir, readFile, stat } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import * as path from 'node:path';
 import { Public } from '../common/metadata';
-
-const SKIP_DIR_NAMES = new Set(['archive', 'generated']);
+import { HelpArticle, helpArticle, helpArticles } from './help-corpus';
 
 type DocEntry = {
   name: string;
   path: string;
-  type: 'folder' | 'file';
-  children?: DocEntry[];
+  type: 'file';
   excerpt?: string | null;
   _rawName?: string;
 };
 
-const findDocsPath = (): string => {
+export const findDocsPath = (): string => {
   const candidates = [
     path.resolve(__dirname, '../../docs'),
     path.resolve(__dirname, '../../../docs'),
@@ -44,16 +45,6 @@ const findDocsPath = (): string => {
   return candidates[0];
 };
 
-const shouldSkipEntry = (relativePath: string): boolean =>
-  relativePath.split(/[\\/]/).some((segment) => SKIP_DIR_NAMES.has(segment));
-
-const formatName = (name: string): string =>
-  name
-    .replace(/^!+/, '')
-    .replace(/^\$+/, '')
-    .replace(/-/g, ' ')
-    .replace(/\b\w/g, (letter) => letter.toUpperCase());
-
 const extractExcerpt = (
   content: string,
   query: string,
@@ -69,127 +60,44 @@ const extractExcerpt = (
   return excerpt;
 };
 
-async function buildDocStructure(
-  dirPath: string,
-  relativePath = '',
-): Promise<DocEntry[]> {
-  const items: DocEntry[] = [];
-  try {
-    const entries = await readdir(dirPath, { withFileTypes: true });
-    for (const entry of entries) {
-      const relativeEntryPath = relativePath
-        ? `${relativePath}/${entry.name}`
-        : entry.name;
-      if (shouldSkipEntry(relativeEntryPath)) continue;
-      const entryPath = path.join(dirPath, entry.name);
-      if (entry.isDirectory()) {
-        const children = await buildDocStructure(entryPath, relativeEntryPath);
-        items.push({
-          name: formatName(entry.name),
-          path: relativeEntryPath,
-          type: 'folder',
-          children,
-          _rawName: entry.name,
-        });
-      } else if (entry.isFile() && entry.name.endsWith('.md')) {
-        const nameWithoutExt = entry.name.replace('.md', '');
-        items.push({
-          name: formatName(nameWithoutExt),
-          path: relativeEntryPath.replace('.md', ''),
-          type: 'file',
-          _rawName: entry.name,
-        });
-      }
-    }
-    // '!' prefixed items first, then folders, then files, then alphabetical.
-    items.sort((a, b) => {
-      const aBang = (a._rawName as string).startsWith('!');
-      const bBang = (b._rawName as string).startsWith('!');
-      if (aBang && !bBang) return -1;
-      if (!aBang && bBang) return 1;
-      if (a.type !== b.type) return a.type === 'folder' ? -1 : 1;
-      return a.name.localeCompare(b.name);
-    });
-    return items;
-  } catch {
-    return [];
-  }
-}
-
-async function searchDocuments(
-  dirPath: string,
-  query: string,
-  relativePath = '',
-  results: DocEntry[] = [],
-): Promise<DocEntry[]> {
-  try {
-    const entries = await readdir(dirPath, { withFileTypes: true });
-    for (const entry of entries) {
-      const relativeEntryPath = relativePath
-        ? `${relativePath}/${entry.name}`
-        : entry.name;
-      if (shouldSkipEntry(relativeEntryPath)) continue;
-      const entryPath = path.join(dirPath, entry.name);
-      if (entry.isDirectory()) {
-        await searchDocuments(entryPath, query, relativeEntryPath, results);
-      } else if (entry.isFile() && entry.name.endsWith('.md')) {
-        try {
-          const content = await readFile(entryPath, 'utf-8');
-          const nameWithoutExt = entry.name.replace('.md', '');
-          const nameMatch = nameWithoutExt
-            .toLowerCase()
-            .includes(query.toLowerCase());
-          const contentMatch = content
-            .toLowerCase()
-            .includes(query.toLowerCase());
-          if (nameMatch || contentMatch) {
-            results.push({
-              name: formatName(nameWithoutExt),
-              path: relativeEntryPath.replace('.md', ''),
-              type: 'file',
-              excerpt: contentMatch ? extractExcerpt(content, query) : null,
-            });
-          }
-        } catch {
-          // unreadable file: skip, like the legacy route
-        }
-      }
-    }
-    return results;
-  } catch {
-    return results;
-  }
-}
-
 @Controller('docs')
 @Public()
 export class DocsController {
   private readonly docsBasePath = findDocsPath();
 
+  /** An article's file. The name comes from the corpus and never from the request. */
+  private fileOf(article: HelpArticle): string {
+    return path.join(this.docsBasePath, article.fileName);
+  }
+
+  /**
+   * The one answer for anything that is not a readable article of the corpus.
+   * A document outside the corpus gets it before the file system is asked, so
+   * it cannot be told apart from a document that does not exist.
+   */
+  private notFound(response: Response, docPath: string): void {
+    response.status(404).json({ error: 'Document not found', path: docPath });
+  }
+
   @Get('content')
   async content(
-    @Query('path') docPath: string | undefined,
+    @Query('path') docPath: unknown,
     @Res() response: Response,
   ): Promise<void> {
     try {
-      if (!docPath) {
+      if (typeof docPath !== 'string' || docPath.length === 0) {
         response.status(400).json({ error: 'Path parameter is required' });
         return;
       }
-      const fileName = docPath.endsWith('.md') ? docPath : `${docPath}.md`;
-      const resolvedPath = path.resolve(
-        path.join(this.docsBasePath, fileName),
-      );
-      const resolvedDocsPath = path.resolve(this.docsBasePath);
-      if (!resolvedPath.startsWith(resolvedDocsPath)) {
-        response
-          .status(403)
-          .json({ error: 'Access denied: Path outside docs directory' });
+      const article = helpArticle(docPath);
+      if (!article) {
+        this.notFound(response, docPath);
         return;
       }
       try {
-        const content = await readFile(resolvedPath, 'utf-8');
-        const stats = await stat(resolvedPath);
+        const file = this.fileOf(article);
+        const content = await readFile(file, 'utf-8');
+        const stats = await stat(file);
         response.status(200).json({
           content,
           path: docPath,
@@ -198,9 +106,7 @@ export class DocsController {
         });
       } catch (fileError) {
         if ((fileError as NodeJS.ErrnoException).code === 'ENOENT') {
-          response
-            .status(404)
-            .json({ error: 'Document not found', path: docPath });
+          this.notFound(response, docPath);
         } else {
           response.status(500).json({
             error: 'Internal server error',
@@ -219,7 +125,20 @@ export class DocsController {
   @Get('structure')
   async structure(@Res() response: Response): Promise<void> {
     try {
-      const structure = await buildDocStructure(this.docsBasePath);
+      const structure: DocEntry[] = [];
+      for (const article of helpArticles) {
+        const present = await stat(this.fileOf(article)).then(
+          (stats) => stats.isFile(),
+          () => false,
+        );
+        if (!present) continue;
+        structure.push({
+          name: article.name,
+          path: article.path,
+          type: 'file',
+          _rawName: article.fileName,
+        });
+      }
       response.status(200).json(structure);
     } catch {
       response.status(500).json({
@@ -231,15 +150,36 @@ export class DocsController {
 
   @Get('search')
   async search(
-    @Query('q') query: string | undefined,
+    @Query('q') query: unknown,
     @Res() response: Response,
   ): Promise<void> {
     try {
-      if (!query || query.trim().length === 0) {
+      if (typeof query !== 'string' || query.trim().length === 0) {
         response.status(400).json({ error: 'Query parameter is required' });
         return;
       }
-      const results = await searchDocuments(this.docsBasePath, query.trim());
+      const term = query.trim();
+      const lowered = term.toLowerCase();
+      const results: DocEntry[] = [];
+      for (const article of helpArticles) {
+        let content: string;
+        try {
+          content = await readFile(this.fileOf(article), 'utf-8');
+        } catch {
+          // unreadable file: skip, like the legacy route
+          continue;
+        }
+        const nameMatch = article.path.toLowerCase().includes(lowered);
+        const contentMatch = content.toLowerCase().includes(lowered);
+        if (nameMatch || contentMatch) {
+          results.push({
+            name: article.name,
+            path: article.path,
+            type: 'file',
+            excerpt: contentMatch ? extractExcerpt(content, term) : null,
+          });
+        }
+      }
       response.status(200).json(results);
     } catch {
       response.status(500).json({

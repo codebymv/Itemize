@@ -204,6 +204,11 @@ class DocsService {
     return `# ${fileName}\n\nThe content for \`${path}\` could not be loaded. Try [Help home](/help/${GETTING_STARTED_PATH}).\n`;
   }
 
+  /**
+   * Shown when the structure cannot be fetched. The server lists the customer
+   * help corpus and nothing else (backend/src/docs/help-corpus.ts), and a
+   * backend test keeps this list equal to it.
+   */
   private getStaticStructure(): DocStructure[] {
     return [
       { name: 'Getting Started', path: GETTING_STARTED_PATH, type: 'file' },
@@ -212,14 +217,6 @@ class DocsService {
       { name: 'Signatures', path: '!signatures', type: 'file' },
       { name: 'Billing', path: '!billing', type: 'file' },
       { name: 'Sharing', path: '!sharing', type: 'file' },
-      {
-        name: 'API',
-        path: 'API',
-        type: 'folder',
-        children: [
-          { name: 'API Overview', path: 'API/api-overview', type: 'file' },
-        ],
-      },
     ];
   }
 
