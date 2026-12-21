@@ -240,7 +240,7 @@ export function CalendarsPage() {
                                                     {calendar.is_active ? 'Pause calendar' : 'Activate calendar'}
                                                 </DropdownMenuItem>
                                                 <DropdownMenuSeparator />
-                                                <DropdownMenuItem onClick={() => setCalendarToDelete(calendar)} className="text-destructive focus:text-destructive"><Trash2 className="mr-2 h-4 w-4" />Delete calendar</DropdownMenuItem>
+                                                <DropdownMenuItem onClick={() => setCalendarToDelete(calendar)} variant="destructive"><Trash2 className="mr-2 h-4 w-4" />Delete calendar</DropdownMenuItem>
                                             </DropdownMenuContent>
                                         </DropdownMenu>
                                     </div>

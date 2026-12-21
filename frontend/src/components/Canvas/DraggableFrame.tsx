@@ -363,7 +363,7 @@ export const DraggableFrame: React.FC<DraggableFrameProps> = ({
                 Archive frame
               </DropdownMenuItem>
             )}
-            <DropdownMenuItem onClick={() => setShowDelete(true)} className="font-raleway text-destructive focus:text-destructive">
+            <DropdownMenuItem onClick={() => setShowDelete(true)} variant="destructive" className="font-raleway">
               <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" />
               Delete frame
             </DropdownMenuItem>

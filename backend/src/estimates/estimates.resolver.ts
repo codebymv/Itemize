@@ -1,3 +1,4 @@
+import { DocumentStatusSummary } from '../common/document-summary';
 import { Args, Int, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { CsrfProtected, OrganizationScoped, RequiresPlan } from '../common/metadata';
 import { PageInput } from '../common/pagination';
@@ -25,6 +26,12 @@ export class EstimatesResolver {
     private readonly emailDelivery: EstimateEmailDeliveryService,
     private readonly requestContext: RequestContextService,
   ) {}
+
+  @OrganizationScoped()
+  @Query(() => [DocumentStatusSummary])
+  estimateStatusSummary(): Promise<DocumentStatusSummary[]> {
+    return this.estimates.statusSummary(this.organizationId());
+  }
 
   @OrganizationScoped()
   @Query(() => EstimatePage, { name: 'estimates' })

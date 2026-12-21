@@ -11,7 +11,7 @@ describe('UpgradeCTA', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole('link', { name: /upgrade to solo/i })).toHaveAttribute('href', '/settings');
+    expect(screen.getByRole('link', { name: /upgrade to solo/i })).toHaveAttribute('href', '/settings?section=plans');
     expect(container.querySelector('a button')).toBeNull();
     expect(container.querySelector('button')).toBeNull();
   });

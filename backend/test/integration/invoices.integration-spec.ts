@@ -285,6 +285,43 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
     }
   `;
 
+  it('searches past the first page and summarizes each currency across the organization', async () => {
+    await pool.query(
+      `INSERT INTO invoices (organization_id, invoice_number, due_date, status, amount_due, currency)
+       SELECT $1, 'PAGE-' || n, CURRENT_DATE, CASE WHEN n=1 THEN 'overdue' ELSE 'draft' END,
+              CASE WHEN n=1 THEN 125 ELSE 0 END, 'USD' FROM generate_series(1,51) n`, [organizationId]);
+    await pool.query(
+      `INSERT INTO invoices (organization_id, invoice_number, due_date, status, amount_due, currency)
+       VALUES ($1, 'PAGE-EUR', CURRENT_DATE - 1, 'partial', 15, 'EUR'),
+              ($2, 'PAGE-OTHER', CURRENT_DATE - 1, 'sent', 999, 'USD')`, [organizationId, outsiderOrganizationId]);
+    await pool.query(
+      `INSERT INTO estimates (organization_id, estimate_number, valid_until, status, total)
+       SELECT $1, 'PAGE-' || n, CURRENT_DATE - 1, CASE WHEN n=1 THEN 'sent' ELSE 'draft' END,
+              CASE WHEN n=1 THEN 125 ELSE 0 END FROM generate_series(1,21) n`, [organizationId]);
+    try {
+      const result = await graphql(memberToken, organizationId, `{
+        invoices(filter: {status:"unpaid", search:"PAGE-1"}) { nodes { invoiceNumber } }
+        estimates(filter: {status:"expired", search:"PAGE-1"}) { nodes { estimateNumber } }
+        invoiceStatusSummary { status count currency amount }
+        estimateStatusSummary { status count currency amount }
+      }`).expect(200);
+      expect(result.body.errors).toBeUndefined();
+      const data = result.body.data;
+      expect(data.invoices.nodes).toEqual([{ invoiceNumber: 'PAGE-1' }]);
+      expect(data.estimates.nodes).toEqual([{ estimateNumber: 'PAGE-1' }]);
+      expect(data.invoiceStatusSummary).toEqual(expect.arrayContaining([
+        { status: 'overdue', count: 1, currency: 'USD', amount: '125.00' },
+        { status: 'overdue', count: 1, currency: 'EUR', amount: '15.00' },
+      ]));
+      expect(data.estimateStatusSummary).toContainEqual(
+        { status: 'expired', count: 1, currency: 'USD', amount: '125.00' });
+    } finally {
+      await pool.query("DELETE FROM invoices WHERE organization_id IN ($1,$2) AND invoice_number LIKE 'PAGE-%'",
+        [organizationId, outsiderOrganizationId]);
+      await pool.query("DELETE FROM estimates WHERE organization_id = $1 AND estimate_number LIKE 'PAGE-%'", [organizationId]);
+    }
+  });
+
   it('creates atomically, calculates decimals in PostgreSQL, and interoperates with REST', async () => {
     const createVariables = {
       input: input(),

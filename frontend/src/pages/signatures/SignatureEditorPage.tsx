@@ -650,7 +650,7 @@ export default function SignatureEditorPage() {
             document.status === "in_progress") && (
             <DropdownMenuItem
               onClick={() => void handleCancel()}
-              className="text-destructive focus:text-destructive"
+              variant="destructive"
             >
               <XCircle className="mr-2 h-4 w-4" />
               Cancel request
@@ -661,7 +661,7 @@ export default function SignatureEditorPage() {
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 onClick={() => setDeleteOpen(true)}
-                className="text-destructive focus:text-destructive"
+                variant="destructive"
               >
                 <Trash2 className="mr-2 h-4 w-4" />
                 Delete document

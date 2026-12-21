@@ -402,7 +402,7 @@ export function FormsPage() {
                                                             <Copy className="h-4 w-4 mr-2" />Duplicate
                                                         </DropdownMenuItem>
                                                         <DropdownMenuSeparator />
-                                                        <DropdownMenuItem onClick={() => setFormToDelete(form)} className="text-destructive focus:text-destructive">
+                                                        <DropdownMenuItem onClick={() => setFormToDelete(form)} variant="destructive">
                                                             <Trash2 className="h-4 w-4 mr-2" />Delete
                                                         </DropdownMenuItem>
                                                     </DropdownMenuContent>

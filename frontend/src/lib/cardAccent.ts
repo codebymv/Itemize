@@ -43,11 +43,11 @@ export const luminanceOf = (color: string): number | null => {
   return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
 };
 
-/** White on dark accents, near-black on pale ones (a yellow note, a pastel category). */
+/** Choose the higher of the black and white contrast ratios. */
 export const contrastTextFor = (color: string): string => {
   const luminance = luminanceOf(color);
   if (luminance === null) return '#ffffff';
-  return luminance > 0.45 ? '#111827' : '#ffffff';
+  return (luminance + 0.05) / 0.05 > 1.05 / (luminance + 0.05) ? '#000000' : '#ffffff';
 };
 
 export const normalizeAccent = (color: string | null | undefined): string =>

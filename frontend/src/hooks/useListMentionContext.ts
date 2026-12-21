@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { AVAILABLE_PLANS_PATH } from '@/lib/settingsNavigation';
 import type { MentionContext } from '@/components/workspace/MentionInput';
 import { useSubscription } from '@/contexts/SubscriptionContext';
 import { useLaunch } from '@/contexts/launch-access';
@@ -28,7 +29,7 @@ export const useListMentionContext = (
       triggers: (['@', '$', '/', '#'] as const).filter((sigil) => !closed.includes(sigil)),
       actions,
       frames,
-      onUpgrade: () => navigate('/settings'),
+      onUpgrade: () => navigate(AVAILABLE_PLANS_PATH),
     }),
     [actions, canBind, closed, contactId, frames, navigate, organizationId],
   );

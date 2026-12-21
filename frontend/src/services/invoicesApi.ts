@@ -242,7 +242,7 @@ export const deleteProduct = async (
 
 export const getInvoices = async (
     params: {
-        status?: Invoice['status'] | 'all';
+        status?: Invoice['status'] | 'unpaid' | 'all';
         contact_id?: number;
         page?: number;
         limit?: number;

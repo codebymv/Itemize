@@ -140,9 +140,9 @@ const ListItemRow: React.FC<ListItemRowProps> = ({
             </Button>
             <Button
               size="sm"
-              variant="ghost"
+              variant="destructiveGhost"
               onClick={() => removeItem(item.id)}
-              className="h-8 w-8 p-0 text-red-600"
+              className="h-8 w-8 p-0"
               aria-label={`Delete ${readableText}`}
             >
               <Trash2 className="h-4 w-4" />

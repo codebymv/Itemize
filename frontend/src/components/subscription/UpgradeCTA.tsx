@@ -1,3 +1,4 @@
+import { AVAILABLE_PLANS_PATH } from '@/lib/settingsNavigation';
 /**
  * Upgrade CTA Component
  * Reusable upgrade button with tier-appropriate icons
@@ -101,16 +102,16 @@ export function UpgradeCTA({
     return (
         <Button
             asChild
-            variant={variant === 'subtle' ? 'ghost' : variant}
+            variant={variant === 'subtle' ? 'accentGhost' : variant}
             size={size}
             className={cn(
                 variantStyles[variant],
-                'transition-all duration-200',
+                'transition-colors',
                 className
             )}
         >
             <Link
-                to="/settings"
+                to={AVAILABLE_PLANS_PATH}
                 onClick={onClick}
                 title={showTooltip && featureDescription ? `${featureDescription} - Available on ${planMeta.name} and above` : undefined}
             >

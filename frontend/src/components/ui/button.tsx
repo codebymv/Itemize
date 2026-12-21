@@ -18,6 +18,7 @@ const buttonVariants = cva(
           "interaction-button--neutral border border-input bg-background",
         secondary:
           "interaction-button--neutral bg-secondary text-secondary-foreground",
+        accentGhost: "interaction-button--accent text-foreground",
         ghost: "interaction-button--neutral",
         link: "interaction-button--link text-primary underline-offset-4",
         toggle:
@@ -47,6 +48,24 @@ export interface ButtonProps
   asChild?: boolean
 }
 
+// A touch press can end in a scroll. Keep its visual feedback independent of
+// click handling and clear it on cancellation as well as release.
+function touchFeedback(props: ButtonProps) {
+  const handle = (listener?: React.PointerEventHandler<HTMLButtonElement>, pressed = false) =>
+    (event: React.PointerEvent<HTMLButtonElement>) => {
+      if (event.pointerType === "touch" && event.isPrimary) {
+        event.currentTarget.toggleAttribute("data-touch-pressed", pressed)
+      }
+      listener?.(event)
+    }
+  return {
+    onPointerDown: handle(props.onPointerDown, true),
+    onPointerUp: handle(props.onPointerUp),
+    onPointerCancel: handle(props.onPointerCancel),
+    onPointerLeave: handle(props.onPointerLeave),
+  }
+}
+
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant, size, asChild = false, ...props }, ref) => {
     const Comp = asChild ? Slot : "button"
@@ -55,6 +74,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         className={cn(buttonVariants({ variant, size, className }))}
         ref={ref}
         {...props}
+        {...(variant === "accentGhost" && !props.disabled ? touchFeedback(props) : {})}
       />
     )
   }

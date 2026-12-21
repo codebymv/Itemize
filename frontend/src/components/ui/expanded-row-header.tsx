@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 
+import { ChevronDown } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 interface ExpandedRowHeaderProps {
@@ -92,5 +94,30 @@ export function ExpandedRowHeader({
         </div>
       ) : null}
     </div>
+  );
+}
+
+interface ExpandedRowToggleProps {
+  label: string;
+  expanded: boolean;
+  onToggle: () => void;
+}
+
+export function ExpandedRowToggle({ label, expanded, onToggle }: ExpandedRowToggleProps) {
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      className="h-9 w-9"
+      aria-expanded={expanded}
+      aria-label={(expanded ? 'Collapse ' : 'Expand ') + label}
+      onClick={event => {
+        event.stopPropagation();
+        onToggle();
+      }}
+    >
+      <ChevronDown className={cn('h-4 w-4 transition-transform', !expanded && 'rotate-180')} />
+    </Button>
   );
 }

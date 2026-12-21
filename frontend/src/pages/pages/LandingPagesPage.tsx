@@ -400,7 +400,7 @@ export function LandingPagesPage() {
                                                         <Copy className="h-4 w-4 mr-2" />Duplicate
                                                     </DropdownMenuItem>
                                                     <DropdownMenuSeparator />
-                                                    <DropdownMenuItem onClick={() => setPageToDelete(page)} className="text-destructive focus:text-destructive">
+                                                    <DropdownMenuItem onClick={() => setPageToDelete(page)} variant="destructive">
                                                         <Trash2 className="h-4 w-4 mr-2" />Delete
                                                     </DropdownMenuItem>
                                                 </DropdownMenuContent>

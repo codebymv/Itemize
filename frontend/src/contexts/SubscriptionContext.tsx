@@ -6,18 +6,14 @@
  * Provides subscription state and feature gating throughout the app
  */
 
-import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode, useMemo, useRef } from 'react';
+import React, { createContext, useContext, useCallback, ReactNode, useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocation } from 'react-router-dom';
 import {
   billingApi,
   BillingStatus,
-  UsageStats as NewUsageStats,
-  PlanInfo
 } from '../services/billingApi';
 import {
-  PLAN_PRICING,
-  PLAN_TIER_ORDER,
   PLAN_METADATA,
   Plan,
   getPlanTier
@@ -55,47 +51,6 @@ export interface Subscription {
   limits?: Record<string, number>;
 }
 
-export interface UsageStats {
-  hasSubscription: boolean;
-  planName?: string;
-  tierLevel?: number;
-  period: {
-    start: string;
-    end: string;
-  };
-  usage: Record<string, {
-    current: number;
-    limit: number | 'unlimited';
-    unlimited: boolean;
-    percentage: number;
-    remaining: number | 'unlimited';
-  }>;
-  realTimeCounts?: {
-    contacts: number;
-    landing_pages: number;
-    forms: number;
-    workflows: number;
-  };
-}
-
-export interface SubscriptionPlan {
-  id: string | number;
-  name: string;
-  displayName: string;
-  description: string;
-  tierLevel: number;
-  pricing: {
-    monthly: number;
-    yearly: number;
-    yearlyMonthly: number;
-  };
-  features: Record<string, boolean>;
-  limits: Record<string, number>;
-  trialDays: number;
-  isDefault: boolean;
-}
-
-// Feature names for type safety
 export type FeatureName =
   | 'contacts'
   | 'pipelines'
@@ -117,17 +72,6 @@ export type FeatureName =
   | 'priority_support';
 
 // Usage types for type safety
-export type UsageType =
-  | 'organizations'
-  | 'contacts_per_org'
-  | 'users_per_org'
-  | 'workflows'
-  | 'emails_per_month'
-  | 'sms_per_month'
-  | 'landing_pages'
-  | 'api_calls_per_day'
-  | 'forms';
-
 type SubscriptionStatus = Subscription['status'];
 
 const toSubscriptionStatus = (status: string | undefined): SubscriptionStatus => {
@@ -137,13 +81,6 @@ const toSubscriptionStatus = (status: string | undefined): SubscriptionStatus =>
 
 const getErrorMessage = (error: unknown, fallback: string): string => {
   return error instanceof Error ? error.message : fallback;
-};
-
-const getErrorStatus = (error: unknown): number | undefined => {
-  if (error && typeof error === 'object') {
-    return (error as { response?: { status?: number } }).response?.status;
-  }
-  return undefined;
 };
 
 const toLegacySubscription = (status: BillingStatus): Subscription => ({
@@ -181,8 +118,6 @@ const toLegacySubscription = (status: BillingStatus): Subscription => ({
 
 interface SubscriptionStateContextType {
   subscription: Subscription | null;
-  usage: UsageStats | null;
-  plans: SubscriptionPlan[];
   isLoading: boolean;
   error: string | null;
 
@@ -196,19 +131,9 @@ interface SubscriptionStateContextType {
 
 interface SubscriptionFeaturesContextType {
   hasFeature: (feature: FeatureName) => boolean;
-  getUsageInfo: (usageType: UsageType) => {
-    current: number;
-    limit: number | 'unlimited';
-    percentage: number;
-    remaining: number | 'unlimited';
-    unlimited: boolean;
-    isApproaching: boolean;
-    isExceeded: boolean;
-  } | null;
   requiresUpgrade: (feature: FeatureName) => boolean;
   getRequiredTier: (feature: FeatureName) => number;
   refreshSubscription: () => Promise<Subscription | null>;
-  refreshUsage: () => Promise<void>;
   startSoloTrial: () => Promise<void>;
   startCheckout: (planName: 'starter' | 'unlimited' | 'pro', billingPeriod: 'monthly' | 'yearly') => Promise<void>;
   openBillingPortal: () => Promise<void>;
@@ -252,11 +177,6 @@ export function SubscriptionProvider({ children, isAuthenticated = false }: Subs
   const { organizationId } = useOrganizationContext();
   const queryClient = useQueryClient();
   const skipFetch = isPublicAuthSkipPath(pathname);
-  const [subscription, setSubscription] = useState<Subscription | null>(null);
-  const [usage, setUsage] = useState<UsageStats | null>(null);
-  const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const bootstrapEnabled = !skipFetch && isAuthenticated && organizationId !== null;
   const bootstrap = useOrganizationBootstrap(bootstrapEnabled);
   const refetchBootstrap = bootstrap.refetch;
@@ -265,207 +185,19 @@ export function SubscriptionProvider({ children, isAuthenticated = false }: Subs
     openBillingPortal: openBillingPortalSession,
   } = useBillingSessionNavigation(organizationId);
 
-  // Keep subscription limits in a ref to avoid infinite loops when they are used in refreshUsage
-  const subscriptionLimitsRef = useRef<Record<string, number> | undefined>(undefined);
-  const supportingDataOrganizationRef = useRef<number | null>(null);
-
-  // Fetch subscription data
+  // The query is keyed by organization. Never retain a previous workspace's
+  // entitlement in local state while a new bootstrap is pending or has failed.
+  const status = bootstrapEnabled && !bootstrap.error ? bootstrap.data?.billingStatus : undefined;
+  const subscription = useMemo(() => status ? toLegacySubscription(status) : null, [status]);
+  const isLoading = bootstrapEnabled && bootstrap.isLoading;
+  const error = bootstrapEnabled && bootstrap.error
+    ? getErrorMessage(bootstrap.error, 'Failed to load subscription')
+    : null;
   const refreshSubscription = useCallback(async () => {
-    if (!isAuthenticated || !organizationId) {
-      setSubscription(null);
-      subscriptionLimitsRef.current = undefined;
-      return null;
-    }
-
-    try {
-      const response = await refetchBootstrap();
-      if (response.data?.billingStatus) {
-        const legacySub = toLegacySubscription(response.data.billingStatus);
-        subscriptionLimitsRef.current = legacySub.limits;
-        setSubscription(legacySub);
-        setError(null);
-        return legacySub;
-      }
-      setError(response.error instanceof Error ? response.error.message : 'Failed to load subscription');
-      return null;
-    } catch (err: unknown) {
-      console.error('Failed to fetch subscription:', err);
-      const status = getErrorStatus(err);
-      if (status !== 401 && status !== 403) {
-        setError(getErrorMessage(err, 'Failed to load subscription'));
-      }
-      return null;
-    }
-  }, [isAuthenticated, organizationId, refetchBootstrap]);
-
-  // Fetch usage data
-  const refreshUsage = useCallback(async () => {
-    if (!isAuthenticated || !organizationId) {
-      setUsage(null);
-      return;
-    }
-
-    try {
-      const response = await billingApi.getUsageStats();
-      if (response.success && response.data) {
-        const data = response.data;
-        const limits = subscriptionLimitsRef.current;
-        const legacyUsage: UsageStats = {
-          hasSubscription: true,
-          period: {
-            start: data.period.start || '',
-            end: data.period.end || ''
-          },
-          usage: {
-            emails_per_month: {
-              current: data.usage.emails.used,
-              limit: data.usage.emails.limit,
-              unlimited: data.usage.emails.limit === 'unlimited',
-              percentage: data.usage.emails.percentage,
-              remaining: data.usage.emails.limit === 'unlimited' ? 'unlimited' : (data.usage.emails.limit as number) - data.usage.emails.used
-            },
-            sms_per_month: {
-              current: data.usage.sms.used,
-              limit: data.usage.sms.limit,
-              unlimited: data.usage.sms.limit === 'unlimited',
-              percentage: data.usage.sms.percentage,
-              remaining: data.usage.sms.limit === 'unlimited' ? 'unlimited' : (data.usage.sms.limit as number) - data.usage.sms.used
-            },
-            api_calls_per_day: {
-              current: data.usage.apiCalls.used,
-              limit: data.usage.apiCalls.limit,
-              unlimited: data.usage.apiCalls.limit === 'unlimited',
-              percentage: data.usage.apiCalls.percentage,
-              remaining: data.usage.apiCalls.limit === 'unlimited' ? 'unlimited' : (data.usage.apiCalls.limit as number) - data.usage.apiCalls.used
-            }
-          },
-          realTimeCounts: {
-            contacts: data.resources.contacts,
-            workflows: data.resources.workflows,
-            forms: data.resources.forms,
-            landing_pages: data.resources.landingPages
-          }
-        };
-
-        // Add resource counts to usage map for getUsageInfo compatibility
-        legacyUsage.usage['contacts_per_org'] = {
-          current: data.resources.contacts,
-          limit: limits?.contacts || 'unlimited',
-          unlimited: limits?.contacts === -1,
-          percentage: limits?.contacts && limits.contacts > 0
-            ? Math.round((data.resources.contacts / limits.contacts) * 100)
-            : 0,
-          remaining: limits?.contacts === -1 ? 'unlimited' : (limits?.contacts || 0) - data.resources.contacts
-        };
-
-        legacyUsage.usage['workflows'] = {
-          current: data.resources.workflows,
-          limit: limits?.workflows || 'unlimited',
-          unlimited: limits?.workflows === -1,
-          percentage: limits?.workflows && limits.workflows > 0
-            ? Math.round((data.resources.workflows / limits.workflows) * 100)
-            : 0,
-          remaining: limits?.workflows === -1 ? 'unlimited' : (limits?.workflows || 0) - data.resources.workflows
-        };
-
-        legacyUsage.usage['forms'] = {
-          current: data.resources.forms,
-          limit: limits?.forms || 'unlimited',
-          unlimited: limits?.forms === -1,
-          percentage: limits?.forms && limits.forms > 0
-            ? Math.round((data.resources.forms / limits.forms) * 100)
-            : 0,
-          remaining: limits?.forms === -1 ? 'unlimited' : (limits?.forms || 0) - data.resources.forms
-        };
-
-        legacyUsage.usage['landing_pages'] = {
-          current: data.resources.landingPages,
-          limit: limits?.landing_pages || 'unlimited',
-          unlimited: limits?.landing_pages === -1,
-          percentage: limits?.landing_pages && limits.landing_pages > 0
-            ? Math.round((data.resources.landingPages / limits.landing_pages) * 100)
-            : 0,
-          remaining: limits?.landing_pages === -1 ? 'unlimited' : (limits?.landing_pages || 0) - data.resources.landingPages
-        };
-
-        setUsage(legacyUsage);
-      }
-    } catch (err: unknown) {
-      console.error('Failed to fetch usage:', err);
-    }
-  }, [isAuthenticated, organizationId]);
-
-  // Fetch available plans
-  const fetchPlans = useCallback(async () => {
-    try {
-      const response = await billingApi.getPlans();
-      if (response.success && response.data) {
-        const legacyPlans: SubscriptionPlan[] = response.data.map(plan => ({
-          id: plan.id,
-          name: plan.id,
-          displayName: plan.displayName,
-          description: plan.description,
-          tierLevel: plan.tier,
-          pricing: plan.pricing,
-          features: {}, // Mapped from constants if needed
-          limits: plan.limits,
-          trialDays: 14, // Default trial
-          isDefault: plan.id === 'starter'
-        }));
-        setPlans(legacyPlans);
-      }
-    } catch (err: unknown) {
-      console.error('Failed to fetch plans:', err);
-    }
-  }, []);
-
-  // Initial load — no-op on public/marketing paths (/home, /login, /register, …)
-  useEffect(() => {
-    if (skipFetch || !isAuthenticated) {
-      setIsLoading(false);
-      setSubscription(null);
-      setUsage(null);
-      subscriptionLimitsRef.current = undefined;
-      supportingDataOrganizationRef.current = null;
-      return;
-    }
-
-    if (bootstrap.error) {
-      setError(bootstrap.error instanceof Error ? bootstrap.error.message : 'Failed to load subscription');
-      setIsLoading(false);
-      return;
-    }
-
-    if (!bootstrap.data || organizationId === null) {
-      setIsLoading(bootstrap.isLoading);
-      return;
-    }
-
-    const legacySub = toLegacySubscription(bootstrap.data.billingStatus);
-    subscriptionLimitsRef.current = legacySub.limits;
-    setSubscription(legacySub);
-    setError(null);
-
-    if (supportingDataOrganizationRef.current === organizationId) {
-      setIsLoading(false);
-      return;
-    }
-
-    supportingDataOrganizationRef.current = organizationId;
-    setIsLoading(true);
-    void Promise.all([fetchPlans(), refreshUsage()]).finally(() => {
-      setIsLoading(false);
-    });
-  }, [
-    bootstrap.data,
-    bootstrap.error,
-    bootstrap.isLoading,
-    fetchPlans,
-    isAuthenticated,
-    organizationId,
-    refreshUsage,
-    skipFetch,
-  ]);
+    if (!bootstrapEnabled) return null;
+    const result = await refetchBootstrap();
+    return result.data?.billingStatus && !result.error ? toLegacySubscription(result.data.billingStatus) : null;
+  }, [bootstrapEnabled, refetchBootstrap]);
 
   // Computed values
   const isTrialing = subscription?.status === 'trialing'
@@ -488,27 +220,6 @@ export function SubscriptionProvider({ children, isAuthenticated = false }: Subs
     const requiredTier = FEATURE_TIERS[feature] || 0;
     return tierLevel >= requiredTier;
   }, [isSubscribed, subscription, tierLevel]);
-
-  // Get usage info for a resource
-  const getUsageInfo = useCallback((usageType: UsageType) => {
-    if (!usage?.usage?.[usageType]) {
-      return null;
-    }
-
-    const info = usage.usage[usageType];
-    const isApproaching = !info.unlimited && info.percentage >= 80;
-    const isExceeded = !info.unlimited && typeof info.limit === 'number' && info.current >= info.limit;
-
-    return {
-      current: info.current,
-      limit: info.limit,
-      percentage: info.percentage,
-      remaining: info.remaining,
-      unlimited: info.unlimited,
-      isApproaching,
-      isExceeded
-    };
-  }, [usage]);
 
   // Check if feature requires upgrade
   const requiresUpgrade = useCallback((feature: FeatureName): boolean => {
@@ -538,16 +249,12 @@ export function SubscriptionProvider({ children, isAuthenticated = false }: Subs
     if (!result.success || !result.data) {
       throw new Error(result.error || 'Failed to start Solo trial');
     }
-    const legacySub = toLegacySubscription(result.data);
-    subscriptionLimitsRef.current = legacySub.limits;
-    setSubscription(legacySub);
-    setError(null);
     queryClient.setQueryData<OrganizationBootstrap>(
       organizationBootstrapQueryKey(organizationId),
       (current) => current ? { ...current, billingStatus: result.data! } : current,
     );
-    await refreshUsage();
-  }, [organizationId, queryClient, refreshUsage]);
+    await queryClient.invalidateQueries({ queryKey: ['billing', 'usage', organizationId] });
+  }, [organizationId, queryClient]);
 
   // Open billing portal
   const openBillingPortal = useCallback(async () => {
@@ -561,8 +268,6 @@ export function SubscriptionProvider({ children, isAuthenticated = false }: Subs
 
   const stateValue: SubscriptionStateContextType = useMemo(() => ({
     subscription,
-    usage,
-    plans,
     isLoading,
     error,
     isSubscribed,
@@ -572,8 +277,6 @@ export function SubscriptionProvider({ children, isAuthenticated = false }: Subs
     planName,
   }), [
     subscription,
-    usage,
-    plans,
     isLoading,
     error,
     isSubscribed,
@@ -585,21 +288,17 @@ export function SubscriptionProvider({ children, isAuthenticated = false }: Subs
 
   const featuresValue: SubscriptionFeaturesContextType = useMemo(() => ({
     hasFeature,
-    getUsageInfo,
     requiresUpgrade,
     getRequiredTier,
     refreshSubscription,
-    refreshUsage,
     startSoloTrial,
     startCheckout,
     openBillingPortal
   }), [
     hasFeature,
-    getUsageInfo,
     requiresUpgrade,
     getRequiredTier,
     refreshSubscription,
-    refreshUsage,
     startSoloTrial,
     startCheckout,
     openBillingPortal

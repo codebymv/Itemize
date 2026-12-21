@@ -1,3 +1,4 @@
+import { AVAILABLE_PLANS_PATH } from '@/lib/settingsNavigation';
 /**
  * TrialBanner Component
  * 
@@ -114,8 +115,8 @@ export function TrialBanner({
     }
   };
 
-  const handleAddPayment = () => {
-    navigate('/settings');
+  const handleViewPlans = () => {
+    navigate(AVAILABLE_PLANS_PATH);
   };
 
   const handleDismiss = () => {
@@ -146,15 +147,15 @@ export function TrialBanner({
           
           <div className="flex items-center gap-3">
             <button
-              onClick={handleAddPayment}
+              onClick={handleViewPlans}
               className={cn(
                 'px-4 py-2 text-sm font-medium border rounded-md transition-colors',
                 'focus:outline-none focus:ring-2 focus:ring-offset-2',
                 styles.button
               )}
-              aria-label="Open subscription settings to add a payment method"
+              aria-label="View available plans"
             >
-              Add Payment Method
+              View plans
             </button>
             
             <button
@@ -199,16 +200,16 @@ export function TrialBanner({
           </div>
           
           <button
-            onClick={handleAddPayment}
+            onClick={handleViewPlans}
             className={cn(
               'w-full px-4 py-2 text-sm font-medium border rounded-md transition-colors',
               'focus:outline-none focus:ring-2 focus:ring-offset-2',
               'min-h-[44px]', // Touch-friendly minimum size
               styles.button
             )}
-            aria-label="Open subscription settings to add a payment method"
+            aria-label="View available plans"
           >
-            Add Payment Method
+            View plans
           </button>
         </div>
       </div>

@@ -1,3 +1,4 @@
+import type { DocumentStatusSummary } from '../common/document-summary';
 import { eligibleOrganization } from '../launch/policy';
 import { approvalMethod, effectiveStatus } from './estimate-approval.sql';
 import { Inject, Injectable } from '@nestjs/common';
@@ -206,6 +207,9 @@ export type EstimateCriteria = {
   offset: number;
 };
 
+const listStatus = `CASE WHEN e.status = 'sent' AND e.valid_until < CURRENT_DATE
+  THEN 'expired' ELSE ${effectiveStatus('e')} END`;
+
 const termsLocked = `e.status <> 'draft' OR EXISTS (
   SELECT 1 FROM estimate_email_deliveries d WHERE d.estimate_id=e.id
     AND d.organization_id=e.organization_id AND d.delivery_type='estimate_sent' AND d.status <> 'dead_letter')`;
@@ -245,6 +249,20 @@ export class EstimatesRepository {
     return result.rows[0] ?? null;
   }
 
+  async statusSummary(organizationId: number): Promise<DocumentStatusSummary[]> {
+    const result = await this.pool.query<DocumentStatusSummary>(
+      `SELECT status, currency, COUNT(*)::int AS count, SUM(amount)::text AS amount
+       FROM (
+         SELECT ${listStatus} AS status, e.currency, e.total AS amount
+         FROM estimates e WHERE e.organization_id = $1
+       ) documents
+       WHERE status IS NOT NULL
+       GROUP BY status, currency ORDER BY status, currency`,
+      [organizationId],
+    );
+    return result.rows;
+  }
+
   async findPage(
     criteria: EstimateCriteria,
   ): Promise<{ rows: EstimateRow[]; total: number }> {
@@ -252,7 +270,7 @@ export class EstimatesRepository {
     const clauses = ['e.organization_id = $1'];
     if (criteria.status !== undefined) {
       values.push(criteria.status);
-      clauses.push(`${effectiveStatus('e')} = $${values.length}`);
+      clauses.push(`${listStatus} = $${values.length}`);
     }
     if (criteria.contactId !== undefined) {
       values.push(criteria.contactId);
@@ -262,7 +280,8 @@ export class EstimatesRepository {
       values.push(criteria.searchPattern);
       clauses.push(
         `(e.estimate_number ILIKE $${values.length} ESCAPE '\\' OR ` +
-        `e.customer_name ILIKE $${values.length} ESCAPE '\\')`,
+        `e.customer_name ILIKE $${values.length} ESCAPE '\\' OR ` +
+        `EXISTS (SELECT 1 FROM contacts search_contact WHERE search_contact.organization_id = e.organization_id AND search_contact.id = e.contact_id AND concat_ws(' ', search_contact.first_name, search_contact.last_name) ILIKE $${values.length} ESCAPE '\\'))`,
       );
     }
     const where = clauses.join(' AND ');

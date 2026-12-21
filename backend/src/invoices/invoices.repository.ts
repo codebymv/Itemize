@@ -1,3 +1,4 @@
+import type { DocumentStatusSummary } from '../common/document-summary';
 import { eligibleOrganization } from '../launch/policy';
 import { Inject, Injectable } from '@nestjs/common';
 import { Pool, PoolClient } from 'pg';
@@ -268,12 +269,34 @@ export class InvoicesRepository {
     return /^acct_[A-Za-z0-9]+$/.test(accountId) ? accountId : null;
   }
 
+  async statusSummary(organizationId: number): Promise<DocumentStatusSummary[]> {
+    const result = await this.pool.query<DocumentStatusSummary>(
+      `SELECT status, currency, COUNT(*)::int AS count, SUM(amount)::text AS amount
+       FROM (
+         SELECT CASE
+                  WHEN status IN ('draft', 'paid') THEN status::text
+                  WHEN status = 'overdue' OR due_date < CURRENT_DATE THEN 'overdue'
+                  WHEN due_date <= CURRENT_DATE + 30 THEN 'dueWithin30'
+                END AS status,
+                currency, CASE WHEN status IN ('draft', 'paid') THEN total ELSE amount_due END AS amount
+         FROM invoices
+         WHERE organization_id = $1 AND status IN ('draft', 'paid', 'sent', 'viewed', 'partial', 'overdue')
+       ) documents
+       WHERE status IS NOT NULL
+       GROUP BY status, currency ORDER BY status, currency`,
+      [organizationId],
+    );
+    return result.rows;
+  }
+
   async findPage(
     criteria: InvoiceCriteria,
   ): Promise<{ rows: InvoiceRow[]; total: number }> {
     const values: unknown[] = [criteria.organizationId];
     const clauses = ['i.organization_id = $1'];
-    if (criteria.status !== undefined) {
+    if (criteria.status === 'unpaid') {
+      clauses.push("i.status IN ('sent', 'viewed', 'partial', 'overdue')");
+    } else if (criteria.status !== undefined) {
       values.push(criteria.status);
       clauses.push(`i.status = $${values.length}`);
     }
@@ -286,7 +309,8 @@ export class InvoicesRepository {
       clauses.push(
         `(i.invoice_number ILIKE $${values.length} ESCAPE '\\' OR ` +
         `i.customer_name ILIKE $${values.length} ESCAPE '\\' OR ` +
-        `i.customer_email ILIKE $${values.length} ESCAPE '\\')`,
+        `i.customer_email ILIKE $${values.length} ESCAPE '\\' OR ` +
+        `EXISTS (SELECT 1 FROM contacts search_contact WHERE search_contact.organization_id = i.organization_id AND search_contact.id = i.contact_id AND concat_ws(' ', search_contact.first_name, search_contact.last_name) ILIKE $${values.length} ESCAPE '\\'))`,
       );
     }
     const where = clauses.join(' AND ');

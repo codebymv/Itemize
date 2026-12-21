@@ -8,6 +8,7 @@ import Placeholder from '@tiptap/extension-placeholder';
 import { TextStyle } from '@tiptap/extension-text-style';
 import Mention from '@tiptap/extension-mention';
 import { useNavigate } from 'react-router-dom';
+import { AVAILABLE_PLANS_PATH } from '@/lib/settingsNavigation';
 import { Sparkles } from 'lucide-react';
 import { RichTextToolbar } from './RichTextToolbar';
 import { SuggestionActions } from '@/components/ai/SuggestionActions';
@@ -92,7 +93,7 @@ export const RichNoteContent: React.FC<RichNoteContentProps> = ({
     frames,
     closed: closedSigils(access.has),
     onLinkContact,
-    onUpgrade: () => navigate('/settings'),
+    onUpgrade: () => navigate(AVAILABLE_PLANS_PATH),
   };
   const rootRef = useRef<HTMLDivElement>(null);
   

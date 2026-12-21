@@ -658,7 +658,12 @@ describe('visual language: width decisions', () => {
     expect(read('pages/workspace/ArchivePage.tsx')).toContain('<ExpandedRowHeader');
     for (const page of ['InvoicesPage', 'EstimatesPage', 'PaymentsPage', 'RecurringInvoicesPage', 'ProductsPage']) {
       const body = read(`pages/invoices/${page}.tsx`);
-      expect(body, `${page} row root is the expanded-row-header container`).toContain('expanded-row-header ');
+      if (page === 'InvoicesPage' || page === 'EstimatesPage') {
+        expect(body).toContain('<ExpandedRowHeader');
+        expect(body).toContain('<ExpandedRowToggle');
+      } else {
+        expect(body, `${page} row root is the expanded-row-header container`).toContain('expanded-row-header ');
+      }
       expect(body, `${page} has no viewport-tier show/hide on its row`).not.toMatch(/\b(?:hidden (?:sm|md|lg):(?:block|flex)|(?:sm|md|lg):hidden)\b/);
     }
   });

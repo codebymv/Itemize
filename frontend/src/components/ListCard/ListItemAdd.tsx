@@ -103,7 +103,7 @@ export const ListItemAdd: React.FC<ListItemAddProps> = ({
         <Button
           type="button"
           size="sm"
-          variant="secondary"
+          variant="accentGhost"
           onClick={handleAddItem}
           className="h-8 w-8 p-0"
           disabled={!newItemText.trim()}

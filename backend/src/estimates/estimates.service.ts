@@ -28,6 +28,10 @@ const STATUSES = new Set(['draft', 'sent', 'accepted', 'declined', 'expired', 'u
 export class EstimatesService {
   constructor(private readonly estimates: EstimatesRepository) {}
 
+  statusSummary(organizationId: number) {
+    return this.estimates.statusSummary(organizationId);
+  }
+
   async list(
     organizationId: number,
     filter: EstimateFilterInput = {},

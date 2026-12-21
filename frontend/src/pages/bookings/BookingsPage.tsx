@@ -312,7 +312,7 @@ export function BookingsPage() {
                                                         </DropdownMenuTrigger>
                                                         <DropdownMenuContent align="end" onClick={event => event.stopPropagation()}>
                                                         <DropdownMenuItem onClick={() => openReschedule(booking)}><CalendarClock className="mr-2 h-4 w-4" />Reschedule</DropdownMenuItem>
-                                                        <DropdownMenuItem onClick={() => void handleCancelBooking(booking.id)} className="text-destructive focus:text-destructive"><X className="mr-2 h-4 w-4" />Cancel booking</DropdownMenuItem>
+                                                        <DropdownMenuItem onClick={() => void handleCancelBooking(booking.id)} variant="destructive"><X className="mr-2 h-4 w-4" />Cancel booking</DropdownMenuItem>
                                                         </DropdownMenuContent>
                                                     </DropdownMenu>
                                                 ) : null}

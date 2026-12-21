@@ -1,3 +1,4 @@
+import { LedgerPagination } from './components/LedgerPagination';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuthState } from '@/contexts/AuthContext';
@@ -964,38 +965,9 @@ export function PaymentsPage() {
                 </CardContent>
             </Card>
 
-            {!loading && !loadError && pageInfo.totalPages > 1 && (
-                <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <p className="text-sm text-muted-foreground">
-                        Showing {((pageInfo.page - 1) * pageInfo.pageSize) + 1} to{' '}
-                        {Math.min(pageInfo.page * pageInfo.pageSize, pageInfo.total)} of{' '}
-                        {pageInfo.total} payments
-                    </p>
-                    <div className="flex items-center gap-2">
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => {
-                                setPage(current => Math.max(1, current - 1));
-                                setExpandedId(null);
-                            }}
-                            disabled={!pageInfo.hasPreviousPage}
-                        >
-                            Previous
-                        </Button>
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => {
-                                setPage(current => current + 1);
-                                setExpandedId(null);
-                            }}
-                            disabled={!pageInfo.hasNextPage}
-                        >
-                            Next
-                        </Button>
-                    </div>
-                </div>
+            {!loading && !loadError && (
+                <LedgerPagination label="payments" {...pageInfo}
+                    onChange={next => { setPage(next); setExpandedId(null); }} />
             )}
         {onboardingFeatureKey && ONBOARDING_CONTENT[onboardingFeatureKey] && (
             <OnboardingModal

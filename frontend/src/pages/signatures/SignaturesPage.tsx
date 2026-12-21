@@ -21,7 +21,6 @@ import { useToast } from '@/hooks/use-toast';
 import { useOrganization } from '@/hooks/useOrganization';
 import { QUERY_STALE_TIME_MS, shouldRetryQuery } from '@/lib/queryPolicy';
 import { ListRowSkeleton } from '@/components/ui/loading-skeletons';
-import FieldPlacementCanvas from './components/FieldPlacementCanvas';
 import { getRecipientStatusVisual, getSignatureOperationalVisual } from './constants/signatureConstants';
 import { type DocumentStatusFilter } from './signatureCatalog';
 import {
@@ -49,6 +48,8 @@ const statusesForFilter: Record<DocumentStatusFilter, SignatureDocument['status'
   completed: ['completed'],
   invalid: ['cancelled', 'expired'],
 };
+
+const FieldPlacementCanvas = React.lazy(() => import('./components/FieldPlacementCanvas'));
 
 export function SignaturesPage() {
   const navigate = useNavigate();
@@ -453,7 +454,7 @@ export function SignaturesPage() {
                                       <DropdownMenuSeparator />
                                       <DropdownMenuItem
                                         onClick={() => setDeleteDocumentId(doc.id)}
-                                        className="text-destructive focus:text-destructive"
+                                        variant="destructive"
                                       >
                                         <Trash2 className="h-4 w-4 mr-2" />Delete
                                       </DropdownMenuItem>
@@ -642,18 +643,20 @@ export function SignaturesPage() {
                                 {(expandedDocumentData.document.status === 'completed'
                                   ? expandedDocumentData.document.signed_file_url
                                   : expandedDocumentData.document.file_url) ? (
-                                  <FieldPlacementCanvas
-                                    fields={expandedDocumentData.document.status === 'completed'
-                                      ? []
-                                      : expandedDocumentData.fields}
-                                    onChange={() => undefined}
-                                    fileUrl={expandedDocumentData.document.status === 'completed'
-                                      ? expandedDocumentData.document.signed_file_url!
-                                      : expandedDocumentData.document.file_url!}
-                                    roles={expandedDocumentData.recipients.map((recipient) => recipient.role_name || '').filter(Boolean)}
-                                    documentId={expandedDocumentData.document.id}
-                                    readOnly
-                                  />
+                                  <React.Suspense fallback={<p role="status">Loading preview…</p>}>
+                                    <FieldPlacementCanvas
+                                      fields={expandedDocumentData.document.status === 'completed'
+                                        ? []
+                                        : expandedDocumentData.fields}
+                                      onChange={() => undefined}
+                                      fileUrl={expandedDocumentData.document.status === 'completed'
+                                        ? expandedDocumentData.document.signed_file_url!
+                                        : expandedDocumentData.document.file_url!}
+                                      roles={expandedDocumentData.recipients.map((recipient) => recipient.role_name || '').filter(Boolean)}
+                                      documentId={expandedDocumentData.document.id}
+                                      readOnly
+                                    />
+                                  </React.Suspense>
                                 ) : (
                                   <div className="text-sm text-muted-foreground">
                                     Upload a PDF to preview field placement.

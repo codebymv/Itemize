@@ -5,7 +5,6 @@
 
 // Legacy components (kept for backward compatibility)
 export { FeatureGate } from './FeatureGate';
-export { UsageMeter } from './UsageMeter';
 export { UpgradePrompt } from './UpgradePrompt';
 
 // New components (gleamai pattern)

@@ -77,7 +77,7 @@ const ContactsPage = React.lazy(() => import("./pages/contacts/ContactsPage"));
 const ClientTaskOrganizationGate = React.lazy(() => import("./pages/contacts/components/ClientTaskOrganizationGate"));
 const ContactDetailPage = React.lazy(() => import("./pages/contacts/ContactDetailPage"));
 const PipelinesPage = React.lazy(() => import("./pages/pipelines/PipelinesPage"));
-const AutomationsPage = React.lazy(() => import("./pages/automations").then(m => ({ default: m.AutomationsPage })));
+const AutomationsPage = React.lazy(() => import("./pages/automations/AutomationsPage").then(m => ({ default: m.AutomationsPage })));
 const WorkflowBuilderPage = React.lazy(() => import("./pages/automations/WorkflowBuilderPage"));
 const CalendarsPage = React.lazy(() => import("./pages/calendars/CalendarsPage"));
 const CalendarSettingsPage = React.lazy(() => import("./pages/calendars/CalendarSettingsPage"));
@@ -87,9 +87,9 @@ const FormsPage = React.lazy(() => import("./pages/forms/FormsPage"));
 const FormEditorPage = React.lazy(() => import("./pages/forms/FormEditorPage"));
 const PublicFormPage = React.lazy(() => import("./pages/forms/PublicFormPage"));
 const InboxPage = React.lazy(() => import("./pages/inbox/InboxPage"));
-const ContentsPage = React.lazy(() => import("./pages/workspace").then(m => ({ default: m.ContentsPage })));
-const SharedPage = React.lazy(() => import("./pages/workspace").then(m => ({ default: m.SharedPage })));
-const ArchivePage = React.lazy(() => import("./pages/workspace").then(m => ({ default: m.ArchivePage })));
+const ContentsPage = React.lazy(() => import("./pages/workspace/ContentsPage").then(m => ({ default: m.ContentsPage })));
+const SharedPage = React.lazy(() => import("./pages/workspace/SharedPage").then(m => ({ default: m.SharedPage })));
+const ArchivePage = React.lazy(() => import("./pages/workspace/ArchivePage").then(m => ({ default: m.ArchivePage })));
 
 // New pages for expanded navigation
 const SegmentsPage = React.lazy(() => import("./pages/segments/SegmentsPage"));

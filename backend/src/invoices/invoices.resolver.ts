@@ -1,3 +1,4 @@
+import { DocumentStatusSummary } from '../common/document-summary';
 import { Args, Int, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { CsrfProtected, OrganizationScoped, RequiresPlan } from '../common/metadata';
 import { PageInput } from '../common/pagination';
@@ -33,6 +34,12 @@ export class InvoicesResolver {
     private readonly paymentLinks: InvoicePaymentLinkService,
     private readonly requestContext: RequestContextService,
   ) {}
+
+  @OrganizationScoped()
+  @Query(() => [DocumentStatusSummary])
+  invoiceStatusSummary(): Promise<DocumentStatusSummary[]> {
+    return this.invoices.statusSummary(this.organizationId());
+  }
 
   @OrganizationScoped()
   @Query(() => InvoicePage, { name: 'invoices' })

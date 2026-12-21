@@ -1,7 +1,7 @@
 import { useEmailOutcomeRefresh } from '@/hooks/useEmailOutcomeRefresh';
 import { useLaunch } from '@/contexts/launch-access';
 import { EmailDeliveryStatus } from '@/components/EmailDeliveryStatus';
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
     Plus,
@@ -11,7 +11,6 @@ import {
     Send,
     ArrowRight,
     Pencil,
-    ChevronDown,
     Loader2,
     PieChart,
 } from 'lucide-react';
@@ -55,7 +54,9 @@ import { EmptyState } from '@/components/EmptyState';
 import { ErrorState } from '@/components/ErrorState';
 import { OrganizationErrorState } from '@/components/OrganizationErrorState';
 import { StatCard } from '@/components/StatCard';
-import { ResponsiveMoneyValue } from '@/components/ui/responsive-value';
+import { documentSummary } from './components/DocumentSummary';
+import { LedgerPagination } from './components/LedgerPagination';
+import { useDocumentList } from './hooks/useDocumentList';
 import { ResponsiveCardRail } from '@/components/layout/ResponsiveCardRail';
 import { FramedSection } from '@/components/ui/framed-section';
 import { useRouteOnboarding } from '@/hooks/useOnboardingTrigger';
@@ -64,7 +65,7 @@ import { ONBOARDING_CONTENT } from '@/config/onboardingContent';
 import { formatDateOnly } from './utils/invoiceFormatters';
 import { DeleteDialog } from '@/components/ui/delete-dialog';
 import { InvoicePreviewCard } from './components/InvoicePreviewCard';
-import { cn } from '@/lib/utils';
+import { ExpandedRowHeader, ExpandedRowToggle } from '@/components/ui/expanded-row-header';
 import { getEstimateStatusVisual } from './constants/estimateConstants';
 import { ExpandedRowActionLabel, ExpandedRowActions } from '@/components/ui/expanded-row';
 
@@ -93,6 +94,11 @@ const getEffectiveEstimateStatus = (estimate: Estimate): Estimate['status'] => {
 };
 
 export function EstimatesPage() {
+    const organization = useOrganization();
+    return <WorkspaceEstimates key={organization.organizationId} organization={organization} />;
+}
+
+function WorkspaceEstimates({ organization }: { organization: ReturnType<typeof useOrganization> }) {
     const navigate = useNavigate();
     const { toast } = useToast();
     // Route-aware onboarding (will show 'invoices' onboarding for all Sales & Payments routes)
@@ -105,22 +111,19 @@ export function EstimatesPage() {
     } = useRouteOnboarding();
 
     const sendOffered = useLaunch().has('estimateDelivery');
-    const [estimates, setEstimates] = useState<Estimate[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [loadError, setLoadError] = useState<string | null>(null);
-    const { organizationId, error: initError } = useOrganization({
-        onError: () => {
-            toast({ title: 'Error', description: 'Failed to initialize', variant: 'destructive' });
-            return 'Failed to initialize';
-        }
-    });
-    const [searchQuery, setSearchQuery] = useState('');
-    const [activeTab, setActiveTab] = useState<string>('all');
+    const { organizationId, error: initError, isLoading: orgLoading } = organization;
+    const {
+        rows: estimates, loading: pageLoading, loadError: pageError, pagination, setPage,
+        activeTab, setActiveTab, searchQuery, setSearchQuery, refresh: fetchEstimates,
+        summary, summaryLoading, summaryFailed, expandedId, togglePreview, preview,
+    } = useDocumentList<Estimate>('estimates', orgLoading ? null : organizationId, async (params, org) => {
+        const result = await getEstimates({ ...params, status: params.status as Estimate['status'] | 'all' }, org);
+        return { rows: result.estimates, pagination: result.pagination };
+    }, getEstimate);
+    const { data: expandedEstimateData, isPending: loadingPreview, isError: previewError } = preview;
+    const loading = orgLoading || pageLoading;
+    const loadError = initError || pageError;
     const [estimateToDelete, setEstimateToDelete] = useState<Estimate | null>(null);
-    const [expandedEstimateId, setExpandedEstimateId] = useState<number | null>(null);
-    const [expandedEstimateData, setExpandedEstimateData] = useState<Estimate | null>(null);
-    const [loadingPreview, setLoadingPreview] = useState(false);
-    const [previewError, setPreviewError] = useState(false);
     const [sendingEstimateId, setSendingEstimateId] = useState<number | null>(null);
     const {
         begin: beginEstimateSend,
@@ -128,35 +131,7 @@ export function EstimatesPage() {
         reset: resetEstimateSend,
     } = useStableMutationKey('estimate-list-send');
 
-    useEffect(() => {
-        if (!organizationId) {
-            setLoading(false);
-        }
-    }, [organizationId]);
-
-    useEffect(() => {
-        if (initError) setLoadError(initError);
-    }, [initError]);
-
-    const fetchEstimates = useCallback(async (quiet = false) => {
-        if (!organizationId) return;
-        if (!quiet) setLoading(true);
-        if (!quiet) setLoadError(null);
-        try {
-            const response = await getEstimates({}, organizationId);
-            setEstimates(response.estimates);
-        } catch (error) {
-            if (!quiet) setLoadError('Estimates could not be loaded. Please try again.');
-        } finally {
-            if (!quiet) setLoading(false);
-        }
-    }, [organizationId]);
-
     useEmailOutcomeRefresh(estimates, fetchEstimates);
-
-    useEffect(() => {
-        fetchEstimates();
-    }, [fetchEstimates]);
 
     const handleSendEstimate = async (id: number) => {
         if (!organizationId) return;
@@ -199,7 +174,7 @@ export function EstimatesPage() {
         if (!organizationId || !estimateToDelete) return false;
         try {
             await deleteEstimate(estimateToDelete.id, organizationId);
-            setEstimates(prev => prev.filter(e => e.id !== estimateToDelete.id));
+            await fetchEstimates();
             setEstimateToDelete(null);
             return true;
         } catch (error) {
@@ -207,36 +182,10 @@ export function EstimatesPage() {
         }
     };
 
-    const loadExpandedEstimate = async (estimateId: number) => {
-        setExpandedEstimateId(estimateId);
-        setExpandedEstimateData(null);
-        setPreviewError(false);
-        setLoadingPreview(true);
-        try {
-            const estimate = await getEstimate(estimateId, organizationId || undefined);
-            setExpandedEstimateData(estimate);
-        } catch {
-            setPreviewError(true);
-        } finally {
-            setLoadingPreview(false);
-        }
-    };
-
-    const handleToggleExpand = (estimateId: number, event?: React.MouseEvent) => {
-        event?.stopPropagation();
-        if (expandedEstimateId === estimateId) {
-            setExpandedEstimateId(null);
-            setExpandedEstimateData(null);
-            setPreviewError(false);
-            return;
-        }
-        void loadExpandedEstimate(estimateId);
-    };
-
-    const formatCurrency = (amount: number) => {
+    const formatCurrency = (amount: number, currency = 'USD') => {
         return new Intl.NumberFormat('en-US', {
             style: 'currency',
-            currency: 'USD'
+            currency
         }).format(amount || 0);
     };
 
@@ -247,55 +196,6 @@ export function EstimatesPage() {
         }
         return 'Unknown';
     };
-
-    const stats = useMemo(() => {
-        const summarize = (status: Estimate['status']) => {
-            const matches = estimates.filter(estimate => getEffectiveEstimateStatus(estimate) === status);
-            return {
-                total: matches.reduce((sum, estimate) => sum + (estimate.total || 0), 0),
-                count: matches.length,
-            };
-        };
-
-        return {
-            expired: summarize('expired'),
-            draft: summarize('draft'),
-            sent: summarize('sent'),
-            accepted: summarize('accepted'),
-        };
-    }, [estimates]);
-
-    const filteredEstimates = useMemo(() => {
-        let filtered = estimates;
-
-        switch (activeTab) {
-            case 'draft':
-                filtered = filtered.filter(e => getEffectiveEstimateStatus(e) === 'draft');
-                break;
-            case 'sent':
-                filtered = filtered.filter(e => getEffectiveEstimateStatus(e) === 'sent');
-                break;
-            case 'accepted':
-                filtered = filtered.filter(e => getEffectiveEstimateStatus(e) === 'accepted');
-                break;
-            case 'declined':
-                filtered = filtered.filter(e => getEffectiveEstimateStatus(e) === 'declined');
-                break;
-            case 'expired':
-                filtered = filtered.filter(e => getEffectiveEstimateStatus(e) === 'expired');
-                break;
-        }
-
-        if (searchQuery) {
-            const query = searchQuery.toLowerCase();
-            filtered = filtered.filter(e =>
-                e.estimate_number?.toLowerCase().includes(query) ||
-                getContactName(e).toLowerCase().includes(query)
-            );
-        }
-
-        return filtered;
-    }, [estimates, activeTab, searchQuery]);
 
     const headerFilterCount = Number(activeTab !== 'all');
     const headerQueryCount = headerFilterCount + Number(searchQuery.trim().length > 0);
@@ -353,7 +253,11 @@ export function EstimatesPage() {
                 ),
             }}
         >
-            {!loadError && (
+            {!loadError && summaryFailed && (
+                <ErrorState kind="section" title="Unable to load estimate overview"
+                    description="Totals are temporarily unavailable." onAction={() => void fetchEstimates()} />
+            )}
+            {!loadError && !summaryFailed && (
             <FramedSection title="Overview" icon={PieChart} className="mb-6">
               <ResponsiveCardRail
                   label="Estimate status summary"
@@ -363,38 +267,34 @@ export function EstimatesPage() {
                 <StatCard
                     title="Expired"
                     badgeText="Expired"
-                    value={<ResponsiveMoneyValue amount={stats.expired.total} currency="USD" locale="en-US" />}
+                    {...documentSummary(summary, 'expired', 'estimate')}
                     icon={getEstimateStatusVisual('expired').icon}
-                    description={`${stats.expired.count} estimate${stats.expired.count !== 1 ? 's' : ''}`}
                     colorTheme={getEstimateStatusVisual('expired').theme}
-                    isLoading={loading}
+                    isLoading={summaryLoading}
                 />
                 <StatCard
                     title="Draft"
                     badgeText="Draft"
-                    value={<ResponsiveMoneyValue amount={stats.draft.total} currency="USD" locale="en-US" />}
+                    {...documentSummary(summary, 'draft', 'estimate')}
                     icon={getEstimateStatusVisual('draft').icon}
-                    description={`${stats.draft.count} estimate${stats.draft.count !== 1 ? 's' : ''}`}
                     colorTheme={getEstimateStatusVisual('draft').theme}
-                    isLoading={loading}
+                    isLoading={summaryLoading}
                 />
                 <StatCard
                     title="Sent"
                     badgeText="Sent"
-                    value={<ResponsiveMoneyValue amount={stats.sent.total} currency="USD" locale="en-US" />}
+                    {...documentSummary(summary, 'sent', 'estimate')}
                     icon={getEstimateStatusVisual('sent').icon}
-                    description={`${stats.sent.count} estimate${stats.sent.count !== 1 ? 's' : ''}`}
                     colorTheme={getEstimateStatusVisual('sent').theme}
-                    isLoading={loading}
+                    isLoading={summaryLoading}
                 />
                 <StatCard
                     title="Accepted"
                     badgeText="Accepted"
-                    value={<ResponsiveMoneyValue amount={stats.accepted.total} currency="USD" locale="en-US" />}
+                    {...documentSummary(summary, 'accepted', 'estimate')}
                     icon={getEstimateStatusVisual('accepted').icon}
-                    description={`${stats.accepted.count} estimate${stats.accepted.count !== 1 ? 's' : ''}`}
                     colorTheme={getEstimateStatusVisual('accepted').theme}
-                    isLoading={loading}
+                    isLoading={summaryLoading}
                 />
               </ResponsiveCardRail>
             </FramedSection>
@@ -413,7 +313,7 @@ export function EstimatesPage() {
                         ) : (
                             <ErrorState kind="section" title="Unable to load estimates" description={loadError} onAction={() => void fetchEstimates()} />
                         )
-                    ) : filteredEstimates.length === 0 ? (
+                    ) : estimates.length === 0 ? (
                         <EmptyState
                             icon={FileText}
                             kind={headerQueryCount > 0 ? 'results' : 'collection'}
@@ -427,8 +327,8 @@ export function EstimatesPage() {
                         />
                     ) : (
                         <div className="divide-y">
-                            {filteredEstimates.map((estimate) => {
-                                const isExpanded = expandedEstimateId === estimate.id;
+                            {estimates.map((estimate) => {
+                                const isExpanded = expandedId === estimate.id;
                                 const effectiveStatus = getEffectiveEstimateStatus(estimate);
                                 const statusVisual = getEstimateStatusVisual(effectiveStatus);
                                 const canDelete = !estimate.approval_method && !estimate.converted_invoice_id;
@@ -439,114 +339,107 @@ export function EstimatesPage() {
                                 return (
                                     <div key={estimate.id}>
                                         <div
-                                            className="expanded-row-header group cursor-pointer p-4 interaction-row"
-                                            onClick={(event) => handleToggleExpand(estimate.id, event)}
+                                            className="group cursor-pointer p-4 interaction-row"
+                                            onClick={() => togglePreview(estimate.id)}
                                         >
-                                            <div className="flex items-center justify-between">
-                                                <div className="flex min-w-0 flex-1 items-center gap-2">
+                                            <ExpandedRowHeader
+                                                leading={(
                                                     <div className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full @[40rem]:h-10 @[40rem]:w-10 ${statusVisual.iconBackgroundClass}`}>
                                                         <StatusIcon className={`h-4 w-4 ${statusVisual.iconClass}`} aria-hidden="true" />
                                                     </div>
-                                                    <p className="min-w-0 text-sm font-medium @[40rem]:text-base">{estimate.estimate_number}</p>
-                                                </div>
-
-                                                <div className="flex flex-shrink-0 items-center gap-2">
-                                                    <div className="expanded-row-header__status-lane">
-                                                        <Badge className={`pointer-events-none cursor-default text-xs ${statusVisual.badgeClass}`}>
-                                                            {statusLabel}
-                                                        </Badge>
-                                                    </div>
-                                                    <div className="expanded-row-header__value-lane flex-col items-end text-right">
-                                                        <p className="text-sm font-semibold @[40rem]:text-base">{formatCurrency(estimate.total)}</p>
-                                                    </div>
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="sm"
-                                                        className="h-8 w-8 p-0"
-                                                        aria-label={isExpanded ? 'Collapse estimate preview' : 'Expand estimate preview'}
-                                                        onClick={(event) => handleToggleExpand(estimate.id, event)}
-                                                    >
-                                                        <ChevronDown className={cn(
-                                                            'h-4 w-4 transition-transform',
-                                                            isExpanded ? '' : 'rotate-180',
-                                                        )} />
-                                                    </Button>
-                                                    <DropdownMenu>
-                                                        <DropdownMenuTrigger asChild onClick={(event) => event.stopPropagation()}>
-                                                            <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Estimate actions">
-                                                                <MoreVertical className="h-4 w-4" />
-                                                            </Button>
-                                                        </DropdownMenuTrigger>
-                                                        <DropdownMenuContent align="end" onClick={(event) => event.stopPropagation()}>
-                                                            <DropdownMenuItem onClick={() => navigate(`/estimates/${estimate.id}`)} className="group/menu">
-                                                                <Pencil className="mr-2 h-4 w-4" />{locked ? 'View' : 'Edit'}
-                                                            </DropdownMenuItem>
-                                                            {sendOffered && estimate.status === 'draft' && (
-                                                                <DropdownMenuItem disabled={sendingEstimateId !== null} onClick={() => handleSendEstimate(estimate.id)} className="group/menu">
-                                                                    <Send className="mr-2 h-4 w-4" />Send
-                                                                </DropdownMenuItem>
-                                                            )}
-                                                            {estimate.status === 'accepted' && !estimate.converted_invoice_id && (
-                                                                <DropdownMenuItem onClick={() => handleConvertToInvoice(estimate.id)} className="group/menu">
-                                                                    <ArrowRight className="mr-2 h-4 w-4" />Convert to Invoice
-                                                                </DropdownMenuItem>
-                                                            )}
-                                                            {canDelete && <DropdownMenuSeparator />}
-                                                            {canDelete && <DropdownMenuItem
-                                                                onClick={() => setEstimateToDelete(estimate)}
-                                                                className="text-destructive focus:text-destructive"
-                                                            >
-                                                                <Trash2 className="mr-2 h-4 w-4" />Delete
-                                                            </DropdownMenuItem>}
-                                                        </DropdownMenuContent>
-                                                    </DropdownMenu>
-                                                </div>
-                                            </div>
-
-                                            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 px-6">
-                                                <span className="text-sm font-medium text-muted-foreground">{getContactName(estimate)}</span>
-                                                <span className="expanded-row-header__status-inline">
+                                                )}
+                                                title={estimate.estimate_number}
+                                                status={(
                                                     <Badge className={`pointer-events-none cursor-default text-xs ${statusVisual.badgeClass}`}>
                                                         {statusLabel}
                                                     </Badge>
-                                                </span>
-                                                <EmailDeliveryStatus status={estimate.email_delivery_status} />
-                                                {estimate.converted_invoice_id && (
-                                                    <Badge variant="outline" className="text-xs">Converted</Badge>
                                                 )}
-                                                <span className="text-xs text-muted-foreground">
-                                                    Valid until {formatDateOnly(estimate.valid_until)}
-                                                </span>
-                                            </div>
-
-                                            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 px-6 text-xs text-muted-foreground">
-                                                <span className="expanded-row-header__value-inline font-semibold text-foreground">{formatCurrency(estimate.total)}</span>
-                                                {effectiveStatus === 'expired' && (
-                                                    <span className="font-medium text-red-600 dark:text-red-400">
-                                                        {getWholeDaysSince(estimate.valid_until)}d expired
-                                                    </span>
+                                                value={(
+                                                    <>
+                                                        <p className="text-sm font-semibold @[40rem]:text-base">{formatCurrency(estimate.total, estimate.currency)}</p>
+                                                    </>
                                                 )}
-                                                {effectiveStatus === 'accepted' && estimate.accepted_at && (
-                                                    <span className="font-medium text-green-600 dark:text-green-400">
-                                                        Accepted {getWholeDaysSince(estimate.accepted_at)}d ago
-                                                    </span>
+                                                valueInline={formatCurrency(estimate.total, estimate.currency)}
+                                                trailing={(
+                                                    <>
+                                                        <ExpandedRowToggle
+                                                            label={'estimate preview ' + estimate.estimate_number}
+                                                            expanded={isExpanded}
+                                                            onToggle={() => togglePreview(estimate.id)}
+                                                        />
+                                                        <DropdownMenu>
+                                                            <DropdownMenuTrigger asChild onClick={(event) => event.stopPropagation()}>
+                                                                <Button variant="ghost" size="icon" className="h-9 w-9" aria-label="Estimate actions">
+                                                                    <MoreVertical className="h-4 w-4" />
+                                                                </Button>
+                                                            </DropdownMenuTrigger>
+                                                            <DropdownMenuContent align="end" onClick={(event) => event.stopPropagation()}>
+                                                                <DropdownMenuItem onClick={() => navigate(`/estimates/${estimate.id}`)} className="group/menu">
+                                                                    <Pencil className="mr-2 h-4 w-4" />{locked ? 'View' : 'Edit'}
+                                                                </DropdownMenuItem>
+                                                                {sendOffered && estimate.status === 'draft' && (
+                                                                    <DropdownMenuItem disabled={sendingEstimateId !== null} onClick={() => handleSendEstimate(estimate.id)} className="group/menu">
+                                                                        <Send className="mr-2 h-4 w-4" />Send
+                                                                    </DropdownMenuItem>
+                                                                )}
+                                                                {estimate.status === 'accepted' && !estimate.converted_invoice_id && (
+                                                                    <DropdownMenuItem onClick={() => handleConvertToInvoice(estimate.id)} className="group/menu">
+                                                                        <ArrowRight className="mr-2 h-4 w-4" />Convert to Invoice
+                                                                    </DropdownMenuItem>
+                                                                )}
+                                                                {canDelete && <DropdownMenuSeparator />}
+                                                                {canDelete && <DropdownMenuItem
+                                                                    onClick={() => setEstimateToDelete(estimate)}
+                                                                    variant="destructive"
+                                                                >
+                                                                    <Trash2 className="mr-2 h-4 w-4" />Delete
+                                                                </DropdownMenuItem>}
+                                                            </DropdownMenuContent>
+                                                        </DropdownMenu>
+                                                    </>
                                                 )}
-                                                {effectiveStatus === 'declined' && estimate.declined_at && (
-                                                    <span className="font-medium text-red-600 dark:text-red-400">
-                                                        Declined {getWholeDaysSince(estimate.declined_at)}d ago
-                                                    </span>
+                                                meta={(
+                                                    <>
+                                                        <span className="text-sm font-medium text-muted-foreground">{getContactName(estimate)}</span>
+                                                        <EmailDeliveryStatus status={estimate.email_delivery_status} />
+                                                        {estimate.converted_invoice_id && (
+                                                            <Badge variant="outline" className="text-xs">Converted</Badge>
+                                                        )}
+                                                        <span className="text-xs text-muted-foreground">
+                                                            Valid until {formatDateOnly(estimate.valid_until)}
+                                                        </span>
+                                                    </>
                                                 )}
-                                                {effectiveStatus === 'sent' && estimate.viewed_at && (
-                                                    <span className="font-medium text-orange-600 dark:text-orange-400">
-                                                        Viewed {getWholeDaysSince(estimate.viewed_at)}d ago
-                                                    </span>
+                                                footer={(
+                                                    <>
+                                                        {effectiveStatus === 'expired' && (
+                                                            <span className="font-medium text-red-600 dark:text-red-400">
+                                                                {getWholeDaysSince(estimate.valid_until)}d expired
+                                                            </span>
+                                                        )}
+                                                        {effectiveStatus === 'accepted' && estimate.accepted_at && (
+                                                            <span className="font-medium text-green-600 dark:text-green-400">
+                                                                Accepted {getWholeDaysSince(estimate.accepted_at)}d ago
+                                                            </span>
+                                                        )}
+                                                        {effectiveStatus === 'declined' && estimate.declined_at && (
+                                                            <span className="font-medium text-red-600 dark:text-red-400">
+                                                                Declined {getWholeDaysSince(estimate.declined_at)}d ago
+                                                            </span>
+                                                        )}
+                                                        {effectiveStatus === 'sent' && estimate.viewed_at && (
+                                                            <span className="font-medium text-orange-600 dark:text-orange-400">
+                                                                Viewed {getWholeDaysSince(estimate.viewed_at)}d ago
+                                                            </span>
+                                                        )}
+                                                        {effectiveStatus === 'sent' && !estimate.viewed_at && estimate.sent_at && (
+                                                            <span className="font-medium text-orange-600 dark:text-orange-400">
+                                                                Sent {getWholeDaysSince(estimate.sent_at)}d ago
+                                                            </span>
+                                                        )}
+                                                    </>
                                                 )}
-                                                {effectiveStatus === 'sent' && !estimate.viewed_at && estimate.sent_at && (
-                                                    <span className="font-medium text-orange-600 dark:text-orange-400">
-                                                        Sent {getWholeDaysSince(estimate.sent_at)}d ago
-                                                    </span>
-                                                )}
-                                            </div>
+                                            />
                                         </div>
 
                                         {isExpanded && (
@@ -580,7 +473,7 @@ export function EstimatesPage() {
                                                         icon={FileText}
                                                         title="Unable to load estimate preview"
                                                         description="The estimate is still available to edit."
-                                                        onRetry={() => void loadExpandedEstimate(estimate.id)}
+                                                        onRetry={() => void preview.refetch()}
                                                     />
                                                 ) : expandedEstimateData ? (
                                                     <div className="mx-auto max-w-3xl">
@@ -620,6 +513,10 @@ export function EstimatesPage() {
                     )}
                 </CardContent>
             </Card>
+            {!loading && !loadError && pagination && (
+                <LedgerPagination label="estimates" {...pagination} pageSize={pagination.limit}
+                    onChange={setPage} />
+            )}
         {onboardingFeatureKey && ONBOARDING_CONTENT[onboardingFeatureKey] && (
             <OnboardingModal
                 isOpen={showOnboarding}

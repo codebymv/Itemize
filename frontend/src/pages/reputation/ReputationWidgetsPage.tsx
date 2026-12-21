@@ -158,7 +158,7 @@ export function ReputationWidgetsPage() {
                         <DropdownMenuItem onClick={() => navigate(`/review-widgets/${widget.id}`)}><Pencil className="mr-2 h-4 w-4" />Edit</DropdownMenuItem>
                         <DropdownMenuItem onClick={() => void copyEmbedCode(widget)}><Copy className="mr-2 h-4 w-4" />Copy embed code</DropdownMenuItem>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={() => setWidgetToDelete(widget)} className="text-destructive focus:text-destructive"><Trash2 className="mr-2 h-4 w-4" />Delete</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => setWidgetToDelete(widget)} variant="destructive"><Trash2 className="mr-2 h-4 w-4" />Delete</DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </div>

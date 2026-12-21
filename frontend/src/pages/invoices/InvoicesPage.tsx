@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useLaunch } from '@/contexts/launch-access';
 import { formatCalendarDate } from '@/lib/calendar-date';
 import { useNavigate } from 'react-router-dom';
@@ -13,7 +13,6 @@ import {
     Calendar,
     DollarSign,
     Pencil,
-    ChevronDown,
     ChevronRight,
     Loader2,
     Repeat,
@@ -66,7 +65,7 @@ import { RecordPaymentModal, PaymentData } from './components/RecordPaymentModal
 import { InvoicePreviewCard } from './components/InvoicePreviewCard';
 import { PaymentLinkModal } from '@/components/PaymentLinkModal';
 import { RefreshCw } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { ExpandedRowHeader, ExpandedRowToggle } from '@/components/ui/expanded-row-header';
 import { PageLayout } from '@/components/layout/PageLayout';
 import {
     HeaderAction,
@@ -78,7 +77,9 @@ import { EmptyState } from '@/components/EmptyState';
 import { ErrorState } from '@/components/ErrorState';
 import { OrganizationErrorState } from '@/components/OrganizationErrorState';
 import { StatCard } from '@/components/StatCard';
-import { ResponsiveMoneyValue } from '@/components/ui/responsive-value';
+import { documentSummary } from './components/DocumentSummary';
+import { LedgerPagination } from './components/LedgerPagination';
+import { useDocumentList } from './hooks/useDocumentList';
 import { ResponsiveCardRail } from '@/components/layout/ResponsiveCardRail';
 import { FramedSection } from '@/components/ui/framed-section';
 import { useOnboardingTrigger } from '@/hooks/useOnboardingTrigger';
@@ -119,40 +120,32 @@ interface Invoice {
     recurring_source_template_id?: number;
 }
 
-interface Stats {
-    overdue: number;
-    overdueCount: number;
-    dueWithin30: number;
-    dueWithin30Count: number;
-    draft: number;
-    draftCount: number;
-    paid: number;
-    paidCount: number;
+export function InvoicesPage() {
+    const organization = useOrganization();
+    return <WorkspaceInvoices key={organization.organizationId} organization={organization} />;
 }
 
-export function InvoicesPage() {
+function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof useOrganization> }) {
     const navigate = useNavigate();
     const { toast } = useToast();
     // Onboarding
     const { showModal: showOnboarding, handleComplete: completeOnboarding, handleDismiss: dismissOnboarding, handleClose: closeOnboarding } = useOnboardingTrigger('invoices');
 
-    const [invoices, setInvoices] = useState<Invoice[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [loadError, setLoadError] = useState<string | null>(null);
-    const { organizationId, error: initError, isLoading: orgLoading } = useOrganization({
-        onError: () => 'Failed to initialize.'
-    });
-    const [searchQuery, setSearchQuery] = useState('');
-    const [activeTab, setActiveTab] = useState<string>('all');
+    const { organizationId, error: initError, isLoading: orgLoading } = organization;
+    const {
+        rows: invoices, loading: pageLoading, loadError: pageError, pagination, setPage,
+        activeTab, setActiveTab, searchQuery, setSearchQuery, refresh: fetchInvoices,
+        summary, summaryLoading, summaryFailed, expandedId, togglePreview, preview,
+    } = useDocumentList<Invoice, ApiInvoice>('invoices', orgLoading ? null : organizationId, async (params, org) => {
+        const result = await getInvoices({ ...params, status: params.status as Invoice['status'] | 'all' | 'unpaid' }, org);
+        return { rows: result.invoices, pagination: result.pagination };
+    }, getInvoice);
+    const { data: expandedInvoiceData, isPending: loadingPreview, isError: previewError } = preview;
+    const loading = orgLoading || pageLoading;
+    const loadError = initError || pageError;
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [invoiceToDelete, setInvoiceToDelete] = useState<Invoice | null>(null);
     const [downloadingInvoiceId, setDownloadingInvoiceId] = useState<number | null>(null);
-    
-    // Expanded invoice state
-    const [expandedInvoiceId, setExpandedInvoiceId] = useState<number | null>(null);
-    const [expandedInvoiceData, setExpandedInvoiceData] = useState<ApiInvoice | null>(null);
-    const [loadingPreview, setLoadingPreview] = useState(false);
-    const [previewError, setPreviewError] = useState(false);
     
     // What this workspace is offered decides which invoice actions are drawn.
     const access = useLaunch();
@@ -195,32 +188,6 @@ export function InvoicesPage() {
     // Payment link modal state
     const [showPaymentLinkModal, setShowPaymentLinkModal] = useState(false);
     const [selectedInvoiceForPaymentLink, setSelectedInvoiceForPaymentLink] = useState<Invoice | null>(null);
-
-    useEffect(() => {
-        if (!orgLoading && !organizationId) {
-            setLoading(false);
-        }
-    }, [orgLoading, organizationId]);
-
-    const fetchInvoices = useCallback(async () => {
-        if (!organizationId || orgLoading) {
-            return;
-        }
-        setLoading(true);
-        setLoadError(null);
-        try {
-            const response = await getInvoices({}, organizationId);
-            setInvoices(response.invoices || []);
-        } catch {
-            setLoadError('Invoices could not be loaded. Try again.');
-        } finally {
-            setLoading(false);
-        }
-    }, [organizationId, orgLoading]);
-
-    useEffect(() => {
-        fetchInvoices();
-    }, [fetchInvoices]);
 
     // Handle payment success/cancelled query params from Stripe redirect
     useEffect(() => {
@@ -423,25 +390,9 @@ export function InvoicesPage() {
         const signature = JSON.stringify({ invoiceId: inv.id, ...paymentData });
         const idempotencyKey = manualPaymentAttempt.begin(signature);
         if (!idempotencyKey) return;
-        const newAmountPaid = inv.amount_paid + paymentData.amount;
-        const newAmountDue = inv.amount_due - paymentData.amount;
-        const newStatus = newAmountDue <= 0 ? 'paid' : 'partial';
-        const previousInvoices = invoices;
-        setInvoices((prev) =>
-            prev.map((i) =>
-                i.id === inv.id
-                    ? {
-                          ...i,
-                          amount_paid: newAmountPaid,
-                          amount_due: newAmountDue,
-                          status: newStatus,
-                      }
-                    : i
-            )
-        );
         setRecordingPayment(true);
         try {
-            const result = await recordPayment(
+            await recordPayment(
                 inv.id,
                 {
                     amount: paymentData.amount,
@@ -452,21 +403,6 @@ export function InvoicesPage() {
                 organizationId,
                 idempotencyKey,
             );
-            setInvoices((prev) =>
-                prev.map((invoice) =>
-                    invoice.id === inv.id
-                        ? {
-                              ...invoice,
-                              amount_paid: result.invoice.amount_paid,
-                              amount_due: result.invoice.amount_due,
-                              status: result.invoice.status as Invoice['status'],
-                              ...(result.invoice.status === 'paid' && result.payment.paid_at
-                                  ? { paid_at: result.payment.paid_at }
-                                  : {}),
-                          }
-                        : invoice
-                )
-            );
             toast({ title: 'Payment Recorded', description: `Payment of $${paymentData.amount.toFixed(2)} has been recorded.` });
             manualPaymentAttempt.reset();
             setShowPaymentModal(false);
@@ -475,7 +411,6 @@ export function InvoicesPage() {
             fetchInvoices();
         } catch (error: unknown) {
             manualPaymentAttempt.release();
-            setInvoices(previousInvoices);
             const errorMessage = getApiErrorMessage(error, 'Failed to record payment');
             toast({ title: 'Error', description: errorMessage, variant: 'destructive' });
         } finally {
@@ -546,39 +481,11 @@ export function InvoicesPage() {
         if (!organizationId || !invoiceToDelete) return false;
         try {
             await deleteInvoice(invoiceToDelete.id, organizationId);
-            setInvoices(prev => prev.filter(i => i.id !== invoiceToDelete.id));
+            await fetchInvoices();
             return true;
         } catch (error) {
             return false;
         }
-    };
-
-    const loadExpandedInvoice = async (invoiceId: number) => {
-        if (!organizationId) return;
-        setExpandedInvoiceId(invoiceId);
-        setExpandedInvoiceData(null);
-        setPreviewError(false);
-        setLoadingPreview(true);
-
-        try {
-            const invoice = await getInvoice(invoiceId, organizationId);
-            setExpandedInvoiceData(invoice);
-        } catch {
-            setPreviewError(true);
-        } finally {
-            setLoadingPreview(false);
-        }
-    };
-
-    const handleToggleExpand = (invoiceId: number, e: React.MouseEvent) => {
-        e.stopPropagation();
-        if (expandedInvoiceId === invoiceId) {
-            setExpandedInvoiceId(null);
-            setExpandedInvoiceData(null);
-            setPreviewError(false);
-            return;
-        }
-        void loadExpandedInvoice(invoiceId);
     };
 
     // Helper to format date without timezone issues
@@ -593,10 +500,10 @@ export function InvoicesPage() {
         });
     };
 
-    const formatCurrency = (amount: number) => {
+    const formatCurrency = (amount: number, currency = 'USD') => {
         return new Intl.NumberFormat('en-US', {
             style: 'currency',
-            currency: 'USD'
+            currency
         }).format(amount || 0);
     };
 
@@ -608,67 +515,9 @@ export function InvoicesPage() {
         return 'Unknown';
     };
 
-    // Calculate stats
-    const stats = useMemo<Stats>(() => {
-        const now = new Date();
-        const in30Days = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
-
-        const overdue = invoices.filter(i => 
-            ['sent', 'viewed', 'partial'].includes(i.status) && 
-            new Date(i.due_date) < now
-        );
-        const dueWithin30 = invoices.filter(i => 
-            ['sent', 'viewed', 'partial'].includes(i.status) && 
-            new Date(i.due_date) >= now && 
-            new Date(i.due_date) <= in30Days
-        );
-        const draft = invoices.filter(i => i.status === 'draft');
-        const paid = invoices.filter(i => i.status === 'paid');
-
-        return {
-            overdue: overdue.reduce((sum, i) => sum + (i.amount_due || 0), 0),
-            overdueCount: overdue.length,
-            dueWithin30: dueWithin30.reduce((sum, i) => sum + (i.amount_due || 0), 0),
-            dueWithin30Count: dueWithin30.length,
-            draft: draft.reduce((sum, i) => sum + (i.total || 0), 0),
-            draftCount: draft.length,
-            paid: paid.reduce((sum, i) => sum + (i.total || 0), 0),
-            paidCount: paid.length,
-        };
-    }, [invoices]);
-
-    // Filter invoices based on tab and search
-    const filteredInvoices = useMemo(() => {
-        let filtered = invoices;
-
-        // Filter by tab
-        switch (activeTab) {
-            case 'unpaid':
-                filtered = filtered.filter(i => ['sent', 'viewed', 'partial', 'overdue'].includes(i.status));
-                break;
-            case 'draft':
-                filtered = filtered.filter(i => i.status === 'draft');
-                break;
-            case 'paid':
-                filtered = filtered.filter(i => i.status === 'paid');
-                break;
-        }
-
-        // Filter by search
-        if (searchQuery) {
-            const query = searchQuery.toLowerCase();
-            filtered = filtered.filter(i =>
-                i.invoice_number?.toLowerCase().includes(query) ||
-                getContactName(i).toLowerCase().includes(query)
-            );
-        }
-
-        return filtered;
-    }, [invoices, activeTab, searchQuery]);
-
     const isOverdue = (invoice: Invoice) => {
         return ['sent', 'viewed', 'partial'].includes(invoice.status) && 
-               new Date(invoice.due_date) < new Date();
+               invoice.due_date.slice(0, 10) < new Date().toISOString().slice(0, 10);
     };
 
     const headerFilterCount = Number(activeTab !== 'all');
@@ -780,7 +629,11 @@ export function InvoicesPage() {
             />
 
             {/* Summary Cards */}
-            {!loadError ? (
+            {!loadError && summaryFailed && (
+                <ErrorState kind="section" title="Unable to load invoice overview"
+                    description="Totals are temporarily unavailable." onAction={() => void fetchInvoices()} />
+            )}
+            {!loadError && !summaryFailed ? (
               <FramedSection title="Overview" icon={PieChart} className="mb-6">
                 <ResponsiveCardRail
                     label="Invoice status summary"
@@ -790,38 +643,34 @@ export function InvoicesPage() {
                 <StatCard
                     title="Overdue"
                     badgeText="Overdue"
-                    value={<ResponsiveMoneyValue amount={stats.overdue} currency="USD" locale="en-US" />}
+                    {...documentSummary(summary, 'overdue', 'invoice')}
                     icon={getInvoiceStatusVisual('overdue').icon}
-                    description={`${stats.overdueCount} invoice${stats.overdueCount !== 1 ? 's' : ''}`}
                     colorTheme={getInvoiceStatusVisual('overdue').theme}
-                    isLoading={loading}
+                    isLoading={summaryLoading}
                 />
                 <StatCard
                     title="Draft"
                     badgeText="Draft"
-                    value={<ResponsiveMoneyValue amount={stats.draft} currency="USD" locale="en-US" />}
+                    {...documentSummary(summary, 'draft', 'invoice')}
                     icon={getInvoiceStatusVisual('draft').icon}
-                    description={`${stats.draftCount} invoice${stats.draftCount !== 1 ? 's' : ''}`}
                     colorTheme={getInvoiceStatusVisual('draft').theme}
-                    isLoading={loading}
+                    isLoading={summaryLoading}
                 />
                 <StatCard
                     title="Due within 30 days"
                     badgeText="Due within 30 days"
-                    value={<ResponsiveMoneyValue amount={stats.dueWithin30} currency="USD" locale="en-US" />}
+                    {...documentSummary(summary, 'dueWithin30', 'invoice')}
                     icon={Calendar}
-                    description={`${stats.dueWithin30Count} invoice${stats.dueWithin30Count !== 1 ? 's' : ''}`}
                     colorTheme="orange"
-                    isLoading={loading}
+                    isLoading={summaryLoading}
                 />
                 <StatCard
                     title="Paid"
                     badgeText="Paid (Total)"
-                    value={<ResponsiveMoneyValue amount={stats.paid} currency="USD" locale="en-US" />}
+                    {...documentSummary(summary, 'paid', 'invoice')}
                     icon={getInvoiceStatusVisual('paid').icon}
-                    description={`${stats.paidCount} invoice${stats.paidCount !== 1 ? 's' : ''}`}
                     colorTheme={getInvoiceStatusVisual('paid').theme}
-                    isLoading={loading}
+                    isLoading={summaryLoading}
                 />
                 </ResponsiveCardRail>
               </FramedSection>
@@ -842,7 +691,7 @@ export function InvoicesPage() {
                             description={loadError}
                             onRetry={() => void fetchInvoices()}
                         />
-                    ) : filteredInvoices.length === 0 ? (
+                    ) : invoices.length === 0 ? (
                         <EmptyState
                             icon={Receipt}
                             kind={headerQueryCount > 0 ? 'results' : 'collection'}
@@ -856,8 +705,8 @@ export function InvoicesPage() {
                         />
                     ) : (
                         <div className="divide-y">
-                            {filteredInvoices.map((invoice) => {
-                                const isExpanded = expandedInvoiceId === invoice.id;
+                            {invoices.map((invoice) => {
+                                const isExpanded = expandedId === invoice.id;
                                 const effectiveStatus = isOverdue(invoice) ? 'overdue' : invoice.status;
                                 const statusVisual = getInvoiceStatusVisual(effectiveStatus);
                                 const StatusIcon = statusVisual.icon;
@@ -866,188 +715,164 @@ export function InvoicesPage() {
                                     : null;
                                 return (
                                     <div key={invoice.id}>
-                                        {/* Invoice Row - Aligned with VaultCard Pattern */}
                                         <div
-                                            className="expanded-row-header p-4 interaction-row cursor-pointer group"
-                                            onClick={(e) => handleToggleExpand(invoice.id, e)}
+                                            className="group cursor-pointer p-4 interaction-row"
+                                            onClick={() => togglePreview(invoice.id)}
                                         >
-                                            {/* Header Row: Icon + Invoice # on left, Amount + Chevron + Menu on right */}
-                                            <div className="flex items-center justify-between">
-                                                {/* Left Side: Status Icon + Invoice Number */}
-                                                <div className="flex items-center gap-2 min-w-0 flex-1">
-                                                    {/* Status Icon */}
+                                            <ExpandedRowHeader
+                                                leading={(
                                                     <div className={`h-9 w-9 @[40rem]:h-10 @[40rem]:w-10 rounded-full flex items-center justify-center flex-shrink-0 ${statusVisual.iconBackgroundClass}`}>
                                                         <StatusIcon className={`h-4 w-4 ${statusVisual.iconClass}`} aria-hidden="true" />
                                                     </div>
-                                                    {/* Invoice Number */}
-                                                    <p className="font-medium text-sm @[40rem]:text-base">{invoice.invoice_number}</p>
-                                                </div>
-                                                
-                                                {/* Right Side: Amount + Chevron + Menu */}
-                                                <div className="flex items-center gap-2 flex-shrink-0">
-                                                    <div className="expanded-row-header__status-lane">
-                                                        <Badge className={`pointer-events-none cursor-default text-xs ${statusVisual.badgeClass}`}>
-                                                            {statusVisual.label}
-                                                        </Badge>
-                                                    </div>
-                                                    <div className="expanded-row-header__value-lane flex-col items-end text-right">
-                                                        <p className="font-semibold text-sm @[40rem]:text-base">{formatCurrency(invoice.total)}</p>
-                                                        {invoice.amount_paid > 0 && (
-                                                            <p className="text-xs font-medium text-green-600 dark:text-green-400">
-                                                                -{formatCurrency(invoice.amount_paid)}
-                                                            </p>
-                                                        )}
-                                                    </div>
-                                                    {/* Chevron - Collapsible Trigger */}
-                                                    <Button 
-                                                        variant="ghost" 
-                                                        size="sm" 
-                                                        className="h-8 w-8 p-0"
-                                                        onClick={(e) => {
-                                                            e.stopPropagation();
-                                                            handleToggleExpand(invoice.id, e);
-                                                        }}
-                                                    >
-                                                        <ChevronDown className={cn(
-                                                            "h-4 w-4 transition-transform",
-                                                            isExpanded ? "" : "transform rotate-180"
-                                                        )} />
-                                                    </Button>
-                                                    {/* Dropdown Menu */}
-                                                    <DropdownMenu>
-                                                        <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                                                            <Button variant="ghost" className="h-8 w-8 p-0">
-                                                                <MoreVertical className="h-4 w-4" />
-                                                            </Button>
-                                                        </DropdownMenuTrigger>
-                                                        <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-                                                            <DropdownMenuItem onClick={() => navigate(`/invoices/${invoice.id}`)} className="group/menu">
-                                                                <Pencil className="h-4 w-4 mr-2" />Edit
-                                                            </DropdownMenuItem>
-                                                            {sendOffered && invoice.status === 'draft' && (
-                                                                <DropdownMenuItem onClick={() => handleOpenSendModal(invoice, false)} className="group/menu">
-                                                                    <Send className="h-4 w-4 mr-2" />Send
-                                                                </DropdownMenuItem>
-                                                            )}
-                                                            {sendOffered && ['sent', 'viewed', 'partial', 'overdue'].includes(invoice.status) && (
-                                                                <DropdownMenuItem onClick={() => handleOpenSendModal(invoice, true)} className="group/menu">
-                                                                    <RefreshCw className="h-4 w-4 mr-2" />Resend
-                                                                </DropdownMenuItem>
-                                                            )}
-                                                            <DropdownMenuItem
-                                                                onClick={(e) => handleDownloadPdf(invoice, e)}
-                                                                disabled={downloadingInvoiceId !== null}
-                                                                className="group/menu"
-                                                            >
-                                                                {downloadingInvoiceId === invoice.id
-                                                                    ? <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                                                                    : <Download className="h-4 w-4 mr-2" />}
-                                                                Download PDF
-                                                            </DropdownMenuItem>
-                                                            {(paymentsOffered || linkOffered) && invoice.amount_due > 0 && !['cancelled', 'refunded', 'paid'].includes(invoice.status) && (
-                                                                <>
-                                                                    <DropdownMenuSeparator />
-                                                                    {paymentsOffered && (
-                                                                        <DropdownMenuItem onClick={(e) => handleOpenPaymentModal(invoice, e)} className="group/menu">
-                                                                            <Wallet className="h-4 w-4 mr-2" />Record Payment
-                                                                        </DropdownMenuItem>
-                                                                    )}
-                                                                    {linkOffered && (
-                                                                        <DropdownMenuItem onClick={(e) => handleCreatePaymentLink(invoice, e)} className="group/menu">
-                                                                            <CreditCard className="h-4 w-4 mr-2" />Create Payment Link
-                                                                        </DropdownMenuItem>
-                                                                    )}
-                                                                </>
-                                                            )}
-                                                            {recurringOffered && !['cancelled', 'refunded'].includes(invoice.status)
-                                                                && !invoice.is_recurring_source
-                                                                && !invoice.recurring_template_id && (
-                                                                <DropdownMenuItem onClick={(e) => handleOpenRecurringModal(invoice, e)} className="group/menu">
-                                                                    <Repeat className="h-4 w-4 mr-2" />Make Recurring
-                                                                </DropdownMenuItem>
-                                                            )}
-                                                            <DropdownMenuSeparator />
-                                                            <DropdownMenuItem
-                                                                onClick={(e) => handleDeleteClick(invoice, e)}
-                                                                className="text-destructive focus:text-destructive"
-                                                            >
-                                                                <Trash2 className="h-4 w-4 mr-2" />Delete
-                                                            </DropdownMenuItem>
-                                                        </DropdownMenuContent>
-                                                    </DropdownMenu>
-                                                </div>
-                                            </div>
-                                            
-                                            {/* Middle Row: Contact Name + Status Badge + Due Date (horizontally distributed) */}
-                                            <div className="mt-2 px-6 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                                                {/* Contact Name */}
-                                                <span className="text-sm text-muted-foreground font-medium">{getContactName(invoice)}</span>
-                                                
-                                                {/* Status Badge */}
-                                                <span className="expanded-row-header__status-inline">
+                                                )}
+                                                title={invoice.invoice_number}
+                                                status={(
                                                     <Badge className={`pointer-events-none cursor-default text-xs ${statusVisual.badgeClass}`}>
                                                         {statusVisual.label}
                                                     </Badge>
-                                                </span>
-                                                
-                                                {/* Due Date */}
-                                                <span className="text-xs text-muted-foreground">
-                                                    Due {formatCalendarDate(invoice.due_date)}
-                                                </span>
-                                                
-                                                {/* Recurring relationship links */}
-                                                {recurringOffered && invoice.is_recurring_source && (
-                                                    <Button
-                                                        type="button"
-                                                        variant="link"
-                                                        className="h-auto gap-1 p-0 text-xs font-normal"
-                                                        aria-label="Open recurring schedule created from this invoice"
-                                                        onClick={(event) => {
-                                                            event.stopPropagation();
-                                                            navigate(`/invoices/recurring?schedule=${invoice.recurring_source_template_id || ''}`);
-                                                        }}
-                                                    >
-                                                        <Repeat className="h-3 w-3" aria-hidden="true" />
-                                                        Recurring schedule
-                                                    </Button>
                                                 )}
-                                                {recurringOffered && invoice.recurring_template_id && (
-                                                    <Button
-                                                        type="button"
-                                                        variant="link"
-                                                        className="h-auto gap-1 p-0 text-xs font-normal"
-                                                        aria-label="Open schedule that generated this invoice"
-                                                        onClick={(event) => {
-                                                            event.stopPropagation();
-                                                            navigate(`/invoices/recurring?schedule=${invoice.recurring_template_id}`);
-                                                        }}
-                                                    >
-                                                        <Repeat className="h-3 w-3" aria-hidden="true" />
-                                                        From recurring schedule
-                                                    </Button>
+                                                value={(
+                                                    <>
+                                                        <p className="font-semibold text-sm @[40rem]:text-base">{formatCurrency(invoice.total, invoice.currency)}</p>
+                                                        {invoice.amount_paid > 0 && (
+                                                            <p className="text-xs font-medium text-green-600 dark:text-green-400">
+                                                                -{formatCurrency(invoice.amount_paid, invoice.currency)}
+                                                            </p>
+                                                        )}
+                                                    </>
                                                 )}
-                                            </div>
-                                            
-                                            {/* Footer Row: Amount (on mobile) + Overdue status + Amount due */}
-                                            <div className="mt-2 px-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                                                <span className="expanded-row-header__value-inline font-semibold text-foreground">{formatCurrency(invoice.total)}</span>
-                                                {isOverdue(invoice) && (
-                                                    <span className="font-medium text-red-600 dark:text-red-400">
-                                                        {getWholeDaysSince(invoice.due_date)}d overdue
-                                                    </span>
+                                                valueInline={formatCurrency(invoice.total, invoice.currency)}
+                                                trailing={(
+                                                    <>
+                                                        <ExpandedRowToggle
+                                                            label={'invoice preview ' + invoice.invoice_number}
+                                                            expanded={isExpanded}
+                                                            onToggle={() => togglePreview(invoice.id)}
+                                                        />
+                                                        <DropdownMenu>
+                                                            <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+                                                                <Button variant="ghost" size="icon" className="h-9 w-9" aria-label="Invoice actions">
+                                                                    <MoreVertical className="h-4 w-4" />
+                                                                </Button>
+                                                            </DropdownMenuTrigger>
+                                                            <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+                                                                <DropdownMenuItem onClick={() => navigate(`/invoices/${invoice.id}`)} className="group/menu">
+                                                                    <Pencil className="h-4 w-4 mr-2" />Edit
+                                                                </DropdownMenuItem>
+                                                                {sendOffered && invoice.status === 'draft' && (
+                                                                    <DropdownMenuItem onClick={() => handleOpenSendModal(invoice, false)} className="group/menu">
+                                                                        <Send className="h-4 w-4 mr-2" />Send
+                                                                    </DropdownMenuItem>
+                                                                )}
+                                                                {sendOffered && ['sent', 'viewed', 'partial', 'overdue'].includes(invoice.status) && (
+                                                                    <DropdownMenuItem onClick={() => handleOpenSendModal(invoice, true)} className="group/menu">
+                                                                        <RefreshCw className="h-4 w-4 mr-2" />Resend
+                                                                    </DropdownMenuItem>
+                                                                )}
+                                                                <DropdownMenuItem
+                                                                    onClick={(e) => handleDownloadPdf(invoice, e)}
+                                                                    disabled={downloadingInvoiceId !== null}
+                                                                    className="group/menu"
+                                                                >
+                                                                    {downloadingInvoiceId === invoice.id
+                                                                        ? <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                                                        : <Download className="h-4 w-4 mr-2" />}
+                                                                    Download PDF
+                                                                </DropdownMenuItem>
+                                                                {(paymentsOffered || linkOffered) && invoice.amount_due > 0 && !['cancelled', 'refunded', 'paid'].includes(invoice.status) && (
+                                                                    <>
+                                                                        <DropdownMenuSeparator />
+                                                                        {paymentsOffered && (
+                                                                            <DropdownMenuItem onClick={(e) => handleOpenPaymentModal(invoice, e)} className="group/menu">
+                                                                                <Wallet className="h-4 w-4 mr-2" />Record Payment
+                                                                            </DropdownMenuItem>
+                                                                        )}
+                                                                        {linkOffered && (
+                                                                            <DropdownMenuItem onClick={(e) => handleCreatePaymentLink(invoice, e)} className="group/menu">
+                                                                                <CreditCard className="h-4 w-4 mr-2" />Create Payment Link
+                                                                            </DropdownMenuItem>
+                                                                        )}
+                                                                    </>
+                                                                )}
+                                                                {recurringOffered && !['cancelled', 'refunded'].includes(invoice.status)
+                                                                    && !invoice.is_recurring_source
+                                                                    && !invoice.recurring_template_id && (
+                                                                    <DropdownMenuItem onClick={(e) => handleOpenRecurringModal(invoice, e)} className="group/menu">
+                                                                        <Repeat className="h-4 w-4 mr-2" />Make Recurring
+                                                                    </DropdownMenuItem>
+                                                                )}
+                                                                <DropdownMenuSeparator />
+                                                                <DropdownMenuItem
+                                                                    onClick={(e) => handleDeleteClick(invoice, e)}
+                                                                    variant="destructive"
+                                                                >
+                                                                    <Trash2 className="h-4 w-4 mr-2" />Delete
+                                                                </DropdownMenuItem>
+                                                            </DropdownMenuContent>
+                                                        </DropdownMenu>
+                                                    </>
                                                 )}
-                                                {paidAgeLabel && (
-                                                    <span className="font-medium text-green-600 dark:text-green-400">
-                                                        {paidAgeLabel}
-                                                    </span>
+                                                meta={(
+                                                    <>
+                                                        <span className="text-sm text-muted-foreground font-medium">{getContactName(invoice)}</span>
+                                                        <span className="text-xs text-muted-foreground">
+                                                            Due {formatCalendarDate(invoice.due_date)}
+                                                        </span>
+
+                                                        {/* Recurring relationship links */}
+                                                        {recurringOffered && invoice.is_recurring_source && (
+                                                            <Button
+                                                                type="button"
+                                                                variant="link"
+                                                                className="h-auto gap-1 p-0 text-xs font-normal"
+                                                                aria-label="Open recurring schedule created from this invoice"
+                                                                onClick={(event) => {
+                                                                    event.stopPropagation();
+                                                                    navigate(`/invoices/recurring?schedule=${invoice.recurring_source_template_id || ''}`);
+                                                                }}
+                                                            >
+                                                                <Repeat className="h-3 w-3" aria-hidden="true" />
+                                                                Recurring schedule
+                                                            </Button>
+                                                        )}
+                                                        {recurringOffered && invoice.recurring_template_id && (
+                                                            <Button
+                                                                type="button"
+                                                                variant="link"
+                                                                className="h-auto gap-1 p-0 text-xs font-normal"
+                                                                aria-label="Open schedule that generated this invoice"
+                                                                onClick={(event) => {
+                                                                    event.stopPropagation();
+                                                                    navigate(`/invoices/recurring?schedule=${invoice.recurring_template_id}`);
+                                                                }}
+                                                            >
+                                                                <Repeat className="h-3 w-3" aria-hidden="true" />
+                                                                From recurring schedule
+                                                            </Button>
+                                                        )}
+                                                    </>
                                                 )}
-                                                {invoice.amount_due > 0 &&
-                                                  !['draft', 'paid', 'cancelled', 'refunded'].includes(invoice.status) && (
-                                                    <span className="text-muted-foreground">
-                                                        Balance: {formatCurrency(invoice.amount_due)}
-                                                    </span>
+                                                footer={(
+                                                    <>
+                                                        {isOverdue(invoice) && (
+                                                            <span className="font-medium text-red-600 dark:text-red-400">
+                                                                {getWholeDaysSince(invoice.due_date)}d overdue
+                                                            </span>
+                                                        )}
+                                                        {paidAgeLabel && (
+                                                            <span className="font-medium text-green-600 dark:text-green-400">
+                                                                {paidAgeLabel}
+                                                            </span>
+                                                        )}
+                                                        {invoice.amount_due > 0 &&
+                                                          !['draft', 'paid', 'cancelled', 'refunded'].includes(invoice.status) && (
+                                                            <span className="text-muted-foreground">
+                                                                Balance: {formatCurrency(invoice.amount_due, invoice.currency)}
+                                                            </span>
+                                                        )}
+                                                    </>
                                                 )}
-                                            </div>
+                                            />
                                         </div>
 
                                         {/* Expanded Preview */}
@@ -1160,7 +985,7 @@ export function InvoicesPage() {
                                                         icon={Receipt}
                                                         title="Unable to load invoice preview"
                                                         description="The invoice is still available to edit."
-                                                        onRetry={() => void loadExpandedInvoice(invoice.id)}
+                                                        onRetry={() => void preview.refetch()}
                                                     />
                                                 ) : expandedInvoiceData ? (
                                                     <div className="max-w-3xl mx-auto">
@@ -1201,6 +1026,10 @@ export function InvoicesPage() {
                     )}
                 </CardContent>
             </Card>
+            {!loading && !loadError && pagination && (
+                <LedgerPagination label="invoices" {...pagination} pageSize={pagination.limit}
+                    onChange={setPage} />
+            )}
 
             <DeleteDialog
                 open={deleteDialogOpen}

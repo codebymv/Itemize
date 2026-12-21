@@ -11,6 +11,7 @@
 .interaction-button--primary,
 .interaction-button--destructive,
 .interaction-button--destructive-ghost,
+.interaction-button--accent,
 .interaction-button--neutral,
 .interaction-button--link,
 .interaction-row,
@@ -25,6 +26,7 @@
 .interaction-button--primary,
 .interaction-button--destructive,
 .interaction-button--destructive-ghost,
+.interaction-button--accent,
 .interaction-button--neutral,
 .interaction-button--link,
 .interaction-row,
@@ -59,6 +61,16 @@
   transition: color 150ms ease-out;
 }
 
+.interaction-button--accent:is(:focus-visible, :active, [data-touch-pressed]) {
+  background-color: hsl(var(--theme-tint));
+  color: hsl(var(--foreground));
+}
+
+.interaction-button--accent:is(:focus-visible, :active, [data-touch-pressed]) > svg {
+  color: hsl(var(--icon-accent));
+}
+
+.interaction-button--accent > svg,
 .navigation-row-icon {
   transition: color 150ms ease-out;
 }
@@ -76,6 +88,15 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
+  .interaction-button--accent:hover {
+    background-color: hsl(var(--theme-tint));
+    color: hsl(var(--foreground));
+  }
+
+  .interaction-button--accent:hover > svg {
+    color: hsl(var(--icon-accent));
+  }
+
   .interaction-button--neutral:hover,
   .interaction-control:hover {
     background-color: hsl(var(--accent));
@@ -174,6 +195,7 @@
   .interaction-button--primary,
   .interaction-button--destructive,
   .interaction-button--destructive-ghost,
+  .interaction-button--accent,
   .interaction-button--neutral,
   .interaction-button--link,
   .interaction-control[role='tab'],

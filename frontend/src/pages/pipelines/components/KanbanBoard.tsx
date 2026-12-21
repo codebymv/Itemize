@@ -445,7 +445,7 @@ export function KanbanBoard({
                               </DropdownMenuItem>
                               <DropdownMenuSeparator />
                               <DropdownMenuItem
-                                className="text-destructive focus:text-destructive"
+                                variant="destructive"
                                 onClick={() => setDeleteDealId(deal.id)}
                               >
                                 Delete

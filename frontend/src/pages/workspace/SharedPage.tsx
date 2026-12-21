@@ -565,7 +565,7 @@ export function SharedPage() {
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
-                              className="text-destructive focus:text-destructive"
+                              variant="destructive"
                               onClick={() => handleUnshareClick(content)}
                             >
                               <Link2Off className="h-4 w-4 mr-2" />

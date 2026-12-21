@@ -1,3 +1,4 @@
+import { AVAILABLE_PLANS_PATH } from '@/lib/settingsNavigation';
 import { AlertTriangle, ArrowRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -44,10 +45,10 @@ export function TrialExpiredModal({ open, onClose, billing }: TrialExpiredModalP
 
           <div className="space-y-2">
             <Button
-              onClick={() => { onClose(); navigate('/settings'); }}
+              onClick={() => { onClose(); navigate(AVAILABLE_PLANS_PATH); }}
               className="w-full bg-primary interaction-button--primary text-primary-foreground"
             >
-              Upgrade Now
+              View plans
               <ArrowRight className="h-4 w-4 ml-2" />
             </Button>
             <Button

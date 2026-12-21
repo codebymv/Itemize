@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Mail, Phone, MoreHorizontal, Trash2, Edit, ChevronDown, Eye } from 'lucide-react';
+import { Mail, Phone, MoreHorizontal, Trash2, Edit, Eye } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ContactStatusIconBadge } from './ContactStatusIconBadge';
@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { DeleteDialog } from '@/components/ui/delete-dialog';
 import { ExpandedRowActionLabel, ExpandedRowActions } from '@/components/ui/expanded-row';
-import { ExpandedRowHeader } from '@/components/ui/expanded-row-header';
+import { ExpandedRowHeader, ExpandedRowToggle } from '@/components/ui/expanded-row-header';
 import { Contact } from '@/types';
 
 const getContactName = (contact: Contact) => {
@@ -97,18 +97,11 @@ export function ContactCard({
                     value={<span className="text-sm text-muted-foreground">Added {formatCreated(contact.created_at)}</span>}
                     trailing={(
                         <>
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-9 w-9"
-                                aria-label={`${isExpanded ? 'Collapse' : 'Expand'} ${name}`}
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    onToggleExpand(contact.id);
-                                }}
-                            >
-                                <ChevronDown className={`h-4 w-4 transition-transform ${isExpanded ? '' : 'rotate-180'}`} />
-                            </Button>
+                            <ExpandedRowToggle
+                                label={name}
+                                expanded={isExpanded}
+                                onToggle={() => onToggleExpand(contact.id)}
+                            />
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
                                     <Button variant="ghost" size="icon" className="h-9 w-9" aria-label={`More actions for ${name}`}>
@@ -134,7 +127,7 @@ export function ContactCard({
                                     )}
                                     <DropdownMenuSeparator />
                                     <DropdownMenuItem
-                                        className="text-destructive focus:text-destructive"
+                                        variant="destructive"
                                         onClick={() => setDeleteDialogOpen(true)}
                                     >
                                         <Trash2 className="mr-2 h-4 w-4" />

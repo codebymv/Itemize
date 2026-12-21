@@ -473,7 +473,7 @@ export function GleamIntegration({
                         Pairing code ready
                       </p>
                       <p className="mt-1 text-sm text-muted-foreground">
-                        Paste it in Gleam → Settings → Integrations → Itemize.
+                        Paste it in Gleam → Settings → Integrations → Agent Integrations → CRM → Itemize.
                       </p>
                     </div>
                     <Badge className={STATUS_THEME_CLASSES.orange.badgeClass}>

@@ -386,7 +386,7 @@ function mapMutationInput(invoice: {
 
 export const getInvoicesViaGraphql = async (
   params: {
-    status?: Invoice['status'] | 'all';
+    status?: Invoice['status'] | 'unpaid' | 'all';
     contact_id?: number;
     page?: number;
     limit?: number;

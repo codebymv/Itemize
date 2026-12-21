@@ -174,7 +174,7 @@ export const ListCardHeader: React.FC<ListCardHeaderProps> = ({
                       Archive
                     </DropdownMenuItem>
                   )}
-                  <DropdownMenuItem onClick={handleDeleteList} className="text-destructive focus:text-destructive">
+                  <DropdownMenuItem onClick={handleDeleteList} variant="destructive">
                     <Trash2 className="mr-2 h-4 w-4" />
                     Delete List
                   </DropdownMenuItem>

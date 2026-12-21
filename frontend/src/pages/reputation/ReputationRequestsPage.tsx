@@ -209,7 +209,7 @@ export function ReputationRequestsPage() {
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem onClick={() => void handleResend(request)}><RotateCw className="mr-2 h-4 w-4" />Resend</DropdownMenuItem>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={() => setRequestToDelete(request)} className="text-destructive focus:text-destructive"><Trash2 className="mr-2 h-4 w-4" />Delete</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => setRequestToDelete(request)} variant="destructive"><Trash2 className="mr-2 h-4 w-4" />Delete</DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </article>

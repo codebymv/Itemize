@@ -253,7 +253,7 @@ const WhiteboardCard: React.FC<WhiteboardCardProps> = ({
                         <Archive className="mr-2 h-4 w-4" />
                         Archive
                       </DropdownMenuItem>
-                      <DropdownMenuItem onClick={handleDeleteConfirmation} className="text-destructive focus:text-destructive">
+                      <DropdownMenuItem onClick={handleDeleteConfirmation} variant="destructive">
                         <Trash2 className="mr-2 h-4 w-4" />
                         Delete Whiteboard
                       </DropdownMenuItem>

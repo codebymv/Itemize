@@ -46,6 +46,10 @@ export class InvoicesService {
     private readonly getStarted: GetStartedService,
   ) {}
 
+  statusSummary(organizationId: number) {
+    return this.invoices.statusSummary(organizationId);
+  }
+
   async list(
     organizationId: number,
     filter: InvoiceFilterInput = {},
@@ -55,6 +59,7 @@ export class InvoicesService {
     const status =
       filter.status === undefined || filter.status === 'all'
         ? undefined
+        : filter.status === 'unpaid' ? 'unpaid'
         : this.status(filter.status);
     const contactId =
       filter.contactId === undefined
