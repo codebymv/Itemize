@@ -3,73 +3,79 @@ import { Building2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { SettingsPlanGate } from '@/components/settings/SettingsPrimitives';
+import { SettingsGrid, SettingsPlanGate, SettingsStack } from '@/components/settings/SettingsPrimitives';
 import { ErrorState } from '@/components/ErrorState';
 import type { PaymentsLoadError } from '../hooks/usePaymentsTab';
 
 export function PaymentsTabLoadingSkeleton() {
   return (
-    <div className="flex flex-col gap-6">
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-2">
-            <Skeleton className="h-4 w-4" />
-            <Skeleton className="h-5 w-32" />
-          </div>
-        </CardHeader>
-        <CardContent surface="inset" className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            {[0, 1, 2].map((index) => (
+    <SettingsGrid>
+      <SettingsStack>
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <Skeleton className="h-4 w-4" />
+              <Skeleton className="h-5 w-32" />
+            </div>
+          </CardHeader>
+          <CardContent surface="inset" className="@container space-y-4">
+            <div className="grid grid-cols-1 gap-4 @[34rem]:grid-cols-3">
+              {[0, 1, 2].map((index) => (
+                <div key={index} className="space-y-2">
+                  <Skeleton className="h-4 w-24" />
+                  <Skeleton className="h-10 w-full" />
+                </div>
+              ))}
+            </div>
+            {[0, 1].map((index) => (
               <div key={index} className="space-y-2">
-                <Skeleton className="h-4 w-24" />
-                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-4 w-28" />
+                <Skeleton className="h-20 w-full" />
               </div>
             ))}
-          </div>
-          {[0, 1].map((index) => (
-            <div key={index} className="space-y-2">
-              <Skeleton className="h-4 w-28" />
-              <Skeleton className="h-20 w-full" />
-            </div>
-          ))}
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      </SettingsStack>
 
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-2">
-            <Skeleton className="h-4 w-4" />
-            <Skeleton className="h-5 w-24" />
-          </div>
-        </CardHeader>
-        <CardContent surface="inset" className="grid gap-4 sm:grid-cols-2">
-          {[0, 1].map((index) => (
-            <div key={index} className="space-y-2">
-              <Skeleton className="h-4 w-28" />
-              <Skeleton className="h-10 w-full" />
+      <SettingsStack fill>
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <Skeleton className="h-4 w-4" />
+              <Skeleton className="h-5 w-24" />
             </div>
-          ))}
-        </CardContent>
-      </Card>
+          </CardHeader>
+          <CardContent surface="inset" className="@container">
+            <div className="grid gap-4 @[28rem]:grid-cols-2">
+              {[0, 1].map((index) => (
+                <div key={index} className="space-y-2">
+                  <Skeleton className="h-4 w-28" />
+                  <Skeleton className="h-10 w-full" />
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
 
-      <Card>
-        <CardHeader>
-          <div className="flex items-center gap-2">
-            <Skeleton className="h-4 w-4" />
-            <Skeleton className="h-5 w-32" />
-          </div>
-        </CardHeader>
-        <CardContent surface="inset">
-          <div className="flex items-center gap-3 rounded-lg border p-4">
-            <Skeleton className="h-10 w-10 rounded-lg" />
-            <div className="flex-1 space-y-2">
-              <Skeleton className="h-4 w-20" />
-              <Skeleton className="h-3 w-full max-w-sm" />
+        <Card>
+          <CardHeader>
+            <div className="flex items-center gap-2">
+              <Skeleton className="h-4 w-4" />
+              <Skeleton className="h-5 w-32" />
             </div>
-            <Skeleton className="h-9 w-20" />
-          </div>
-        </CardContent>
-      </Card>
+          </CardHeader>
+          <CardContent surface="inset">
+            <div className="flex items-center gap-3 rounded-lg border p-4">
+              <Skeleton className="h-10 w-10 rounded-lg" />
+              <div className="flex-1 space-y-2">
+                <Skeleton className="h-4 w-20" />
+                <Skeleton className="h-3 w-full max-w-sm" />
+              </div>
+              <Skeleton className="h-9 w-20" />
+            </div>
+          </CardContent>
+        </Card>
+      </SettingsStack>
 
       <Card>
         <CardHeader>
@@ -92,7 +98,7 @@ export function PaymentsTabLoadingSkeleton() {
           </div>
         </CardContent>
       </Card>
-    </div>
+    </SettingsGrid>
   );
 }
 

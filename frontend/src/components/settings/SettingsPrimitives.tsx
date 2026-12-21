@@ -1,9 +1,10 @@
 import type { ComponentProps, ReactNode } from 'react';
-import { Info, Zap } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { ArrowRight, Info, Zap } from 'lucide-react';
+import { Button, type ButtonProps } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { cn } from '@/lib/utils';
 import {
   Tooltip,
   TooltipContent,
@@ -11,6 +12,57 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 export { SectionCardTitle as SettingsSectionTitle } from '@/components/ui/section-card-title';
+
+// A stretched card hands the extra height to its inset panel, not to a blank strip below it.
+const FILL_CARD = '[&>[data-card-surface]]:flex [&>[data-card-surface]]:flex-col [&>[data-card-surface]>[data-card-content-surface]]:flex-1';
+
+/**
+ * Lays a settings tab out side by side as soon as two cards fit, so short
+ * sections share the top of the page instead of each taking a full row. Cards
+ * placed directly in the grid pair up in order, match height, and a last card
+ * without a partner takes the whole row. It follows the space the tab really
+ * has, not the window, because both sidebars take part of the window.
+ *
+ * Reading order is the source order at every width.
+ */
+export function SettingsGrid({ children }: { children: ReactNode }) {
+  return (
+    <div className="@container">
+      <div
+        className={cn(
+          'grid gap-6 @[52rem]:grid-cols-2',
+          '@[52rem]:[&>*:last-child:nth-child(odd)]:col-span-2',
+          FILL_CARD,
+        )}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * One column of a SettingsGrid. Its cards keep their own heights and stack
+ * beside a taller neighbour. With `fill`, the last card reaches a taller
+ * neighbour's bottom edge instead of leaving a hole.
+ */
+export function SettingsStack({ children, fill = false }: { children: ReactNode; fill?: boolean }) {
+  return (
+    <div className={cn('flex min-w-0 flex-col gap-6', fill && cn(FILL_CARD, '[&>*:last-child]:flex-1'))}>
+      {children}
+    </div>
+  );
+}
+
+/** Outline action that leads to another section. The arrow matches the accent icon on "Compare plans". */
+export function SettingsLinkButton({ children, ...props }: Omit<ButtonProps, 'asChild' | 'variant'>) {
+  return (
+    <Button type="button" variant="outline" {...props}>
+      {children}
+      <ArrowRight className="ml-2 h-4 w-4 text-icon-accent" aria-hidden="true" />
+    </Button>
+  );
+}
 
 export function SettingsPlanGate({
   title,
@@ -29,7 +81,10 @@ export function SettingsPlanGate({
         </div>
         <h3 className="text-lg font-medium text-foreground">{title}</h3>
         <p className="mt-2 max-w-md text-sm text-muted-foreground">{description}</p>
-        <Button onClick={onViewPlans} className="mt-5">View plans</Button>
+        <Button onClick={onViewPlans} className="mt-5">
+          View plans
+          <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
+        </Button>
       </CardContent>
     </Card>
   );
@@ -48,7 +103,7 @@ export function SettingsInfoTooltip({
         <TooltipTrigger asChild>
           <button
             type="button"
-            className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-icon-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className="-my-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-icon-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             aria-label={label}
           >
             <Info className="h-3.5 w-3.5" />

@@ -39,6 +39,7 @@ const mocks = vi.hoisted(() => ({
   createOrganization: vi.fn(),
   getAllowance: vi.fn(),
   subscription: { limits: { users: 3 } },
+  isSubscribed: true,
 }));
 
 vi.mock('react-router-dom', async () => {
@@ -60,7 +61,11 @@ vi.mock('@/contexts/organization-context', () => ({
   }),
 }));
 vi.mock('@/contexts/SubscriptionContext', () => ({
-  useSubscriptionState: () => ({ subscription: mocks.subscription }),
+  useSubscriptionState: () => ({
+    subscription: mocks.subscription,
+    isLoading: false,
+    isSubscribed: mocks.isSubscribed,
+  }),
   useSubscriptionFeatures: () => ({ refreshSubscription: mocks.refreshSubscription }),
 }));
 vi.mock('@/services/contactsApi', () => ({
@@ -87,6 +92,7 @@ vi.mock('@/services/invoicesApi', () => ({
 describe('OrganizationSettings', () => {
   beforeEach(() => {
     mocks.organizationReady = true;
+    mocks.isSubscribed = true;
     mocks.subscription.limits.users = 3;
     mocks.refresh.mockResolvedValue(undefined);
     mocks.selectOrganization.mockResolvedValue(mocks.organization);
@@ -265,6 +271,48 @@ describe('OrganizationSettings', () => {
     expect(screen.getByText('Upgrade or transfer ownership.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Review plans' }));
     expect(mocks.navigate).toHaveBeenCalledWith('/settings?section=plans');
+  });
+
+  it('opens with organization details, ahead of the ownership allowance', async () => {
+    render(<OrganizationSettings />);
+
+    await screen.findByText('1 of 3 owned');
+    const headings = screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent);
+    expect(headings[0]).toBe('Organization details');
+    expect(headings[1]).toBe('Your organizations');
+    expect(screen.getByText(/^You belong to \d+ orgs? and own 1\.$/)).toBeInTheDocument();
+  });
+
+  it('sends a free organization straight to the plans that unlock business profiles', async () => {
+    mocks.isSubscribed = false;
+    mocks.navigate.mockClear();
+    mocks.getBusinessPage.mockRejectedValue(new Error('Upgrade required'));
+    render(<OrganizationSettings />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Unlock business profiles' }));
+    expect(mocks.navigate).toHaveBeenCalledTimes(1);
+    expect(mocks.navigate).toHaveBeenCalledWith('/settings?section=plans');
+  });
+
+  it('offers a retry, not an upgrade, when a paid organization cannot load its profiles', async () => {
+    mocks.getBusinessPage.mockRejectedValueOnce(new Error('Service unavailable'));
+    render(<OrganizationSettings />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry loading business profiles' }));
+    expect(await screen.findByLabelText('Default business identity')).toHaveTextContent('Ada Consulting');
+    expect(screen.queryByRole('button', { name: 'Unlock business profiles' })).not.toBeInTheDocument();
+  });
+
+  it('sends a paid organization without a profile to add one', async () => {
+    mocks.getBusinessPage.mockResolvedValue({
+      businesses: [],
+      pagination: { page: 1, limit: 100, total: 0, totalPages: 0 },
+    });
+    mocks.getBusiness.mockRejectedValue(new Error('Not found'));
+    render(<OrganizationSettings />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Add a business profile' }));
+    expect(mocks.navigate).toHaveBeenCalledWith('/payment-settings');
   });
 
   it('prevents another invitation when the plan seat limit is reached', async () => {

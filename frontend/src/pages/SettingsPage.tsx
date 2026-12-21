@@ -73,8 +73,10 @@ import {
   Save,
 } from 'lucide-react';
 import {
+  SettingsGrid,
   SettingsInfoTooltip,
   SettingsSectionTitle,
+  SettingsStack,
 } from '@/components/settings/SettingsPrimitives';
 // Refactored hooks and components
 import { usePaymentsTab } from './settings/hooks/usePaymentsTab';
@@ -91,6 +93,7 @@ import {
 } from '@/lib/integrationOAuthReturn';
 import { disconnectStripeConnect, initiateStripeConnect } from '@/services/stripeConnectApi';
 import { ManageAccountCard } from './settings/components/ManageAccountCard';
+import { useManageSubscription } from './settings/components/useManageSubscription';
 import { useSingleFlightAction } from '@/hooks/useSingleFlightAction';
 import { useLaunch } from '@/contexts/launch-access';
 const OrganizationSettings = React.lazy(() =>
@@ -218,6 +221,8 @@ function AccountInfo({
   const [plansOpen, setPlansOpen] = useState(plansRequested);
   const plansContentRef = useRef<HTMLDivElement>(null);
   const { data: usageStats } = useUsageStats();
+  // Export and delete fit in a column. A live paid plan adds a third action, which needs the full row.
+  const { available: manageNeedsRow } = useManageSubscription();
   const joinedAt = currentUser?.createdAt ? new Date(currentUser.createdAt) : null;
   const hasValidJoinedAt = joinedAt && !Number.isNaN(joinedAt.getTime());
   const joinedDate = hasValidJoinedAt
@@ -269,147 +274,153 @@ function AccountInfo({
   };
 
   return (
-    <div className="space-y-6">
-      {/* Trial Status Card - Shows only during active trial */}
-      <TrialStatusCard />
+    <SettingsGrid>
+      <SettingsStack>
+        {/* Trial Status Card - Shows only during active trial */}
+        <TrialStatusCard />
 
-      <Card>
-        <CardHeader>
-          <SettingsSectionTitle icon={User}>Account Information</SettingsSectionTitle>
-        </CardHeader>
-        <CardContent surface="inset" className="space-y-6">
-          <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4">
-            <UserAvatar avatarKey={currentUser?.avatarKey} name={currentUser?.name} email={currentUser?.email} className="h-16 w-16 text-xl" />
-            <div className="text-center sm:text-left min-w-0 flex-1">
-              <p className="font-medium break-words">{currentUser?.name || 'User'}</p>
-              <div className="mt-1 flex flex-col gap-x-6 gap-y-2 text-sm text-muted-foreground sm:flex-row sm:flex-wrap sm:items-center sm:gap-y-1">
-                <p className="min-w-0 break-all sm:break-words">{currentUser?.email}</p>
-                {joinedDate && currentUser?.createdAt && (
-                  <p className="whitespace-nowrap sm:ml-auto">
-                    Joined:{' '}
-                    <time dateTime={currentUser.createdAt} title={joinedDateTime}>
-                      {joinedDate}
-                    </time>
-                  </p>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <Separator />
-
-          <AvatarSelector />
-          <Separator />
-          <SubscriptionStatus />
-        </CardContent>
-      </Card>
-
-      {/* Usage Statistics */}
-      {usageStats && (
         <Card>
           <CardHeader>
-            <SettingsSectionTitle icon={Gauge}>
-              <span className="flex items-center gap-1.5">
-                Current Usage
-                {(usageStats.usage.emails.limit === 0 || usageStats.usage.sms.limit === 0 || usageStats.usage.apiCalls.limit === 0) && (
-                  <SettingsInfoTooltip label="Plan availability for usage features">
-                    <div className="space-y-1">
-                      {(usageStats.usage.emails.limit === 0 || usageStats.usage.sms.limit === 0) && (
-                        <p>
-                          {usageStats.usage.emails.limit === 0 && usageStats.usage.sms.limit === 0
-                            ? 'Email and SMS are available on Solo and Studio.'
-                            : `${usageStats.usage.emails.limit === 0 ? 'Email' : 'SMS'} is available on Solo and Studio.`}
-                        </p>
-                      )}
-                      {usageStats.usage.apiCalls.limit === 0 && (
-                        <p>API calls are available on Studio.</p>
-                      )}
-                    </div>
-                  </SettingsInfoTooltip>
-                )}
-              </span>
-            </SettingsSectionTitle>
+            <SettingsSectionTitle icon={User}>Account Information</SettingsSectionTitle>
           </CardHeader>
-          <CardContent surface="inset">
-            <UsageIndicatorGrid>
-              <UsageIndicator
-                resourceType="emails"
-                used={usageStats.usage.emails.used}
-                limit={typeof usageStats.usage.emails.limit === 'number' ? usageStats.usage.emails.limit : -1}
-                label="Emails"
-                icon={<Mail className="h-5 w-5" />}
-                showAvailabilityHint={false}
-              />
-              <UsageIndicator
-                resourceType="sms"
-                used={usageStats.usage.sms.used}
-                limit={typeof usageStats.usage.sms.limit === 'number' ? usageStats.usage.sms.limit : -1}
-                label="SMS"
-                icon={<MessageSquare className="h-5 w-5" />}
-                showAvailabilityHint={false}
-              />
-              <UsageIndicator
-                resourceType="apiCalls"
-                used={usageStats.usage.apiCalls.used}
-                limit={typeof usageStats.usage.apiCalls.limit === 'number' ? usageStats.usage.apiCalls.limit : -1}
-                label="API Calls"
-                icon={<Code2 className="h-5 w-5" />}
-                showAvailabilityHint={false}
-              />
-            </UsageIndicatorGrid>
-            <p className="mt-3 text-xs text-muted-foreground">{EMAIL_ALLOWANCE_DESCRIPTION}</p>
+          <CardContent surface="inset" className="space-y-6">
+            <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4">
+              <UserAvatar avatarKey={currentUser?.avatarKey} name={currentUser?.name} email={currentUser?.email} className="h-16 w-16 text-xl" />
+              <div className="text-center sm:text-left min-w-0 flex-1">
+                <p className="font-medium break-words">{currentUser?.name || 'User'}</p>
+                <div className="mt-1 flex flex-col gap-x-6 gap-y-2 text-sm text-muted-foreground sm:flex-row sm:flex-wrap sm:items-center sm:gap-y-1">
+                  <p className="min-w-0 break-all sm:break-words">{currentUser?.email}</p>
+                  {joinedDate && currentUser?.createdAt && (
+                    <p className="whitespace-nowrap sm:ml-auto">
+                      Joined:{' '}
+                      <time dateTime={currentUser.createdAt} title={joinedDateTime}>
+                        {joinedDate}
+                      </time>
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <Separator />
+
+            <AvatarSelector />
+            <Separator />
+            <SubscriptionStatus />
           </CardContent>
         </Card>
-      )}
+      </SettingsStack>
 
-      <Card>
-        <CardHeader>
-          <SettingsSectionTitle icon={Layers3}>Available Plans</SettingsSectionTitle>
-        </CardHeader>
-        <CardContent surface="inset" className="@container">
-          <Collapsible open={plansOpen} onOpenChange={setPlansOpen}>
-            <div className="flex flex-col gap-4 @[46rem]:flex-row @[46rem]:items-center @[46rem]:justify-between">
-              <p className="text-sm text-muted-foreground">
-                Compare Solo and Studio features, limits, and pricing.
-              </p>
-              <CollapsibleTrigger asChild>
-                <Button variant="outline" className="w-fit">
-                  Compare plans
-                  <ChevronDown
-                    className={cn(
-                      'ml-2 h-4 w-4 text-icon-accent transition-transform',
-                      plansOpen && 'rotate-180',
-                    )}
-                    aria-hidden="true"
-                  />
-                </Button>
-              </CollapsibleTrigger>
-            </div>
-            <CollapsibleContent>
-              <div
-                id={AVAILABLE_PLANS_HASH.slice(1)}
-                ref={plansContentRef}
-                className="mt-5 scroll-mt-24"
-              >
-              <PricingCards
-                variant="dashboard"
-                currentPlan={currentPlan}
-                starterTrialEligible={starterTrialEligible}
-                canSubscribeCurrentTrial={canSubscribeCurrentTrial}
-                onUpgrade={handleUpgrade}
-                isLoading={isLoading}
-                showYearlyToggle
-                billingPeriod={billingPeriod}
-                onBillingPeriodChange={setBillingPeriod}
-              />
+      <SettingsStack fill={manageNeedsRow}>
+        {/* Usage Statistics */}
+        {usageStats && (
+          <Card>
+            <CardHeader>
+              <SettingsSectionTitle icon={Gauge}>
+                <span className="flex items-center gap-1.5">
+                  Current Usage
+                  {(usageStats.usage.emails.limit === 0 || usageStats.usage.sms.limit === 0 || usageStats.usage.apiCalls.limit === 0) && (
+                    <SettingsInfoTooltip label="Plan availability for usage features">
+                      <div className="space-y-1">
+                        {(usageStats.usage.emails.limit === 0 || usageStats.usage.sms.limit === 0) && (
+                          <p>
+                            {usageStats.usage.emails.limit === 0 && usageStats.usage.sms.limit === 0
+                              ? 'Email and SMS are available on Solo and Studio.'
+                              : `${usageStats.usage.emails.limit === 0 ? 'Email' : 'SMS'} is available on Solo and Studio.`}
+                          </p>
+                        )}
+                        {usageStats.usage.apiCalls.limit === 0 && (
+                          <p>API calls are available on Studio.</p>
+                        )}
+                      </div>
+                    </SettingsInfoTooltip>
+                  )}
+                </span>
+              </SettingsSectionTitle>
+            </CardHeader>
+            <CardContent surface="inset">
+              <UsageIndicatorGrid>
+                <UsageIndicator
+                  resourceType="emails"
+                  used={usageStats.usage.emails.used}
+                  limit={typeof usageStats.usage.emails.limit === 'number' ? usageStats.usage.emails.limit : -1}
+                  label="Emails"
+                  icon={<Mail className="h-5 w-5" />}
+                  showAvailabilityHint={false}
+                />
+                <UsageIndicator
+                  resourceType="sms"
+                  used={usageStats.usage.sms.used}
+                  limit={typeof usageStats.usage.sms.limit === 'number' ? usageStats.usage.sms.limit : -1}
+                  label="SMS"
+                  icon={<MessageSquare className="h-5 w-5" />}
+                  showAvailabilityHint={false}
+                />
+                <UsageIndicator
+                  resourceType="apiCalls"
+                  used={usageStats.usage.apiCalls.used}
+                  limit={typeof usageStats.usage.apiCalls.limit === 'number' ? usageStats.usage.apiCalls.limit : -1}
+                  label="API Calls"
+                  icon={<Code2 className="h-5 w-5" />}
+                  showAvailabilityHint={false}
+                />
+              </UsageIndicatorGrid>
+              <p className="mt-3 text-xs text-muted-foreground">{EMAIL_ALLOWANCE_DESCRIPTION}</p>
+            </CardContent>
+          </Card>
+        )}
+
+        <Card>
+          <CardHeader>
+            <SettingsSectionTitle icon={Layers3}>Available Plans</SettingsSectionTitle>
+          </CardHeader>
+          <CardContent surface="inset" className="@container">
+            <Collapsible open={plansOpen} onOpenChange={setPlansOpen}>
+              <div className="flex flex-col gap-4 @[32rem]:flex-row @[32rem]:items-center @[32rem]:justify-between">
+                <p className="text-sm text-muted-foreground">
+                  Compare Solo and Studio features, limits, and pricing.
+                </p>
+                <CollapsibleTrigger asChild>
+                  <Button variant="outline" className="w-fit">
+                    Compare plans
+                    <ChevronDown
+                      className={cn(
+                        'ml-2 h-4 w-4 text-icon-accent transition-transform',
+                        plansOpen && 'rotate-180',
+                      )}
+                      aria-hidden="true"
+                    />
+                  </Button>
+                </CollapsibleTrigger>
               </div>
-            </CollapsibleContent>
-          </Collapsible>
-        </CardContent>
-      </Card>
+              <CollapsibleContent>
+                <div
+                  id={AVAILABLE_PLANS_HASH.slice(1)}
+                  ref={plansContentRef}
+                  className="mt-5 scroll-mt-24"
+                >
+                <PricingCards
+                  variant="dashboard"
+                  currentPlan={currentPlan}
+                  starterTrialEligible={starterTrialEligible}
+                  canSubscribeCurrentTrial={canSubscribeCurrentTrial}
+                  onUpgrade={handleUpgrade}
+                  isLoading={isLoading}
+                  showYearlyToggle
+                  billingPeriod={billingPeriod}
+                  onBillingPeriodChange={setBillingPeriod}
+                />
+                </div>
+              </CollapsibleContent>
+            </Collapsible>
+          </CardContent>
+        </Card>
 
-      <ManageAccountCard />
-    </div>
+        {!manageNeedsRow && <ManageAccountCard />}
+      </SettingsStack>
+
+      {manageNeedsRow && <ManageAccountCard />}
+    </SettingsGrid>
   );
 }
 
@@ -422,13 +433,11 @@ function AccountSettings() {
     !subscription.hasSubscription;
 
   return (
-    <div className="flex flex-col gap-6">
-      <AccountInfo
-        currentPlan={planName as Plan | undefined}
-        starterTrialEligible={starterTrialEligible}
-        canSubscribeCurrentTrial={canSubscribeCurrentTrial}
-      />
-    </div>
+    <AccountInfo
+      currentPlan={planName as Plan | undefined}
+      starterTrialEligible={starterTrialEligible}
+      canSubscribeCurrentTrial={canSubscribeCurrentTrial}
+    />
   );
 }
 
@@ -457,7 +466,7 @@ function PreferencesSettings() {
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <SettingsGrid>
       <Card>
         <CardHeader>
           <SettingsSectionTitle icon={Lightbulb}>Appearance</SettingsSectionTitle>
@@ -503,8 +512,8 @@ function PreferencesSettings() {
         <CardHeader>
           <SettingsSectionTitle icon={LogIn}>After sign in</SettingsSectionTitle>
         </CardHeader>
-        <CardContent surface="inset">
-          <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_16rem] sm:items-center">
+        <CardContent surface="inset" className="@container">
+          <div className="grid gap-2 @[28rem]:grid-cols-[minmax(0,1fr)_16rem] @[28rem]:items-center">
             <Label htmlFor="start-page">Open Itemize to</Label>
             <Select value={startPage} onValueChange={handleStartPageChange}>
               <SelectTrigger id="start-page">
@@ -571,7 +580,7 @@ function PreferencesSettings() {
           </CardContent>
         </Card>
       )}
-    </div>
+    </SettingsGrid>
   );
 }
 
@@ -703,7 +712,7 @@ function PaymentsSettings({ setSaveButton }: {
   }
 
   // Show error state only if we have tried loading but have no settings
-  if (!settings && !initialLoad) {
+  if (!settings) {
     return (
       <PaymentsTabErrorState
         error={loadError ?? 'settings'}
@@ -714,31 +723,29 @@ function PaymentsSettings({ setSaveButton }: {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      {settings && (
-        <PaymentSettingsForm
-          settings={settings}
-          taxRateInput={taxRateInput}
-          updateField={updateField}
-          setTaxRateInput={setTaxRateInput}
-          onConnectStripe={() => void handleConnectStripe()}
-          onDisconnectStripe={() => void handleDisconnectStripe()}
-          connectingStripe={connectingStripe}
+    <>
+      <PaymentSettingsForm
+        settings={settings}
+        taxRateInput={taxRateInput}
+        updateField={updateField}
+        setTaxRateInput={setTaxRateInput}
+        onConnectStripe={() => void handleConnectStripe()}
+        onDisconnectStripe={() => void handleDisconnectStripe()}
+        connectingStripe={connectingStripe}
+      >
+        <BusinessProfileCard
+          businesses={businesses}
+          loading={loading}
+          loadError={businessesLoadError}
+          onRetry={refetchData}
+          hasMore={hasMoreBusinesses}
+          loadingMore={loadingMoreBusinesses}
+          onLoadMore={() => void loadMoreBusinesses()}
+          onAddBusiness={openBusinessDialog}
+          onEditBusiness={openBusinessDialog}
+          onDeleteBusiness={handleDeleteClick}
         />
-      )}
-
-      <BusinessProfileCard
-        businesses={businesses}
-        loading={loading}
-        loadError={businessesLoadError}
-        onRetry={refetchData}
-        hasMore={hasMoreBusinesses}
-        loadingMore={loadingMoreBusinesses}
-        onLoadMore={() => void loadMoreBusinesses()}
-        onAddBusiness={openBusinessDialog}
-        onEditBusiness={openBusinessDialog}
-        onDeleteBusiness={handleDeleteClick}
-      />
+      </PaymentSettingsForm>
 
       <BusinessFormDialog
         open={businessDialogOpen}
@@ -763,7 +770,7 @@ function PaymentsSettings({ setSaveButton }: {
         description={`Are you sure you want to delete "${businessToDelete?.name}"? This action cannot be undone.`}
         onConfirm={handleDeleteBusiness}
       />
-    </div>
+    </>
   );
 }
 

@@ -1,4 +1,5 @@
 import { AxiosError } from 'axios';
+import { AVAILABLE_PLANS_PATH } from './settingsNavigation';
 
 export type ErrorType = 'network' | 'timeout' | 'server' | 'client' | 'unknown';
 
@@ -7,7 +8,7 @@ export interface UserError {
   message: string;
   type: ErrorType;
   action?: string;
-  /** For plan-limit 403: link to upgrade (e.g. /payment-settings) */
+  /** For plan-limit 403: link to the plan comparison */
   upgradeUrl?: string;
 }
 
@@ -132,7 +133,7 @@ export function getUserFriendlyError(error: unknown): UserError {
           message: typeof responseData?.error === 'string' ? responseData.error : "You've reached the limit for your current plan. Upgrade to add more.",
           type: 'client',
           action: 'Upgrade your plan',
-          upgradeUrl: '/payment-settings',
+          upgradeUrl: AVAILABLE_PLANS_PATH,
         };
       }
       return {

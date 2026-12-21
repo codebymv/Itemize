@@ -39,12 +39,12 @@ export function AvatarSelector() {
         <h3 className="text-sm font-medium">Avatar</h3>
         <p className="mt-1 text-sm text-muted-foreground">Choose how you appear to teammates across your organizations.</p>
       </div>
-      <div role="group" aria-label="Avatar" aria-busy={pending} className="flex flex-wrap gap-2">
+      <div role="group" aria-label="Avatar" aria-busy={pending} className="grid max-w-3xl grid-cols-[repeat(auto-fit,minmax(5.25rem,1fr))] gap-2">
         {options.map(option => (
           <button key={option.key ?? 'initials'} type="button" aria-pressed={selected === option.key}
             aria-label={option.name} disabled={pending || !currentUser}
             onClick={() => void choose(option.key)}
-            className={cn('interaction-control relative flex w-24 flex-col items-center gap-2 rounded-lg border p-3 text-xs disabled:opacity-60',
+            className={cn('interaction-control relative flex flex-col items-center gap-2 rounded-lg border p-3 text-xs disabled:opacity-60',
               selected === option.key ? 'border-primary bg-accent' : 'border-border bg-background')}>
             <UserAvatar avatarKey={option.key} name={currentUser?.name} email={currentUser?.email} className="h-12 w-12" />
             <span>{option.name}</span>

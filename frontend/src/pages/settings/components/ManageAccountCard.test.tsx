@@ -29,7 +29,7 @@ describe('ManageAccountCard', () => {
     expect(screen.getByText('Manage account')).toBeInTheDocument();
     const cells = [...container.querySelectorAll('.grid > div')].map(cell => cell.textContent);
     expect(cells).toEqual(['Subscription action', 'Export action', 'Deletion action']);
-    expect(container.querySelector('.grid')).toHaveClass('md:grid-cols-3');
+    expect(container.querySelector('.grid')).toHaveClass('@[48rem]:grid-cols-3');
   });
 
   it('keeps export and deletion only when there is no subscription to manage', () => {
@@ -39,6 +39,6 @@ describe('ManageAccountCard', () => {
     expect(screen.queryByText('Subscription action')).not.toBeInTheDocument();
     expect(screen.getByText('Export action')).toBeInTheDocument();
     expect(screen.getByText('Deletion action')).toBeInTheDocument();
-    expect(container.querySelector('.grid')).toHaveClass('md:grid-cols-2');
+    expect(container.querySelector('.grid')).toHaveClass('@[32rem]:grid-cols-2');
   });
 });

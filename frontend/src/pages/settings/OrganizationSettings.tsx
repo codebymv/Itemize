@@ -35,8 +35,11 @@ import {
 } from '@/components/ui/select';
 import {
   SettingsFieldLabel,
+  SettingsGrid,
   SettingsInfoTooltip,
+  SettingsLinkButton,
   SettingsSectionTitle,
+  SettingsStack,
 } from '@/components/settings/SettingsPrimitives';
 import {
   AlertDialog,
@@ -172,7 +175,7 @@ export function OrganizationSettings({
   const navigate = useNavigate();
   const { toast } = useToast();
   const { currentUser } = useAuthState();
-  const { subscription } = useSubscriptionState();
+  const { subscription, isLoading: subscriptionLoading, isSubscribed } = useSubscriptionState();
   const { refreshSubscription } = useSubscriptionFeatures();
   const {
     organization,
@@ -229,6 +232,7 @@ export function OrganizationSettings({
   const activeInvitationCount = invitations.filter((invitation) => invitation.status === 'pending').length;
   const usedSeats = members.length + activeInvitationCount;
   const memberLimitReached = hasMemberLimit && usedSeats >= memberLimit;
+  const showMembers = teamOffered || members.length > 1 || invitations.length > 0;
   const visibleActivity = activityExpanded ? activity : activity.slice(0, 3);
 
   useEffect(() => {
@@ -641,96 +645,6 @@ export function OrganizationSettings({
 
   return (
     <div className="flex flex-col gap-6">
-      <Card>
-        <CardHeader className="flex-row items-center justify-between space-y-0">
-          <SettingsSectionTitle icon={Globe2}>Your organizations</SettingsSectionTitle>
-          {allowance && (
-            <Badge variant={allowance.canCreate ? 'secondary' : 'outline'}>
-              {allowance.limit < 0
-                ? `${allowance.ownedCount} owned · Unlimited`
-                : `${allowance.ownedCount} of ${allowance.limit} owned`}
-            </Badge>
-          )}
-        </CardHeader>
-        <CardContent surface="inset" className="@container space-y-4">
-          <div className="flex flex-col gap-4 @[46rem]:flex-row @[46rem]:items-center @[46rem]:justify-between">
-            <div className="flex min-w-0 items-center gap-1.5">
-              <p className="text-sm text-muted-foreground">
-                You belong to {organizations.length} {organizations.length === 1 ? 'organization' : 'organizations'} and own{' '}
-                {allowanceLoading ? '…' : allowance?.ownedCount ?? '—'}.
-              </p>
-              <SettingsInfoTooltip label="How organization ownership limits work">
-                Your highest active plan sets how many organizations you can own: Free 1,
-                Solo 3, and Studio unlimited. Each organization keeps separate members,
-                billing, features, and Workspace content.
-              </SettingsInfoTooltip>
-            </div>
-            {!access.invited ? null : allowance?.canCreate ? (
-              <Dialog
-                open={createOrganizationOpen}
-                onOpenChange={(open) => {
-                  if (!open && creatingOrganization) return;
-                  if (!open) createOrganizationAttempt.reset();
-                  setCreateOrganizationOpen(open);
-                }}
-              >
-                <DialogTrigger asChild>
-                  <Button type="button" className="w-fit" disabled={allowanceLoading}>
-                    <Plus className="mr-2 h-4 w-4" />
-                    New organization
-                  </Button>
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>Create an organization</DialogTitle>
-                    <DialogDescription>
-                      Starts on Free. Upgrade this organization anytime.
-                    </DialogDescription>
-                  </DialogHeader>
-                  <div className="grid gap-2 py-2">
-                    <Label htmlFor="new-organization-name">New organization name</Label>
-                    <Input
-                      id="new-organization-name"
-                      value={organizationName}
-                      maxLength={255}
-                      autoFocus
-                      disabled={creatingOrganization}
-                      onChange={(event) => setOrganizationName(event.target.value)}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Enter') void handleCreateOrganization();
-                      }}
-                    />
-                  </div>
-                  <DialogFooter>
-                    <Button
-                      type="button"
-                      onClick={() => void handleCreateOrganization()}
-                      disabled={creatingOrganization || !organizationName.trim()}
-                    >
-                      {creatingOrganization && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                      Create organization
-                    </Button>
-                  </DialogFooter>
-                </DialogContent>
-              </Dialog>
-            ) : allowance ? (
-              <Button type="button" variant="outline" className="w-fit" onClick={() => navigate(AVAILABLE_PLANS_PATH)}>
-                Review plans
-              </Button>
-            ) : null}
-          </div>
-          {!access.invited ? (
-            <p className="text-sm text-muted-foreground">
-              An invitation is needed to create another organization.
-            </p>
-          ) : allowance && !allowance.canCreate && allowance.limit >= 0 && (
-            <p className="rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-sm text-muted-foreground">
-              Upgrade or transfer ownership.
-            </p>
-          )}
-        </CardContent>
-      </Card>
-
       {detailsLoadError ? (
         <FailureNotice
           title="Some organization details are unavailable"
@@ -739,478 +653,588 @@ export function OrganizationSettings({
         />
       ) : null}
 
-      <Card>
-        <CardHeader>
-          <SettingsSectionTitle icon={Building2}>Organization details</SettingsSectionTitle>
-        </CardHeader>
-        <CardContent surface="inset" className="space-y-5">
-          <div className="grid gap-2">
-            <SettingsFieldLabel
-              htmlFor="organization-name"
-              help="Used inside Itemize. Customer-facing documents use the business identity selected below."
-              helpLabel="About organization names"
-            >
-              Organization name
-            </SettingsFieldLabel>
-            <Input
-              id="organization-name"
-              value={name}
-              maxLength={255}
-              disabled={!canManage || saving}
-              onChange={(event) => setName(event.target.value)}
-            />
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="grid gap-2">
-              <Label htmlFor="organization-timezone">Time zone</Label>
-              <Select value={timezone} onValueChange={setTimezone} disabled={!canManage || saving}>
-                <SelectTrigger id="organization-timezone"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {availableTimezones.map((value) => <SelectItem key={value} value={value}>{value}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="organization-locale">Locale</Label>
-              <Select value={locale} onValueChange={setLocale} disabled={!canManage || saving}>
-                <SelectTrigger id="organization-locale"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {!LOCALES.some(([value]) => value === locale) && <SelectItem value={locale}>{locale}</SelectItem>}
-                  {LOCALES.map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          <div className="grid gap-2">
-            <SettingsFieldLabel
-              id="default-business-label"
-              htmlFor="default-business"
-              help="Used for new estimates and offered first for new invoices."
-              helpLabel="About the default business identity"
-            >
-              Default business identity
-            </SettingsFieldLabel>
-            {businessProfilesAvailable && businesses.length > 0 ? (
-              <Select
-                value={defaultBusinessId?.toString() ?? 'organization'}
-                onValueChange={(value) => setDefaultBusinessId(value === 'organization' ? null : Number(value))}
-                disabled={!canManage || saving}
-              >
-                <SelectTrigger id="default-business" aria-label="Default business identity"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="organization">Use organization name</SelectItem>
-                  {businesses.map((business) => (
-                    <SelectItem key={business.id} value={business.id.toString()}>{business.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            ) : (
-              <Button type="button" variant="outline" className="justify-start" onClick={() => navigate('/payment-settings')}>
-                <Plus className="mr-2 h-4 w-4 text-icon-accent" />
-                {businessProfilesAvailable ? 'Add a business profile' : 'Unlock business profiles'}
-              </Button>
-            )}
-          </div>
-
-          {canManage && !setSaveButton && (
-            <div className="flex justify-end">
-              <Button onClick={() => void handleSave()} disabled={saving} aria-busy={saving || undefined}>
-                {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-                Save changes
-              </Button>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {(teamOffered || members.length > 1 || invitations.length > 0) && (
-        <Card>
-          <CardHeader className="flex-row items-center justify-between space-y-0">
-            <SettingsSectionTitle icon={Users}>
-              <span className="flex items-center gap-1.5">
-                Members
-                {canManage && (
-                  <SettingsInfoTooltip label="About organization seats and invitations">
-                    Pending invitations reserve a seat and expire after seven days. Expiration
-                    dates appear in the invitation list.
-                  </SettingsInfoTooltip>
-                )}
-              </span>
-            </SettingsSectionTitle>
-            {hasMemberLimit && (
-              <Badge variant={memberLimitReached ? 'outline' : 'secondary'}>
-                {usedSeats} of {memberLimit} seats
-              </Badge>
-            )}
-          </CardHeader>
-          <CardContent surface="inset" className="space-y-4">
-            {canManage && teamOffered && (
-              <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_9rem_auto]">
-                <Label htmlFor="member-email" className="sr-only">Member email</Label>
+      <SettingsGrid>
+        <SettingsStack fill>
+          <Card>
+            <CardHeader>
+              <SettingsSectionTitle icon={Building2}>Organization details</SettingsSectionTitle>
+            </CardHeader>
+            <CardContent surface="inset" className="@container space-y-5">
+              <div className="grid gap-2">
+                <SettingsFieldLabel
+                  htmlFor="organization-name"
+                  help="Used inside Itemize. Customer-facing documents use the business identity selected below."
+                  helpLabel="About organization names"
+                >
+                  Organization name
+                </SettingsFieldLabel>
                 <Input
-                  id="member-email"
-                  type="email"
-                  value={email}
-                  placeholder="teammate@example.com"
-                  aria-label="Member email"
-                  disabled={memberLimitReached}
-                  onChange={(event) => setEmail(event.target.value)}
+                  id="organization-name"
+                  value={name}
+                  maxLength={255}
+                  disabled={!canManage || saving}
+                  onChange={(event) => setName(event.target.value)}
                 />
-                <Label htmlFor="member-role" className="sr-only">Member role</Label>
-                <Select
-                  value={inviteRole}
-                  onValueChange={(value) => setInviteRole(value as typeof inviteRole)}
-                  disabled={memberLimitReached}
-                >
-                  <SelectTrigger id="member-role" aria-label="Member role"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {isOwner && <SelectItem value="admin">Admin</SelectItem>}
-                    <SelectItem value="member">Member</SelectItem>
-                    <SelectItem value="viewer">Viewer</SelectItem>
-                  </SelectContent>
-                </Select>
-                <Button
-                  onClick={() => void handleAddMember()}
-                  disabled={memberSaving || memberLimitReached || !email.trim()}
-                >
-                  {memberSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plus className="mr-2 h-4 w-4" />}
-                  {memberLimitReached ? 'Plan limit reached' : 'Send invite'}
-                </Button>
               </div>
-            )}
 
-            {canManage && invitations.length > 0 && (
-              <div className="space-y-2">
-                <p className="text-sm font-medium">Pending invitations</p>
-                <div className="divide-y rounded-lg border">
-                  {invitations.map((invitation) => (
-                    <div key={invitation.id} className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-icon-accent">
-                        <Send className="h-4 w-4" />
+              <div className="grid gap-4 @[28rem]:grid-cols-2">
+                <div className="grid gap-2">
+                  <Label htmlFor="organization-timezone">Time zone</Label>
+                  <Select value={timezone} onValueChange={setTimezone} disabled={!canManage || saving}>
+                    <SelectTrigger id="organization-timezone"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {availableTimezones.map((value) => <SelectItem key={value} value={value}>{value}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="organization-locale">Locale</Label>
+                  <Select value={locale} onValueChange={setLocale} disabled={!canManage || saving}>
+                    <SelectTrigger id="organization-locale"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {!LOCALES.some(([value]) => value === locale) && <SelectItem value={locale}>{locale}</SelectItem>}
+                      {LOCALES.map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="grid gap-2">
+                <SettingsFieldLabel
+                  id="default-business-label"
+                  htmlFor="default-business"
+                  help="Used for new estimates and offered first for new invoices."
+                  helpLabel="About the default business identity"
+                >
+                  Default business identity
+                </SettingsFieldLabel>
+                {businessProfilesAvailable && businesses.length > 0 ? (
+                  <Select
+                    value={defaultBusinessId?.toString() ?? 'organization'}
+                    onValueChange={(value) => setDefaultBusinessId(value === 'organization' ? null : Number(value))}
+                    disabled={!canManage || saving}
+                  >
+                    <SelectTrigger id="default-business" aria-label="Default business identity"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="organization">Use organization name</SelectItem>
+                      {businesses.map((business) => (
+                        <SelectItem key={business.id} value={business.id.toString()}>{business.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : loading || subscriptionLoading ? (
+                  <div className="h-11 animate-pulse rounded-md bg-muted/50" />
+                ) : !isSubscribed ? (
+                  <SettingsLinkButton className="justify-between" onClick={() => navigate(AVAILABLE_PLANS_PATH)}>
+                    Unlock business profiles
+                  </SettingsLinkButton>
+                ) : businessProfilesAvailable ? (
+                  <Button type="button" variant="outline" className="justify-start" onClick={() => navigate('/payment-settings')}>
+                    <Plus className="mr-2 h-4 w-4 text-icon-accent" />
+                    Add a business profile
+                  </Button>
+                ) : (
+                  <Button type="button" variant="outline" className="justify-start" onClick={() => void loadDetails()}>
+                    <RefreshCw className="mr-2 h-4 w-4 text-icon-accent" />
+                    Retry loading business profiles
+                  </Button>
+                )}
+              </div>
+
+              {canManage && !setSaveButton && (
+                <div className="flex justify-end">
+                  <Button onClick={() => void handleSave()} disabled={saving} aria-busy={saving || undefined}>
+                    {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                    Save changes
+                  </Button>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex-row items-center justify-between space-y-0">
+              <SettingsSectionTitle icon={Globe2}>Your organizations</SettingsSectionTitle>
+              {allowance && (
+                <Badge className="!-my-1" variant={allowance.canCreate ? 'secondary' : 'outline'}>
+                  {allowance.limit < 0
+                    ? `${allowance.ownedCount} owned · Unlimited`
+                    : `${allowance.ownedCount} of ${allowance.limit} owned`}
+                </Badge>
+              )}
+            </CardHeader>
+            <CardContent surface="inset" className="@container">
+              <div className="flex flex-col gap-4 @[30rem]:flex-row @[30rem]:items-center @[30rem]:justify-between">
+                <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+                  <div className="flex items-center gap-1.5">
+                    <p className="text-sm text-muted-foreground">
+                      You belong to {organizations.length} {organizations.length === 1 ? 'org' : 'orgs'} and own{' '}
+                      {allowanceLoading ? '…' : allowance?.ownedCount ?? '—'}.
+                    </p>
+                    <SettingsInfoTooltip label="How organization ownership limits work">
+                      Your highest active plan sets how many organizations you can own: Free 1,
+                      Solo 3, and Studio unlimited. Each organization keeps separate members,
+                      billing, features, and Workspace content.
+                    </SettingsInfoTooltip>
+                  </div>
+                  {!access.invited ? (
+                    <p className="text-sm text-muted-foreground">
+                      An invitation is needed to create another organization.
+                    </p>
+                  ) : allowance && !allowance.canCreate && allowance.limit >= 0 && (
+                    <p className="w-fit rounded-md border border-amber-500/30 bg-amber-500/5 px-2.5 py-1 text-sm text-muted-foreground">
+                      Upgrade or transfer ownership.
+                    </p>
+                  )}
+                </div>
+                {!access.invited ? null : allowance?.canCreate ? (
+                  <Dialog
+                    open={createOrganizationOpen}
+                    onOpenChange={(open) => {
+                      if (!open && creatingOrganization) return;
+                      if (!open) createOrganizationAttempt.reset();
+                      setCreateOrganizationOpen(open);
+                    }}
+                  >
+                    <DialogTrigger asChild>
+                      <Button type="button" className="w-fit shrink-0" disabled={allowanceLoading}>
+                        <Plus className="mr-2 h-4 w-4" />
+                        New organization
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                      <DialogHeader>
+                        <DialogTitle>Create an organization</DialogTitle>
+                        <DialogDescription>
+                          Starts on Free. Upgrade this organization anytime.
+                        </DialogDescription>
+                      </DialogHeader>
+                      <div className="grid gap-2 py-2">
+                        <Label htmlFor="new-organization-name">New organization name</Label>
+                        <Input
+                          id="new-organization-name"
+                          value={organizationName}
+                          maxLength={255}
+                          autoFocus
+                          disabled={creatingOrganization}
+                          onChange={(event) => setOrganizationName(event.target.value)}
+                          onKeyDown={(event) => {
+                            if (event.key === 'Enter') void handleCreateOrganization();
+                          }}
+                        />
                       </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium">{invitation.email}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {invitation.status === 'expired'
-                            ? 'Expired — resend to issue a new secure link'
-                            : `Expires ${new Date(invitation.expires_at).toLocaleDateString()}`}
-                        </p>
-                      </div>
-                      <Badge variant={invitation.status === 'expired' ? 'outline' : 'secondary'}>
-                        {invitation.status === 'expired' ? 'Expired' : roleLabel(invitation.role)}
-                      </Badge>
-                      <div className="flex items-center gap-1">
-                        {teamOffered && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            aria-label={`Resend invitation to ${invitation.email}`}
-                            disabled={invitationActionPending(invitation.id)}
-                            onClick={() => void handleInvitationAction(invitation, 'resend')}
-                          >
-                            {invitationActionPending(invitation.id)
-                              ? <Loader2 className="h-4 w-4 animate-spin" />
-                              : <RefreshCw className="h-4 w-4" />}
-                          </Button>
-                        )}
+                      <DialogFooter>
                         <Button
                           type="button"
-                          variant="ghost"
-                          size="icon"
-                          aria-label={`Revoke invitation to ${invitation.email}`}
-                          disabled={invitationActionPending(invitation.id)}
-                          onClick={() => void handleInvitationAction(invitation, 'revoke')}
+                          onClick={() => void handleCreateOrganization()}
+                          disabled={creatingOrganization || !organizationName.trim()}
                         >
-                          <Trash2 className="h-4 w-4 text-destructive" />
+                          {creatingOrganization && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                          Create organization
                         </Button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                      </DialogFooter>
+                    </DialogContent>
+                  </Dialog>
+                ) : allowance ? (
+                  <SettingsLinkButton className="w-fit shrink-0" onClick={() => navigate(AVAILABLE_PLANS_PATH)}>
+                    Review plans
+                  </SettingsLinkButton>
+                ) : null}
               </div>
-            )}
+            </CardContent>
+          </Card>
 
-            {loading ? (
-              <div className="h-24 animate-pulse rounded-lg bg-muted/50" />
-            ) : (
-              <div className="divide-y rounded-lg border">
-                {members.map((member) => {
-                  const isSelf = member.user_id === currentUserId;
-                  const canEdit = canManage && member.role !== 'owner' && !isSelf &&
-                    (isOwner || member.role !== 'admin');
-                  const canTransfer = teamOffered && isOwner && member.role !== 'owner' && !isSelf &&
-                    Boolean(member.joined_at);
-                  return (
-                    <div key={member.id} className="flex items-center gap-3 p-3">
-                      <UserAvatar avatarKey={isSelf ? currentUser?.avatarKey : member.avatar_key} name={member.user_name} email={member.email} className="h-9 w-9" />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium" title={member.user_name || member.email || 'Member'}>
-                          {member.user_name || member.email || 'Member'}
-                        </p>
-                        {member.user_name && (
-                          <p className="truncate text-xs text-muted-foreground" title={member.email}>
-                            {member.email}
-                          </p>
-                        )}
-                      </div>
-                      <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-                        {canEdit && teamOffered ? (
-                          <Select
-                            value={member.role}
-                            onValueChange={(value) => void handleRoleChange(member, value)}
-                            disabled={memberActionId === member.id}
-                          >
-                            <SelectTrigger className="h-9 w-28" aria-label={`Role for ${member.email}`}><SelectValue /></SelectTrigger>
-                            <SelectContent>
-                              {isOwner && <SelectItem value="admin">Admin</SelectItem>}
-                              <SelectItem value="member">Member</SelectItem>
-                              <SelectItem value="viewer">Viewer</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        ) : (
-                          <Badge variant="secondary">{roleLabel(member.role)}</Badge>
-                        )}
-                        {canTransfer && (
-                          <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                aria-label={`Transfer ownership to ${member.email}`}
-                                disabled={memberActionId === member.id}
-                              >
-                                <Crown className="h-4 w-4 text-amber-600" />
-                              </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                              <AlertDialogHeader>
-                                <AlertDialogTitle>
-                                  Transfer ownership to {member.user_name || member.email}?
-                                </AlertDialogTitle>
-                                <AlertDialogDescription>
-                                  They will become the organization owner. You will remain a member with the Admin role.
-                                </AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                <AlertDialogAction
-                                  onClick={() => void handleTransferOwnership(member)}
-                                  disabled={memberActionId !== null}
-                                >
-                                  Transfer ownership
-                                </AlertDialogAction>
-                              </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
-                        )}
-                        {canEdit && (
-                          <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                aria-label={`Remove ${member.email}`}
-                                disabled={memberActionId === member.id}
-                              >
-                                {memberActionId === member.id
-                                  ? <Loader2 className="h-4 w-4 animate-spin" />
-                                  : <Trash2 className="h-4 w-4 text-destructive" />}
-                              </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                              <AlertDialogHeader>
-                                <AlertDialogTitle>
-                                  Remove {member.user_name || member.email}?
-                                </AlertDialogTitle>
-                                <AlertDialogDescription>
-                                  They will immediately lose access to this organization and its content.
-                                </AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                <AlertDialogAction
-                                  className="bg-destructive text-destructive-foreground interaction-button--destructive"
-                                  onClick={() => void handleRemove(member)}
-                                  disabled={memberActionId !== null}
-                                >
-                                  Remove member
-                                </AlertDialogAction>
-                              </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      )}
-
-      {canManage && (
-        <Card>
-          <CardHeader>
-            <SettingsSectionTitle icon={History}>Recent organization activity</SettingsSectionTitle>
-          </CardHeader>
-          <CardContent surface="inset">
-            {loading ? (
-              <div className="h-20 animate-pulse rounded-lg bg-muted/50" />
-            ) : detailsLoadError ? null : activity.length === 0 ? (
-              <EmptyState
-                icon={History}
-                kind="inline"
-                title="No organization activity yet"
-                description="Security-sensitive changes will appear here."
-              />
-            ) : (
-              <div className="divide-y rounded-lg border">
-                {visibleActivity.map((item) => {
-                  const occurredAt = new Date(item.occurredAt);
-                  return (
-                    <div key={item.id} className="flex gap-3 p-3">
-                      <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-icon-accent">
-                        <History className="h-4 w-4" aria-hidden="true" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium">{activityDescription(item)}</p>
-                        <p className="mt-0.5 text-xs text-muted-foreground">
-                          <time
-                            dateTime={item.occurredAt}
-                            title={occurredAt.toLocaleString(undefined, {
-                              dateStyle: 'full',
-                              timeStyle: 'short',
-                            })}
-                          >
-                            {occurredAt.toLocaleString(undefined, {
-                              dateStyle: 'medium',
-                              timeStyle: 'short',
-                            })}
-                          </time>
-                        </p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-            {!loading && activity.length > 3 && (
-              <Button
-                type="button"
-                variant="ghost"
-                className="mt-3"
-                aria-expanded={activityExpanded}
-                onClick={() => setActivityExpanded((expanded) => !expanded)}
-              >
-                {activityExpanded ? 'Show recent only' : `View all activity (${activity.length})`}
-                <ChevronDown
-                  className={`ml-2 h-4 w-4 text-icon-accent transition-transform ${activityExpanded ? 'rotate-180' : ''}`}
-                  aria-hidden="true"
-                />
-              </Button>
-            )}
-          </CardContent>
-        </Card>
-      )}
-
-      <Card>
-        <CardHeader>
-          <SettingsSectionTitle icon={Settings2}>Manage organization</SettingsSectionTitle>
-        </CardHeader>
-        <CardContent surface="inset">
-          {!isOwner && (
-            <section className="space-y-3" aria-labelledby="leave-organization-title">
-              <div className="space-y-1.5">
-                <h3 id="leave-organization-title" className="text-sm font-medium">Leave organization</h3>
-                <p className="text-sm text-muted-foreground">
-                  Leave this organization and its Workspace content.
-                </p>
-              </div>
-              <AlertDialog>
-                <AlertDialogTrigger asChild>
-                  <Button variant="outline">
-                    <LogOut className="mr-2 h-4 w-4" aria-hidden="true" />
-                    Leave organization
-                  </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>Leave {organization.name}?</AlertDialogTitle>
-                    <AlertDialogDescription>You will lose access to this organization&apos;s content.</AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction onClick={() => void handleLifecycle('leave')} disabled={lifecycleAction !== null}>
-                      Leave organization
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
-            </section>
-          )}
-          {isOwner && (
-            <section className="space-y-3" aria-labelledby="delete-organization-title">
-              <div className="space-y-1.5">
-                <div className="flex items-center gap-1.5">
-                  <h3 id="delete-organization-title" className="text-sm font-medium">Delete organization</h3>
-                  <SettingsInfoTooltip label="Organization deletion requirements">
-                    Organizations with retained signing evidence cannot be deleted.
-                    {organizations.length === 1
-                      ? ' Itemize creates a new blank personal organization when one is next needed.'
-                      : ''}
-                  </SettingsInfoTooltip>
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  Delete this organization and its Workspace data.
-                </p>
-              </div>
-              <AlertDialog onOpenChange={(open) => { if (!open) setDeleteConfirmation(''); }}>
-                <AlertDialogTrigger asChild>
-                  <Button variant="destructive">
-                    <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" />
-                    Delete organization
-                  </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>Delete {organization.name}?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      This permanently deletes the organization and all of its Workspace data.
-                      Organizations containing retained signing evidence cannot be deleted.
-                      {organizations.length === 1 ? ' A new blank personal organization will be created when needed.' : ''}
-                    </AlertDialogDescription>
-                    <div className="grid gap-2 pt-2">
-                      <Label htmlFor="delete-organization-confirmation">
-                        Type <span className="font-semibold text-foreground">{organization.name}</span> to confirm
-                      </Label>
-                      <Input
-                        id="delete-organization-confirmation"
-                        value={deleteConfirmation}
-                        autoComplete="off"
-                        onChange={(event) => setDeleteConfirmation(event.target.value)}
-                      />
-                    </div>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction
-                      className="bg-destructive text-destructive-foreground interaction-button--destructive"
-                      onClick={() => void handleLifecycle('delete')}
-                      disabled={lifecycleAction !== null || deleteConfirmation !== organization.name}
+          {showMembers && (
+            <Card>
+              <CardHeader className="flex-row items-center justify-between space-y-0">
+                <SettingsSectionTitle icon={Users}>
+                  <span className="flex items-center gap-1.5">
+                    Members
+                    {canManage && (
+                      <SettingsInfoTooltip label="About organization seats and invitations">
+                        Pending invitations reserve a seat and expire after seven days. Expiration
+                        dates appear in the invitation list.
+                      </SettingsInfoTooltip>
+                    )}
+                  </span>
+                </SettingsSectionTitle>
+                {hasMemberLimit && (
+                  <Badge className="!-my-1" variant={memberLimitReached ? 'outline' : 'secondary'}>
+                    {usedSeats} of {memberLimit} seats
+                  </Badge>
+                )}
+              </CardHeader>
+              <CardContent surface="inset" className="@container space-y-4">
+                {canManage && teamOffered && (
+                  <div className="grid gap-2 @[20rem]:grid-cols-[9rem_minmax(0,1fr)] @[34rem]:grid-cols-[minmax(0,1fr)_9rem_auto]">
+                    <Label htmlFor="member-email" className="sr-only">Member email</Label>
+                    <Input
+                      id="member-email"
+                      type="email"
+                      value={email}
+                      placeholder="teammate@example.com"
+                      aria-label="Member email"
+                      className="@[20rem]:col-span-2 @[34rem]:col-span-1"
+                      disabled={memberLimitReached}
+                      onChange={(event) => setEmail(event.target.value)}
+                    />
+                    <Label htmlFor="member-role" className="sr-only">Member role</Label>
+                    <Select
+                      value={inviteRole}
+                      onValueChange={(value) => setInviteRole(value as typeof inviteRole)}
+                      disabled={memberLimitReached}
                     >
-                      Delete organization
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
-            </section>
+                      <SelectTrigger id="member-role" aria-label="Member role"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {isOwner && <SelectItem value="admin">Admin</SelectItem>}
+                        <SelectItem value="member">Member</SelectItem>
+                        <SelectItem value="viewer">Viewer</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Button
+                      onClick={() => void handleAddMember()}
+                      disabled={memberSaving || memberLimitReached || !email.trim()}
+                    >
+                      {memberSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plus className="mr-2 h-4 w-4" />}
+                      {memberLimitReached ? 'Plan limit reached' : 'Send invite'}
+                    </Button>
+                  </div>
+                )}
+
+                {canManage && invitations.length > 0 && (
+                  <div className="space-y-2">
+                    <p className="text-sm font-medium">Pending invitations</p>
+                    <div className="divide-y rounded-lg border">
+                      {invitations.map((invitation) => (
+                        <div key={invitation.id} className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center">
+                          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-icon-accent">
+                            <Send className="h-4 w-4" />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-medium">{invitation.email}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {invitation.status === 'expired'
+                                ? 'Expired — resend to issue a new secure link'
+                                : `Expires ${new Date(invitation.expires_at).toLocaleDateString()}`}
+                            </p>
+                          </div>
+                          <Badge variant={invitation.status === 'expired' ? 'outline' : 'secondary'}>
+                            {invitation.status === 'expired' ? 'Expired' : roleLabel(invitation.role)}
+                          </Badge>
+                          <div className="flex items-center gap-1">
+                            {teamOffered && (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                aria-label={`Resend invitation to ${invitation.email}`}
+                                disabled={invitationActionPending(invitation.id)}
+                                onClick={() => void handleInvitationAction(invitation, 'resend')}
+                              >
+                                {invitationActionPending(invitation.id)
+                                  ? <Loader2 className="h-4 w-4 animate-spin" />
+                                  : <RefreshCw className="h-4 w-4" />}
+                              </Button>
+                            )}
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              aria-label={`Revoke invitation to ${invitation.email}`}
+                              disabled={invitationActionPending(invitation.id)}
+                              onClick={() => void handleInvitationAction(invitation, 'revoke')}
+                            >
+                              <Trash2 className="h-4 w-4 text-destructive" />
+                            </Button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {loading ? (
+                  <div className="h-24 animate-pulse rounded-lg bg-muted/50" />
+                ) : (
+                  <div className="divide-y rounded-lg border">
+                    {members.map((member) => {
+                      const isSelf = member.user_id === currentUserId;
+                      const canEdit = canManage && member.role !== 'owner' && !isSelf &&
+                        (isOwner || member.role !== 'admin');
+                      const canTransfer = teamOffered && isOwner && member.role !== 'owner' && !isSelf &&
+                        Boolean(member.joined_at);
+                      return (
+                        <div key={member.id} className="flex items-center gap-3 p-3">
+                          <UserAvatar avatarKey={isSelf ? currentUser?.avatarKey : member.avatar_key} name={member.user_name} email={member.email} className="h-9 w-9" />
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-medium" title={member.user_name || member.email || 'Member'}>
+                              {member.user_name || member.email || 'Member'}
+                            </p>
+                            {member.user_name && (
+                              <p className="truncate text-xs text-muted-foreground" title={member.email}>
+                                {member.email}
+                              </p>
+                            )}
+                          </div>
+                          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+                            {canEdit && teamOffered ? (
+                              <Select
+                                value={member.role}
+                                onValueChange={(value) => void handleRoleChange(member, value)}
+                                disabled={memberActionId === member.id}
+                              >
+                                <SelectTrigger className="h-9 w-28" aria-label={`Role for ${member.email}`}><SelectValue /></SelectTrigger>
+                                <SelectContent>
+                                  {isOwner && <SelectItem value="admin">Admin</SelectItem>}
+                                  <SelectItem value="member">Member</SelectItem>
+                                  <SelectItem value="viewer">Viewer</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            ) : (
+                              <Badge variant="secondary">{roleLabel(member.role)}</Badge>
+                            )}
+                            {canTransfer && (
+                              <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    aria-label={`Transfer ownership to ${member.email}`}
+                                    disabled={memberActionId === member.id}
+                                  >
+                                    <Crown className="h-4 w-4 text-amber-600" />
+                                  </Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                  <AlertDialogHeader>
+                                    <AlertDialogTitle>
+                                      Transfer ownership to {member.user_name || member.email}?
+                                    </AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                      They will become the organization owner. You will remain a member with the Admin role.
+                                    </AlertDialogDescription>
+                                  </AlertDialogHeader>
+                                  <AlertDialogFooter>
+                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                    <AlertDialogAction
+                                      onClick={() => void handleTransferOwnership(member)}
+                                      disabled={memberActionId !== null}
+                                    >
+                                      Transfer ownership
+                                    </AlertDialogAction>
+                                  </AlertDialogFooter>
+                                </AlertDialogContent>
+                              </AlertDialog>
+                            )}
+                            {canEdit && (
+                              <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    aria-label={`Remove ${member.email}`}
+                                    disabled={memberActionId === member.id}
+                                  >
+                                    {memberActionId === member.id
+                                      ? <Loader2 className="h-4 w-4 animate-spin" />
+                                      : <Trash2 className="h-4 w-4 text-destructive" />}
+                                  </Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                  <AlertDialogHeader>
+                                    <AlertDialogTitle>
+                                      Remove {member.user_name || member.email}?
+                                    </AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                      They will immediately lose access to this organization and its content.
+                                    </AlertDialogDescription>
+                                  </AlertDialogHeader>
+                                  <AlertDialogFooter>
+                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                    <AlertDialogAction
+                                      className="bg-destructive text-destructive-foreground interaction-button--destructive"
+                                      onClick={() => void handleRemove(member)}
+                                      disabled={memberActionId !== null}
+                                    >
+                                      Remove member
+                                    </AlertDialogAction>
+                                  </AlertDialogFooter>
+                                </AlertDialogContent>
+                              </AlertDialog>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
           )}
-        </CardContent>
-      </Card>
+        </SettingsStack>
+
+        <SettingsStack>
+          {canManage && (
+            <Card>
+              <CardHeader>
+                <SettingsSectionTitle icon={History}>Recent organization activity</SettingsSectionTitle>
+              </CardHeader>
+              <CardContent surface="inset">
+                {loading ? (
+                  <div className="h-20 animate-pulse rounded-lg bg-muted/50" />
+                ) : detailsLoadError ? null : activity.length === 0 ? (
+                  <EmptyState
+                    icon={History}
+                    kind="inline"
+                    title="No organization activity yet"
+                    description="Security-sensitive changes will appear here."
+                  />
+                ) : (
+                  <div className="divide-y rounded-lg border">
+                    {visibleActivity.map((item) => {
+                      const occurredAt = new Date(item.occurredAt);
+                      return (
+                        <div key={item.id} className="flex gap-3 p-3">
+                          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-icon-accent">
+                            <History className="h-4 w-4" aria-hidden="true" />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-medium">{activityDescription(item)}</p>
+                            <p className="mt-0.5 text-xs text-muted-foreground">
+                              <time
+                                dateTime={item.occurredAt}
+                                title={occurredAt.toLocaleString(undefined, {
+                                  dateStyle: 'full',
+                                  timeStyle: 'short',
+                                })}
+                              >
+                                {occurredAt.toLocaleString(undefined, {
+                                  dateStyle: 'medium',
+                                  timeStyle: 'short',
+                                })}
+                              </time>
+                            </p>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+                {!loading && activity.length > 3 && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="mt-3"
+                    aria-expanded={activityExpanded}
+                    onClick={() => setActivityExpanded((expanded) => !expanded)}
+                  >
+                    {activityExpanded ? 'Show recent only' : `View all activity (${activity.length})`}
+                    <ChevronDown
+                      className={`ml-2 h-4 w-4 text-icon-accent transition-transform ${activityExpanded ? 'rotate-180' : ''}`}
+                      aria-hidden="true"
+                    />
+                  </Button>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          <Card>
+            <CardHeader>
+              <SettingsSectionTitle icon={Settings2}>Manage organization</SettingsSectionTitle>
+            </CardHeader>
+            <CardContent surface="inset">
+              {!isOwner && (
+                <section className="space-y-3" aria-labelledby="leave-organization-title">
+                  <div className="space-y-1.5">
+                    <h3 id="leave-organization-title" className="text-sm font-medium">Leave organization</h3>
+                    <p className="text-sm text-muted-foreground">
+                      Leave this organization and its Workspace content.
+                    </p>
+                  </div>
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button variant="outline">
+                        <LogOut className="mr-2 h-4 w-4" aria-hidden="true" />
+                        Leave organization
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Leave {organization.name}?</AlertDialogTitle>
+                        <AlertDialogDescription>You will lose access to this organization&apos;s content.</AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={() => void handleLifecycle('leave')} disabled={lifecycleAction !== null}>
+                          Leave organization
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                </section>
+              )}
+              {isOwner && (
+                <section className="space-y-3" aria-labelledby="delete-organization-title">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center gap-1.5">
+                      <h3 id="delete-organization-title" className="text-sm font-medium">Delete organization</h3>
+                      <SettingsInfoTooltip label="Organization deletion requirements">
+                        Organizations with retained signing evidence cannot be deleted.
+                        {organizations.length === 1
+                          ? ' Itemize creates a new blank personal organization when one is next needed.'
+                          : ''}
+                      </SettingsInfoTooltip>
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                      Delete this organization and its Workspace data.
+                    </p>
+                  </div>
+                  <AlertDialog onOpenChange={(open) => { if (!open) setDeleteConfirmation(''); }}>
+                    <AlertDialogTrigger asChild>
+                      <Button variant="destructive">
+                        <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" />
+                        Delete organization
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Delete {organization.name}?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          This permanently deletes the organization and all of its Workspace data.
+                          Organizations containing retained signing evidence cannot be deleted.
+                          {organizations.length === 1 ? ' A new blank personal organization will be created when needed.' : ''}
+                        </AlertDialogDescription>
+                        <div className="grid gap-2 pt-2">
+                          <Label htmlFor="delete-organization-confirmation">
+                            Type <span className="font-semibold text-foreground">{organization.name}</span> to confirm
+                          </Label>
+                          <Input
+                            id="delete-organization-confirmation"
+                            value={deleteConfirmation}
+                            autoComplete="off"
+                            onChange={(event) => setDeleteConfirmation(event.target.value)}
+                          />
+                        </div>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                          className="bg-destructive text-destructive-foreground interaction-button--destructive"
+                          onClick={() => void handleLifecycle('delete')}
+                          disabled={lifecycleAction !== null || deleteConfirmation !== organization.name}
+                        >
+                          Delete organization
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                </section>
+              )}
+            </CardContent>
+          </Card>
+        </SettingsStack>
+      </SettingsGrid>
     </div>
   );
 }

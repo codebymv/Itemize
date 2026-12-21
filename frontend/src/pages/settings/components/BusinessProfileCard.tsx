@@ -107,10 +107,10 @@ export const BusinessProfileCard: React.FC<BusinessProfileCardProps> = ({
                   )}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 mb-1">
-                    <h3 className="font-medium break-words sm:truncate">{business.name}</h3>
+                  <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <h3 className="max-w-full font-medium break-words sm:truncate">{business.name}</h3>
                     {business.last_used_at && (
-                      <Badge variant="secondary" className="text-xs w-fit">
+                      <Badge variant="secondary" className="shrink-0 whitespace-nowrap text-xs">
                         <Clock className="h-3 w-3 mr-1" />
                         Last used
                       </Badge>

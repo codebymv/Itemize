@@ -226,7 +226,7 @@ export function PricingCards({
     };
 
     return (
-        <div className="space-y-6">
+        <div className="@container space-y-6">
             {/* Billing Period Toggle */}
             {showYearlyToggle && onBillingPeriodChange && (
                 <div className="flex justify-center">
@@ -255,7 +255,7 @@ export function PricingCards({
             {/* Pricing Cards Grid */}
             <div className={cn(
                 'grid gap-6',
-                plans.length === 1 ? 'md:grid-cols-1' : 'md:grid-cols-2'
+                plans.length > 1 && '@[36rem]:grid-cols-2'
             )}>
                 {plans.map((planId) => {
                     const meta = PLAN_METADATA[planId];

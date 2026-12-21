@@ -135,14 +135,10 @@ export function UsageIndicatorGrid({
   className?: string;
 }) {
   return (
-    <div
-      className={cn(
-        "grid gap-4",
-        "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3",
-        className,
-      )}
-    >
-      {children}
+    <div className="@container">
+      <div className={cn("grid gap-4 @[34rem]:grid-cols-3", className)}>
+        {children}
+      </div>
     </div>
   );
 }
