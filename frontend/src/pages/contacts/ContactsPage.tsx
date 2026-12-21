@@ -30,12 +30,12 @@ import {
   HeaderFilters,
   HeaderSearch,
 } from '@/components/layout/DesktopHeaderTools';
-import { EmptyState } from '@/components/EmptyState';
-import { ErrorState } from '@/components/ErrorState';
-import { OrganizationErrorState } from '@/components/OrganizationErrorState';
+import { EmptyState } from '@/components/feedback/EmptyState';
+import { ErrorState } from '@/components/feedback/ErrorState';
+import { OrganizationErrorState } from '@/components/feedback/OrganizationErrorState';
 import { useOnboardingTrigger } from '@/hooks/useOnboardingTrigger';
 import { useLaunch } from '@/contexts/launch-access';
-import { OnboardingModal } from '@/components/OnboardingModal';
+import { OnboardingModal } from '@/components/onboarding/OnboardingModal';
 import { ONBOARDING_CONTENT } from '@/config/onboardingContent';
 import { Contact, ContactsResponse } from '@/types';
 import { getContacts, deleteContact, bulkDeleteContacts, exportContactsCSV, createContact, CreateContactData } from '@/services/contactsApi';
@@ -45,7 +45,7 @@ import { CreateContactModal } from './components/CreateContactModal';
 import { ImportContactsModal } from './components/ImportContactsModal';
 import { BulkTagModal } from './components/BulkTagModal';
 import { useOrganization } from '@/hooks/useOrganization';
-import { StatCard } from '@/components/StatCard';
+import { StatCard } from '@/components/layout/StatCard';
 import { ResponsiveCardRail } from '@/components/layout/ResponsiveCardRail';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { getContactStatusVisual } from './constants/contactStatusConstants';

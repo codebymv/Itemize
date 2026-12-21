@@ -1,6 +1,6 @@
 import { Skeleton } from '@/components/ui/skeleton';
 import { Clock3 } from 'lucide-react';
-import { EmptyState } from '@/components/EmptyState';
+import { EmptyState } from '@/components/feedback/EmptyState';
 import type { PipelineDealAge } from '@/services/analyticsApi';
 
 export function PipelineDealAgeCard({ dealAge, isLoading }: { dealAge?: PipelineDealAge; isLoading?: boolean }) {

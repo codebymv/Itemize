@@ -72,8 +72,8 @@ import {
     HeaderActionLabel,
 } from '@/components/layout/DesktopHeaderTools';
 import { ShellBackButton } from '@/components/layout/ShellBackButton';
-import { ErrorState } from '@/components/ErrorState';
-import { OrganizationErrorState } from '@/components/OrganizationErrorState';
+import { ErrorState } from '@/components/feedback/ErrorState';
+import { OrganizationErrorState } from '@/components/feedback/OrganizationErrorState';
 import { getAssetUrl } from '@/lib/api';
 import { useOrganization } from '@/hooks/useOrganization';
 import { useDirtyState } from '@/hooks/useDirtyState';

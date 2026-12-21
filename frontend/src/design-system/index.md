@@ -7,6 +7,7 @@ The Itemize design system provides a unified set of design tokens, components, a
 ## Table of Contents
 
 - [Design Tokens](#design-tokens)
+- [File organization](#file-organization)
 - [Component Library](#component-library)
 - [Pattern Library](#pattern-library)
 - [Usage Guidelines](#usage-guidelines)
@@ -83,6 +84,17 @@ Marketing pages may also use 12px (`rounded-xl`) for cards and 16px
 (`rounded-2xl`) for the frame around a product picture. Nothing uses 24px.
 
 ---
+
+## File organization
+
+- `components/ui`: primitives with no product knowledge.
+- `components/layout`: the app shell, page headers, navigation and sidebar.
+- `components/feedback`: loading, empty, error and unavailable states.
+- Everything else sits in one lowercase folder named after its feature
+  (`contacts`, `sharing`, `canvas`, `cookies`, `onboarding`, `marketing`). Nothing
+  is loose at the root of `components/`.
+- A component used by one page stays beside that page in `pages/<feature>/components`.
+- React contexts live in `contexts/`.
 
 ## Component Library
 
@@ -511,8 +523,8 @@ All authenticated pages must use `PageLayout`. It owns the shell title, the resp
 
 ```tsx
 import { PageLayout } from '@/components/layout/PageLayout'
-import { EmptyState } from '@/components/EmptyState'
-import { ErrorState } from '@/components/ErrorState'
+import { EmptyState } from '@/components/feedback/EmptyState'
+import { ErrorState } from '@/components/feedback/ErrorState'
 
 function MyPage() {
   return (
@@ -708,7 +720,7 @@ the persistent, retryable `ErrorState`; never replace failed source-of-truth dat
 an empty array and then show “No items yet.”
 
 ```tsx
-import { EmptyState } from '@/components/EmptyState'
+import { EmptyState } from '@/components/feedback/EmptyState'
 
 <EmptyState
   icon={Inbox}
@@ -826,7 +838,7 @@ const status = defineStatus('Active', 'theme', Play)
 ### Loading Pattern
 
 ```tsx
-import { LoadingState } from '@/components/LoadingState'
+import { LoadingState } from '@/components/feedback/LoadingState'
 import { PageLoading } from '@/components/ui/page-loading'
 
 <PageLoading message="Loading campaign" />

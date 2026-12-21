@@ -4,7 +4,7 @@ User avatars are account-wide and internal to Itemize. Settings offers six free 
 
 ## Shared conventions
 
-Use `frontend/src/components/UserAvatar.tsx` for user identity in the shell, navigation, account settings, and organization members. Do not add local initials generators, external image-generator URLs, or theme-colored avatar backgrounds. Supply a nearby name or an accessible name on the containing control: the avatar itself is decorative. Missing, unknown, or failed artwork falls back to the shared initials helper.
+Use `frontend/src/components/layout/UserAvatar.tsx` for user identity in the shell, navigation, account settings, and organization members. Do not add local initials generators, external image-generator URLs, or theme-colored avatar backgrounds. Supply a nearby name or an accessible name on the containing control: the avatar itself is decorative. Missing, unknown, or failed artwork falls back to the shared initials helper.
 
 The authoritative catalog is `backend/src/common/avatar-catalog.ts`. Authenticated `avatarCatalog` exposes it through GraphQL. `updateViewerAvatar` requires identity and CSRF, accepts an allowlisted stable key or explicit null, and always updates the requesting user. No organization plan affects selection. The Settings picker waits for confirmed persistence, prevents duplicate writes, and reports errors inline.
 

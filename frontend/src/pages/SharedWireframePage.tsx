@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { io, Socket } from 'socket.io-client';
-import WireframeCanvas from '@/components/WireframeCard/WireframeCanvas';
+import WireframeCanvas from '@/components/canvas/WireframeCard/WireframeCanvas';
 import { SharedItemCard } from '@/components/public/BrandedPublicPage';
-import { SharedContentLayout } from '@/components/SharedContentLayout';
-import { NotAvailableCTA } from '@/components/NotAvailableCTA';
+import { SharedContentLayout } from '@/components/sharing/SharedContentLayout';
+import { NotAvailableCTA } from '@/components/feedback/NotAvailableCTA';
 import { Spinner } from '@/components/ui/Spinner';
 import { useToast } from '@/hooks/use-toast';
 import api, { getApiUrl } from '@/lib/api';

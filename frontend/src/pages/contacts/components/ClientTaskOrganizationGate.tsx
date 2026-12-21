@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import AppShell from '@/components/AppShell';
+import AppShell from '@/components/layout/AppShell';
 import { useOrganization } from '@/hooks/useOrganization';
 import { ClientFollowUpsPage } from './ClientFollowUpsPage';
 

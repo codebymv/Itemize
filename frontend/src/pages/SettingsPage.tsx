@@ -1,10 +1,10 @@
-import { UserAvatar } from '@/components/UserAvatar';
+import { UserAvatar } from '@/components/layout/UserAvatar';
 import { AvatarSelector } from '@/pages/settings/components/AvatarSelector';
 import { EMAIL_ALLOWANCE_DESCRIPTION } from '@/lib/subscription';
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useTheme } from 'next-themes';
-import { useAISuggest } from '@/context/AISuggestContext';
+import { useAISuggest } from '@/contexts/AISuggestContext';
 import { useOrganization } from '@/hooks/useOrganization';
 import { useAuthState } from '@/contexts/AuthContext';
 import { useSubscriptionFeatures, useSubscriptionState } from '@/contexts/SubscriptionContext';

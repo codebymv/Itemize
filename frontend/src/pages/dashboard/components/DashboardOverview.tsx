@@ -26,7 +26,7 @@ import {
   Plus,
 } from 'lucide-react';
 
-import { EmptyState } from '@/components/EmptyState';
+import { EmptyState } from '@/components/feedback/EmptyState';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {

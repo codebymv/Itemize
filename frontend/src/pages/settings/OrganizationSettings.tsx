@@ -18,9 +18,9 @@ import {
   Users,
 } from 'lucide-react';
 import { HeaderAction } from '@/components/layout/DesktopHeaderTools';
-import { EmptyState } from '@/components/EmptyState';
-import { FailureNotice } from '@/components/FailureNotice';
-import { UserAvatar } from '@/components/UserAvatar';
+import { EmptyState } from '@/components/feedback/EmptyState';
+import { FailureNotice } from '@/components/feedback/FailureNotice';
+import { UserAvatar } from '@/components/layout/UserAvatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';

@@ -1,5 +1,5 @@
 import { useEmailOutcomeRefresh } from '@/hooks/useEmailOutcomeRefresh';
-import { EmailDeliveryStatus } from '@/components/EmailDeliveryStatus';
+import { EmailDeliveryStatus } from '@/components/email/EmailDeliveryStatus';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { format, parseISO } from 'date-fns';
@@ -39,7 +39,7 @@ import { ExpandedRowActions, ExpandedRowActionLabel } from '@/components/ui/expa
 import { useToast } from '@/hooks/use-toast';
 import { toastMessages } from '@/constants/toastMessages';
 import { useRouteOnboarding } from '@/hooks/useOnboardingTrigger';
-import { OnboardingModal } from '@/components/OnboardingModal';
+import { OnboardingModal } from '@/components/onboarding/OnboardingModal';
 import { ONBOARDING_CONTENT } from '@/config/onboardingContent';
 import type { Booking, Calendar } from '@/types';
 import { getBookings, getCalendars, cancelBooking, type BookingsQueryParams } from '@/services/calendarsApi';
@@ -51,9 +51,9 @@ import {
     HeaderFilters,
     HeaderSearch,
 } from '@/components/layout/DesktopHeaderTools';
-import { EmptyState } from '@/components/EmptyState';
-import { ErrorState } from '@/components/ErrorState';
-import { OrganizationErrorState } from '@/components/OrganizationErrorState';
+import { EmptyState } from '@/components/feedback/EmptyState';
+import { ErrorState } from '@/components/feedback/ErrorState';
+import { OrganizationErrorState } from '@/components/feedback/OrganizationErrorState';
 import { getBookingStatusVisual } from '@/pages/calendars/constants/schedulingVisuals';
 import { cn } from '@/lib/utils';
 import { BookingEditorDialog } from './BookingEditorDialog';

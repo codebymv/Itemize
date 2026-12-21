@@ -2,7 +2,7 @@ import React from 'react';
 import { Building, Edit, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
-import { EmptyState } from '@/components/EmptyState';
+import { EmptyState } from '@/components/feedback/EmptyState';
 import type { Business } from '@/services/invoicesApi';
 
 interface BusinessListProps {

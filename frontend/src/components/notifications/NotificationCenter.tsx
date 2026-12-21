@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ThemeMark } from '@/components/ThemeMark';
+import { ThemeMark } from '@/components/layout/ThemeMark';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { isThisWeek, isToday } from 'date-fns';
 import {
@@ -25,8 +25,8 @@ import {
 import type { Socket } from 'socket.io-client';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { EmptyState } from '@/components/EmptyState';
-import { ErrorState } from '@/components/ErrorState';
+import { EmptyState } from '@/components/feedback/EmptyState';
+import { ErrorState } from '@/components/feedback/ErrorState';
 import { AppHeaderIconButton } from '@/components/ui/app-header-icon-button';
 import { ResponsivePageHeading } from '@/components/layout/ResponsivePageHeading';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';

@@ -14,9 +14,9 @@ import {
   Users,
 } from "lucide-react";
 import { debounce } from "lodash";
-import { EmptyState } from "@/components/EmptyState";
-import { ErrorState } from "@/components/ErrorState";
-import { OrganizationErrorState } from "@/components/OrganizationErrorState";
+import { EmptyState } from "@/components/feedback/EmptyState";
+import { ErrorState } from "@/components/feedback/ErrorState";
+import { OrganizationErrorState } from "@/components/feedback/OrganizationErrorState";
 import { HeaderAction } from "@/components/layout/DesktopHeaderTools";
 import { PageLayout } from "@/components/layout/PageLayout";
 import { EntityDetailHeader } from "@/components/layout/EntityDetailHeader";

@@ -10,8 +10,8 @@ describe('brand surfaces', () => {
       'pages/SharedNotePage.tsx',
       'pages/invoices/components/InvoiceEmailPreview.tsx',
       'pages/bookings/PublicBookingPage.tsx',
-      'components/LandingNav.tsx',
-      'components/SharedListCard.tsx',
+      'components/marketing/LandingNav.tsx',
+      'components/sharing/SharedListCard.tsx',
       'lib/landingPageDocument.ts',
       'components/admin/RichTextEditor.tsx',
     ]) {
@@ -24,8 +24,8 @@ describe('brand surfaces', () => {
       'pages/DashboardPage.tsx',
       'pages/workspace/SharedPage.tsx',
       'pages/invoices/InvoiceEditorPage.tsx',
-      'components/AppSidebar.tsx',
-      'components/ListCard/ListCard.tsx',
+      'components/layout/AppSidebar.tsx',
+      'components/canvas/ListCard/ListCard.tsx',
       'pages/homework/Thing.tsx',
     ]) {
       expect(isBrandSurface(path), path).toBe(false);

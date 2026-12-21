@@ -29,8 +29,8 @@ import {
 } from 'lucide-react';
 import * as adminApi from '@/services/adminApi';
 import { EmailLogsView, type EmailLogsViewHandle } from './EmailLogsView';
-import { EmptyState } from '@/components/EmptyState';
-import { ErrorState } from '@/components/ErrorState';
+import { EmptyState } from '@/components/feedback/EmptyState';
+import { ErrorState } from '@/components/feedback/ErrorState';
 
 const PLAN_ICONS = {
     free: UserIcon,

@@ -11,7 +11,7 @@ import {
 } from 'recharts';
 
 import { Skeleton } from '@/components/ui/skeleton';
-import { EmptyState } from '@/components/EmptyState';
+import { EmptyState } from '@/components/feedback/EmptyState';
 import { Button } from '@/components/ui/button';
 import { ChartContainer, ChartSurface, ChartTooltip } from '@/components/ui/chart';
 import {

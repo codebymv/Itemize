@@ -54,9 +54,9 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useToast } from '@/hooks/use-toast';
-import { ErrorState } from '@/components/ErrorState';
-import { OrganizationErrorState } from '@/components/OrganizationErrorState';
-import { EmptyState } from '@/components/EmptyState';
+import { ErrorState } from '@/components/feedback/ErrorState';
+import { OrganizationErrorState } from '@/components/feedback/OrganizationErrorState';
+import { EmptyState } from '@/components/feedback/EmptyState';
 import { PageLayout } from '@/components/layout/PageLayout';
 import { ShellBackButton } from '@/components/layout/ShellBackButton';
 import { EntityDetailHeader } from '@/components/layout/EntityDetailHeader';
@@ -79,8 +79,8 @@ import {
     SectionType,
     SECTION_TEMPLATES,
 } from '@/services/pagesApi';
-import { PagePreviewDialog } from '@/components/PagePreviewDialog';
-import { PageVersionHistory } from '@/components/PageVersionHistory';
+import { PagePreviewDialog } from '@/components/pages/PagePreviewDialog';
+import { PageVersionHistory } from '@/components/pages/PageVersionHistory';
 import { formatSectionType } from '@/utils/textUtils';
 import { getContentStatusVisual } from '@/pages/contentVisuals';
 import { cn } from '@/lib/utils';

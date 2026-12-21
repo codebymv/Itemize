@@ -1,6 +1,6 @@
 import { useEmailOutcomeRefresh } from '@/hooks/useEmailOutcomeRefresh';
 import { useLaunch } from '@/contexts/launch-access';
-import { EmailDeliveryStatus } from '@/components/EmailDeliveryStatus';
+import { EmailDeliveryStatus } from '@/components/email/EmailDeliveryStatus';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -50,17 +50,17 @@ import {
     HeaderFilters,
     HeaderSearch,
 } from '@/components/layout/DesktopHeaderTools';
-import { EmptyState } from '@/components/EmptyState';
-import { ErrorState } from '@/components/ErrorState';
-import { OrganizationErrorState } from '@/components/OrganizationErrorState';
-import { StatCard } from '@/components/StatCard';
+import { EmptyState } from '@/components/feedback/EmptyState';
+import { ErrorState } from '@/components/feedback/ErrorState';
+import { OrganizationErrorState } from '@/components/feedback/OrganizationErrorState';
+import { StatCard } from '@/components/layout/StatCard';
 import { documentSummary } from './components/DocumentSummary';
 import { LedgerPagination } from './components/LedgerPagination';
 import { useDocumentList } from './hooks/useDocumentList';
 import { ResponsiveCardRail } from '@/components/layout/ResponsiveCardRail';
 import { FramedSection } from '@/components/ui/framed-section';
 import { useRouteOnboarding } from '@/hooks/useOnboardingTrigger';
-import { OnboardingModal } from '@/components/OnboardingModal';
+import { OnboardingModal } from '@/components/onboarding/OnboardingModal';
 import { ONBOARDING_CONTENT } from '@/config/onboardingContent';
 import { daysPastDeadline, formatCurrency, formatDateOnly, getContactName } from './utils/invoiceFormatters';
 import { DeleteDialog } from '@/components/ui/delete-dialog';

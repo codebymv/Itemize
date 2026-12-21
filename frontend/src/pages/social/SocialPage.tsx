@@ -13,7 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { useOrganization } from '@/hooks/useOrganization';
 import { useRouteOnboarding } from '@/hooks/useOnboardingTrigger';
-import { OnboardingModal } from '@/components/OnboardingModal';
+import { OnboardingModal } from '@/components/onboarding/OnboardingModal';
 import { ONBOARDING_CONTENT } from '@/config/onboardingContent';
 import {
     disconnectChannel,
@@ -23,9 +23,9 @@ import {
 } from '@/services/socialApi';
 import { PageLayout } from '@/components/layout/PageLayout';
 import { HeaderAction, HeaderSearch } from '@/components/layout/DesktopHeaderTools';
-import { EmptyState } from '@/components/EmptyState';
-import { ErrorState } from '@/components/ErrorState';
-import { OrganizationErrorState } from '@/components/OrganizationErrorState';
+import { EmptyState } from '@/components/feedback/EmptyState';
+import { ErrorState } from '@/components/feedback/ErrorState';
+import { OrganizationErrorState } from '@/components/feedback/OrganizationErrorState';
 import { cn } from '@/lib/utils';
 import { getCommunicationAvailabilityVisual } from '@/pages/communications/constants/communicationVisuals';
 import { IntegrationProviderMark } from '@/components/brand/IntegrationProviderMark';

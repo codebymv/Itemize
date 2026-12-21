@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Check } from 'lucide-react';
-import { UserAvatar } from '@/components/UserAvatar';
+import { UserAvatar } from '@/components/layout/UserAvatar';
 import { Button } from '@/components/ui/button';
 import { useAuthActions, useAuthState } from '@/contexts/AuthContext';
 import { useSingleFlightAction } from '@/hooks/useSingleFlightAction';

@@ -398,7 +398,7 @@ describe('visual language: shared page chrome', () => {
   });
 
   it('keeps the mobile shell identity row on one 48px rhythm with touch controls', () => {
-    const shell = read('components/AppShell.tsx');
+    const shell = read('components/layout/AppShell.tsx');
     expect(shell).toContain('row-start-2 flex min-h-12');
     expect(shell).toContain('px-4 py-0.5');
     expect(shell).not.toContain('px-4 py-2 md:order-1');
@@ -413,7 +413,7 @@ describe('visual language: shared page chrome', () => {
 
   it('hands mobile controls to desktop tools at one shared 768px breakpoint', () => {
     expect(read('hooks/use-mobile.tsx')).toContain('const MOBILE_BREAKPOINT = 768');
-    expect(read('components/AppShell.tsx')).toContain('md:hidden');
+    expect(read('components/layout/AppShell.tsx')).toContain('md:hidden');
     expect(INDEX_CSS).toMatch(/@media \(min-width: 768px\) \{\s*\.desktop-header-tools \{\s*display: block;/);
     expect(INDEX_CSS).toContain('.desktop-header-tools--responsive');
   });
@@ -435,7 +435,7 @@ describe('visual language: shared page chrome', () => {
   });
 
   it('keeps module identity icons aligned between the sidebar and representative section headings', () => {
-    const sidebar = read('components/AppSidebar.tsx');
+    const sidebar = read('components/layout/AppSidebar.tsx');
     const modules = [
       { title: 'Dashboard', icon: 'LayoutDashboard', page: 'pages/DashboardPage.tsx' },
       { title: 'Workspace', icon: 'Map', page: 'pages/canvas.tsx' },
@@ -490,7 +490,7 @@ describe('visual language: shared page chrome', () => {
         .toContain('BrandedPublicPage');
     });
 
-    expect(read('components/SharedContentLayout.tsx')).toContain('BrandedPublicPage');
+    expect(read('components/sharing/SharedContentLayout.tsx')).toContain('BrandedPublicPage');
     expect(read('pages/pages/PublicLandingPage.tsx')).toContain('buildLandingPageDocument');
     expect(read('pages/pages/PublicLandingPage.tsx')).toContain('<iframe');
     expect(read('pages/forms/PublicFormPage.tsx')).toContain('form.theme?.primaryColor');
@@ -626,8 +626,8 @@ describe('visual language: width decisions', () => {
     const FLOATING_LAYER_OR_DECOR: Record<string, string> = {
       'hooks/use-mobile.tsx': 'owns the 768px handoff',
       'components/ui/sidebar.tsx': 'the shell picks its own initial rail state from device class',
-      'components/Canvas/ContextMenu.tsx': 'clamps a floating menu inside the viewport',
-      'components/NoteCard/noteMentionSuggestion.ts': 'clamps a floating suggestion list inside the viewport',
+      'components/canvas/ContextMenu.tsx': 'clamps a floating menu inside the viewport',
+      'components/canvas/NoteCard/noteMentionSuggestion.ts': 'clamps a floating suggestion list inside the viewport',
       'components/workspace/MentionInput.tsx': 'clamps a floating suggestion list inside the viewport',
       'components/ui/BackgroundClouds.tsx': 'decorative viewport-sized backdrop',
     };

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { useListCardLogic } from './useListCardLogic';
 import type { List } from '@/types';
 
-vi.mock('@/context/AISuggestContext', () => ({
+vi.mock('@/contexts/AISuggestContext', () => ({
   useAISuggest: () => ({ aiEnabled: false, setAiEnabled: vi.fn() }),
 }));
 vi.mock('@/hooks/use-ai-suggestions', () => ({

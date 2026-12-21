@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { SharedContentLayout } from '../components/SharedContentLayout';
-import { SharedNoteCard } from '../components/SharedNoteCard';
+import { SharedContentLayout } from '../components/sharing/SharedContentLayout';
+import { SharedNoteCard } from '../components/sharing/SharedNoteCard';
 import { sanitizeNoteHtml } from '../lib/sanitizeNoteHtml';
-import { NotAvailableCTA } from '../components/NotAvailableCTA';
+import { NotAvailableCTA } from '../components/feedback/NotAvailableCTA';
 import { useToast } from '../hooks/use-toast';
 import { Spinner } from '../components/ui/Spinner';
 import api, { getApiUrl } from '../lib/api';

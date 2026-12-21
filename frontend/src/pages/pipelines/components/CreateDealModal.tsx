@@ -25,7 +25,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from '@/components/ui/form';
 import { createDealFormSchema, type CreateDealFormValues } from '@/lib/formSchemas';
 import logger from '@/lib/logger';
-import { ContactCatalogPicker } from '@/components/ContactCatalogPicker';
+import { ContactCatalogPicker } from '@/components/contacts/ContactCatalogPicker';
 import { useSingleFlightAction } from '@/hooks/useSingleFlightAction';
 import { useStableMutationKey } from '@/hooks/useStableMutationKey';
 

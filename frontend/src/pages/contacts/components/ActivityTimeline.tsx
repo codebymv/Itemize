@@ -10,7 +10,7 @@ import {
   Settings,
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
-import { EmptyState } from '@/components/EmptyState';
+import { EmptyState } from '@/components/feedback/EmptyState';
 import { ContactActivity, JsonRecord } from '@/types';
 
 interface ActivityTimelineProps {

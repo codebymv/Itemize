@@ -39,10 +39,10 @@ import { transformApiActivityToDesignSystem } from '@/design-system/utils/transf
 import { RevenueFlowChart, RevenueFlowSeriesControls } from '@/components/payments/RevenueFlowChart';
 import { RevenueFlowSizeControls } from '@/components/payments/RevenueFlowSizeControls';
 import { useOrganization } from '@/hooks/useOrganization';
-import { GetStartedCard } from '@/components/GetStartedCard';
-import { ErrorState } from '@/components/ErrorState';
-import { FailureNotice } from '@/components/FailureNotice';
-import { OrganizationErrorState } from '@/components/OrganizationErrorState';
+import { GetStartedCard } from '@/components/onboarding/GetStartedCard';
+import { ErrorState } from '@/components/feedback/ErrorState';
+import { FailureNotice } from '@/components/feedback/FailureNotice';
+import { OrganizationErrorState } from '@/components/feedback/OrganizationErrorState';
 import { DashboardOverview } from './dashboard/components/DashboardOverview';
 import { useDashboardSignalPins } from './dashboard/hooks/useDashboardSignalPins';
 import { buildDashboardSignals } from './dashboard/signals/dashboardSignalCatalog';

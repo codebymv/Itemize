@@ -1,4 +1,4 @@
-import { OnboardingContent } from '@/components/OnboardingModal';
+import { OnboardingContent } from '@/components/onboarding/OnboardingModal';
 import { 
   Layout, 
   StickyNote, 

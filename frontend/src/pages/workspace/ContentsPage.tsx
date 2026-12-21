@@ -52,17 +52,17 @@ import {
 } from "@/services/api";
 import { List, Note, Whiteboard, Wireframe, Vault, Category } from "@/types";
 import { useDatabaseCategories } from "@/hooks/useDatabaseCategories";
-import ListCard from "@/components/ListCard/ListCard";
-import NoteCard from "@/components/NoteCard/NoteCard";
-import WhiteboardCard from "@/components/WhiteboardCard/WhiteboardCard";
-import WireframeCard from "@/components/WireframeCard/WireframeCard";
-import { VaultCard } from "@/components/VaultCard/VaultCard";
+import ListCard from "@/components/canvas/ListCard/ListCard";
+import NoteCard from "@/components/canvas/NoteCard/NoteCard";
+import WhiteboardCard from "@/components/canvas/WhiteboardCard/WhiteboardCard";
+import WireframeCard from "@/components/canvas/WireframeCard/WireframeCard";
+import { VaultCard } from "@/components/canvas/VaultCard/VaultCard";
 import {
   activatePreparedVaultSession,
   type PreparedVaultSecurity,
 } from "@/lib/vaultZkSession";
 import type { CreateItemPresetPayload } from "@/config/contentPresets";
-import { CreateItemModal } from "@/components/CreateItemModal";
+import { CreateItemModal } from "@/components/workspace/CreateItemModal";
 import { useCoarsePointer } from "@/hooks/use-coarse-pointer";
 import { PageLayout } from "@/components/layout/PageLayout";
 import {
@@ -71,11 +71,11 @@ import {
   HeaderFilters,
   HeaderSearch,
 } from "@/components/layout/DesktopHeaderTools";
-import { EmptyState } from "@/components/EmptyState";
+import { EmptyState } from "@/components/feedback/EmptyState";
 import { useRouteOnboarding } from "@/hooks/useOnboardingTrigger";
-import { OnboardingModal } from "@/components/OnboardingModal";
+import { OnboardingModal } from "@/components/onboarding/OnboardingModal";
 import { ONBOARDING_CONTENT } from "@/config/onboardingContent";
-import { ShareModal } from "@/components/ShareModal";
+import { ShareModal } from "@/components/sharing/ShareModal";
 import { appendShareFragment } from "@/lib/vaultZkCrypto";
 import {
   decryptZkeVaultItems,
@@ -95,7 +95,7 @@ import {
   disableWorkspaceWireframeSharingViaGraphql,
   enableWorkspaceWireframeSharingViaGraphql,
 } from "@/services/workspaceWireframeMutationsGraphql";
-import { ErrorState } from "@/components/ErrorState";
+import { ErrorState } from "@/components/feedback/ErrorState";
 import { useWorkspaceContent } from "./hooks/useWorkspaceContent";
 import { useResponsiveContentCollapse } from "@/hooks/useResponsiveContentCollapse";
 import { useQueuedListUpdates } from "@/hooks/useQueuedListUpdates";

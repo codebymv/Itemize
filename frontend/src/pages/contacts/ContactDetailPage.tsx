@@ -63,10 +63,10 @@ import { ComposeEmailModal } from './components/ComposeEmailModal';
 import { useOrganization } from '@/hooks/useOrganization';
 import { useLaunch } from '@/contexts/launch-access';
 import { getContactStatusVisual } from './constants/contactStatusConstants';
-import { EmptyState } from '@/components/EmptyState';
+import { EmptyState } from '@/components/feedback/EmptyState';
 import { buildCanvasFocusPath, type CanvasFocusType } from '@/lib/canvasFocus';
-import { ErrorState } from '@/components/ErrorState';
-import { OrganizationErrorState } from '@/components/OrganizationErrorState';
+import { ErrorState } from '@/components/feedback/ErrorState';
+import { OrganizationErrorState } from '@/components/feedback/OrganizationErrorState';
 
 type RelatedContactItem = {
   id: number;

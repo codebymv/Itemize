@@ -74,21 +74,21 @@ import {
     HeaderFilters,
     HeaderSearch,
 } from '@/components/layout/DesktopHeaderTools';
-import { EmptyState } from '@/components/EmptyState';
-import { ErrorState } from '@/components/ErrorState';
-import { OrganizationErrorState } from '@/components/OrganizationErrorState';
-import { StatCard } from '@/components/StatCard';
+import { EmptyState } from '@/components/feedback/EmptyState';
+import { ErrorState } from '@/components/feedback/ErrorState';
+import { OrganizationErrorState } from '@/components/feedback/OrganizationErrorState';
+import { StatCard } from '@/components/layout/StatCard';
 import { ResponsiveCardRail } from '@/components/layout/ResponsiveCardRail';
 import { FramedSection } from '@/components/ui/framed-section';
 import { useRouteOnboarding } from '@/hooks/useOnboardingTrigger';
-import { OnboardingModal } from '@/components/OnboardingModal';
+import { OnboardingModal } from '@/components/onboarding/OnboardingModal';
 import { ONBOARDING_CONTENT } from '@/config/onboardingContent';
 import { cn } from '@/lib/utils';
 import { InvoiceViewSelect, type InvoiceView } from './components/InvoiceViewSelect';
 import { getRecurringStatusVisual } from './constants/recurringConstants';
 import { ExpandedRowActionLabel, ExpandedRowActions } from '@/components/ui/expanded-row';
 import { QUERY_STALE_TIME_MS, shouldRetryQuery } from '@/lib/queryPolicy';
-import { ContactCatalogPicker } from '@/components/ContactCatalogPicker';
+import { ContactCatalogPicker } from '@/components/contacts/ContactCatalogPicker';
 import type { Contact } from '@/types';
 import { getTodayDateString } from './utils/invoiceFormatters';
 

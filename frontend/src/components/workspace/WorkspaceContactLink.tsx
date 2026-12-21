@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { ModalBody, ModalContent, ModalFooter, ModalHeader } from '@/components/ui/modal';
-import { ContactCatalogPicker } from '@/components/ContactCatalogPicker';
+import { ContactCatalogPicker } from '@/components/contacts/ContactCatalogPicker';
 import { UpgradeCTA } from '@/components/subscription/UpgradeCTA';
 import { useSubscription } from '@/contexts/SubscriptionContext';
 import { useOrganization } from '@/hooks/useOrganization';

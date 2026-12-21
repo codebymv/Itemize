@@ -7,7 +7,7 @@ const read = (path: string) => readFileSync(join(SRC, path), 'utf8');
 
 describe('empty-state contract', () => {
   it('keeps semantic collection, result, passive, and inline states in the shared primitive', () => {
-    const source = read('components/EmptyState.tsx');
+    const source = read('components/feedback/EmptyState.tsx');
 
     expect(source).toContain("'collection' | 'results' | 'passive' | 'inline'");
     expect(source).toContain("variant={isResultsState ? 'outline' : 'default'}");
@@ -33,7 +33,7 @@ describe('empty-state contract', () => {
 
   it('keeps authored output placeholders distinct from empty collections', () => {
     const source = read('components/preview/PreviewPlaceholder.tsx');
-    const landingPreview = read('components/LandingPagePreviewFrame.tsx');
+    const landingPreview = read('components/pages/LandingPagePreviewFrame.tsx');
     const formPreview = read('components/forms/FormPreviewCanvas.tsx');
 
     expect(source).toContain('data-preview-placeholder');

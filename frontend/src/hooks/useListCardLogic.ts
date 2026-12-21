@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useToast } from "@/hooks/use-toast";
-import { useAISuggest } from "@/context/AISuggestContext";
+import { useAISuggest } from "@/contexts/AISuggestContext";
 import { useAISuggestions } from "@/hooks/use-ai-suggestions";
 import { firstMentionBinding } from '@/lib/mentionTokens';
 import { List, ListItem, Category } from '@/types';

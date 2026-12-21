@@ -6,8 +6,8 @@ import { Dialog, DialogClose, DialogDescription, DialogHeader, DialogTitle } fro
 import { ModalContent } from '@/components/ui/modal';
 import { SearchField } from '@/components/ui/search-field';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { EmptyState } from '@/components/EmptyState';
-import { ErrorState } from '@/components/ErrorState';
+import { EmptyState } from '@/components/feedback/EmptyState';
+import { ErrorState } from '@/components/feedback/ErrorState';
 import { cn } from '@/lib/utils';
 
 export interface EmailTemplateBrowserItem {

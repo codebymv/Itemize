@@ -54,7 +54,7 @@ export function formatSectionType(type: string): string {
 ## 2. Competitive Preview Features ✅ COMPLETED
 
 ### Page Preview Dialog Component
-Created `frontend/src/components/PagePreviewDialog.tsx`:
+Created `frontend/src/components/pages/PagePreviewDialog.tsx`:
 
 #### Features:
 - **Device Selection**: Desktop (1920px), Tablet (768px), Mobile (375px)
@@ -164,7 +164,7 @@ interface PageVariant {
 
 ### Files Created:
 1. `frontend/src/utils/textUtils.ts` - Text capitalization utilities
-2. `frontend/src/components/PagePreviewDialog.tsx` - New preview dialog
+2. `frontend/src/components/pages/PagePreviewDialog.tsx` - New preview dialog
 3. `frontend/docs/LANDING_PAGE_ENHANCEMENTS.md` - Enhancement roadmap
 
 ### Files Modified:

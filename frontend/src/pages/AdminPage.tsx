@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Routes, Route, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthState } from '@/contexts/AuthContext';
 import { Activity, BarChart3, KeyRound, Mail, Zap } from 'lucide-react';
-import { LoadingState } from '@/components/LoadingState';
+import { LoadingState } from '@/components/feedback/LoadingState';
 import { PageLayout } from '@/components/layout/PageLayout';
 import type { DesktopHeaderToolsProps } from '@/components/layout/DesktopHeaderTools';
 import {

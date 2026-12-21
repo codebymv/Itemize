@@ -6,7 +6,7 @@ import { Loader2, Mail, Monitor, Smartphone, ExternalLink } from 'lucide-react';
 import { getInvoiceEmailPreview } from '@/services/invoicesApi';
 import { sandboxedEmailPreviewDocument } from '@/lib/emailPreviewWindow';
 import { cn } from '@/lib/utils';
-import { ErrorState } from '@/components/ErrorState';
+import { ErrorState } from '@/components/feedback/ErrorState';
 import { PreviewPlaceholder } from '@/components/preview/PreviewPlaceholder';
 
 interface InvoiceEmailPreviewProps {

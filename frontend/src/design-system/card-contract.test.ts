@@ -15,11 +15,11 @@ const using = (pattern: RegExp) => files.filter(path => pattern.test(read(path))
 
 // Canvas cards are resizable objects on a board, so they own their title and padding.
 const CANVAS_CARDS = [
-  'components/ListCard/ListCardHeader.tsx',
-  'components/NoteCard/NoteCard.tsx',
-  'components/VaultCard/VaultCard.tsx',
-  'components/WhiteboardCard/WhiteboardCard.tsx',
-  'components/WireframeCard/WireframeCard.tsx',
+  'components/canvas/ListCard/ListCardHeader.tsx',
+  'components/canvas/NoteCard/NoteCard.tsx',
+  'components/canvas/VaultCard/VaultCard.tsx',
+  'components/canvas/WhiteboardCard/WhiteboardCard.tsx',
+  'components/canvas/WireframeCard/WireframeCard.tsx',
 ]
 
 describe('card contract', () => {

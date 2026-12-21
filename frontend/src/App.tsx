@@ -1,7 +1,7 @@
 // Import API interceptor first to ensure it's initialized before any API calls
 import "@/lib/api";
 
-import { DeferredToaster } from "@/components/DeferredToaster";
+import { DeferredToaster } from "@/components/layout/DeferredToaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { OrganizationProvider } from '@/contexts/OrganizationContext';
@@ -12,7 +12,7 @@ import React, { useEffect, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation, useParams } from "react-router-dom";
 import { ThemeProvider } from "next-themes";
 import { AuthProvider, useAuthState } from "@/contexts/AuthContext";
-import { AISuggestProvider } from "@/context/AISuggestContext";
+import { AISuggestProvider } from "@/contexts/AISuggestContext";
 import { SubscriptionProvider, useSubscriptionFeatures, useSubscriptionState } from "@/contexts/SubscriptionContext";
 import { UpgradePromptCard } from "@/components/subscription/UpgradeCTA";
 import { type Plan } from "@/lib/subscription";
@@ -21,7 +21,7 @@ import { initializeUserPreferences, preferredHomePath } from "@/lib/userPreferen
 import { isAvailablePlansLocation } from "@/lib/settingsNavigation";
 import { OnboardingProvider } from "@/contexts/OnboardingContext";
 import { HeaderProvider } from '@/contexts/HeaderContext';
-import { ThemeFavicon } from '@/components/ThemeFavicon';
+import { ThemeFavicon } from '@/components/layout/ThemeFavicon';
 import { publicFormPath } from '@/lib/publicContentRoutes';
 import {
   QUERY_GC_TIME_MS,
@@ -30,12 +30,12 @@ import {
 } from '@/lib/queryPolicy';
 
 // Layout components
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
+import Navbar from "@/components/marketing/Navbar";
+import Footer from "@/components/marketing/Footer";
 import { PublicPageHeader } from "@/components/layout/PublicPageHeader";
 import { PageLayout } from '@/components/layout/PageLayout';
 import { Crown } from 'lucide-react';
-import { ErrorState } from '@/components/ErrorState';
+import { ErrorState } from '@/components/feedback/ErrorState';
 
 // Pages - Static imports for critical pages only
 import NotFound from "./pages/NotFound";
@@ -53,7 +53,7 @@ const RecoverAccount = React.lazy(() => import("./pages/RecoverAccount"));
 
 // Pages - Lazy loaded for code splitting (reduces initial bundle size)
 // Only signed-in routes need the workspace navigation, trials and notification center.
-const AppShell = React.lazy(() => import("./components/AppShell"));
+const AppShell = React.lazy(() => import("./components/layout/AppShell"));
 const UserHome = React.lazy(() => import("./pages/UserHome"));
 const DocsPage = React.lazy(() => import("./pages/DocsPage"));
 const StatusPage = React.lazy(() => import("./pages/StatusPage"));
@@ -129,10 +129,10 @@ const SignPage = React.lazy(() => import("./pages/sign/SignPage"));
 // Loading fallback component for lazy-loaded pages
 import { PageLoading } from '@/components/ui/page-loading';
 
-import ProtectedRoute from "@/components/ProtectedRoute";
-import ErrorBoundary from "@/components/ErrorBoundary";
+import ProtectedRoute from "@/components/layout/ProtectedRoute";
+import ErrorBoundary from "@/components/feedback/ErrorBoundary";
 import { useSessionExpiration } from "@/hooks/useSessionExpiration";
-import { DeferredCookieConsent } from "@/components/DeferredCookieConsent";
+import { DeferredCookieConsent } from "@/components/cookies/DeferredCookieConsent";
 
 const MarketingChatLauncher = React.lazy(() => import("@/components/marketing/MarketingChatLauncher"));
 

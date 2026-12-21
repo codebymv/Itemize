@@ -17,7 +17,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { useToast } from '@/hooks/use-toast';
 import { useOnboardingTrigger } from '@/hooks/useOnboardingTrigger';
 import { useStableMutationKey } from '@/hooks/useStableMutationKey';
-import { OnboardingModal } from '@/components/OnboardingModal';
+import { OnboardingModal } from '@/components/onboarding/OnboardingModal';
 import { ONBOARDING_CONTENT } from '@/config/onboardingContent';
 import { Conversation } from '@/types';
 import {
@@ -36,9 +36,9 @@ import {
     HeaderFilters,
     HeaderSearch,
 } from '@/components/layout/DesktopHeaderTools';
-import { EmptyState } from '@/components/EmptyState';
-import { ErrorState } from '@/components/ErrorState';
-import { OrganizationErrorState } from '@/components/OrganizationErrorState';
+import { EmptyState } from '@/components/feedback/EmptyState';
+import { ErrorState } from '@/components/feedback/ErrorState';
+import { OrganizationErrorState } from '@/components/feedback/OrganizationErrorState';
 import { cn } from '@/lib/utils';
 import { sendEmailToContact } from '@/services/emailApi';
 import { sendSmsToContact } from '@/services/smsApi';

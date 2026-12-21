@@ -18,7 +18,7 @@ import { cn } from '@/lib/utils';
 import { sendEmailToContact } from '@/services/emailApi';
 import { sendSmsToContact } from '@/services/smsApi';
 import type { Contact } from '@/types';
-import { ContactCatalogPicker } from '@/components/ContactCatalogPicker';
+import { ContactCatalogPicker } from '@/components/contacts/ContactCatalogPicker';
 import { plainTextToEmailHtml } from './messageContent';
 
 type Channel = 'email' | 'sms';

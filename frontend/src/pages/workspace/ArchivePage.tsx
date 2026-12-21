@@ -11,8 +11,8 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { PageLayout } from '@/components/layout/PageLayout';
-import { EmptyState } from '@/components/EmptyState';
-import { ErrorState } from '@/components/ErrorState';
+import { EmptyState } from '@/components/feedback/EmptyState';
+import { ErrorState } from '@/components/feedback/ErrorState';
 import { Badge } from '@/components/ui/badge';
 import { ExpandedRowHeader } from '@/components/ui/expanded-row-header';
 import { Button } from '@/components/ui/button';

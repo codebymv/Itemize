@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Loader2, Mail, Monitor, Smartphone, ExternalLink } from 'lucide-react';
 import { getSignatureEmailPreview } from '@/services/signaturesApi';
 import { cn } from '@/lib/utils';
-import { ErrorState } from '@/components/ErrorState';
+import { ErrorState } from '@/components/feedback/ErrorState';
 import { PreviewPlaceholder } from '@/components/preview/PreviewPlaceholder';
 
 interface SignatureEmailPreviewProps {

@@ -19,8 +19,8 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { PreviewPlaceholder } from "@/components/preview/PreviewPlaceholder";
 import { EntityDetailHeader } from "@/components/layout/EntityDetailHeader";
-import { ErrorState } from "@/components/ErrorState";
-import { OrganizationErrorState } from "@/components/OrganizationErrorState";
+import { ErrorState } from "@/components/feedback/ErrorState";
+import { OrganizationErrorState } from "@/components/feedback/OrganizationErrorState";
 import {
   HeaderAction,
   HeaderModeNavigation,

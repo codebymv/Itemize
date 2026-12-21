@@ -195,7 +195,7 @@ recurring invoices, notes/whiteboards as “first list.”
 
 ### Slice 3 — dashboard card
 
-- `frontend/src/components/GetStartedCard.tsx` (new)
+- `frontend/src/components/onboarding/GetStartedCard.tsx` (new)
 - `frontend/src/pages/DashboardPage.tsx` swap `FirstRunBanner`
 - `frontend/src/components/FirstRunBanner.tsx` delete or make a thin
   wrapper that is unused

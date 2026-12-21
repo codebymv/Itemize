@@ -57,11 +57,11 @@ import {
   HeaderFilters,
   HeaderSearch,
 } from '@/components/layout/DesktopHeaderTools';
-import { EmptyState } from '@/components/EmptyState';
+import { EmptyState } from '@/components/feedback/EmptyState';
 import { useRouteOnboarding } from '@/hooks/useOnboardingTrigger';
-import { OnboardingModal } from '@/components/OnboardingModal';
+import { OnboardingModal } from '@/components/onboarding/OnboardingModal';
 import { ONBOARDING_CONTENT } from '@/config/onboardingContent';
-import { ErrorState } from '@/components/ErrorState';
+import { ErrorState } from '@/components/feedback/ErrorState';
 import { useWorkspaceContent } from './hooks/useWorkspaceContent';
 import { useSidebar } from '@/components/ui/sidebar';
 import { useStableMutationKey } from '@/hooks/useStableMutationKey';

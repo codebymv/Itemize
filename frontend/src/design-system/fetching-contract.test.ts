@@ -85,7 +85,7 @@ describe('fetching contract', () => {
 
   it('bounds recurring schedules while keeping support data lazy and previews consolidated', () => {
     const page = read('pages/invoices/RecurringInvoicesPage.tsx');
-    const contactPicker = read('components/ContactCatalogPicker.tsx');
+    const contactPicker = read('components/contacts/ContactCatalogPicker.tsx');
     const listService = read('services/recurringInvoicesGraphql.ts');
     const service = read('services/recurringInvoicePreviewGraphql.ts');
 
@@ -363,7 +363,7 @@ describe('fetching contract', () => {
   });
 
   it('keeps debounced global search to two cancellable lifecycle reads', () => {
-    const search = read('components/GlobalSearch.tsx');
+    const search = read('components/layout/GlobalSearch.tsx');
     const service = read('services/globalSearchGraphql.ts');
 
     expect(search).toContain('getWorkspaceContentSnapshotViaGraphql(controller.signal)');

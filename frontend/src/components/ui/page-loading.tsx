@@ -1,4 +1,4 @@
-import { LoadingState } from '@/components/LoadingState';
+import { LoadingState } from '@/components/feedback/LoadingState';
 
 interface PageLoadingProps {
   message?: string;

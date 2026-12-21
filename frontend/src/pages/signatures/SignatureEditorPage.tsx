@@ -60,9 +60,9 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { EmptyState } from "@/components/EmptyState";
+import { EmptyState } from "@/components/feedback/EmptyState";
 import { PreviewPlaceholder } from "@/components/preview/PreviewPlaceholder";
-import { ErrorState } from "@/components/ErrorState";
+import { ErrorState } from "@/components/feedback/ErrorState";
 import {
   HeaderAction,
   HeaderActionLabel,
@@ -72,7 +72,7 @@ import { EntityDetailHeader } from "@/components/layout/EntityDetailHeader";
 import { ResponsiveCardRail } from "@/components/layout/ResponsiveCardRail";
 import { FramedSection } from "@/components/ui/framed-section";
 import { ShellBackButton } from "@/components/layout/ShellBackButton";
-import { StatCard } from "@/components/StatCard";
+import { StatCard } from "@/components/layout/StatCard";
 import { CardGridSkeleton } from "@/components/ui/loading-skeletons";
 import { SectionCardTitle } from "@/components/ui/section-card-title";
 import { useAuthState } from "@/contexts/AuthContext";

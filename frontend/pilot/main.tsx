@@ -3,7 +3,7 @@ import {createRoot} from 'react-dom/client';
 import {BrowserRouter, Routes, Route} from 'react-router-dom';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import Login from '@/pages/Login';
-import ProtectedRoute from '@/components/ProtectedRoute';
+import ProtectedRoute from '@/components/layout/ProtectedRoute';
 import {ClientFollowUpsPage} from '@/pages/contacts/components/ClientFollowUpsPage';
 import {PilotBoundary} from './boundaries';
 import '@/index.css';

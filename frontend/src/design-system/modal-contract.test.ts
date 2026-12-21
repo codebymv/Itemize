@@ -11,7 +11,7 @@ const appFiles = (dir = SRC): string[] => readdirSync(dir, { withFileTypes: true
 })
 
 // Search surfaces have no title bar, body or footer, so they own their shell.
-const RAW_DIALOG_FILES = ['components/GlobalSearch.tsx', 'components/ui/command.tsx', 'components/ui/modal.tsx']
+const RAW_DIALOG_FILES = ['components/layout/GlobalSearch.tsx', 'components/ui/command.tsx', 'components/ui/modal.tsx']
 
 describe('modal anatomy contract', () => {
   it('bounds the shell and gives scrolling to the body only', () => {
@@ -36,9 +36,9 @@ describe('modal anatomy contract', () => {
     'pages/calendars/components/CreateCalendarModal.tsx',
     'pages/contacts/components/CreateContactModal.tsx',
     'pages/contacts/components/EditContactModal.tsx',
-    'components/OnboardingModal.tsx',
+    'components/onboarding/OnboardingModal.tsx',
     'pages/admin/components/EmailLogsView.tsx',
-    'components/CreateItemModal.tsx',
+    'components/workspace/CreateItemModal.tsx',
     'pages/contacts/components/ComposeEmailModal.tsx',
     'pages/invoices/ProductsPage.tsx',
     'pages/invoices/RecurringInvoicesPage.tsx',

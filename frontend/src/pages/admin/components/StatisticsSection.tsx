@@ -16,8 +16,8 @@ import {
     Users,
 } from 'lucide-react';
 import { ResponsiveCardRail } from '@/components/layout/ResponsiveCardRail';
-import { ErrorState } from '@/components/ErrorState';
-import { StatCard } from '@/components/StatCard';
+import { ErrorState } from '@/components/feedback/ErrorState';
+import { StatCard } from '@/components/layout/StatCard';
 import {
     Select,
     SelectContent,

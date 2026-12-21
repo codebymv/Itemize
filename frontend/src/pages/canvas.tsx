@@ -13,21 +13,21 @@ import {
 import {
   CanvasContainer,
   CanvasContainerMethods,
-} from "../components/Canvas/CanvasContainer";
-import { ContextMenu } from "../components/Canvas/ContextMenu";
+} from "../components/canvas/CanvasContainer";
+import { ContextMenu } from "../components/canvas/ContextMenu";
 import { List, Note, Whiteboard, Wireframe, Vault } from "../types";
 import { PageLoading } from "@/components/ui/page-loading";
 import { useToast } from "../hooks/use-toast";
-import { CreateItemModal } from "../components/CreateItemModal";
+import { CreateItemModal } from "../components/workspace/CreateItemModal";
 import { useAuthState } from "../contexts/AuthContext";
-import { ShareModal } from "../components/ShareModal";
+import { ShareModal } from "../components/sharing/ShareModal";
 import { useDatabaseCategories } from "../hooks/useDatabaseCategories";
 import { useIsMobile } from "../hooks/use-mobile";
 import { logger } from "../lib/logger";
-import { ErrorState } from "@/components/ErrorState";
+import { ErrorState } from "@/components/feedback/ErrorState";
 import { PageLayout } from "@/components/layout/PageLayout";
 import { useOnboardingTrigger } from "../hooks/useOnboardingTrigger";
-import { OnboardingModal } from "../components/OnboardingModal";
+import { OnboardingModal } from "../components/onboarding/OnboardingModal";
 import { ONBOARDING_CONTENT } from "../config/onboardingContent";
 import { useCanvasData } from "./canvas/hooks/useCanvasData";
 import { useCanvasPositionSync } from "./canvas/hooks/useCanvasPositionSync";

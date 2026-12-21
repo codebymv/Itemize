@@ -11,7 +11,7 @@ import {
   CardTitle,
   CardDescription,
 } from '@/components/ui/card';
-import { LoadingState } from '@/components/LoadingState';
+import { LoadingState } from '@/components/feedback/LoadingState';
 import { useAuthState } from '@/contexts/AuthContext';
 import {
   adminMfaStatus,

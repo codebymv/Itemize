@@ -6,8 +6,8 @@ import { ModalBody, ModalContent, ModalFooter, ModalHeader } from '@/components/
 import { useToast } from '@/hooks/use-toast';
 import { Mail, Loader2 } from 'lucide-react';
 import { getEmailLog, getEmailLogs, EmailLog } from '@/services/adminEmailApi';
-import { EmptyState } from '@/components/EmptyState';
-import { ErrorState } from '@/components/ErrorState';
+import { EmptyState } from '@/components/feedback/EmptyState';
+import { ErrorState } from '@/components/feedback/ErrorState';
 
 export interface EmailLogsViewHandle {
     refresh: () => void;

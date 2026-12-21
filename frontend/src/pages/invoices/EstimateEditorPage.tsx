@@ -1,4 +1,4 @@
-import { EmailDeliveryStatus } from '@/components/EmailDeliveryStatus';
+import { EmailDeliveryStatus } from '@/components/email/EmailDeliveryStatus';
 import { useLaunch } from '@/contexts/launch-access';
 import { EditorSplit } from '@/components/layout/EditorSplit';
 import { hasPendingEmailOutcome } from '@/lib/emailDelivery';
@@ -61,8 +61,8 @@ import {
     HeaderActionLabel,
 } from '@/components/layout/DesktopHeaderTools';
 import { ShellBackButton } from '@/components/layout/ShellBackButton';
-import { ErrorState } from '@/components/ErrorState';
-import { OrganizationErrorState } from '@/components/OrganizationErrorState';
+import { ErrorState } from '@/components/feedback/ErrorState';
+import { OrganizationErrorState } from '@/components/feedback/OrganizationErrorState';
 import { useOrganization } from '@/hooks/useOrganization';
 import { useDirtyState } from '@/hooks/useDirtyState';
 import { useStableMutationKey } from '@/hooks/useStableMutationKey';

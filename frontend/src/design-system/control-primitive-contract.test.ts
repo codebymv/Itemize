@@ -41,7 +41,7 @@ describe('control primitive contract', () => {
     expect(read('components/ui/search-field.tsx')).toContain('type="search"')
     expect(read('components/ui/search-field.tsx')).toContain('aria-label={label}')
     expect(read('components/layout/DesktopHeaderTools.tsx')).toContain('<SearchField')
-    expect(read('components/GlobalSearch.tsx')).toContain('<SearchField')
+    expect(read('components/layout/GlobalSearch.tsx')).toContain('<SearchField')
     expect(read('components/email/EmailTemplateBrowserDialog.tsx')).toContain('<SearchField')
     expect(read('pages/campaigns/CampaignDetailPage.tsx')).toContain('<SearchField')
   })

@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { CalendarCheck2, CalendarDays, Clock3, Loader2, Mail, MapPin, Phone, UserRound } from 'lucide-react';
 import { useParams } from 'react-router-dom';
-import { LoadingState } from '@/components/LoadingState';
+import { LoadingState } from '@/components/feedback/LoadingState';
 import {
   BrandedPublicCard,
   BrandedPublicContainer,

@@ -2,12 +2,12 @@ import React from 'react';
 import { useLaunch } from '@/contexts/launch-access';
 import { Plus, Search, CheckSquare, StickyNote, Palette } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { ListCard } from '@/components/ListCard';
-import { NoteCard } from '@/components/NoteCard';
-import { WhiteboardCard } from '@/components/WhiteboardCard';
+import { ListCard } from '@/components/canvas/ListCard';
+import { NoteCard } from '@/components/canvas/NoteCard';
+import { WhiteboardCard } from '@/components/canvas/WhiteboardCard';
 import { Category, List, Note, Whiteboard } from '@/types';
 import { useResponsiveContentCollapse } from '@/hooks/useResponsiveContentCollapse';
-import { EmptyState } from '@/components/EmptyState';
+import { EmptyState } from '@/components/feedback/EmptyState';
 
 interface MobileListViewProps {
   filteredLists: List[];

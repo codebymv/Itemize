@@ -63,7 +63,7 @@ import { SendInvoiceModal, SendOptions } from './components/SendInvoiceModal';
 import { MakeRecurringModal, RecurringOptions } from './components/MakeRecurringModal';
 import { RecordPaymentModal, PaymentData } from './components/RecordPaymentModal';
 import { InvoicePreviewCard } from './components/InvoicePreviewCard';
-import { PaymentLinkModal } from '@/components/PaymentLinkModal';
+import { PaymentLinkModal } from '@/components/payments/PaymentLinkModal';
 import { RefreshCw } from 'lucide-react';
 import { ExpandedRowHeader, ExpandedRowToggle } from '@/components/ui/expanded-row-header';
 import { PageLayout } from '@/components/layout/PageLayout';
@@ -73,17 +73,17 @@ import {
     HeaderFilters,
     HeaderSearch,
 } from '@/components/layout/DesktopHeaderTools';
-import { EmptyState } from '@/components/EmptyState';
-import { ErrorState } from '@/components/ErrorState';
-import { OrganizationErrorState } from '@/components/OrganizationErrorState';
-import { StatCard } from '@/components/StatCard';
+import { EmptyState } from '@/components/feedback/EmptyState';
+import { ErrorState } from '@/components/feedback/ErrorState';
+import { OrganizationErrorState } from '@/components/feedback/OrganizationErrorState';
+import { StatCard } from '@/components/layout/StatCard';
 import { documentSummary } from './components/DocumentSummary';
 import { LedgerPagination } from './components/LedgerPagination';
 import { useDocumentList } from './hooks/useDocumentList';
 import { ResponsiveCardRail } from '@/components/layout/ResponsiveCardRail';
 import { FramedSection } from '@/components/ui/framed-section';
 import { useOnboardingTrigger } from '@/hooks/useOnboardingTrigger';
-import { OnboardingModal } from '@/components/OnboardingModal';
+import { OnboardingModal } from '@/components/onboarding/OnboardingModal';
 import { ONBOARDING_CONTENT } from '@/config/onboardingContent';
 import { getInvoiceStatusVisual } from './constants/invoiceConstants';
 import { getPaidAgeLabel } from './invoiceRowMetadata';

@@ -38,7 +38,7 @@ import {
     PLAN_PRICING
 } from '@/lib/subscription';
 import { STATUS_THEME_CLASSES } from '@/lib/statusVisuals';
-import { ErrorState } from '@/components/ErrorState';
+import { ErrorState } from '@/components/feedback/ErrorState';
 import { useSubscriptionFeatures } from '@/contexts/SubscriptionContext';
 import { useSingleFlightAction } from '@/hooks/useSingleFlightAction';
 

@@ -43,8 +43,8 @@ describe('touch throughput contract', () => {
 
   it.each([
     'pages/dashboard/components/DashboardOverview.tsx',
-    'components/ListCard/ListCard.tsx',
-    'components/VaultCard/VaultCard.tsx',
+    'components/canvas/ListCard/ListCard.tsx',
+    'components/canvas/VaultCard/VaultCard.tsx',
   ])('%s separates deliberate touch dragging from ordinary scrolling', path => {
     const source = read(path)
 

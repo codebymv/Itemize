@@ -34,8 +34,8 @@ import {
 } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { PreviewPlaceholder } from "@/components/preview/PreviewPlaceholder";
-import { ErrorState } from "@/components/ErrorState";
-import { OrganizationErrorState } from "@/components/OrganizationErrorState";
+import { ErrorState } from "@/components/feedback/ErrorState";
+import { OrganizationErrorState } from "@/components/feedback/OrganizationErrorState";
 import { PageLayout } from "@/components/layout/PageLayout";
 import {
   HeaderAction,
@@ -46,7 +46,7 @@ import {
   AvailabilitySettingRow,
   SettingsFieldLabel,
 } from "@/components/settings/SettingsPrimitives";
-import { OnboardingModal } from "@/components/OnboardingModal";
+import { OnboardingModal } from "@/components/onboarding/OnboardingModal";
 import { ONBOARDING_CONTENT } from "@/config/onboardingContent";
 import { useToast } from "@/hooks/use-toast";
 import { useDirtyState } from "@/hooks/useDirtyState";

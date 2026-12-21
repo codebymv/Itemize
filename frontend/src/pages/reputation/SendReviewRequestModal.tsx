@@ -23,8 +23,8 @@ import { useStableMutationKey } from '@/hooks/useStableMutationKey';
 import { sendReviewRequest, sendBulkReviewRequests } from '@/services/reputationApi';
 import { getContacts } from '@/services/contactsApi';
 import { debounce } from 'lodash';
-import { EmptyState } from '@/components/EmptyState';
-import { ErrorState } from '@/components/ErrorState';
+import { EmptyState } from '@/components/feedback/EmptyState';
+import { ErrorState } from '@/components/feedback/ErrorState';
 
 const getApiErrorMessage = (error: unknown, fallback: string): string => {
   const responseData = (error as { response?: { data?: { error?: string; message?: string } } })?.response?.data;

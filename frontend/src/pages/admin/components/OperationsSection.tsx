@@ -15,8 +15,8 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { STATUS_THEME_CLASSES } from '@/lib/statusVisuals';
 import { Button } from '@/components/ui/button';
-import { ErrorState } from '@/components/ErrorState';
-import { EmptyState } from '@/components/EmptyState';
+import { ErrorState } from '@/components/feedback/ErrorState';
+import { EmptyState } from '@/components/feedback/EmptyState';
 import { Card, CardContent } from '@/components/ui/card';
 import {
     HeaderRefreshAction,

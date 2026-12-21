@@ -4,7 +4,7 @@ import { useAuthState } from '@/contexts/AuthContext';
 import { useLaunch } from '@/contexts/launch-access';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { PageLayout } from '@/components/layout/PageLayout';
-import { GetStartedCard } from '@/components/GetStartedCard';
+import { GetStartedCard } from '@/components/onboarding/GetStartedCard';
 
 const CLIENT_WORK: { title: string; description: string; icon: LucideIcon; href: string }[] = [
     { title: 'Clients', description: 'Keep each client and their details in one place', icon: Users, href: '/contacts' },

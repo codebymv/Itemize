@@ -2,7 +2,7 @@ import {fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {MemoryRouter, Route, Routes, useLocation} from 'react-router-dom';
 import {beforeEach, expect, it, vi} from 'vitest';
 import Login from './Login';
-import ProtectedRoute from '@/components/ProtectedRoute';
+import ProtectedRoute from '@/components/layout/ProtectedRoute';
 const mocks = vi.hoisted(() => ({login: vi.fn(), google: vi.fn()}));
 vi.mock('@/contexts/AuthContext', () => ({useAuthState: () => ({currentUser: null, loading: false}), useAuthActions: () => ({loginWithEmail: mocks.login}), AuthError: class extends Error {}}));
 vi.mock('@/hooks/useGoogleSignIn', () => ({useGoogleSignIn: () => mocks.google}));

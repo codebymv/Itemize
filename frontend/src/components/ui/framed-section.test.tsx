@@ -3,7 +3,7 @@ import { Users } from 'lucide-react';
 import { describe, expect, it } from 'vitest';
 
 import { FramedSection } from '@/components/ui/framed-section';
-import { StatCard } from '@/components/StatCard';
+import { StatCard } from '@/components/layout/StatCard';
 
 describe('FramedSection', () => {
   it('creates a labeled frame with a page-level section heading and accent icon', () => {

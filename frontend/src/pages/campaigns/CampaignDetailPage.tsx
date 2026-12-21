@@ -35,7 +35,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/EmptyState";
+import { EmptyState } from "@/components/feedback/EmptyState";
 import { PreviewPlaceholder } from "@/components/preview/PreviewPlaceholder";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
@@ -80,8 +80,8 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { ErrorState } from "@/components/ErrorState";
-import { OrganizationErrorState } from "@/components/OrganizationErrorState";
+import { ErrorState } from "@/components/feedback/ErrorState";
+import { OrganizationErrorState } from "@/components/feedback/OrganizationErrorState";
 import { EmailPreviewPane } from "@/components/email/EmailPreviewPane";
 import { OrganizationEmailTemplateBrowserDialog } from "@/components/email/OrganizationEmailTemplateBrowserDialog";
 import {
@@ -94,7 +94,7 @@ import { PageToolbar } from "@/components/layout/PageToolbar";
 import { ResponsiveCardRail } from "@/components/layout/ResponsiveCardRail";
 import { FramedSection } from "@/components/ui/framed-section";
 import { ShellBackButton } from "@/components/layout/ShellBackButton";
-import { StatCard } from "@/components/StatCard";
+import { StatCard } from "@/components/layout/StatCard";
 import { useOrganization } from "@/hooks/useOrganization";
 import { useToast } from "@/hooks/use-toast";
 import { useStableMutationKey } from "@/hooks/useStableMutationKey";

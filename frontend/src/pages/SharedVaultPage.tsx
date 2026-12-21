@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { SharedContentLayout } from '../components/SharedContentLayout';
-import { SharedVaultCard } from '../components/SharedVaultCard';
-import { NotAvailableCTA } from '../components/NotAvailableCTA';
+import { SharedContentLayout } from '../components/sharing/SharedContentLayout';
+import { SharedVaultCard } from '../components/sharing/SharedVaultCard';
+import { NotAvailableCTA } from '../components/feedback/NotAvailableCTA';
 import { useToast } from '../hooks/use-toast';
 import { Spinner } from '../components/ui/Spinner';
 import { getSharedVault } from '../services/api';

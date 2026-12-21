@@ -200,8 +200,8 @@ restorePageVersion(pageId, versionId, organizationId)
 | File | Status | Description |
 |------|--------|-------------|
 | `services/pageVersionsApi.ts` | ✅ Created | API service for versions |
-| `components/PageVersionHistory.tsx` | ✅ Created | History dialog component |
-| `components/PagePreviewDialog.tsx` | 🔄 Modified | Added version preview support |
+| `components/pages/PageVersionHistory.tsx` | ✅ Created | History dialog component |
+| `components/pages/PagePreviewDialog.tsx` | 🔄 Modified | Added version preview support |
 | `pages/PageEditorPage.tsx` | 🔄 Modified | Integrated version management |
 
 ## Next Steps

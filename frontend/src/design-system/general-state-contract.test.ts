@@ -77,7 +77,7 @@ const BUSY_EDITOR_PAGES = [
 
 describe('general-state contract', () => {
   it('defines one scoped, named, polite initial-loading primitive', () => {
-    const source = read('components/LoadingState.tsx');
+    const source = read('components/feedback/LoadingState.tsx');
 
     expect(source).toContain("'page' | 'section' | 'inline'");
     expect(source).toContain('data-loading-state={kind}');

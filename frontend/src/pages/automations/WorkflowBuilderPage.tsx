@@ -56,7 +56,7 @@ import {
 import { PageLayout } from '@/components/layout/PageLayout';
 import { ShellBackButton } from '@/components/layout/ShellBackButton';
 import { HeaderAction } from '@/components/layout/DesktopHeaderTools';
-import { ErrorState } from '@/components/ErrorState';
+import { ErrorState } from '@/components/feedback/ErrorState';
 import { EmailPreviewPane } from '@/components/email/EmailPreviewPane';
 import { OrganizationEmailTemplateBrowserDialog } from '@/components/email/OrganizationEmailTemplateBrowserDialog';
 import { useToast } from '@/hooks/use-toast';
@@ -83,7 +83,7 @@ import { WorkflowEnrollmentsDialog } from './WorkflowEnrollmentsDialog';
 import { getWorkflowStatusVisual } from './constants/workflowConstants';
 import { cn } from '@/lib/utils';
 import { serializeWorkflowNodes } from './workflowEditorModel';
-import { CanvasViewControls } from '@/components/Canvas/CanvasViewControls';
+import { CanvasViewControls } from '@/components/canvas/CanvasViewControls';
 import { workflowQueryKeys } from '@/services/workflowQueryKeys';
 
 function WorkflowCanvasControls() {

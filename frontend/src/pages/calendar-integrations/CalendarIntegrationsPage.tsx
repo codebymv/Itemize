@@ -9,8 +9,8 @@ import { useOrganization } from '@/hooks/useOrganization';
 import { useSingleFlightAction } from '@/hooks/useSingleFlightAction';
 import { useSubscriptionState } from '@/contexts/SubscriptionContext';
 import { PageLayout } from '@/components/layout/PageLayout';
-import { ErrorState } from '@/components/ErrorState';
-import { OrganizationErrorState } from '@/components/OrganizationErrorState';
+import { ErrorState } from '@/components/feedback/ErrorState';
+import { OrganizationErrorState } from '@/components/feedback/OrganizationErrorState';
 import { IntegrationProviderMark } from '@/components/brand/IntegrationProviderMark';
 import {
   SettingsPlanGate,

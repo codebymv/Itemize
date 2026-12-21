@@ -18,7 +18,7 @@ vi.mock('@/components/subscription/UpgradeCTA', () => ({
   ),
 }));
 
-vi.mock('@/components/ContactCatalogPicker', () => ({
+vi.mock('@/components/contacts/ContactCatalogPicker', () => ({
   ContactCatalogPicker: ({
     onSelect,
   }: {

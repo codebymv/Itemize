@@ -9,7 +9,7 @@ let loading = false;
 vi.mock('@/hooks/useOrganization', () => ({
   useOrganization: () => ({ organizationId, isLoading: loading, error: null }),
 }));
-vi.mock('@/components/AppShell', () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }));
+vi.mock('@/components/layout/AppShell', () => ({ default: ({ children }: { children: ReactNode }) => <>{children}</> }));
 vi.mock('@/components/layout/PageLayout', () => ({ PageLayout: ({ children }: { children: ReactNode }) => <>{children}</> }));
 vi.mock('./ClientTasksPanel', () => ({ ClientTasksPanel: () => <p data-testid="task-panel">Task data</p> }));
 

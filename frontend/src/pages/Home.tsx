@@ -1,7 +1,7 @@
 import React, { useEffect, useState, lazy, Suspense } from 'react';
 import { Button } from "@/components/ui/button";
 import { useAuthState } from '@/contexts/AuthContext';
-import { LandingNav } from '@/components/LandingNav';
+import { LandingNav } from '@/components/marketing/LandingNav';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
@@ -21,7 +21,7 @@ import {
   Archive,
   Map,
 } from 'lucide-react';
-import Footer from '@/components/Footer';
+import Footer from '@/components/marketing/Footer';
 import FeatureShowcase from './home/components/FeatureShowcase';
 import { IntegrationGrid } from './home/components/IntegrationLogos';
 import PublicPricing from './home/components/PublicPricing';

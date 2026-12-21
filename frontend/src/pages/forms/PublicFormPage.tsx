@@ -2,7 +2,7 @@ import React, { FormEvent, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { FormFieldInput } from '@/components/forms/FormFieldInput';
-import { LoadingState } from '@/components/LoadingState';
+import { LoadingState } from '@/components/feedback/LoadingState';
 import { getPublicForm, PublicFormData, submitPublicForm } from '@/services/formsApi';
 import type { FormField, JsonRecord } from '@/types';
 import { publicFormFieldState, safePublicFormRedirect } from './publicFormBehavior';

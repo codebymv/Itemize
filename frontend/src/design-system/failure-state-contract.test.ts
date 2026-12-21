@@ -7,7 +7,7 @@ const read = (path: string) => readFileSync(join(SRC, path), 'utf8');
 
 describe('failure-state contract', () => {
   it('keeps page, section, and inline failure scopes in the shared primitive', () => {
-    const source = read('components/ErrorState.tsx');
+    const source = read('components/feedback/ErrorState.tsx');
 
     expect(source).toContain("'page' | 'section' | 'inline'");
     expect(source).toContain('data-error-state={kind}');
@@ -18,14 +18,14 @@ describe('failure-state contract', () => {
   });
 
   it('uses one shared fatal fallback for crashes', () => {
-    expect(read('components/ErrorBoundary.tsx')).toContain('<FatalErrorState');
+    expect(read('components/feedback/ErrorBoundary.tsx')).toContain('<FatalErrorState');
   });
 
   it('preserves trustworthy content with the shared non-blocking notice', () => {
-    const source = read('components/FailureNotice.tsx');
+    const source = read('components/feedback/FailureNotice.tsx');
     expect(source).toContain('data-failure-notice');
     expect(source).toContain('role="alert"');
-    expect(read('components/GlobalSearch.tsx')).toContain('<FailureNotice');
+    expect(read('components/layout/GlobalSearch.tsx')).toContain('<FailureNotice');
   });
 
   it.each([
@@ -75,7 +75,7 @@ describe('failure-state contract', () => {
     'pages/reputation/ReputationWidgetsPage.tsx',
     'pages/admin/components/CommunicationsSection.tsx',
     'pages/admin/components/EmailLogsView.tsx',
-    'components/PageVersionHistory.tsx',
+    'components/pages/PageVersionHistory.tsx',
     'pages/reputation/SendReviewRequestModal.tsx',
   ])('%s gives read failures precedence over empty collections', (path) => {
     const source = read(path);

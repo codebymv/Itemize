@@ -45,8 +45,8 @@ describe('hover-state contract', () => {
 
   it('keeps contextual row and card actions available to touch and keyboard users', () => {
     for (const path of [
-      'components/ListCard/ListItemRow.tsx',
-      'components/VaultCard/VaultItemRow.tsx',
+      'components/canvas/ListCard/ListItemRow.tsx',
+      'components/canvas/VaultCard/VaultItemRow.tsx',
       'components/ui/toast.tsx',
     ]) {
       expect(read(path), `${path} must use the input-aware reveal treatment`)

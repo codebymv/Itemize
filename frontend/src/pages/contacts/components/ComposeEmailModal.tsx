@@ -25,7 +25,7 @@ import { useStableMutationKey } from '@/hooks/useStableMutationKey';
 import { Contact } from '@/types';
 import { getEmailTemplates, sendEmailToContact, type EmailTemplate } from '@/services/emailApi';
 import { Loader2, Send, FileText, PenLine, Sparkles } from 'lucide-react';
-import { EmptyState } from '@/components/EmptyState';
+import { EmptyState } from '@/components/feedback/EmptyState';
 
 interface ComposeEmailModalProps {
     contact: Contact;
