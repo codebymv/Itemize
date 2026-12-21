@@ -202,7 +202,7 @@ export function MarketingChatLauncher() {
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Ask about Itemize"
-          className={`fixed bottom-4 right-4 z-[70] inline-flex items-center gap-2 rounded-full bg-gradient-to-b from-blue-500 to-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-xl shadow-blue-500/25 transition-all duration-200 hover:scale-[1.03] hover:from-blue-600 hover:to-indigo-700${offered === null ? ' invisible' : ''}`}
+          className={`fixed bottom-[calc(1rem+var(--cookie-consent-height,0px))] right-4 z-40 inline-flex items-center gap-2 rounded-full bg-gradient-to-b from-blue-500 to-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-xl shadow-blue-500/25 transition-all duration-200 hover:scale-[1.03] hover:from-blue-600 hover:to-indigo-700${offered === null ? ' invisible' : ''}`}
         >
           <WhiteLogoMask className="h-[22px] w-[22px]" />
           <span className="hidden sm:inline">Ask about Itemize</span>
@@ -214,7 +214,7 @@ export function MarketingChatLauncher() {
           role="dialog"
           aria-modal="false"
           aria-label="Ask about Itemize"
-          className="fixed inset-x-0 bottom-0 z-[70] flex h-[82vh] w-full flex-col overflow-hidden rounded-t-2xl border border-slate-200 bg-white shadow-2xl shadow-slate-400/20 sm:inset-x-auto sm:bottom-6 sm:right-6 sm:h-[520px] sm:w-[380px] sm:rounded-2xl"
+          className="fixed inset-x-0 bottom-0 z-[70] flex h-[82vh] w-full flex-col overflow-hidden rounded-t-2xl border border-slate-200 bg-white shadow-2xl shadow-slate-400/20 sm:inset-x-auto sm:bottom-[calc(1.5rem+var(--cookie-consent-height,0px))] sm:right-6 sm:h-[520px] sm:max-h-[calc(100dvh-3rem-var(--cookie-consent-height,0px))] sm:w-[380px] sm:rounded-2xl"
           style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
         >
           <div className="flex items-center gap-3 bg-gradient-to-b from-blue-500 to-indigo-600 px-4 py-3 text-white">

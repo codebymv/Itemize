@@ -1,3 +1,5 @@
+import { isOptionalImportPending } from './optionalImport';
+
 const RELOAD_KEY = 'vite:preload-reload';
 const RELOAD_WINDOW_MS = 10_000;
 
@@ -21,6 +23,8 @@ function reloadOnce(): void {
 /** After a deploy, old hashed chunks 404 as HTML. Reload once onto the new index. */
 export function reloadOnStaleChunk(): void {
   window.addEventListener('vite:preloadError', (event) => {
+    // Leave the event alone so the import rejects and importOptional absorbs it.
+    if (isOptionalImportPending()) return;
     event.preventDefault();
     reloadOnce();
   });
