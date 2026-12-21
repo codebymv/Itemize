@@ -79,7 +79,7 @@ export default function PublicPricing() {
                     </li>
                   ))}
                 </ul>
-                <Button asChild variant={trial ? 'default' : 'outline'} className={`mt-auto w-full rounded-xl font-semibold ${trial ? 'bg-gradient-to-r from-blue-700 to-indigo-700 text-white hover:from-blue-800 hover:to-indigo-800' : ''}`}>
+                <Button asChild variant={trial ? 'brand' : 'outline'} className="mt-auto w-full font-semibold">
                   {plan === 'unlimited'
                     ? <a href={href}><Mail aria-hidden="true" />{action}</a>
                     : <Link to={href}>{action}<ArrowRight aria-hidden="true" /></Link>}

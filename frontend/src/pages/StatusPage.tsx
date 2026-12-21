@@ -217,7 +217,7 @@ const StatusPage: React.FC = () => {
     
     return (
       <Card className="border-slate-200 dark:border-slate-800">
-        <CardContent className="p-0">
+        <CardContent flush>
           <div
             className="p-4 hover:bg-slate-50 dark:hover:bg-slate-900/50 transition-colors cursor-pointer"
             onClick={() => toggleSection(id)}
@@ -294,7 +294,7 @@ const StatusPage: React.FC = () => {
 
           {error && !statusData ? (
             <Card>
-              <CardContent className="p-0">
+              <CardContent flush>
                 <ErrorState
                   kind="page"
                   title="Status unavailable"

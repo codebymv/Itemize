@@ -202,7 +202,7 @@ export function UpgradePromptCard({
                 <IconComponent className={cn('h-8 w-8', planMeta.color)} />
             </div>
             <div className="space-y-2">
-                <h3 className="text-xl font-semibold">{promptTitle}</h3>
+                <h3 className="text-lg font-semibold">{promptTitle}</h3>
                 <p className="text-muted-foreground max-w-md">{promptDescription}</p>
             </div>
             <UpgradeCTA 

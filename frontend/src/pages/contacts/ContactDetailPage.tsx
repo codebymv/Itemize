@@ -451,7 +451,7 @@ export function ContactDetailPage() {
           {/* Contact info card */}
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
+              <CardTitle className="flex items-center gap-2">
                 <ContactRound className="h-4 w-4 text-icon-accent" aria-hidden="true" />
                 Contact Information
               </CardTitle>
@@ -507,7 +507,7 @@ export function ContactDetailPage() {
           {/* Quick actions */}
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
+              <CardTitle className="flex items-center gap-2">
                 <Footprints className="h-4 w-4 text-icon-accent" aria-hidden="true" />
                 Quick Actions
               </CardTitle>
@@ -605,7 +605,7 @@ export function ContactDetailPage() {
           {Object.keys(contact.custom_fields || {}).length > 0 && (
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">Custom Fields</CardTitle>
+                <CardTitle>Custom Fields</CardTitle>
               </CardHeader>
               <CardContent surface="inset" className="space-y-3">
                 {Object.entries(contact.custom_fields).map(([key, value]) => (
@@ -622,7 +622,7 @@ export function ContactDetailPage() {
           {contact.assigned_to_name && (
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">Assigned To</CardTitle>
+                <CardTitle>Assigned To</CardTitle>
               </CardHeader>
               <CardContent surface="inset">
                 <div className="flex items-center gap-3">
@@ -642,7 +642,7 @@ export function ContactDetailPage() {
         <Card className="flex min-h-0 flex-col lg:h-[22.5rem]">
             <CardHeader className="pb-3">
             <div className="flex items-center justify-between gap-3">
-              <CardTitle className="flex items-center gap-2 text-base">
+              <CardTitle className="flex items-center gap-2">
                 <MessageSquare className="h-4 w-4 text-icon-accent" />
                 Activity
               </CardTitle>
@@ -681,7 +681,7 @@ export function ContactDetailPage() {
         <Card className="flex min-h-0 flex-col lg:h-[22.5rem]">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between gap-3">
-              <CardTitle className="flex items-center gap-2 text-base">
+              <CardTitle className="flex items-center gap-2">
                 <Network className="h-4 w-4 text-icon-accent" aria-hidden="true" />
                 Related Content
               </CardTitle>

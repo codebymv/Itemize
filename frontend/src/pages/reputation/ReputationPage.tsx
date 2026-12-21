@@ -158,7 +158,7 @@ export function ReputationPage() {
       </FramedSection>
 
       <Card>
-        <CardContent className="p-0">
+        <CardContent flush>
           {loading ? (
             <div className="space-y-4 p-6">{Array.from({ length: 3 }, (_, index) => <Skeleton key={index} className="h-28" />)}</div>
           ) : loadError ? (

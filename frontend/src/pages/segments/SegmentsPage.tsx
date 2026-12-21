@@ -145,7 +145,7 @@ export function SegmentsPage() {
         </ResponsiveCardRail>
       </FramedSection>}
 
-      <Card><CardContent className="p-0">
+      <Card><CardContent flush>
         {loading ? <div className="space-y-4 p-6">{Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-20 w-full" />)}</div>
           : loadError ? <ErrorState title="Segments unavailable" description={loadError} icon={Filter} onAction={() => void catalogQuery.refetch()} className="p-12" />
           : segments.length === 0 ? <EmptyState icon={Filter} kind={hasQuery ? 'results' : 'collection'} title={hasQuery ? 'No matching segments' : 'No segments yet'} description={hasQuery ? undefined : 'Create a segment to group and target contacts.'} actionLabel={hasQuery ? 'Clear filters' : 'New segment'} onAction={hasQuery ? clearQuery : () => navigate('/segments/new')} className="p-12" />

@@ -58,7 +58,7 @@ export const BusinessList: React.FC<BusinessListProps> = ({
                   </div>
                 )}
                 <div>
-                  <CardTitle className="text-sm">{business.name}</CardTitle>
+                  <CardTitle size="sm">{business.name}</CardTitle>
                   {business.email && (
                     <p className="text-xs text-muted-foreground">{business.email}</p>
                   )}

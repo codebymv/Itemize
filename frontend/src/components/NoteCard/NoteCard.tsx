@@ -232,7 +232,7 @@ const NoteCard: React.FC<NoteCardProps> = ({
                   </ColorPicker>
                   <StickyNote className="h-4 w-4" style={{ color: 'var(--note-color)' }} />
                   <CardTitle 
-                    className="text-lg font-medium cursor-pointer font-raleway"
+                    className="text-lg font-medium cursor-pointer"
                     onClick={() => setIsEditing(true)}
                   >
                     {noteTitle}

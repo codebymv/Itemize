@@ -219,7 +219,7 @@ export function BillingPanel() {
                 {/* Current Plan Card */}
                 <Card>
                     <CardHeader className="pb-2">
-                        <CardTitle className="text-sm font-medium text-muted-foreground">
+                        <CardTitle size="sm" className="text-muted-foreground">
                             Current Plan
                         </CardTitle>
                     </CardHeader>
@@ -229,7 +229,7 @@ export function BillingPanel() {
                                 <Icon className="icon-accent h-5 w-5" />
                             </div>
                             <div>
-                                <h3 className="text-xl font-semibold">{meta.displayName}</h3>
+                                <h3 className="text-base font-semibold">{meta.displayName}</h3>
                                 <p className="text-sm text-muted-foreground">
                                     ${status.billing_period === 'yearly' ? pricing.yearlyMonthly.toFixed(2) : pricing.monthly}/month
                                     {status.billing_period === 'yearly' && ` ($${pricing.yearly} billed annually)`}
@@ -290,7 +290,7 @@ export function BillingPanel() {
                 {/* Usage Card */}
                 <Card>
                     <CardHeader className="pb-2">
-                        <CardTitle className="text-sm font-medium text-muted-foreground">
+                        <CardTitle size="sm" className="text-muted-foreground">
                             Usage
                         </CardTitle>
                     </CardHeader>
@@ -337,7 +337,7 @@ export function BillingPanel() {
             {usage?.resources && (
                 <Card>
                     <CardHeader className="pb-2">
-                        <CardTitle className="text-sm font-medium text-muted-foreground">
+                        <CardTitle size="sm" className="text-muted-foreground">
                             Resource Counts
                         </CardTitle>
                     </CardHeader>
@@ -374,7 +374,7 @@ export function BillingPanel() {
 
             {/* Available Plans */}
             <div>
-                <h3 className="text-lg font-semibold mb-4">
+                <h3 className="text-base font-semibold mb-4">
                     {hasActiveSubscription ? 'Change Plan' : 'Choose a Plan'}
                 </h3>
                 <PricingCards

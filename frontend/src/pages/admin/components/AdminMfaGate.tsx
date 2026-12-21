@@ -147,7 +147,7 @@ export function AdminMfaGate({ children }: { children: React.ReactNode }) {
   return (
     <Card className="mx-auto w-full max-w-lg">
       <CardHeader>
-        <CardTitle>
+        <CardTitle size="lg">
           {codes
             ? 'Save your recovery codes'
             : setup

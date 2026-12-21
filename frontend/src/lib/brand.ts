@@ -11,3 +11,6 @@ export const BRAND_BLUE = '#2563eb';
 export const BRAND_BLUE_SOFT = '#3B82F6';
 /** Tailwind blue-800: the secondary colour in generated landing pages. */
 export const BRAND_BLUE_DEEP = '#1E40AF';
+/** The fill of the header band and the one main action on brand surfaces. */
+export const BRAND_GRADIENT = 'bg-gradient-to-r from-blue-600 to-indigo-600';
+export const BRAND_GRADIENT_HOVER = 'transition-colors hover:from-blue-700 hover:to-indigo-700';

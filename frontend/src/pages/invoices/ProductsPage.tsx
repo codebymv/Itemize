@@ -466,7 +466,7 @@ export function ProductsPage() {
             )}
 
             <Card>
-                <CardContent className="p-0">
+                <CardContent flush>
                     {loading ? (
                         <div className="p-6 space-y-4">
                             {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-20" />)}

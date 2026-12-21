@@ -334,10 +334,11 @@ export const LandingNav: React.FC = () => {
             </Button>
             <Button 
               onClick={handleGetStarted}
-              className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-lg shadow-blue-500/25"
+              variant="brand"
+              className="shadow-lg shadow-blue-500/25"
             >
               Get Started Free
-              <ArrowRight className="ml-2 h-4 w-4" />
+              <ArrowRight />
             </Button>
           </div>
 
@@ -423,10 +424,11 @@ export const LandingNav: React.FC = () => {
                       setIsMobileMenuOpen(false);
                       handleGetStarted();
                     }}
-                    className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white"
+                    variant="brand"
+                    className="w-full"
                   >
                     Get Started Free
-                    <ArrowRight className="ml-2 h-4 w-4" />
+                    <ArrowRight />
                   </Button>
                 </div>
               </SheetContent>

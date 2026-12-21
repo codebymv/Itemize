@@ -578,7 +578,7 @@ export function PaymentsPage() {
             {!loadError && (
                 <Card className="revenue-flow-card">
                     <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0 pb-2">
-                        <CardTitle className="flex items-center gap-2 text-base">
+                        <CardTitle className="flex items-center gap-2">
                             <TrendingUp className="h-4 w-4 text-icon-accent" />
                             Revenue flow
                         </CardTitle>
@@ -593,7 +593,7 @@ export function PaymentsPage() {
                             onSizeChange={revenueFlowPreferences.setSize}
                         />
                     </CardHeader>
-                    <CardContent surface="inset" className="p-0">
+                    <CardContent flush surface="inset">
                         <RevenueFlowChart
                             data={revenueFlow}
                             isLoading={loading}
@@ -608,7 +608,7 @@ export function PaymentsPage() {
 
             {/* Payments List */}
             <Card>
-                <CardContent className="p-0">
+                <CardContent flush>
                     {loading ? (
                         <div className="p-6 space-y-4">
                             {[...Array(5)].map((_, i) => <Skeleton key={i} className="h-20" />)}

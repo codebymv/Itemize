@@ -289,8 +289,8 @@ const Navbar: React.FC = () => {
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (
-              <Button onClick={handleLogin} className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-light" size="sm">
-                <LogIn className="mr-2 h-4 w-4" />
+              <Button onClick={handleLogin} variant="brand" size="sm">
+                <LogIn />
                 Sign in
               </Button>
             )}

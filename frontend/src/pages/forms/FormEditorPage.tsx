@@ -755,11 +755,11 @@ export default function FormEditorPage() {
                                             Add field
                                         </Button>
                                     </CardHeader>
-                                    {fieldValidationError && <CardContent className="pt-0 text-sm text-destructive">{fieldValidationError}</CardContent>}
+                                    {fieldValidationError && <CardContent className="text-sm text-destructive">{fieldValidationError}</CardContent>}
                                 </Card>
                                 {fields.map((field, index) => (
                                     <Card key={field.editor_key}>
-                                        <CardContent className="p-5">
+                                        <CardContent padTop>
                                             <div className="flex items-start justify-between gap-3 mb-5">
                                                 <div>
                                                     <p className="font-medium">Field {index + 1}</p>

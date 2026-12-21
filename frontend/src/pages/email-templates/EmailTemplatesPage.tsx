@@ -170,7 +170,7 @@ export function EmailTemplatesPage() {
       <StatCard title="Email template categories" badgeText="Categories" value={stats.categories} icon={FolderOpen} description="Catalog groups" colorTheme="theme" isLoading={loading} />
       </ResponsiveCardRail>
     </FramedSection>}
-    <Card><CardContent className="p-0">{loading ? <div className="space-y-4 p-6">{Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-20 w-full" />)}</div>
+    <Card><CardContent flush>{loading ? <div className="space-y-4 p-6">{Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-20 w-full" />)}</div>
       : loadError ? <ErrorState title="Email templates unavailable" description={loadError} icon={FileText} onAction={() => void templatesQuery.refetch()} className="p-12" />
       : templates.length === 0 ? <EmptyState icon={FileText} kind={hasQuery ? 'results' : 'collection'} title={hasQuery ? 'No matching email templates' : 'No email templates yet'} description={hasQuery ? undefined : 'Create a reusable template for campaign and automation emails.'} actionLabel={hasQuery ? 'Clear filters' : 'New template'} onAction={hasQuery ? clearQuery : () => navigate('/email-templates/new')} className="p-12" />
       : <div className="divide-y">{templates.map(template => {

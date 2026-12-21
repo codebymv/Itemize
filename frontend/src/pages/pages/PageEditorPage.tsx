@@ -481,7 +481,7 @@ export function PageEditorPage() {
                         <Card>
                             <CardHeader className="pb-3">
                                 <div className="flex items-center justify-between">
-                                    <CardTitle className="flex items-center gap-2 text-base">
+                                    <CardTitle className="flex items-center gap-2">
                                         {SECTION_ICONS[selectedSection.section_type]}
                                         Edit {SECTION_TEMPLATES[selectedSection.section_type]?.name || selectedSection.section_type}
                                     </CardTitle>

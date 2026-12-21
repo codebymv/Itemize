@@ -22,7 +22,7 @@ export function NotAvailableCTA({
           <XCircle className="h-6 w-6 text-destructive" />
         </div>
         <div>
-          <h1 className="text-xl font-semibold">Shared item unavailable</h1>
+          <h1 className="text-lg font-semibold">Shared item unavailable</h1>
           <p className="mt-2 text-sm text-muted-foreground">{error || fallback}</p>
         </div>
         <Button type="button" onClick={onBackToHome}>Visit Itemize</Button>

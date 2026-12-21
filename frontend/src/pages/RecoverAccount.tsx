@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { CheckCircle, Loader2, ShieldCheck } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
-import BackgroundClouds from '@/components/ui/BackgroundClouds';
+import { AuthCard } from '@/components/auth/AuthCard';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -39,48 +39,39 @@ export default function RecoverAccount() {
   };
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-4">
-      <BackgroundClouds className="opacity-[0.15] dark:opacity-10" cloudCount={8} />
-      <Card className="relative z-10 w-full max-w-md">
-        <CardHeader className="text-center">
-          <div className="mx-auto mb-2 flex h-14 w-14 items-center justify-center rounded-full bg-blue-100 dark:bg-blue-950">
-            {recovered ? (
-              <CheckCircle className="h-7 w-7 text-emerald-600" />
-            ) : (
-              <ShieldCheck className="h-7 w-7 text-blue-600" />
-            )}
-          </div>
-          <CardTitle>{recovered ? 'Account recovered' : 'Keep your Itemize account'}</CardTitle>
-          <CardDescription>
-            {recovered
-              ? 'Deletion canceled. Your data remains available.'
-              : 'Cancel the scheduled deletion before the recovery window closes.'}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4 text-center">
-          {!token ? (
-            <p className="text-sm text-destructive">
-              This recovery link is incomplete. Use the link from your deletion email.
-            </p>
-          ) : error ? (
-            <p className="text-sm text-destructive">{error}</p>
-          ) : recovered ? (
-            <p className="text-sm text-muted-foreground">
-              You can sign in normally with your existing credentials.
-            </p>
-          ) : (
-            <Button className="w-full" onClick={() => void recover()} disabled={recovering}>
-              {recovering && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {recovering ? 'Recovering account...' : 'Keep my account'}
-            </Button>
-          )}
-        </CardContent>
-        <CardFooter className="justify-center">
-          <Link className="text-sm text-blue-600 hover:underline" to="/login">
-            {recovered ? 'Sign in to Itemize' : 'Back to sign in'}
-          </Link>
-        </CardFooter>
-      </Card>
-    </div>
+    <AuthCard
+      icon={recovered ? CheckCircle : ShieldCheck}
+      tone={recovered ? 'success' : 'brand'}
+      title={recovered ? 'Account recovered' : 'Keep your Itemize account'}
+      description={
+        recovered
+          ? 'Deletion canceled. Your data remains available.'
+          : 'Cancel the scheduled deletion before the recovery window closes.'
+      }
+    >
+      <CardContent className="space-y-4 text-center">
+        {!token ? (
+          <p className="text-sm text-destructive">
+            This recovery link is incomplete. Use the link from your deletion email.
+          </p>
+        ) : error ? (
+          <p className="text-sm text-destructive">{error}</p>
+        ) : recovered ? (
+          <p className="text-sm text-muted-foreground">
+            You can sign in normally with your existing credentials.
+          </p>
+        ) : (
+          <Button variant="brand" className="w-full" onClick={() => void recover()} disabled={recovering}>
+            {recovering && <Loader2 className="animate-spin" />}
+            {recovering ? 'Recovering account...' : 'Keep my account'}
+          </Button>
+        )}
+      </CardContent>
+      <CardFooter className="justify-center">
+        <Link className="text-sm text-blue-600 hover:underline" to="/login">
+          {recovered ? 'Sign in to Itemize' : 'Back to sign in'}
+        </Link>
+      </CardFooter>
+    </AuthCard>
   );
 }

@@ -360,7 +360,7 @@ export function SignaturesPage() {
           )}
 
           <Card>
-            <CardContent className="p-0">
+            <CardContent flush>
               {loading ? (
                 <div className="p-6">
                   <ListRowSkeleton count={5} />

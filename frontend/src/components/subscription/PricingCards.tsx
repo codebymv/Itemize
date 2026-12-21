@@ -212,10 +212,7 @@ export function PricingCards({
             );
         }
         
-        return cn(
-            'w-full',
-            'bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:from-blue-700 hover:to-indigo-700'
-        );
+        return 'w-full';
     };
 
     const handlePlanClick = (plan: Plan) => {
@@ -389,6 +386,7 @@ export function PricingCards({
                             ) : (
                             <Button
                                 type="button"
+                                variant={isHighlighted || (isCurrentPlan && !isConvertibleTrial) ? 'default' : 'brand'}
                                 className={getButtonClass(
                                     planId,
                                     isHighlighted,

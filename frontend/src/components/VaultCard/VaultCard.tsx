@@ -427,7 +427,7 @@ export const VaultCard: React.FC<VaultCardProps> = ({
                   )}
                   {/* Title - clickable to edit */}
                   <CardTitle
-                    className="text-lg font-medium cursor-pointer font-raleway"
+                    className="text-lg font-medium cursor-pointer"
                     onClick={() => setIsEditing(true)}
                   >
                     {vaultTitle}
@@ -553,7 +553,7 @@ export const VaultCard: React.FC<VaultCardProps> = ({
         />
 
         <CollapsibleContent className="flex-1 flex flex-col min-h-0 overflow-hidden">
-          <CardContent className="pt-0 flex-1 flex flex-col min-h-0 overflow-hidden">
+          <CardContent className="flex-1 flex flex-col min-h-0 overflow-hidden">
             {/* Items count and add button - fixed header */}
             {!needsEnrollment && (
               <div className="flex items-center justify-between mb-3 flex-shrink-0">

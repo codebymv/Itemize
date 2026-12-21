@@ -489,7 +489,7 @@ export function SharedPage() {
     >
           {/* Content */}
           <Card>
-            <CardContent className="p-0">
+            <CardContent flush>
           {loading ? (
             <div className="space-y-2 p-6">
               {[...Array(5)].map((_, i) => (

@@ -117,7 +117,7 @@ export function GetStartedCard() {
             'min-w-0 flex-1',
             isBusinessJourney && '@[35rem]:flex @[35rem]:items-center @[35rem]:justify-between @[35rem]:gap-4',
           )}>
-            <CardTitle className="text-base font-semibold">
+            <CardTitle>
               {!isBusinessJourney
                 ? 'Start your workspace'
                 : trimmed && !steps.some((step) => step.id === 'first_send')

@@ -149,7 +149,7 @@ function WorkspaceAccessSection() {
         <div className="space-y-6">
             <Card>
                 <CardHeader>
-                    <CardTitle className="text-base">This environment</CardTitle>
+                    <CardTitle>This environment</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-2 text-sm">
                     {environment.preserving && (
@@ -180,7 +180,7 @@ function WorkspaceAccessSection() {
 
             <Card>
                 <CardHeader>
-                    <CardTitle className="text-base">Find a workspace</CardTitle>
+                    <CardTitle>Find a workspace</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                     <form onSubmit={(event) => void find(event)} className="flex flex-col gap-2 sm:flex-row sm:items-end">
@@ -228,7 +228,7 @@ function WorkspaceAccessSection() {
             {selected && (
                 <Card>
                     <CardHeader>
-                        <CardTitle className="text-base">{selected.name}</CardTitle>
+                        <CardTitle>{selected.name}</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-4 text-sm">
                         <p className="text-muted-foreground">

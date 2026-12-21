@@ -239,7 +239,7 @@ export function DashboardPage() {
             {/* Revenue flow */}
             <Card className="revenue-flow-card mb-8">
                 <CardHeader className="revenue-flow-card-header flex flex-row items-center justify-between gap-3 space-y-0">
-                    <CardTitle className="text-base flex items-center gap-2">
+                    <CardTitle className="flex items-center gap-2">
                         <TrendingUp className="h-4 w-4 text-icon-accent" />
                         Revenue flow
                     </CardTitle>
@@ -262,7 +262,7 @@ export function DashboardPage() {
                         )}
                     </div>
                 </CardHeader>
-                <CardContent surface="inset" className="p-0">
+                <CardContent flush surface="inset">
                     {revenueError && !revenueData ? (
                         <ErrorState
                             kind="inline"
@@ -291,7 +291,7 @@ export function DashboardPage() {
             {/* Performance */}
             <Card className="mb-8" data-dashboard-section="performance">
                 <CardHeader>
-                    <CardTitle className="flex items-center gap-2 text-base">
+                    <CardTitle className="flex items-center gap-2">
                         <Dumbbell className="h-4 w-4 text-icon-accent" />
                         Performance
                     </CardTitle>
@@ -302,7 +302,7 @@ export function DashboardPage() {
                         <CardHeader>
                             <div className="flex items-center justify-between">
                                 <div className="min-w-0">
-                                    <CardTitle className="flex items-center gap-2 text-base">
+                                    <CardTitle className="flex items-center gap-2">
                                         <Workflow className="h-4 w-4 text-icon-accent" />
                                         Pipeline info
                                     </CardTitle>
@@ -329,7 +329,7 @@ export function DashboardPage() {
                         <CardHeader>
                             <div className="flex items-center justify-between">
                                 <div className="min-w-0">
-                                    <CardTitle className="flex items-center gap-2 text-base">
+                                    <CardTitle className="flex items-center gap-2">
                                         <BarChart3 className="h-4 w-4 text-icon-accent" />
                                         Open Deal Age
                                     </CardTitle>
@@ -366,7 +366,7 @@ export function DashboardPage() {
             <Card className="@container mb-8">
                 <CardHeader>
                     <div className="flex items-center justify-between gap-3">
-                        <CardTitle className="flex shrink-0 items-center gap-2 text-base">
+                        <CardTitle className="flex shrink-0 items-center gap-2">
                             <Activity className="h-4 w-4 text-icon-accent" />
                             Recent Activity
                         </CardTitle>
@@ -387,7 +387,7 @@ export function DashboardPage() {
                         </div>
                     </div>
                 </CardHeader>
-                <CardContent surface="inset" className="p-0">
+                <CardContent flush surface="inset">
                     <ActivityTimeline
                         activities={recentActivities}
                         isLoading={isLoading}
@@ -406,7 +406,7 @@ export function DashboardPage() {
                 <Card className="@container h-full flex flex-col">
                     <CardHeader>
                         <div className="flex items-center justify-between">
-                            <CardTitle className="text-base flex items-center gap-2">
+                            <CardTitle className="flex items-center gap-2">
                                 <Target className="h-4 w-4 text-icon-accent" />
                                 <span className="@[22rem]:hidden">Rates</span>
                                 <span className="hidden @[22rem]:inline">Conversion Rates</span>
@@ -445,7 +445,7 @@ export function DashboardPage() {
                                 />
                             </div>
                             <Card surface="inset" className="flex-1">
-                                <CardContent className="pt-6 h-full flex flex-col justify-between">
+                                <CardContent padTop className="h-full flex flex-col justify-between">
                                     <div className="flex items-center justify-between mb-3">
                                         <div className="flex items-center gap-2">
                                             <div className="p-2 rounded-full bg-muted text-icon-accent" data-dashboard-analytics-icon>
@@ -484,7 +484,7 @@ export function DashboardPage() {
                 <Card className="@container h-full flex flex-col">
                     <CardHeader>
                         <div className="flex items-center justify-between">
-                            <CardTitle className="text-base flex items-center gap-2">
+                            <CardTitle className="flex items-center gap-2">
                                 <Mail className="h-4 w-4 text-icon-accent" />
                                 <span className="@[22rem]:hidden">Comms</span>
                                 <span className="hidden @[22rem]:inline">Communication</span>
@@ -509,7 +509,7 @@ export function DashboardPage() {
 
             {/* Quick Actions */}
             <div className="mb-8">
-                <h2 className="text-lg font-medium mb-4">Quick Actions</h2>
+                <h2 className="text-base font-semibold mb-4">Quick Actions</h2>
                 <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
                     {quickActions.map((action) => (
                         <Card surface="inset" interactive key={action.title} className="group">
@@ -521,7 +521,7 @@ export function DashboardPage() {
                                                 <action.icon className="h-4 w-4 text-icon-accent" />
                                             </div>
                                             <div>
-                                                <CardTitle className="text-sm">{action.title}</CardTitle>
+                                                <CardTitle size="sm">{action.title}</CardTitle>
                                             </div>
                                         </div>
                                         <ArrowRight className="h-4 w-4 text-muted-foreground transition-colors group-hover:text-icon-accent group-focus-within:text-icon-accent" />
@@ -541,7 +541,7 @@ export function DashboardPage() {
                             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
                                 <div className="flex shrink-0 items-center gap-2">
                                     <Sparkles className="h-5 w-5 text-icon-accent" />
-                                    <CardTitle className="text-base">Pro Tip: Automation</CardTitle>
+                                    <CardTitle>Pro Tip: Automation</CardTitle>
                                 </div>
                                 <p className="min-w-0 basis-[max-content] grow text-sm text-muted-foreground">
                                     Automate emails, tasks, and contact updates in{' '}

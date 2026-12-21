@@ -193,7 +193,7 @@ export function ReputationSettingsPage() {
         <TabsContent value="platforms" className="mt-0">
           <Card>
             {platforms.length > 0 ? <CardHeader><SectionCardTitle icon={Link2}>Review platforms</SectionCardTitle></CardHeader> : null}
-            <CardContent className="p-0">
+            <CardContent flush>
               {platforms.length === 0 ? <EmptyState icon={Link2} title="No review platforms yet" description="Connect a platform when you are ready to collect reviews." actionLabel="Add platform" onAction={() => openPlatform()} className="p-12" /> : (
                 <div className="divide-y">
                   {platforms.map(platform => {

@@ -1195,7 +1195,7 @@ function DraftDocumentEditor({
             Field placement
           </SectionCardTitle>
         </CardHeader>
-        <CardContent surface="inset" className="p-0">
+        <CardContent flush surface="inset">
           <FieldPlacementCanvas
             fields={fields}
             onChange={setFields}
@@ -1276,7 +1276,7 @@ function ReadOnlyDocumentDetail({
                 : "Document snapshot"}
             </SectionCardTitle>
           </CardHeader>
-          <CardContent surface="inset" className="p-0">
+          <CardContent flush surface="inset">
             {(
               document.status === "completed"
                 ? document.signed_file_url
@@ -1350,7 +1350,7 @@ function ReadOnlyDocumentDetail({
         <CardHeader>
           <SectionCardTitle icon={Route}>Recipient delivery</SectionCardTitle>
         </CardHeader>
-        <CardContent surface="inset" className="p-0">
+        <CardContent flush surface="inset">
           {recipients.length === 0 ? (
             <EmptyState
               icon={Users}
@@ -1415,7 +1415,7 @@ function ReadOnlyDocumentDetail({
         <CardHeader>
           <SectionCardTitle icon={History}>Audit history</SectionCardTitle>
         </CardHeader>
-        <CardContent surface="inset" className="p-0">
+        <CardContent flush surface="inset">
           {audit.length === 0 ? (
             <EmptyState
               icon={History}

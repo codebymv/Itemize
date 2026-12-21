@@ -100,7 +100,7 @@ export default function PublicInvoicePaymentPage() {
     <BrandedPublicPage>
       <BrandedPublicContainer className="max-w-2xl">
         <BrandedPublicCard>
-          <CardContent className="p-6 sm:p-8">
+          <CardContent padTop>
             <div className="flex flex-col items-center text-center">
               <div className={`grid h-14 w-14 place-items-center rounded-full ${
                 paid ? 'bg-emerald-500/10' : refunded ? 'bg-muted' : 'bg-primary/10'
@@ -162,13 +162,14 @@ function PaymentResultShell({ icon, title, description, busy = false }: {
       <div className="grid min-h-[calc(100vh-4rem)] place-items-center p-6">
         <BrandedPublicCard className="w-full max-w-md">
           <CardContent
-            className="p-8 text-center"
+            padTop
+            className="text-center"
             role={busy ? 'status' : undefined}
             aria-live={busy ? 'polite' : undefined}
             aria-busy={busy ? 'true' : undefined}
           >
             <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-muted">{icon}</div>
-            <h1 className="mt-5 text-xl font-semibold">{title}</h1>
+            <h1 className="mt-5 text-lg font-semibold">{title}</h1>
             <p className="mt-2 text-sm text-muted-foreground">{description}</p>
           </CardContent>
         </BrandedPublicCard>

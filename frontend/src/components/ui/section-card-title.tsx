@@ -16,7 +16,7 @@ export function SectionCardTitle({
 } & Omit<HTMLAttributes<HTMLHeadingElement>, 'children'>) {
   return (
     <Heading
-      className={cn('flex items-center gap-2 text-base font-semibold leading-none tracking-tight', className)}
+      className={cn('flex items-center gap-2 text-base font-semibold leading-5 tracking-tight', className)}
       {...props}
     >
       <Icon className="icon-accent h-4 w-4 shrink-0" aria-hidden="true" />

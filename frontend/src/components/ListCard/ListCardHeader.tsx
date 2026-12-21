@@ -136,7 +136,7 @@ export const ListCardHeader: React.FC<ListCardHeaderProps> = ({
               </ColorPicker>
               <CheckSquare className="h-4 w-4" style={{ color: 'var(--list-color)' }} />
               <CardTitle
-                className="text-lg font-medium cursor-pointer font-raleway"
+                className="text-lg font-medium cursor-pointer"
                 onClick={() => setIsEditing(true)}
               >
                 {title}

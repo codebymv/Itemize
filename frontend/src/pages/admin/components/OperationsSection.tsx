@@ -154,7 +154,7 @@ function MetricCard({
     };
     return (
         <Card>
-            <CardContent className="flex items-center gap-4 p-4 sm:p-5">
+            <CardContent padTop className="flex items-center gap-4">
                 <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-full', tones[tone])}>
                     <Icon className="h-5 w-5" />
                 </span>
@@ -467,7 +467,7 @@ export default function OperationsSection({
     if (error || !snapshot) {
         return (
             <Card>
-                <CardContent className="p-0">
+                <CardContent flush>
                     <ErrorState
                         kind="section"
                         title="Unable to load operations"
@@ -520,7 +520,7 @@ export default function OperationsSection({
             </ResponsiveCardRail>
 
             <section aria-labelledby="provider-health-heading" className="space-y-3">
-                <h2 id="provider-health-heading" className="text-lg font-semibold font-raleway">Providers</h2>
+                <h2 id="provider-health-heading" className="text-base font-semibold">Providers</h2>
                 <ResponsiveCardRail
                     label="Provider health"
                     desktopColumns="md:grid-cols-2 lg:grid-cols-6"
@@ -537,8 +537,8 @@ export default function OperationsSection({
                         const operational = isProviderOperational(provider.status);
                         const statusLabel = labels[provider.status] || provider.status;
                         return (
-                            <Card key={provider.id}>
-                                <CardContent className="flex items-center gap-2.5 p-3">
+                            <Card density="compact" key={provider.id}>
+                                <CardContent padTop className="flex items-center gap-2.5">
                                     {mark ? (
                                         <ServiceMark service={mark} className="h-7 w-7" />
                                     ) : (
@@ -567,7 +567,7 @@ export default function OperationsSection({
             </section>
 
             <section aria-labelledby="job-health-heading" className="space-y-3">
-                <h2 id="job-health-heading" className="text-lg font-semibold font-raleway">Background jobs</h2>
+                <h2 id="job-health-heading" className="text-base font-semibold">Background jobs</h2>
 
                 <Card className="hidden 2xl:block">
                     <Table>
@@ -641,8 +641,8 @@ export default function OperationsSection({
                     {orderedQueues.map((queue) => {
                         const expanded = expandedQueueId === queue.id;
                         return (
-                            <Card key={queue.id} className={cn('min-w-0', expanded && 'xl:col-span-2')}>
-                                <CardContent className="min-w-0 space-y-3 p-4">
+                            <Card density="compact" key={queue.id} className={cn('min-w-0', expanded && 'xl:col-span-2')}>
+                                <CardContent padTop className="min-w-0 space-y-3">
                                     <div className="flex items-center justify-between gap-3">
                                         <p className="font-medium">{queue.name}</p>
                                         <Badge className={badgeClass(queue.status)}>{labels[queue.status]}</Badge>

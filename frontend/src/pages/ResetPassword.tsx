@@ -3,10 +3,10 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
+import { CardContent, CardFooter } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { Lock, Loader2, CheckCircle, AlertCircle } from 'lucide-react';
-import BackgroundClouds from '@/components/ui/BackgroundClouds';
+import { Lock, Loader2, CheckCircle, AlertCircle, ArrowLeft } from 'lucide-react';
+import { AuthCard } from '@/components/auth/AuthCard';
 import { resetPasswordViaGraphql } from '@/services/authGraphql';
 
 const getApiErrorMessage = (error: unknown, fallback: string): string => {
@@ -80,172 +80,115 @@ export default function ResetPassword() {
     }
   };
 
-  // No token - show error
-  if (!token) {
+  const backToLogin = (
+    <CardFooter className="justify-center">
+      <Link to="/login" className="flex items-center gap-2 text-sm text-muted-foreground hover:underline">
+        <ArrowLeft className="h-4 w-4" />
+        Back to login
+      </Link>
+    </CardFooter>
+  );
+
+  if (!token || error) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background px-4 relative overflow-hidden">
-        <BackgroundClouds className="opacity-[0.15] dark:opacity-10" cloudCount={8} />
-        
-        <Card className="w-full max-w-md relative z-10">
-          <CardHeader className="text-center p-0">
-            <Link to="/home">
-              <div className="mb-4 flex justify-center items-center bg-gradient-to-r from-blue-600 to-indigo-600 rounded-t-lg py-6">
-                <img src={"/textwhite.png"} alt="Itemize" className="h-10 w-auto" />
-              </div>
-            </Link>
-            <CardTitle className="text-2xl text-foreground">
-              Invalid Link
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="pt-6 text-center">
-            <div className="flex flex-col items-center py-8">
-              <div className="w-16 h-16 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center mb-4">
-                <AlertCircle className="h-10 w-10 text-red-600 dark:text-red-400" />
-              </div>
-              <p className="mb-4 text-muted-foreground">
-                This password reset link is invalid or has expired.
-              </p>
-              <Link to="/forgot-password">
-                <Button className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white">
-                  Request New Link
-                </Button>
-              </Link>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+      <AuthCard
+        icon={AlertCircle}
+        tone="danger"
+        title={token ? 'Password not changed' : 'Invalid link'}
+        description={token ? error : 'This password reset link is invalid or has expired.'}
+      >
+        <CardContent>
+          <Button asChild variant="brand" className="w-full">
+            <Link to="/forgot-password">Request new link</Link>
+          </Button>
+        </CardContent>
+        {backToLogin}
+      </AuthCard>
+    );
+  }
+
+  if (success) {
+    return (
+      <AuthCard
+        icon={CheckCircle}
+        tone="success"
+        title="Password reset"
+        description="You can now log in with your new password. Taking you to login..."
+      >
+        {backToLogin}
+      </AuthCard>
     );
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background px-4 relative overflow-hidden">
-      <BackgroundClouds className="opacity-[0.15] dark:opacity-10" cloudCount={8} />
-      
-      <Card className="w-full max-w-md relative z-10">
-        <CardHeader className="text-center p-0">
-          <Link to="/home">
-            <div className="mb-4 flex justify-center items-center bg-gradient-to-r from-blue-600 to-indigo-600 rounded-t-lg py-6 hover:from-blue-700 hover:to-indigo-700 transition-colors">
-              <img
-                src={"/textwhite.png"}
-                alt="Itemize"
-                className="h-10 w-auto"
+    <AuthCard title="Set new password" description="Your new password must be different from previous ones">
+      <form onSubmit={handleSubmit}>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="password">
+              New password
+            </Label>
+            <div className="relative">
+              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                id="password"
+                type="password"
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                minLength={8}
+                className="pl-10"
               />
             </div>
-          </Link>
-          <CardTitle className="text-2xl text-foreground">
-            {success ? 'Password Reset!' : 'Set new password'}
-          </CardTitle>
-          <CardDescription className="text-muted-foreground">
-            {success 
-              ? 'You can now log in with your new password'
-              : 'Your new password must be different from previous ones'
-            }
-          </CardDescription>
-        </CardHeader>
+            <p className="text-xs text-muted-foreground">
+              At least 8 characters with uppercase, lowercase, and number
+            </p>
+          </div>
 
-        {success ? (
-          <CardContent className="pt-6 text-center">
-            <div className="flex flex-col items-center py-8">
-              <div className="w-16 h-16 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center mb-4">
-                <CheckCircle className="h-10 w-10 text-green-600 dark:text-green-400" />
-              </div>
-              <p className="text-muted-foreground">
-                Redirecting you to login...
-              </p>
+          <div className="space-y-2">
+            <Label 
+              htmlFor="confirmPassword" 
+              className={passwordsMatch ? undefined : 'text-destructive'}
+            >
+              Confirm password
+            </Label>
+            <div className="relative">
+              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                id="confirmPassword"
+                type="password"
+                placeholder="••••••••"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                required
+                className={`pl-10 ${!passwordsMatch ? 'border-destructive focus-visible:ring-destructive' : ''}`}
+              />
             </div>
-          </CardContent>
-        ) : error ? (
-          <CardContent className="pt-6 text-center">
-            <div className="flex flex-col items-center py-8">
-              <div className="w-16 h-16 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center mb-4">
-                <AlertCircle className="h-10 w-10 text-red-600 dark:text-red-400" />
-              </div>
-              <p className="text-red-600 dark:text-red-400 mb-4">{error}</p>
-              <Link to="/forgot-password">
-                <Button variant="outline" >
-                  Request New Link
-                </Button>
-              </Link>
-            </div>
-          </CardContent>
-        ) : (
-          <form onSubmit={handleSubmit}>
-            <CardContent className="space-y-4 pt-6">
-              <div className="space-y-2">
-                <Label htmlFor="password" className="text-foreground">
-                  New Password
-                </Label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    id="password"
-                    type="password"
-                    placeholder="••••••••"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                    minLength={8}
-                    className="pl-10"
-                  />
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  At least 8 characters with uppercase, lowercase, and number
-                </p>
-              </div>
+            {!passwordsMatch && (
+              <p className="text-xs text-destructive">Passwords do not match</p>
+            )}
+          </div>
+        </CardContent>
 
-              <div className="space-y-2">
-                <Label 
-                  htmlFor="confirmPassword" 
-                  className={!passwordsMatch ? 'text-red-500' : 'text-foreground'}
-                >
-                  Confirm Password
-                </Label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    id="confirmPassword"
-                    type="password"
-                    placeholder="••••••••"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    required
-                    className={`pl-10 ${!passwordsMatch ? 'border-red-500 focus-visible:ring-red-500' : ''}`}
-                  />
-                </div>
-                {!passwordsMatch && (
-                  <p className="text-xs text-red-500">Passwords do not match</p>
-                )}
-              </div>
-            </CardContent>
-
-            <CardFooter className="flex flex-col gap-4">
-              <Button 
-                type="submit" 
-                className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white" 
-                disabled={loading || !passwordsMatch}
-              >
-                {loading ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Resetting...
-                  </>
-                ) : (
-                  'Reset Password'
-                )}
-              </Button>
-            </CardFooter>
-          </form>
-        )}
-
-        <CardFooter className="flex justify-center pt-0">
-          <Link 
-            to="/login" 
-            className="text-sm text-muted-foreground hover:underline"
+        <CardFooter className="flex flex-col gap-4">
+          <Button 
+            type="submit" 
+            variant="brand" className="w-full"
+            disabled={loading || !passwordsMatch}
           >
-            Back to login
-          </Link>
+            {loading ? (
+              <>
+                <Loader2 className="animate-spin" />
+                Resetting...
+              </>
+            ) : (
+              'Reset password'
+            )}
+          </Button>
         </CardFooter>
-      </Card>
-    </div>
+      </form>
+      {backToLogin}
+    </AuthCard>
   );
 }

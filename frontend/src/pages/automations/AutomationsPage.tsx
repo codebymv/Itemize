@@ -406,7 +406,7 @@ export function AutomationsPage() {
 
       {/* Workflows list */}
       <Card>
-        <CardContent className="p-0">
+        <CardContent flush>
           {loading ? (
             <div className="p-6 space-y-4">
               {[...Array(5)].map((_, i) => (

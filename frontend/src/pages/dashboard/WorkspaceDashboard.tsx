@@ -39,7 +39,7 @@ export function WorkspaceDashboard() {
             <GetStartedCard />
 
             <div className="mb-8">
-                <h2 className="text-lg font-medium mb-4">Client work</h2>
+                <h2 className="text-base font-semibold mb-4">Client work</h2>
                 <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                     {cards.map((card) => (
                         <Card surface="inset" interactive key={card.href} className="group">
@@ -51,7 +51,7 @@ export function WorkspaceDashboard() {
                                                 <card.icon className="h-4 w-4 text-icon-accent" />
                                             </div>
                                             <div className="min-w-0">
-                                                <CardTitle className="text-sm">{card.title}</CardTitle>
+                                                <CardTitle size="sm">{card.title}</CardTitle>
                                                 <p className="mt-1 text-xs text-muted-foreground">{card.description}</p>
                                             </div>
                                         </div>

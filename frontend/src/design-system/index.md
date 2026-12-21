@@ -72,13 +72,15 @@ an earlier one emitted invalid classes (`m-md`) and has been removed.
 
 ### Border Radius
 
-| Token | Value | Usage |
-|-------|-------|-------|
-| sm | rounded-sm | Form inputs, small elements |
-| md | rounded-md | Cards, buttons |
-| lg | rounded-lg | Large cards, modals |
-| xl | rounded-xl | Hero sections |
-| full | rounded-full | Avatars, badges |
+| Radius | Class | Usage |
+|--------|-------|-------|
+| 4px | rounded | Small marks: checkboxes, keyboard hints, inline code |
+| 6px | rounded-md | Controls: buttons, inputs, menus |
+| 8px | rounded-lg | Cards, dialogs, inset panels |
+| full | rounded-full | Pills, avatars, dots |
+
+Marketing pages may also use 12px (`rounded-xl`) for cards and 16px
+(`rounded-2xl`) for the frame around a product picture. Nothing uses 24px.
 
 ---
 
@@ -300,6 +302,29 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
   </CardContent>
 </Card>
 ```
+
+Titles come in three named sizes. Never add a text size class to `CardTitle`:
+
+| Size | Look | Usage |
+|------|------|-------|
+| `md` (default) | 16px semibold | Every card and section title |
+| `sm` | 14px medium | Sub-sections and small repeating cards |
+| `lg` | 24px semibold | The one title on a sign-in or confirmation screen |
+
+Pick the heading level with `as="h1"` to `as="h4"` from the page outline, not
+from the size.
+
+Padding belongs to the card: 16px on phones and 24px from `sm`. Use
+`<Card density="compact">` for 12px and 16px, `<CardContent flush>` when a
+table or list runs to the edge, and `<CardContent padTop>` in a card without a
+header. Never write `p-*` on a card part.
+
+#### Sign-in screens
+
+Signing in, joining, resetting a password and confirming an email all use
+`AuthCard` (`components/auth/AuthCard.tsx`): one banner, one title, one
+description, then the form as `CardContent` and `CardFooter`. The main action
+on these pages and on marketing pages is `<Button variant="brand">`.
 
 #### Interactive Card (Click Action)
 ```tsx

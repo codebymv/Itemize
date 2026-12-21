@@ -258,7 +258,7 @@ export default function SignatureTemplatesPage() {
             </FramedSection>
           )}
           <Card>
-            <CardContent className="p-0">
+            <CardContent flush>
               {loading ? (
                 <div className="p-6">
                   <ListRowSkeleton count={5} />

@@ -90,7 +90,7 @@ export function BrandedPublicCard({
   return (
     <Card className={cn('overflow-hidden shadow-sm', className)}>
       {showBrandRule && <div className="h-1 bg-primary" aria-hidden="true" />}
-      <CardContent className={cn('p-0', contentClassName)}>{children}</CardContent>
+      <CardContent flush className={contentClassName}>{children}</CardContent>
     </Card>
   );
 }

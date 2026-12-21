@@ -73,7 +73,7 @@ export function MobileListView({
     <div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8 py-8">
       {/* Categories Section */}
       <div className="flex items-center gap-4 mb-8">
-        <h3 className="text-lg font-light text-foreground flex-shrink-0">Categories</h3>
+        <h3 className="text-base font-semibold text-foreground flex-shrink-0">Categories</h3>
 
         {/* Filter Tabs - Horizontal scrolling */}
         <div className="flex gap-2 overflow-x-auto flex-1 pb-2 scrollbar-hide" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
@@ -131,7 +131,7 @@ export function MobileListView({
           {/* My Lists section */}
           {filteredLists.length > 0 && (
             <>
-              <h2 className="text-xl font-light text-foreground mb-6 flex items-center gap-2">
+              <h2 className="text-base font-semibold text-foreground mb-6 flex items-center gap-2">
                 <CheckSquare className="h-5 w-5 text-muted-foreground" />
                 My Lists
               </h2>
@@ -157,7 +157,7 @@ export function MobileListView({
           {/* My Notes section */}
           {filteredNotes.length > 0 && (
             <div className={filteredLists.length > 0 ? "mt-12" : ""}>
-              <h2 className="text-xl font-light text-foreground mb-6 flex items-center gap-2">
+              <h2 className="text-base font-semibold text-foreground mb-6 flex items-center gap-2">
                 <StickyNote className="h-5 w-5 text-muted-foreground" />
                 My Notes
               </h2>
@@ -186,7 +186,7 @@ export function MobileListView({
           {/* My Whiteboards section */}
           {filteredWhiteboards.length > 0 && (
             <div className={(filteredLists.length > 0 || filteredNotes.length > 0) ? "mt-12" : ""}>
-              <h2 className="text-xl font-light text-foreground mb-6 flex items-center gap-2">
+              <h2 className="text-base font-semibold text-foreground mb-6 flex items-center gap-2">
                 <Palette className="h-5 w-5 text-muted-foreground" />
                 My Whiteboards
               </h2>

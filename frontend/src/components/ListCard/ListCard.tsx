@@ -236,7 +236,7 @@ const ListCard: React.FC<ListCardProps> = ({
         </div>
 
         <CollapsibleContent>
-          <CardContent className="p-0">
+          <CardContent flush>
             {totalItems > 0 && (
               <ListProgressBar
                 progress={progress}

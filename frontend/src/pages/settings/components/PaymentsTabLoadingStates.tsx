@@ -126,7 +126,7 @@ export function PaymentsTabErrorState({
 
   return (
     <Card>
-      <CardContent className="p-0">
+      <CardContent flush>
         <ErrorState
           kind="section"
           title={organizationUnavailable ? 'Organization unavailable' : 'Unable to load payment settings'}

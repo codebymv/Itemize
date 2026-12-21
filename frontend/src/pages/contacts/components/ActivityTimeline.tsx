@@ -119,7 +119,7 @@ export function ActivityTimeline({ activities }: ActivityTimelineProps) {
   if (activities.length === 0) {
     return (
       <Card>
-        <CardContent className="p-0">
+        <CardContent flush>
           <EmptyState
             icon={MessageSquare}
             kind="inline"

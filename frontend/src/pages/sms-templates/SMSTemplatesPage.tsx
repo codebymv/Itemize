@@ -182,7 +182,7 @@ export function SMSTemplatesPage() {
       <StatCard title="SMS template categories" badgeText="Categories" value={stats.categories} icon={FolderOpen} description="Catalog groups" colorTheme="theme" isLoading={loading} />
       </ResponsiveCardRail>
     </FramedSection>}
-    <Card><CardContent className="p-0">{loading ? <div className="space-y-4 p-6">{Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-20 w-full" />)}</div>
+    <Card><CardContent flush>{loading ? <div className="space-y-4 p-6">{Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-20 w-full" />)}</div>
       : loadError ? <ErrorState title="SMS templates unavailable" description={loadError} icon={MessageSquare} onAction={() => void templatesQuery.refetch()} className="p-12" />
       : templates.length === 0 ? <EmptyState icon={MessageSquare} kind={hasQuery ? 'results' : 'collection'} title={hasQuery ? 'No matching SMS templates' : 'No SMS templates yet'} description={hasQuery ? undefined : 'Create a reusable template for campaign messages.'} actionLabel={hasQuery ? 'Clear filters' : 'New template'} onAction={hasQuery ? clearQuery : () => navigate('/sms-templates/new')} className="p-12" />
       : <div className="divide-y">{templates.map(template => {

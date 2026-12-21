@@ -79,7 +79,7 @@ export function SettingsPlanGate({
         <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-primary/10 text-primary">
           <Zap className="h-5 w-5" aria-hidden="true" />
         </div>
-        <h3 className="text-lg font-medium text-foreground">{title}</h3>
+        <h3 className="text-base font-semibold text-foreground">{title}</h3>
         <p className="mt-2 max-w-md text-sm text-muted-foreground">{description}</p>
         <Button onClick={onViewPlans} className="mt-5">
           View plans

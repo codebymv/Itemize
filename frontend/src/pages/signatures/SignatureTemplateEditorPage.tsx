@@ -328,7 +328,7 @@ export default function SignatureTemplateEditorPage() {
             <CardHeader>
               <SectionCardTitle icon={MousePointer2}>Field placement</SectionCardTitle>
             </CardHeader>
-            <CardContent surface="inset" className="p-0">
+            <CardContent flush surface="inset">
               <FieldPlacementCanvas
                 fields={fields}
                 onChange={setFields}

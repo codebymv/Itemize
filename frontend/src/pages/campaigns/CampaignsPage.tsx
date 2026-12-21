@@ -367,7 +367,7 @@ export function CampaignsPage() {
       )}
 
       <Card>
-        <CardContent className="p-0">
+        <CardContent flush>
           {loading ? (
             <div className="space-y-4 p-6">{Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-20 w-full" />)}</div>
           ) : loadError ? (

@@ -30,6 +30,7 @@ export const BRAND_SURFACES = [
   'pages/calendars/CalendarBookingPreview.tsx',
   'pages/forms/PublicFormPage.tsx',
   'pages/signatures/components/*Preview*.tsx',
+  'components/auth/',
   'components/marketing/',
   'components/public/',
   'components/LandingNav.tsx',
@@ -42,6 +43,7 @@ export const BRAND_SURFACES = [
   'components/subscription/PricingCards.tsx',
   'components/chat-widget/*Preview*.tsx',
   'components/reputation/*Preview*.tsx',
+  'lib/brand.ts',
   'lib/landingPageDocument.ts',
   // The email body composer previews content the recipient sees; its prose styles are brand.
   'components/admin/RichTextEditor.tsx',

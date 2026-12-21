@@ -316,7 +316,7 @@ export default function SignPage() {
       <BrandedPublicContainer>
       <Card>
         <CardHeader>
-          <CardTitle>{data.document.title}</CardTitle>
+          <CardTitle size="lg">{data.document.title}</CardTitle>
         </CardHeader>
         <CardContent>
           <p className="text-sm text-muted-foreground">{data.document.description}</p>

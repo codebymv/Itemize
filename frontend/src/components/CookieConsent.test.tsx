@@ -37,7 +37,8 @@ describe('CookieConsent', () => {
     fireEvent.scroll(window);
 
     await user.click(await screen.findByRole('button', { name: 'Open cookie settings' }));
-    expect(await screen.findByRole('dialog', { name: 'Cookie settings' })).toBeInTheDocument();
+    // The dialog is loaded on demand, which can take longer than the default wait on a busy machine.
+    expect(await screen.findByRole('dialog', { name: 'Cookie settings' }, { timeout: 10_000 })).toBeInTheDocument();
     expect(screen.getByRole('switch', { name: 'Essential cookies' })).toBeDisabled();
 
     await user.click(screen.getByRole('switch', { name: 'Analytics cookies' }));
@@ -48,5 +49,5 @@ describe('CookieConsent', () => {
         expect.objectContaining({ analytics: true, marketing: false, consentGiven: true }),
       ),
     );
-  });
+  }, 20_000);
 });

@@ -122,7 +122,7 @@ function StatisticsSection() {
             <section aria-labelledby="activation-funnel-heading" className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <h2 id="activation-funnel-heading" className="text-lg font-semibold font-raleway">
+                        <h2 id="activation-funnel-heading" className="text-base font-semibold">
                             Activation funnel
                         </h2>
                         <p className="text-sm text-muted-foreground">

@@ -42,7 +42,7 @@ const fillAndSubmit = () => {
   fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Ada Lovelace' } });
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'ada@example.test' } });
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'Engine1843' } });
-  fireEvent.change(screen.getByLabelText('Confirm Password'), { target: { value: 'Engine1843' } });
+  fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: 'Engine1843' } });
   fireEvent.click(screen.getByRole('checkbox', {
     name: 'I agree to the Terms of Service and Privacy Policy',
   }));

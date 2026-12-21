@@ -717,7 +717,7 @@ export function InvoiceEditorPage() {
                     <Card>
                         <CollapsibleTrigger asChild>
                             <CardHeader className="cursor-pointer rounded-t-lg interaction-row">
-                                <CardTitle className="flex items-center justify-between gap-3 text-base">
+                                <CardTitle className="flex items-center justify-between gap-3">
                                     <span className="flex items-center gap-2">
                                         <Building2 className="h-4 w-4 text-icon-accent" aria-hidden="true" />
                                         Business Details
@@ -873,7 +873,7 @@ export function InvoiceEditorPage() {
                     {/* Right: Invoice Details */}
                     <Card>
                         <CardHeader>
-                            <CardTitle className="flex items-center gap-2 text-base">
+                            <CardTitle className="flex items-center gap-2">
                                 <CalendarDays className="h-4 w-4 text-icon-accent" aria-hidden="true" />
                                 Invoice Details
                             </CardTitle>
@@ -937,7 +937,7 @@ export function InvoiceEditorPage() {
 
                 {recurringOffered && (
                     <Card>
-                        <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+                        <CardContent padTop className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                             <div className="min-w-0">
                                 <SectionCardTitle icon={Repeat} className="flex-wrap">
                                     <span>Recurring schedule</span>
@@ -1015,7 +1015,7 @@ export function InvoiceEditorPage() {
                 <EditorSplit previewMinRem={22} previewShare="22rem">
                     <Card>
                         <CardHeader>
-                            <CardTitle className="flex items-center gap-2 text-base">
+                            <CardTitle className="flex items-center gap-2">
                                 <FileText className="h-4 w-4 text-icon-accent" aria-hidden="true" />
                                 Notes &amp; Terms
                             </CardTitle>
@@ -1038,7 +1038,7 @@ export function InvoiceEditorPage() {
 
                     <Card>
                         <CardHeader>
-                            <CardTitle className="flex items-center gap-2 text-base">
+                            <CardTitle className="flex items-center gap-2">
                                 <WalletCards className="h-4 w-4 text-icon-accent" aria-hidden="true" />
                                 Totals
                             </CardTitle>
@@ -1193,7 +1193,7 @@ export function InvoiceEditorPage() {
                     <Card>
                         <CollapsibleTrigger asChild>
                             <CardHeader className="cursor-pointer rounded-t-lg interaction-row">
-                                <CardTitle className="flex items-center justify-between gap-3 text-base">
+                                <CardTitle className="flex items-center justify-between gap-3">
                                     <span className="flex items-center gap-2">
                                         <FileText className="h-4 w-4 text-icon-accent" aria-hidden="true" />
                                         Footer

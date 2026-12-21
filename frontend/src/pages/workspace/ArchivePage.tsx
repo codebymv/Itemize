@@ -56,7 +56,7 @@ export function ArchivePage() {
       icon={<Archive className="h-5 w-5 flex-shrink-0 text-icon-accent" />}
     >
       <Card>
-        <CardContent className="p-0">
+        <CardContent flush>
           {archiveQuery.isPending ? (
             <div className="space-y-2 p-4" aria-busy="true" aria-label="Loading archived content">
               {Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-16" />)}

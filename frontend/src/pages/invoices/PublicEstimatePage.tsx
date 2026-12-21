@@ -120,7 +120,7 @@ export default function PublicEstimatePage() {
       <BrandedPublicPage>
         <div className="grid min-h-[calc(100vh-4rem)] place-items-center p-6">
           <BrandedPublicCard className="w-full max-w-md">
-            <CardContent className="space-y-4 p-8 text-center">
+            <CardContent padTop className="space-y-4 text-center">
               <div className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-muted">
                 <FileText className="h-6 w-6 text-muted-foreground" />
               </div>
@@ -189,7 +189,7 @@ export default function PublicEstimatePage() {
         )}
 
         <BrandedPublicCard>
-          <CardContent className="p-0">
+          <CardContent flush>
             <section className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-1 border-b border-border bg-muted/25 p-6 sm:gap-x-8 sm:p-8">
               <p className="self-end text-xs uppercase tracking-wider text-muted-foreground">Prepared by</p>
               <div className="flex flex-col items-end text-right">
@@ -327,9 +327,9 @@ export default function PublicEstimatePage() {
 
         {!terminal && (
           <BrandedPublicCard showBrandRule={false}>
-            <CardContent className="flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+            <CardContent padTop className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h2 className="text-lg font-semibold">Ready to respond?</h2>
+                <h2 className="text-base font-semibold">Ready to respond?</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
                   your response is shared immediately
                 </p>

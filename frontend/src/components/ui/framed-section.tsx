@@ -56,7 +56,7 @@ const FramedSection = React.forwardRef<HTMLDivElement, FramedSectionProps>(({
     >
       <CardHeader
         className={cn(
-          'flex flex-row flex-wrap items-start justify-between gap-3 space-y-0 p-4 sm:p-6',
+          'flex flex-row flex-wrap items-start justify-between gap-3 space-y-0',
           headerClassName,
         )}
       >
@@ -70,7 +70,7 @@ const FramedSection = React.forwardRef<HTMLDivElement, FramedSectionProps>(({
       </CardHeader>
       <CardContent
         surface={contentSurface}
-        className={cn(contentSurface === 'plain' && 'p-4 pt-0 sm:p-6 sm:pt-0', contentClassName)}
+        className={contentClassName}
       >
         {children}
       </CardContent>

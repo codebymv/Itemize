@@ -1382,7 +1382,7 @@ export function ContentsPage() {
       }}
     >
       <Card aria-busy={refreshing}>
-        <CardContent className="p-0">
+        <CardContent flush>
           {loading ? (
             <div className="space-y-2 p-6">
               {[...Array(8)].map((_, i) => (
@@ -1466,7 +1466,7 @@ export function ContentsPage() {
               {(typeFilter === "all" || typeFilter === "list") &&
                 filteredAndSortedLists.length > 0 && (
                   <div>
-                    <h2 className="text-lg font-medium mb-4 flex items-center gap-2">
+                    <h2 className="text-base font-semibold mb-4 flex items-center gap-2">
                       <CheckSquare className="h-5 w-5 text-muted-foreground" />{" "}
                       Lists
                     </h2>
@@ -1497,7 +1497,7 @@ export function ContentsPage() {
               {(typeFilter === "all" || typeFilter === "note") &&
                 filteredAndSortedNotes.length > 0 && (
                   <div>
-                    <h2 className="text-lg font-medium mb-4 flex items-center gap-2">
+                    <h2 className="text-base font-semibold mb-4 flex items-center gap-2">
                       <StickyNote className="h-5 w-5 text-muted-foreground" />{" "}
                       Notes
                     </h2>
@@ -1527,7 +1527,7 @@ export function ContentsPage() {
               {(typeFilter === "all" || typeFilter === "whiteboard") &&
                 filteredAndSortedWhiteboards.length > 0 && (
                   <div>
-                    <h2 className="text-lg font-medium mb-4 flex items-center gap-2">
+                    <h2 className="text-base font-semibold mb-4 flex items-center gap-2">
                       <Palette className="h-5 w-5 text-muted-foreground" />{" "}
                       Whiteboards
                     </h2>
@@ -1557,7 +1557,7 @@ export function ContentsPage() {
               {(typeFilter === "all" || typeFilter === "wireframe") &&
                 filteredAndSortedWireframes.length > 0 && (
                   <div>
-                    <h2 className="text-lg font-medium mb-4 flex items-center gap-2">
+                    <h2 className="text-base font-semibold mb-4 flex items-center gap-2">
                       <GitBranch className="h-5 w-5 text-muted-foreground" />{" "}
                       Wireframes
                     </h2>
@@ -1587,7 +1587,7 @@ export function ContentsPage() {
               {(typeFilter === "all" || typeFilter === "vault") &&
                 filteredAndSortedVaults.length > 0 && (
                   <div>
-                    <h2 className="text-lg font-medium mb-4 flex items-center gap-2">
+                    <h2 className="text-base font-semibold mb-4 flex items-center gap-2">
                       <KeyRound className="h-5 w-5 text-muted-foreground" />{" "}
                       Vaults
                     </h2>

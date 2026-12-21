@@ -67,7 +67,7 @@ function ChangeTierSection() {
     return (
         <div className="space-y-6">
             <Card>
-                <CardContent className="pt-6">
+                <CardContent padTop>
                     <div className="grid grid-cols-2 gap-4">
                         {plans.map((plan) => {
                             const PlanIcon = plan.icon;

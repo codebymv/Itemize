@@ -2,6 +2,7 @@ import * as React from "react"
 import { Slot } from "@radix-ui/react-slot"
 import { cva, type VariantProps } from "class-variance-authority"
 
+import { BRAND_GRADIENT, BRAND_GRADIENT_HOVER } from "@/lib/brand"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
@@ -10,6 +11,8 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: "interaction-button--primary bg-primary text-primary-foreground",
+        /** The main action on marketing and sign-in pages, which never follow the user's theme colour. */
+        brand: `interaction-button--primary ${BRAND_GRADIENT} ${BRAND_GRADIENT_HOVER} text-white`,
         destructive:
           "interaction-button--destructive bg-destructive text-destructive-foreground",
         destructiveGhost:

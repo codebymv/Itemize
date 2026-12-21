@@ -1,5 +1,6 @@
-import { useLocation } from "react-router-dom";
 import { useEffect } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { Button } from "@/components/ui/button";
 
 const NotFound = () => {
   const location = useLocation();
@@ -12,15 +13,16 @@ const NotFound = () => {
   }, [location.pathname]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100">
+    <main className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="text-center">
-        <h1 className="text-4xl font-bold mb-4">404</h1>
-        <p className="text-xl text-gray-600 mb-4">Oops! Page not found</p>
-        <a href="/" className="text-blue-600 hover:text-blue-700 underline">
-          Return to Home
-        </a>
+        <p className="text-sm font-medium text-muted-foreground">404</p>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight">Page not found</h1>
+        <p className="mt-2 text-sm text-muted-foreground">This address does not match any page in Itemize.</p>
+        <Button asChild variant="brand" className="mt-6">
+          <Link to="/">Go to the home page</Link>
+        </Button>
       </div>
-    </div>
+    </main>
   );
 };
 

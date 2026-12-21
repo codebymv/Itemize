@@ -262,7 +262,7 @@ export function KanbanBoard({
         <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2">
           <div className="flex min-w-0 items-center gap-2">
             <Kanban className="icon-accent h-4 w-4 shrink-0" aria-hidden="true" />
-            <h2 className="truncate text-base font-semibold">{pipeline.name}</h2>
+            <h2 className="text-base font-semibold truncate">{pipeline.name}</h2>
             {pipeline.is_default ? (
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -389,7 +389,7 @@ export function KanbanBoard({
               <ScrollArea className="flex-1 p-2">
                 <div className="space-y-2">
                   {stageDeals.map((deal) => (
-                    <Card
+                    <Card density="compact"
                       key={deal.id}
                       aria-busy={isDealPending(deal.id) ? 'true' : undefined}
                       className={`cursor-grab touch-pan-y active:cursor-grabbing transition-shadow hover:shadow-md ${
@@ -399,7 +399,7 @@ export function KanbanBoard({
                       onDragStart={(e) => handleDragStart(e, deal.id)}
                       onDragEnd={handleDragEnd}
                     >
-                      <CardContent className="p-3">
+                      <CardContent padTop>
                         <div className="flex items-start justify-between mb-2">
                           <h4 className="font-medium text-sm line-clamp-2">
                             {deal.title}

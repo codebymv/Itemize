@@ -151,7 +151,7 @@ export function SocialPage() {
                 )
             ) : (
                 <Card>
-                    <CardContent className="p-0">
+                    <CardContent flush>
                         {loading ? (
                             <div className="space-y-4 p-6">
                                 {[0, 1].map((item) => <Skeleton key={item} className="h-20" />)}

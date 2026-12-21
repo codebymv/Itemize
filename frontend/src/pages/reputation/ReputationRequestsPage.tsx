@@ -159,7 +159,7 @@ export function ReputationRequestsPage() {
       }}
     >
       <Card>
-        <CardContent className="p-0">
+        <CardContent flush>
           {loading ? (
             <div className="p-6"><ListRowSkeleton count={3} height="h-20" /></div>
           ) : loadError ? (

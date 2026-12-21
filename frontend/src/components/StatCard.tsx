@@ -34,7 +34,7 @@ export const StatCard = memo(({
   if (isLoading) {
     return (
       <Card surface={surface} role="group" aria-label={title} data-stat-card>
-        <CardContent className="py-6">
+        <CardContent padTop>
           <div className="flex items-center gap-3" data-stat-card-row>
             <Skeleton className="w-10 h-10 rounded-full" data-stat-card-icon />
             <div className="min-w-0 flex-1" data-stat-card-content>
@@ -49,7 +49,7 @@ export const StatCard = memo(({
 
   return (
     <Card surface={surface} role="group" aria-label={title} data-stat-card>
-      <CardContent className="py-6">
+      <CardContent padTop>
         <div className="flex items-center gap-3" data-stat-card-row>
           <div
             className={`w-10 h-10 rounded-full flex items-center justify-center ${iconBgClass}`}

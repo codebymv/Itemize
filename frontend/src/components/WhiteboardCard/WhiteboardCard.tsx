@@ -217,7 +217,7 @@ const WhiteboardCard: React.FC<WhiteboardCardProps> = ({
                   <Palette className="h-4 w-4" style={{ color: 'var(--whiteboard-color)' }} />
                   <CardTitle 
                     data-whiteboard-title
-                    className="text-lg font-medium cursor-pointer font-raleway"
+                    className="text-lg font-medium cursor-pointer"
                     onClick={() => setIsEditing(true)}
                   >
                     {whiteboardTitle}
