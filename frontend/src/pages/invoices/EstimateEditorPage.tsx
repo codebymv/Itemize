@@ -610,8 +610,8 @@ export function EstimateEditorPage() {
                 <TooltipTrigger asChild>
                     <DropdownMenuTrigger asChild>
                         <Button
+                            size="header"
                             variant="outline"
-                            className="h-11 min-w-11 gap-2 px-3 font-light"
                             aria-label="Estimate actions"
                         >
                             <MoreHorizontal className="h-4 w-4" />
@@ -729,11 +729,11 @@ export function EstimateEditorPage() {
                                 'These terms are locked. Create a new estimate for any changes.'}</p>
                         {effectiveStatus === 'sent' && ['owner', 'admin'].includes(organization?.role ?? '') && (
                             <>
-                                <label className="block" htmlFor="approval-evidence">
+                                <Label className="block font-normal leading-normal" htmlFor="approval-evidence">
                                     Already approved outside Itemize? Record when and how the customer agreed.
                                     This closes the public link and records your name with the decision. Use 8 to 500 characters.
-                                </label>
-                                <textarea id="approval-evidence" className="block w-full rounded border bg-background p-2"
+                                </Label>
+                                <Textarea id="approval-evidence"
                                     value={approvalReason} disabled={saving}
                                     onChange={event => setApprovalReason(event.target.value)} />
                                 <Button type="button" variant="outline" disabled={saving || reasonLength < 8 || reasonLength > 500}
@@ -900,11 +900,11 @@ export function EstimateEditorPage() {
                                 <Button
                                     type="button"
                                     variant="outline"
-                                    size="sm"
-                                    className="h-7 border-primary/20 px-2 text-icon-accent hover:bg-theme-tint dark:border-primary/40 dark:hover:bg-theme-tint/40"
+                                    size="compact"
+                                    className="border-primary/20 text-icon-accent hover:bg-theme-tint dark:border-primary/40 dark:hover:bg-theme-tint/40"
                                     onClick={() => setDiscountValue(0.01)}
                                 >
-                                    <Plus className="mr-1 h-3 w-3" />
+                                    <Plus className="h-3 w-3" />
                                     Add a discount
                                 </Button>
                             )}
@@ -987,10 +987,9 @@ export function EstimateEditorPage() {
                     <Button
                         onClick={handleSave}
                         disabled={!canSave}
-                        className="bg-primary text-primary-foreground interaction-button--primary"
                         aria-busy={saving || undefined}
                     >
-                        <Save className="mr-2 h-4 w-4" />
+                        <Save />
                         {primaryActionLabel}
                     </Button>
                 </div>

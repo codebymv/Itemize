@@ -37,7 +37,7 @@ export function FormPreviewDialog({ open, onOpenChange, form }: FormPreviewDialo
             <div className="flex min-w-0 w-full items-center gap-2 sm:ml-auto sm:w-auto sm:shrink-0">
               <div className="flex min-w-0 flex-1 items-center gap-1 rounded-lg bg-muted/50 p-1 sm:flex-none">
                 {options.map(({ value, label, icon: Icon }) => (
-                  <Button key={value} variant={device === value ? 'default' : 'ghost'} size="sm" onClick={() => setDevice(value)} className="h-8 min-w-0 flex-1 gap-2 px-2 sm:flex-none sm:px-3" aria-label={`${label} preview`}>
+                  <Button key={value} variant={device === value ? 'default' : 'ghost'} size="compact" onClick={() => setDevice(value)} className="min-w-0 flex-1 sm:flex-none sm:px-3" aria-label={`${label} preview`}>
                     <Icon className="h-4 w-4" /><span className="hidden sm:inline">{label}</span>
                   </Button>
                 ))}

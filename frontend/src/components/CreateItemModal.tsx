@@ -460,14 +460,16 @@ export const CreateItemModal: React.FC<CreateItemModalProps> = ({
           icon={preparedVaultSecurity ? ShieldCheck : Icon}
           leading={
             !preparedVaultSecurity && creationStep === "details" && supportsPresets ? (
-                <button
+                <Button
+                  variant="ghost"
+                  size="iconCompact"
                   type="button"
                   onClick={returnToSourceChoice}
-                  className="-ml-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-icon-accent transition-colors hover:bg-theme-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:bg-theme-tint/40"
+                  className="-ml-1 shrink-0 text-icon-accent"
                   aria-label={`Back to ${config.label.toLowerCase()} creation choices`}
                 >
                   <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                </button>
+                </Button>
             ) : null
           }
           title={preparedVaultSecurity
@@ -546,7 +548,6 @@ export const CreateItemModal: React.FC<CreateItemModalProps> = ({
                 type="button"
                 disabled={!recoverySaved || isLoading}
                 onClick={() => void finishVaultCreation()}
-                className="bg-primary text-primary-foreground interaction-button--primary"
                 aria-busy={isLoading || undefined}
               >
                 {isLoading ? "Creating Vault..." : "Create Vault"}
@@ -619,7 +620,7 @@ export const CreateItemModal: React.FC<CreateItemModalProps> = ({
                 name="title"
                 render={({ field }) => (
                   <FormItem className="space-y-2">
-                    <FormLabel className="font-raleway">Title</FormLabel>
+                    <FormLabel>Title</FormLabel>
                     <FormControl>
                       <Input
                         placeholder={config.titlePlaceholder}
@@ -638,7 +639,7 @@ export const CreateItemModal: React.FC<CreateItemModalProps> = ({
                     <div className="flex items-center gap-1.5">
                       <Label
                         htmlFor={`${itemType}Category`}
-                        className="font-raleway"
+                       
                       >
                         Category
                       </Label>
@@ -758,8 +759,8 @@ export const CreateItemModal: React.FC<CreateItemModalProps> = ({
                           <Button
                             type="button"
                             variant="outline"
-                            size="sm"
-                            className="h-8 px-3 flex items-center gap-2"
+                            size="compact"
+                            className="flex items-center"
                           >
                             <span
                               className="inline-block w-3 h-3 rounded-full border"
@@ -777,7 +778,7 @@ export const CreateItemModal: React.FC<CreateItemModalProps> = ({
                   <div className="space-y-2">
                     <Label
                       htmlFor={`new${config.label}Category`}
-                      className="font-raleway"
+                     
                     >
                       New Category
                     </Label>
@@ -821,7 +822,6 @@ export const CreateItemModal: React.FC<CreateItemModalProps> = ({
                           }
                         }}
                         disabled={!newCategory.trim()}
-                        className="font-raleway"
                       >
                         Add
                       </Button>
@@ -832,7 +832,6 @@ export const CreateItemModal: React.FC<CreateItemModalProps> = ({
                           form.setValue("isAddingNewCategory", false);
                           form.setValue("newCategory", "");
                         }}
-                        className="font-raleway"
                       >
                         Cancel
                       </Button>
@@ -848,8 +847,8 @@ export const CreateItemModal: React.FC<CreateItemModalProps> = ({
                           <Button
                             type="button"
                             variant="outline"
-                            size="sm"
-                            className="h-8 px-3 flex items-center gap-2"
+                            size="compact"
+                            className="flex items-center"
                           >
                             <span
                               className="inline-block w-3 h-3 rounded-full border"
@@ -864,7 +863,7 @@ export const CreateItemModal: React.FC<CreateItemModalProps> = ({
                 )}
 
                 <div className="space-y-2">
-                  <Label className="font-raleway">Color</Label>
+                  <Label>Color</Label>
                   <ColorPicker
                     color={color}
                     onChange={(newColor) =>
@@ -1019,7 +1018,7 @@ export const CreateItemModal: React.FC<CreateItemModalProps> = ({
               )}
 
               {error && (
-                <p className="text-red-500 text-sm font-raleway">{error}</p>
+                <p className="text-red-500 text-sm">{error}</p>
               )}
 
               </ModalBody>
@@ -1029,14 +1028,12 @@ export const CreateItemModal: React.FC<CreateItemModalProps> = ({
                   variant="outline"
                   onClick={() => dismissIfIdle(closeModal)}
                   disabled={isLoading}
-                  className="font-raleway"
                 >
                   {UI_LABELS.cancel}
                 </Button>
                 <Button
                   type="submit"
                   disabled={!title.trim() || isLoading}
-                  className="bg-primary interaction-button--primary text-primary-foreground font-raleway"
                   aria-busy={isLoading || undefined}
                 >
                   {isLoading

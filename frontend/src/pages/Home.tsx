@@ -159,7 +159,7 @@ const Home: React.FC = () => {
                   size="lg"
                 >
                   Start Solo Trial
-                  <ArrowRight className="ml-2 h-5 w-5" />
+                  <ArrowRight className="h-5 w-5" />
                 </Button>
               </div>
 
@@ -377,7 +377,7 @@ const Home: React.FC = () => {
                     className={`rounded-xl px-6 py-5 ${accentGradient} ${accentGradientHover} text-white font-semibold shadow-lg shadow-blue-500/25 transition-all duration-300 hover:shadow-xl hover:shadow-blue-500/30 hover:-translate-y-0.5`}
                   >
                     Try Workspaces Free
-                    <ArrowRight className="ml-2 h-4 w-4" />
+                    <ArrowRight />
                   </Button>
                 </div>
               </RevealSection>
@@ -542,7 +542,7 @@ const Home: React.FC = () => {
                 size="lg"
               >
                 Start Solo Trial
-                <ArrowRight className="ml-2 h-5 w-5" />
+                <ArrowRight className="h-5 w-5" />
               </Button>
               <p className={`mt-6 text-sm ${mutedTextColor}`}>
                 No card required. Your trial ends without a charge.

@@ -356,7 +356,7 @@ export function PageEditorPage() {
     const moreActions = (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <Button variant="outline" className="h-11 min-w-11 gap-2 px-3 font-light" aria-label="Page actions">
+                <Button size="header" variant="outline" aria-label="Page actions">
                     <MoreHorizontal className="h-4 w-4" />
                     <HeaderActionLabel>More</HeaderActionLabel>
                 </Button>
@@ -376,7 +376,7 @@ export function PageEditorPage() {
         </DropdownMenu>
     );
     const publishAction = (
-        <Button variant="outline" className="h-11 min-w-11 gap-2 px-3 font-light" onClick={handleTogglePublish} disabled={saving || isDirty} aria-busy={saving || undefined} aria-label={page.status === 'published' ? 'Unpublish page' : 'Publish page'}>
+        <Button size="header" variant="outline" onClick={handleTogglePublish} disabled={saving || isDirty} aria-busy={saving || undefined} aria-label={page.status === 'published' ? 'Unpublish page' : 'Publish page'}>
             {page.status === 'published' ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             <span className="hidden xl:inline">{page.status === 'published' ? 'Unpublish' : 'Publish'}</span>
         </Button>
@@ -408,8 +408,8 @@ export function PageEditorPage() {
                         <CardHeader className="pb-3">
                             <div className="flex items-center justify-between">
                                 <SectionCardTitle icon={Layout}>Page sections</SectionCardTitle>
-                                <Button size="sm" className="bg-primary text-primary-foreground interaction-button--primary" onClick={() => setShowAddSection(true)}>
-                                    <Plus className="mr-2 h-4 w-4" />
+                                <Button size="sm" onClick={() => setShowAddSection(true)}>
+                                    <Plus />
                                     Add section
                                 </Button>
                             </div>
@@ -444,8 +444,7 @@ export function PageEditorPage() {
                                             <div className="flex items-center gap-1">
                                                 <Button
                                                     variant="ghost"
-                                                    size="icon"
-                                                    className="h-8 w-8"
+                                                    size="iconCompact"
                                                     onClick={(e) => { e.stopPropagation(); handleMoveSection(section.id!, 'up'); }}
                                                     disabled={index === 0}
                                                 >
@@ -453,8 +452,7 @@ export function PageEditorPage() {
                                                 </Button>
                                                 <Button
                                                     variant="ghost"
-                                                    size="icon"
-                                                    className="h-8 w-8"
+                                                    size="iconCompact"
                                                     onClick={(e) => { e.stopPropagation(); handleMoveSection(section.id!, 'down'); }}
                                                     disabled={index === page.sections!.length - 1}
                                                 >
@@ -462,8 +460,8 @@ export function PageEditorPage() {
                                                 </Button>
                                                 <Button
                                                     variant="ghost"
-                                                    size="icon"
-                                                    className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                                                    size="iconCompact"
+                                                    className="text-muted-foreground hover:text-destructive"
                                                     onClick={(e) => { e.stopPropagation(); handleDeleteSection(section.id!); }}
                                                 >
                                                     <Trash2 className="h-4 w-4" />
@@ -826,8 +824,8 @@ function SectionEditor({ section, onUpdate }: { section: PageSection; onUpdate: 
         <div className="space-y-4">
             {renderFields()}
             {hasChanges && (
-                <Button onClick={handleSave} className="w-full bg-primary interaction-button--primary text-primary-foreground">
-                    <Save className="h-4 w-4 mr-2" />
+                <Button onClick={handleSave} className="w-full">
+                    <Save />
                     Save Section
                 </Button>
             )}

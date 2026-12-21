@@ -195,8 +195,8 @@ export function NewMessageDialog({
         </ModalBody>
         <ModalFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={sending}>Cancel</Button>
-          <Button type="button" onClick={() => void handleSend()} disabled={!canSend || sending} aria-busy={sending} className="bg-primary text-primary-foreground interaction-button--primary">
-            {sending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
+          <Button type="button" onClick={() => void handleSend()} disabled={!canSend || sending} aria-busy={sending}>
+            {sending ? <Loader2 className="animate-spin" /> : <Send />}
             Send
           </Button>
         </ModalFooter>

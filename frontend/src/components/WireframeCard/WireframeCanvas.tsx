@@ -539,18 +539,12 @@ const WireframeCanvasInner: React.FC<WireframeCanvasProps> = ({
                   <Tooltip key={tool.id}>
                     <TooltipTrigger asChild>
                       <Button
-                        variant="ghost"
-                        size="sm"
+                        variant={selectedTool === tool.id ? 'default' : 'ghost'}
+                        size="iconCompact"
                         aria-label={tool.label}
                         aria-pressed={selectedTool === tool.id}
                         title={tool.label}
                         onClick={() => handleToolClick(tool.id)}
-                        className={cn(
-                          "h-8 w-8 p-0 transition-colors",
-                          selectedTool === tool.id 
-                            ? 'bg-primary interaction-button--primary text-primary-foreground'
-                            : ''
-                        )}
                         style={selectedTool !== tool.id ? { 
                           backgroundColor: 'transparent', 
                           color: textColor 
@@ -603,7 +597,7 @@ const WireframeCanvasInner: React.FC<WireframeCanvasProps> = ({
             {renderToolGroup(UI_TOOLS)}
 
             {selectedTool && (
-              <span className="text-[11px] text-muted-foreground font-raleway">
+              <span className="text-xs text-muted-foreground">
                 Click to place · Space to pan · Esc to cancel
               </span>
             )}
@@ -620,12 +614,11 @@ const WireframeCanvasInner: React.FC<WireframeCanvasProps> = ({
                   <TooltipTrigger asChild>
                     <Button
                       variant="ghost"
-                      size="sm"
+                      size="iconCompact"
                       aria-label="Undo"
                       title="Undo"
                       onClick={handleUndo}
                       disabled={historyIndex <= 0}
-                      className="h-8 w-8 p-0"
                       style={{ backgroundColor: 'transparent', color: textColor }}
                     >
                       <Undo2 className="h-4 w-4" />
@@ -640,12 +633,11 @@ const WireframeCanvasInner: React.FC<WireframeCanvasProps> = ({
                   <TooltipTrigger asChild>
                     <Button
                       variant="ghost"
-                      size="sm"
+                      size="iconCompact"
                       aria-label="Redo"
                       title="Redo"
                       onClick={handleRedo}
                       disabled={historyIndex >= history.length - 1}
-                      className="h-8 w-8 p-0"
                       style={{ backgroundColor: 'transparent', color: textColor }}
                     >
                       <Redo2 className="h-4 w-4" />
@@ -671,11 +663,10 @@ const WireframeCanvasInner: React.FC<WireframeCanvasProps> = ({
                   <TooltipTrigger asChild>
                     <Button
                       variant="ghost"
-                      size="sm"
+                      size="iconCompact"
                       aria-label="Delete selected"
                       title="Delete selected"
                       onClick={handleDeleteSelected}
-                      className="h-8 w-8 p-0"
                       style={{ backgroundColor: 'transparent', color: textColor }}
                     >
                       <Trash2 className="h-4 w-4" />
@@ -690,11 +681,10 @@ const WireframeCanvasInner: React.FC<WireframeCanvasProps> = ({
                   <TooltipTrigger asChild>
                     <Button
                       variant="ghost"
-                      size="sm"
+                      size="iconCompact"
                       aria-label="Fit view"
                       title="Fit view"
                       onClick={handleFitView}
-                      className="h-8 w-8 p-0"
                       style={{ backgroundColor: 'transparent', color: textColor }}
                     >
                       <Maximize2 className="h-4 w-4" />
@@ -732,11 +722,11 @@ const WireframeCanvasInner: React.FC<WireframeCanvasProps> = ({
                   <TooltipTrigger asChild>
                     <Button
                       variant="ghost"
-                      size="sm"
+                      size="iconCompact"
                       aria-label="Clear wireframe"
                       title="Clear wireframe"
                       onClick={handleClearAll}
-                      className="h-8 w-8 p-0 text-red-500 hover:text-red-600"
+                      className="text-red-500 hover:text-red-600"
                       style={{ backgroundColor: 'transparent' }}
                     >
                       <Minus className="h-4 w-4" />

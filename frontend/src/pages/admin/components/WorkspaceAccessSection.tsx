@@ -188,7 +188,7 @@ function WorkspaceAccessSection() {
                             <Label htmlFor={searchId}>Organization id, name or member email</Label>
                             <Input id={searchId} value={search} onChange={(event) => setSearch(event.target.value)} autoComplete="off" />
                         </div>
-                        <Button type="submit" className="h-11" disabled={searching || !search.trim()} aria-busy={searching ? 'true' : undefined}>
+                        <Button type="submit" disabled={searching || !search.trim()} aria-busy={searching ? 'true' : undefined}>
                             {searching ? 'Searching...' : 'Search'}
                         </Button>
                     </form>

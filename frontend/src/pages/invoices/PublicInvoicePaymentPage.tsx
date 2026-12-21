@@ -123,7 +123,7 @@ export default function PublicInvoicePaymentPage() {
               </p>
             </div>
 
-            <dl className="mt-8 divide-y divide-border rounded-xl border border-border bg-muted/20 px-4 sm:px-5">
+            <dl className="mt-8 divide-y divide-border rounded-lg border border-border bg-muted/20 px-4 sm:px-5">
               <ResultRow label="Invoice" value={result.invoiceNumber} />
               <ResultRow label="Paid to" value={result.businessName} />
               <ResultRow label="Amount" value={currency.format(Number(result.amount))} strong />

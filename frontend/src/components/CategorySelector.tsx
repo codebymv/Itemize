@@ -69,23 +69,21 @@ export const CategorySelector: React.FC<CategorySelectorProps> = ({
                 }}
               />
               <Button
-                size="sm"
+                size="iconCompact"
                 variant="ghost"
                 onClick={handleAddCustomCategory}
-                className="h-8 w-8 p-0"
                 aria-label="Save category"
                 disabled={isSavingCategory}
               >
                 <Check className="h-4 w-4" />
               </Button>
               <Button
-                size="sm"
+                size="iconCompact"
                 variant="ghost"
                 onClick={() => {
                   setShowNewCategoryInput(false);
                   setNewCategory('');
                 }}
-                className="h-8 w-8 p-0"
                 aria-label="Cancel category"
                 disabled={isSavingCategory}
               >
@@ -95,11 +93,11 @@ export const CategorySelector: React.FC<CategorySelectorProps> = ({
           ) : (
             <div className="flex flex-col space-y-2">
               <Select onValueChange={handleEditCategory} defaultValue={displayCategory} disabled={isSavingCategory}>
-              <SelectTrigger className="h-8 font-raleway">
+              <SelectTrigger className="h-8">
                   <SelectValue placeholder="Select a category" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="General" className="font-raleway">
+                  <SelectItem value="General">
                     <div className="flex items-center gap-2">
                       General
                     </div>
@@ -107,7 +105,7 @@ export const CategorySelector: React.FC<CategorySelectorProps> = ({
                   {existingCategories
                     .filter(cat => cat.name !== 'General')
                     .map((cat) => (
-                      <SelectItem key={cat.name} value={cat.name} className="font-raleway">
+                      <SelectItem key={cat.name} value={cat.name}>
                         <div className="flex items-center gap-2">
                           <span
                             className="inline-block w-3 h-3 rounded-full border"
@@ -117,7 +115,7 @@ export const CategorySelector: React.FC<CategorySelectorProps> = ({
                         </div>
                       </SelectItem>
                     ))}
-                  <SelectItem value="__custom__" className="text-icon-accent font-raleway">
+                  <SelectItem value="__custom__" className="text-icon-accent">
                     + Add new category
                   </SelectItem>
                 </SelectContent>
@@ -132,8 +130,8 @@ export const CategorySelector: React.FC<CategorySelectorProps> = ({
                   >
                     <Button
                       variant="outline"
-                      size="sm"
-                      className="h-8 px-3 flex items-center gap-2"
+                      size="compact"
+                      className="flex items-center"
                       disabled={isSavingCategory}
                     >
                       <span
@@ -149,7 +147,7 @@ export const CategorySelector: React.FC<CategorySelectorProps> = ({
               <Button
                 size="sm"
                 variant="ghost"
-                className="self-start font-raleway"
+                className="self-start"
                 onClick={() => setIsEditingCategory(false)}
                 disabled={isSavingCategory}
               >
@@ -161,7 +159,7 @@ export const CategorySelector: React.FC<CategorySelectorProps> = ({
       ) : (
         <Badge
           variant="outline"
-          className="cursor-pointer hover:opacity-80 transition-opacity border-none font-raleway"
+          className="cursor-pointer hover:opacity-80 transition-opacity border-none"
           style={{ 
             backgroundColor: displayColor,
             color: getContrastColor()

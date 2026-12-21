@@ -63,7 +63,7 @@ export const ListItemAdd: React.FC<ListItemAddProps> = ({
             onValueChange={setNewItemText}
             mention={mention}
             placeholder="Add new item..."
-            className={`h-8 border-0 font-raleway focus-visible:ring-0 focus-visible:ring-offset-0 ${aiEnabled ? 'pr-8' : ''}`}
+            className={`h-8 border-0 focus-visible:ring-0 focus-visible:ring-offset-0 ${aiEnabled ? 'pr-8' : ''}`}
             onKeyDown={handleKeyDown}
           />
 
@@ -90,7 +90,7 @@ export const ListItemAdd: React.FC<ListItemAddProps> = ({
                 <div className="flex w-full items-center px-3 pr-2">
                   <span className="text-transparent">{newItemText}</span>
                   <span
-                    className="max-w-[calc(100%-2rem)] overflow-hidden text-ellipsis whitespace-nowrap font-raleway font-medium text-muted-foreground"
+                    className="max-w-[calc(100%-2rem)] overflow-hidden text-ellipsis whitespace-nowrap font-medium text-muted-foreground"
                     title="Press Tab or Right Arrow to accept"
                   >
                     {currentInputSuggestion.substring(newItemText.length)}
@@ -102,10 +102,9 @@ export const ListItemAdd: React.FC<ListItemAddProps> = ({
 
         <Button
           type="button"
-          size="sm"
+          size="iconCompact"
           variant="accentGhost"
           onClick={handleAddItem}
-          className="h-8 w-8 p-0"
           disabled={!newItemText.trim()}
           aria-label="Add list item"
         >
@@ -114,10 +113,9 @@ export const ListItemAdd: React.FC<ListItemAddProps> = ({
 
         <Button
           type="button"
-          size="sm"
+          size="iconCompact"
           variant="ghost"
           onClick={() => setNewItemText('')}
-          className="h-8 w-8 p-0"
           aria-label="Clear new item"
           disabled={!newItemText}
         >

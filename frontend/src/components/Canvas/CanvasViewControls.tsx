@@ -29,15 +29,15 @@ export function CanvasViewControls({
       role="toolbar"
       style={style}
       className={cn(
-        'flex select-none items-center gap-2 rounded-xl border bg-background p-3 text-foreground shadow-lg',
+        'flex select-none items-center gap-2 rounded-lg border bg-background p-3 text-foreground shadow-lg',
         className,
       )}
     >
       <Button
         type="button"
         variant="outline"
-        size="icon"
-        className="h-9 w-9 shrink-0"
+        size="iconToolbar"
+        className="shrink-0"
         onClick={onZoomOut}
         aria-label="Zoom out"
         title="Zoom out"
@@ -47,8 +47,8 @@ export function CanvasViewControls({
       <Button
         type="button"
         variant="outline"
-        size="icon"
-        className="h-9 w-9 shrink-0"
+        size="iconToolbar"
+        className="shrink-0"
         onClick={onResetView}
         aria-label="Reset canvas view"
         title="Reset view"
@@ -65,8 +65,8 @@ export function CanvasViewControls({
       <Button
         type="button"
         variant="outline"
-        size="icon"
-        className="h-9 w-9 shrink-0"
+        size="iconToolbar"
+        className="shrink-0"
         onClick={onZoomIn}
         aria-label="Zoom in"
         title="Zoom in"

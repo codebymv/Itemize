@@ -44,7 +44,7 @@ function ReviewCard({ review, config }: { review: (typeof SAMPLE_REVIEWS)[number
         ) : null}
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold">{review.reviewer_name || 'Anonymous'}</p>
-          {config.show_review_date ? <p className="text-[11px] opacity-60">{new Date(review.review_date).toLocaleDateString()}</p> : null}
+          {config.show_review_date ? <p className="text-xs opacity-60">{new Date(review.review_date).toLocaleDateString()}</p> : null}
         </div>
         {config.show_platform_icon ? <ReputationPlatformMark platform={review.platform} /> : null}
       </div>
@@ -78,8 +78,8 @@ export function ReputationWidgetPreview({ config, reviews = [] }: { config: Prev
 
   const controls = (
     <div className="flex rounded-lg bg-muted/60 p-1" aria-label="Widget preview device">
-      <Button type="button" size="sm" variant={device === 'desktop' ? 'default' : 'ghost'} className="h-8 px-2" aria-label="Desktop widget preview" aria-pressed={device === 'desktop'} onClick={() => setDevice('desktop')}><Monitor className="h-4 w-4" /><span className="hidden sm:inline">Desktop</span></Button>
-      <Button type="button" size="sm" variant={device === 'mobile' ? 'default' : 'ghost'} className="h-8 px-2" aria-label="Mobile widget preview" aria-pressed={device === 'mobile'} onClick={() => setDevice('mobile')}><Smartphone className="h-4 w-4" /><span className="hidden sm:inline">Mobile</span></Button>
+      <Button type="button" size="compact" variant={device === 'desktop' ? 'default' : 'ghost'} aria-label="Desktop widget preview" aria-pressed={device === 'desktop'} onClick={() => setDevice('desktop')}><Monitor className="h-4 w-4" /><span className="hidden sm:inline">Desktop</span></Button>
+      <Button type="button" size="compact" variant={device === 'mobile' ? 'default' : 'ghost'} aria-label="Mobile widget preview" aria-pressed={device === 'mobile'} onClick={() => setDevice('mobile')}><Smartphone className="h-4 w-4" /><span className="hidden sm:inline">Mobile</span></Button>
     </div>
   );
 
@@ -87,7 +87,7 @@ export function ReputationWidgetPreview({ config, reviews = [] }: { config: Prev
     <LiveServicePreview controls={controls} contentClassName="p-3">
       <ServicePreviewBrowser contentClassName="overflow-auto bg-slate-100 p-4 dark:bg-slate-950/60">
         <div className={cn('mx-auto min-h-full transition-[max-width] duration-200', device === 'mobile' ? 'max-w-[22rem]' : 'max-w-4xl')}>
-          <div className="rounded-xl border bg-white/70 p-4 shadow-sm dark:bg-slate-900/70 sm:p-6">
+          <div className="rounded-lg border bg-white/70 p-4 shadow-sm dark:bg-slate-900/70 sm:p-6">
             {config.widget_type === 'badge' ? (
               <div className="mx-auto flex max-w-xs items-center justify-center gap-3 border px-5 py-4" style={{ backgroundColor: config.background_color, color: config.text_color, borderRadius: `${config.border_radius}px` }}>
                 <Star className="h-7 w-7" fill={config.primary_color} color={config.primary_color} />

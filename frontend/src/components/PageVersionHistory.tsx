@@ -186,7 +186,7 @@ export function PageVersionHistory({ pageId, pageName, open, onOpenChange, onPre
                     description={pageName}
                     actions={
                         <Button onClick={handleCreateVersion} disabled={loading || !organizationId || mutationPending} aria-busy={mutationPending ? 'true' : undefined} size="sm">
-                            <Clock className="h-4 w-4 mr-2" />
+                            <Clock />
                             Save new version
                         </Button>
                     }
@@ -210,7 +210,7 @@ export function PageVersionHistory({ pageId, pageName, open, onOpenChange, onPre
                             icon={HistoryIcon}
                             kind="inline"
                             title="No versions yet"
-                            action={<Button type="button" className="h-11 bg-primary text-primary-foreground interaction-button--primary" onClick={handleCreateVersion} disabled={!organizationId}>Create version</Button>}
+                            action={<Button type="button" onClick={handleCreateVersion} disabled={!organizationId}>Create version</Button>}
                             className="min-h-40"
                         />
                     ) : (
@@ -255,7 +255,7 @@ export function PageVersionHistory({ pageId, pageName, open, onOpenChange, onPre
                                                 disabled={mutationPending}
                                                 onClick={() => handlePublish(version.id)}
                                             >
-                                                <Play className="h-4 w-4 mr-1" />
+                                                <Play />
                                                 Publish
                                             </Button>
                                         )}

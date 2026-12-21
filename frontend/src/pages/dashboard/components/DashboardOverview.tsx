@@ -141,7 +141,7 @@ function SortableDashboardSignalCell({
             <div className="flex min-w-0 flex-col gap-x-2 @[18rem]:flex-row @[18rem]:items-baseline @[18rem]:justify-between">
               <p className="min-w-0 text-sm font-medium text-foreground">{signal.title}</p>
               {signal.timeframe ? (
-                <span className="shrink-0 text-[11px] text-muted-foreground">{signal.timeframe}</span>
+                <span className="shrink-0 text-xs text-muted-foreground">{signal.timeframe}</span>
               ) : null}
             </div>
             {signal.status === 'loading' ? (
@@ -438,7 +438,7 @@ function OverviewSignalPicker({
         <SheetContent
           side="bottom"
           data-overview-signal-picker="sheet"
-          className="flex h-[85dvh] max-h-[720px] flex-col gap-0 overflow-hidden rounded-t-xl p-0"
+          className="flex h-[85dvh] max-h-[720px] flex-col gap-0 overflow-hidden rounded-t-lg p-0"
         >
           <SheetHeader className="shrink-0 border-b p-4 pr-12 text-left">
             <SheetTitle>Add overview signals</SheetTitle>

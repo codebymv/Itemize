@@ -271,7 +271,7 @@ export function KanbanBoard({
                     tabIndex={0}
                     aria-label="Default pipeline"
                   >
-                    <Badge variant="secondary" className="font-light">
+                    <Badge variant="secondary" className="font-normal">
                       Default
                     </Badge>
                   </span>
@@ -293,8 +293,8 @@ export function KanbanBoard({
             <Button
               type="button"
               variant="ghost"
-              size="icon"
-              className="h-8 w-8 rounded-r-none"
+              size="iconCompact"
+              className="rounded-r-none"
               onClick={zoomOut}
               disabled={effectiveZoom <= ZOOM_LEVELS[0]}
               aria-label={`Zoom out ${pipeline.name} board`}
@@ -307,8 +307,8 @@ export function KanbanBoard({
             <Button
               type="button"
               variant="ghost"
-              size="icon"
-              className="h-8 w-8 rounded-l-none"
+              size="iconCompact"
+              className="rounded-l-none"
               onClick={zoomIn}
               disabled={effectiveZoom >= ZOOM_LEVELS[ZOOM_LEVELS.length - 1]}
               aria-label={`Zoom in ${pipeline.name} board`}
@@ -319,8 +319,8 @@ export function KanbanBoard({
           <Button
             type="button"
             variant="outline"
-            size="sm"
-            className={`hidden h-9 gap-2 font-light md:inline-flex ${
+            size="toolbar"
+            className={`hidden md:inline-flex ${
               zoomSetting === 'fit' ? 'bg-muted text-icon-accent' : ''
             }`}
             onClick={() => setZoomSetting('fit')}
@@ -334,8 +334,8 @@ export function KanbanBoard({
             <Button
               type="button"
               variant="ghost"
-              size="icon"
-              className="h-9 w-9 text-muted-foreground"
+              size="iconToolbar"
+              className="text-muted-foreground"
               onClick={onRemove}
               aria-label={`Remove ${pipeline.name} from stacked pipelines`}
             >
@@ -406,7 +406,7 @@ export function KanbanBoard({
                           </h4>
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" className="-mr-1 -mt-1 h-9 w-9" disabled={isDealPending(deal.id)} aria-label={`More actions for ${deal.title}`}>
+                              <Button variant="ghost" size="iconToolbar" className="-mr-1 -mt-1" disabled={isDealPending(deal.id)} aria-label={`More actions for ${deal.title}`}>
                                 <MoreHorizontal className="h-4 w-4" />
                               </Button>
                             </DropdownMenuTrigger>
@@ -511,7 +511,7 @@ export function KanbanBoard({
                     className="w-full justify-start text-muted-foreground hover:text-foreground"
                     onClick={() => onAddDeal(stage.id)}
                   >
-                    <Plus className="h-4 w-4 mr-2" />
+                    <Plus />
                     Add deal
                   </Button>
                 </div>

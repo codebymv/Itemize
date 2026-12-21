@@ -240,7 +240,7 @@ export function EmailComposeDialog({
             editor={editor}
             preview={<EmailPreview subject={subject} bodyHtml={body} className="h-full" />}
             headerActions={onBrowseTemplates ? (
-                <Button type="button" variant="outline" size="sm" className="h-8 px-2 sm:px-3" onClick={onBrowseTemplates} disabled={sending}>
+                <Button type="button" variant="outline" size="compact" className="sm:px-3" onClick={onBrowseTemplates} disabled={sending}>
                     <FileText className="h-4 w-4" />
                     <span className="hidden sm:inline">Browse templates</span>
                     <span className="sr-only sm:hidden">Browse templates</span>
@@ -257,7 +257,6 @@ export function EmailComposeDialog({
                         onClick={handleSend}
                         disabled={sending || !subject.trim() || !body.trim() || allRecipients.length === 0}
                         aria-busy={sending}
-                        className="bg-primary text-primary-foreground interaction-button--primary"
                     >
                         {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                         <span className="hidden sm:inline">Send to {allRecipients.length}</span>

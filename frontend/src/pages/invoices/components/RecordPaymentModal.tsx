@@ -217,7 +217,6 @@ export function RecordPaymentModal({
                     <Button
                         onClick={handleSubmit}
                         disabled={!isValid || recording}
-                        className="bg-primary interaction-button--primary text-primary-foreground"
                     >
                         {recording ? 'Recording...' : `Record ${formatCurrency(parsedAmount)}`}
                     </Button>

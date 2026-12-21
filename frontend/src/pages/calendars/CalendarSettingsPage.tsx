@@ -817,7 +817,7 @@ export function CalendarSettingsPage() {
                           onClick={() => addWindow(dayIndex)}
                           aria-label={`Add ${day} hours`}
                         >
-                          <Plus className="mr-1 h-4 w-4" />
+                          <Plus />
                           Add hours
                         </Button>
                       </div>
@@ -891,7 +891,7 @@ export function CalendarSettingsPage() {
                         onClick={() => addWindow(dayIndex)}
                         aria-label={`Add ${day} hours`}
                       >
-                        <Plus className="mr-1 h-4 w-4" />
+                        <Plus />
                         Add hours
                       </Button>
                     </div>
@@ -1009,9 +1009,9 @@ export function CalendarSettingsPage() {
                       className="w-full sm:w-auto"
                     >
                       {savingOverride ? (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        <Loader2 className="animate-spin" />
                       ) : (
-                        <Plus className="mr-2 h-4 w-4" />
+                        <Plus />
                       )}
                       Add override
                     </Button>

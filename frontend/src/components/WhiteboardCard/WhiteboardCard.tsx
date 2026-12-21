@@ -156,18 +156,16 @@ const WhiteboardCard: React.FC<WhiteboardCardProps> = ({
                   }}
                 />
                 <Button
-                  size="sm"
+                  size="iconCompact"
                   variant="ghost"
                   onClick={handleEditTitle}
-                  className="h-8 w-8 p-0"
                 >
                   <Check className="h-4 w-4" />
                 </Button>
                 <Button
-                  size="sm"
+                  size="iconCompact"
                   variant="ghost"
                   onClick={() => setIsEditing(false)}
-                  className="h-8 w-8 p-0"
                 >
                   <X className="h-4 w-4" />
                 </Button>
@@ -225,7 +223,7 @@ const WhiteboardCard: React.FC<WhiteboardCardProps> = ({
                 </div>
                 <div className="flex">
                   <CollapsibleTrigger asChild>
-                    <Button variant="ghost" size="sm" className="h-8 w-8 p-0" aria-label="Toggle whiteboard details">
+                    <Button variant="ghost" size="iconCompact" aria-label="Toggle whiteboard details">
                       <ChevronDown className={cn(
                         "h-4 w-4 transition-transform",
                         isCollapsibleOpen ? "" : "transform rotate-180"
@@ -234,22 +232,22 @@ const WhiteboardCard: React.FC<WhiteboardCardProps> = ({
                   </CollapsibleTrigger>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" className="h-8 w-8 p-0" aria-label="Whiteboard actions">
+                      <Button size="iconCompact" variant="ghost" aria-label="Whiteboard actions">
                         <MoreVertical className="h-4 w-4" />
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => setIsEditing(true)} className="group/menu font-raleway">
+                      <DropdownMenuItem onClick={() => setIsEditing(true)} className="group/menu">
                         <Edit3 className="mr-2 h-4 w-4" />
                         Edit Title
                       </DropdownMenuItem>
                       {canShare && (
-                        <DropdownMenuItem onClick={handleShareWhiteboard} className="group/menu font-raleway">
+                        <DropdownMenuItem onClick={handleShareWhiteboard} className="group/menu">
                           <Share2 className="mr-2 h-4 w-4" />
                           Share
                         </DropdownMenuItem>
                       )}
-                      <DropdownMenuItem onClick={() => void archive('whiteboard', whiteboard.id)} className="group/menu font-raleway">
+                      <DropdownMenuItem onClick={() => void archive('whiteboard', whiteboard.id)} className="group/menu">
                         <Archive className="mr-2 h-4 w-4" />
                         Archive
                       </DropdownMenuItem>

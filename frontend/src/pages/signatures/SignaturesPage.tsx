@@ -416,8 +416,7 @@ export function SignaturesPage() {
                             <div className="flex items-center gap-2 flex-shrink-0">
                               <Button
                                 variant="ghost"
-                                size="sm"
-                                className="h-8 w-8 p-0"
+                                size="iconCompact"
                                 aria-label={isExpanded ? `Collapse ${doc.title}` : `Expand ${doc.title}`}
                                 aria-expanded={isExpanded}
                                 onClick={(e) => handleToggleExpand(doc.id, e)}
@@ -426,7 +425,7 @@ export function SignaturesPage() {
                               </Button>
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                                  <Button variant="ghost" className="h-8 w-8 p-0" disabled={working} aria-label={`Actions for ${doc.title}`}>
+                                  <Button size="iconCompact" variant="ghost" disabled={working} aria-label={`Actions for ${doc.title}`}>
                                     <MoreVertical className="h-4 w-4" />
                                   </Button>
                                 </DropdownMenuTrigger>
@@ -539,20 +538,20 @@ export function SignaturesPage() {
                                 }}
                                 className="text-xs sm:text-sm"
                               >
-                                <Eye className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
+                                <Eye className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                                 <ExpandedRowActionLabel full="View document" compact="View" />
                               </Button>
                               {doc.status === 'draft' && (
                                 <Button
                                   size="sm"
                                   disabled={working}
-                                  className="bg-primary interaction-button--primary text-primary-foreground text-xs sm:text-sm"
+                                  className="text-xs sm:text-sm"
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     handleSend(doc.id);
                                   }}
                                 >
-                                  <Send className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
+                                  <Send className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                                   <ExpandedRowActionLabel full="Send document" compact="Send" />
                                 </Button>
                               )}
@@ -560,13 +559,13 @@ export function SignaturesPage() {
                                 <Button
                                   size="sm"
                                   disabled={working}
-                                  className="bg-primary interaction-button--primary text-primary-foreground text-xs sm:text-sm"
+                                  className="text-xs sm:text-sm"
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     handleRetry(doc.id);
                                   }}
                                 >
-                                  <RefreshCw className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
+                                  <RefreshCw className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                                   <ExpandedRowActionLabel full="Retry failed step" compact="Retry" />
                                 </Button>
                               )}
@@ -574,13 +573,13 @@ export function SignaturesPage() {
                                 <Button
                                   size="sm"
                                   disabled={working}
-                                  className="bg-primary interaction-button--primary text-primary-foreground text-xs sm:text-sm"
+                                  className="text-xs sm:text-sm"
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     handleResend(doc.id);
                                   }}
                                 >
-                                  <RefreshCw className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
+                                  <RefreshCw className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                                   <ExpandedRowActionLabel full="Resend document" compact="Resend" />
                                 </Button>
                               )}
@@ -595,35 +594,35 @@ export function SignaturesPage() {
                                   }}
                                   className="text-xs sm:text-sm"
                                 >
-                                  <XCircle className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
+                                  <XCircle className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                                   <ExpandedRowActionLabel full="Cancel document" compact="Cancel" />
                                 </Button>
                               )}
                               {doc.status === 'completed' && (
                                 <Button
                                   size="sm"
-                                  className="bg-primary interaction-button--primary text-primary-foreground text-xs sm:text-sm"
+                                  className="text-xs sm:text-sm"
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     handleDownload(doc.id);
                                   }}
                                 >
-                                  <Download className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
+                                  <Download className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                                   <ExpandedRowActionLabel full="Download document" compact="Download" />
                                 </Button>
                               )}
                               {doc.status === 'draft' && (
                                 <Button
                                   size="sm"
-                                  variant="outline"
+                                  variant="destructiveOutline"
                                   disabled={working}
-                                  className="text-destructive border-destructive/30 interaction-button--destructive-ghost focus:text-destructive text-xs sm:text-sm"
+                                  className="text-xs sm:text-sm"
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     setDeleteDocumentId(doc.id);
                                   }}
                                 >
-                                  <Trash2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
+                                  <Trash2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                                   <ExpandedRowActionLabel full="Delete document" compact="Delete" />
                                 </Button>
                               )}

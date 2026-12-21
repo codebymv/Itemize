@@ -29,6 +29,7 @@ import {
     MousePointerClick,
     Palette,
 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
 interface RichTextEditorProps {
@@ -426,29 +427,36 @@ export function RichTextEditor({
                                 onKeyDown={(e) => e.key === 'Enter' && handleSetLink()}
                             />
                             <div className="flex items-center justify-between">
-                                <button
+                                <Button
+                                    size="toolbar"
                                     onClick={handleSetLink}
-                                    className="px-3 py-1.5 bg-primary text-primary-foreground rounded text-sm interaction-button--primary"
+                                    type="button"
                                 >
                                     Apply
-                                </button>
-                                <button
+                                </Button>
+                                <Button
+                                    variant="ghost"
+                                    size="iconCompact"
                                     onClick={() => setShowLinkInput(false)}
-                                    className="p-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400"
+                                    className="text-muted-foreground"
+                                    type="button"
                                 >
                                     <X size={16} />
-                                </button>
+                                </Button>
                             </div>
                             {editor?.isActive('link') && (
-                                <button
+                                <Button
+                                    variant="link"
+                                    size="inline"
                                     onClick={() => {
                                         editor?.chain().focus().unsetLink().run();
                                         setShowLinkInput(false);
                                     }}
-                                    className="mt-2 text-red-600 text-sm hover:underline"
+                                    className="mt-2 text-destructive"
+                                    type="button"
                                 >
                                     Remove link
-                                </button>
+                                </Button>
                             )}
                         </div>
                     )}
@@ -527,19 +535,23 @@ export function RichTextEditor({
                                 onKeyDown={(e) => e.key === 'Enter' && insertButton()}
                             />
                             <div className="flex items-center justify-between">
-                                <button
+                                <Button
+                                    size="toolbar"
                                     onClick={insertButton}
                                     disabled={!buttonText.trim()}
-                                    className="px-3 py-1.5 bg-primary text-primary-foreground rounded text-sm interaction-button--primary disabled:opacity-50"
+                                    type="button"
                                 >
                                     Insert
-                                </button>
-                                <button
+                                </Button>
+                                <Button
+                                    variant="ghost"
+                                    size="iconCompact"
                                     onClick={() => setShowButtonInput(false)}
-                                    className="p-1.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400"
+                                    className="text-muted-foreground"
+                                    type="button"
                                 >
                                     <X size={16} />
-                                </button>
+                                </Button>
                             </div>
                         </div>
                     )}

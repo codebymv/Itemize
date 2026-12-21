@@ -216,7 +216,7 @@ export function CreatePipelineModal({
             {isEditing ? (
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-3">
-                  <Label style={{ fontFamily: '"Raleway", sans-serif' }}>Stages</Label>
+                  <Label>Stages</Label>
                   <Button type="button" variant="outline" size="sm" onClick={addStage}>
                     <Plus className="h-4 w-4" />
                     Add stage
@@ -260,8 +260,8 @@ export function CreatePipelineModal({
                       <Button
                         type="button"
                         variant="ghost"
-                        size="icon"
-                        className="h-9 w-9 shrink-0 text-muted-foreground hover:text-destructive"
+                        size="iconToolbar"
+                        className="shrink-0 text-muted-foreground hover:text-destructive"
                         onClick={() => removeStage(stage.id)}
                         disabled={stages.length === 1}
                         aria-label={`Remove ${stage.name} stage`}
@@ -295,14 +295,12 @@ export function CreatePipelineModal({
             )}
           </ModalBody>
           <ModalFooter>
-            <Button type="button" variant="outline" onClick={close} disabled={loading} style={{ fontFamily: '"Raleway", sans-serif' }} aria-label="Cancel">
+            <Button type="button" variant="outline" onClick={close} disabled={loading} aria-label="Cancel">
               Cancel
             </Button>
             <Button 
               type="submit" 
               disabled={loading}
-              className="bg-primary interaction-button--primary text-primary-foreground"
-              style={{ fontFamily: '"Raleway", sans-serif' }}
               aria-label={loading
                 ? `${isEditing ? 'Saving' : 'Creating'} pipeline...`
                 : `${isEditing ? 'Save' : 'Create'} pipeline`}

@@ -38,7 +38,7 @@ export function ServicePreviewBrowser({
   contentClassName?: string;
 }) {
   return (
-    <div className={cn('flex h-[34rem] flex-col overflow-hidden rounded-xl border bg-slate-50 dark:bg-slate-950/35', className)}>
+    <div className={cn('flex h-[34rem] flex-col overflow-hidden rounded-lg border bg-slate-50 dark:bg-slate-950/35', className)}>
       <div className="flex h-9 shrink-0 items-center gap-1.5 border-b bg-white px-3 dark:bg-slate-900">
         <span className="h-2 w-2 rounded-full bg-red-400" />
         <span className="h-2 w-2 rounded-full bg-amber-400" />

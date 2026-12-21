@@ -136,14 +136,16 @@ export function GetStartedCard() {
               </span>
             </div>
           </div>
-          <button
+          <Button
+            variant="ghost"
+            size="iconCompact"
             type="button"
             onClick={() => dismiss.mutate()}
-            className="touch-target-mobile inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground transition-colors"
+            className="text-muted-foreground"
             aria-label="Dismiss Get Started"
           >
             <X className="h-4 w-4" />
-          </button>
+          </Button>
         </div>
       </CardHeader>
       <CardContent className="space-y-1">

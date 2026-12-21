@@ -13,6 +13,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Clock, AlertCircle, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 import { useTrialStatus } from '@/hooks/useTrialStatus';
 
 // ============================================
@@ -146,30 +147,27 @@ export function TrialBanner({
           </div>
           
           <div className="flex items-center gap-3">
-            <button
+            <Button
+              variant="outline"
+              size="sm"
               onClick={handleViewPlans}
-              className={cn(
-                'px-4 py-2 text-sm font-medium border rounded-md transition-colors',
-                'focus:outline-none focus:ring-2 focus:ring-offset-2',
-                styles.button
-              )}
+              className={cn('bg-transparent', styles.button)}
               aria-label="View available plans"
+              type="button"
             >
               View plans
-            </button>
+            </Button>
             
-            <button
+            <Button
+              variant="ghost"
+              size="iconCompact"
               type="button"
               onClick={handleDismiss}
-              className={cn(
-                'touch-target-mobile inline-flex items-center justify-center rounded-md p-1 transition-colors hover:bg-black/5 dark:hover:bg-white/5',
-                'focus:outline-none focus:ring-2 focus:ring-offset-2',
-                styles.text
-              )}
+              className={cn('hover:bg-black/5 dark:hover:bg-white/5', styles.text)}
               aria-label="Dismiss trial reminder"
             >
               <X className="h-4 w-4" />
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -185,32 +183,27 @@ export function TrialBanner({
               </p>
             </div>
             
-            <button
+            <Button
+              variant="ghost"
+              size="iconCompact"
               type="button"
               onClick={handleDismiss}
-              className={cn(
-                'touch-target-mobile absolute right-0 inline-flex items-center justify-center rounded-md p-1 transition-colors hover:bg-black/5 dark:hover:bg-white/5',
-                'focus:outline-none focus:ring-2 focus:ring-offset-2',
-                styles.text
-              )}
+              className={cn('absolute right-0 hover:bg-black/5 dark:hover:bg-white/5', styles.text)}
               aria-label="Dismiss trial reminder"
             >
               <X className="h-4 w-4" />
-            </button>
+            </Button>
           </div>
           
-          <button
+          <Button
+            variant="outline"
             onClick={handleViewPlans}
-            className={cn(
-              'w-full px-4 py-2 text-sm font-medium border rounded-md transition-colors',
-              'focus:outline-none focus:ring-2 focus:ring-offset-2',
-              'min-h-[44px]', // Touch-friendly minimum size
-              styles.button
-            )}
+            className={cn('w-full bg-transparent', styles.button)}
             aria-label="View available plans"
+            type="button"
           >
             View plans
-          </button>
+          </Button>
         </div>
       </div>
     </div>

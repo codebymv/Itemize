@@ -5,6 +5,7 @@
 
 import React, { ReactNode } from 'react';
 import { useSubscriptionFeatures, FeatureName } from '../../contexts/SubscriptionContext';
+import { Button } from '@/components/ui/button';
 import { Lock, Sparkles, ArrowRight } from 'lucide-react';
 
 interface FeatureGateProps {
@@ -102,7 +103,7 @@ export function FeatureGate({
             <p className="text-sm text-muted-foreground mb-4">
               {upgradeMessage || `Upgrade to ${tierName} to unlock this feature.`}
             </p>
-            <button
+            <Button
               onClick={() => {
                 const planMap: Record<number, 'starter' | 'unlimited' | 'pro'> = {
                   1: 'starter',
@@ -111,12 +112,12 @@ export function FeatureGate({
                 };
                 startCheckout(planMap[requiredTier] || 'unlimited', 'monthly');
               }}
-              className="interaction-button--primary inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-primary-foreground"
+              type="button"
             >
               <Sparkles className="w-4 h-4" />
               Upgrade Now
               <ArrowRight className="w-4 h-4" />
-            </button>
+            </Button>
           </div>
         </div>
       </div>
@@ -135,7 +136,7 @@ export function FeatureGate({
       <p className="text-sm text-muted-foreground mb-4">
         {upgradeMessage || `This feature requires the ${tierName} plan or higher.`}
       </p>
-      <button
+      <Button
         onClick={() => {
           const planMap: Record<number, 'starter' | 'unlimited' | 'pro'> = {
             1: 'starter',
@@ -144,12 +145,12 @@ export function FeatureGate({
           };
           startCheckout(planMap[requiredTier] || 'unlimited', 'monthly');
         }}
-        className="interaction-button--primary inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-primary-foreground"
+        type="button"
       >
         <Sparkles className="w-4 h-4" />
         Upgrade to {tierName}
         <ArrowRight className="w-4 h-4" />
-      </button>
+      </Button>
     </div>
   );
 }

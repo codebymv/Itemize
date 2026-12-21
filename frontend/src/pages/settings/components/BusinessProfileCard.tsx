@@ -60,9 +60,8 @@ export const BusinessProfileCard: React.FC<BusinessProfileCardProps> = ({
           <Button
             size="sm"
             onClick={() => onAddBusiness()}
-            className="bg-primary interaction-button--primary text-primary-foreground"
           >
-            <Plus className="h-4 w-4 mr-2" />
+            <Plus />
             Add Business
           </Button>
         )}
@@ -122,17 +121,17 @@ export const BusinessProfileCard: React.FC<BusinessProfileCardProps> = ({
                 <div className="flex items-center gap-2 flex-shrink-0 w-full sm:w-auto justify-end sm:justify-start">
                   <Button 
                     variant="ghost" 
-                    size="icon" 
+                    size="iconToolbar" 
                     onClick={() => onEditBusiness(business)}
-                    className="h-9 w-9 sm:h-10 sm:w-10"
+                    className="sm:h-10 sm:w-10"
                   >
                     <Edit className="h-4 w-4" />
                   </Button>
                   <Button
-                    variant="ghost"
-                    size="icon"
+                    variant="destructiveGhost"
+                    size="iconToolbar"
                     onClick={() => onDeleteBusiness(business)}
-                    className="text-destructive hover:text-destructive h-9 w-9 sm:h-10 sm:w-10"
+                    className="sm:h-10 sm:w-10"
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>

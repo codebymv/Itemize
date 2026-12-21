@@ -736,7 +736,7 @@ export function WorkflowBuilderPage() {
         <li key={step.value}>
           <button
             type="button"
-            className="group/menu-button interaction-navigation flex h-11 w-full items-center gap-2 overflow-hidden rounded-md px-2 text-left text-sm font-raleway text-sidebar-foreground outline-none ring-sidebar-ring focus-visible:ring-2 active:bg-sidebar-accent lg:h-9"
+            className="group/menu-button interaction-navigation flex h-11 w-full items-center gap-2 overflow-hidden rounded-md px-2 text-left text-sm text-sidebar-foreground outline-none ring-sidebar-ring focus-visible:ring-2 active:bg-sidebar-accent lg:h-9"
             onClick={() => handleAddStep(step.value)}
           >
             <step.icon className="h-4 w-4 shrink-0 text-muted-foreground transition-colors group-hover/menu-button:text-icon-accent" />
@@ -839,25 +839,25 @@ export function WorkflowBuilderPage() {
       frame="flush"
     >
       <div className="relative flex h-[calc(100dvh-12.75rem)] min-h-0 min-w-0 flex-col overflow-hidden md:h-[calc(100dvh-3.5rem)]">
-      <aside className="absolute left-0 top-0 z-20 hidden max-h-[calc(100%_-_5.75rem)] w-64 overflow-y-auto rounded-br-xl border-b border-r bg-sidebar p-3 text-sidebar-foreground shadow-sm xl:block">
+      <aside className="absolute left-0 top-0 z-20 hidden max-h-[calc(100%_-_5.75rem)] w-64 overflow-y-auto rounded-br-lg border-b border-r bg-sidebar p-3 text-sidebar-foreground shadow-sm xl:block">
         <div className="mb-6">
           <div className="flex h-8 items-center px-2">
-            <span className="font-raleway text-sm font-semibold text-foreground">Automation settings</span>
+            <span className="text-sm font-semibold text-foreground">Automation settings</span>
           </div>
           <div className="mt-2 px-2">{workflowSettings}</div>
         </div>
         <div className="flex h-8 items-center px-2">
-          <span className="font-raleway text-sm font-semibold text-foreground">Add steps</span>
+          <span className="text-sm font-semibold text-foreground">Add steps</span>
         </div>
         <div className="mt-1">{stepPalette}</div>
       </aside>
 
       <div className="flex shrink-0 items-center gap-2 border-b bg-background p-3 xl:hidden">
-        <Button type="button" variant="outline" className="h-11 flex-1" onClick={() => setShowWorkflowSettings(true)}>
-          <Settings className="mr-2 h-4 w-4" /> Settings
+        <Button type="button" variant="outline" className="flex-1" onClick={() => setShowWorkflowSettings(true)}>
+          <Settings /> Settings
         </Button>
-        <Button type="button" variant="outline" className="h-11 flex-1" onClick={() => setShowStepPalette(true)}>
-          <ListPlus className="mr-2 h-4 w-4" /> Add step
+        <Button type="button" variant="outline" className="flex-1" onClick={() => setShowStepPalette(true)}>
+          <ListPlus /> Add step
         </Button>
       </div>
 

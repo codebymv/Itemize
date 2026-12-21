@@ -208,7 +208,7 @@ export function ReputationPage() {
                       {review.response_text ? <div className="mt-3 border-l-2 border-primary pl-3"><p className="text-xs font-medium text-foreground">Your response</p><p className="mt-1 text-sm text-muted-foreground">{review.response_text}</p></div> : null}
                     </div>
                     <DropdownMenu>
-                      <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-9 w-9 shrink-0" aria-label={`More actions for ${review.reviewer_name || 'review'}`}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                      <DropdownMenuTrigger asChild><Button variant="ghost" size="iconToolbar" className="shrink-0" aria-label={`More actions for ${review.reviewer_name || 'review'}`}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem onClick={() => openResponse(review)}><MessageSquare className="mr-2 h-4 w-4" />{review.response_text ? 'Edit response' : 'Respond'}</DropdownMenuItem>
                         {review.review_url ? <DropdownMenuItem onClick={() => window.open(review.review_url, '_blank', 'noopener,noreferrer')}><ExternalLink className="mr-2 h-4 w-4" />View original</DropdownMenuItem> : null}
@@ -234,7 +234,7 @@ export function ReputationPage() {
           </ModalBody>
           <ModalFooter>
             <Button variant="outline" onClick={() => setResponseReview(null)} disabled={responding}>Cancel</Button>
-            <Button onClick={() => void saveResponse()} disabled={responding || !responseText.trim()}>{responding ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <MessageSquare className="mr-2 h-4 w-4" />}Save response</Button>
+            <Button onClick={() => void saveResponse()} disabled={responding || !responseText.trim()}>{responding ? <Loader2 className="animate-spin" /> : <MessageSquare />}Save response</Button>
           </ModalFooter>
         </ModalContent>
       </Dialog>

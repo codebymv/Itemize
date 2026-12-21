@@ -297,7 +297,7 @@ export default function PublicBookingPage() {
                   <AlertDialogFooter>
                     <AlertDialogCancel>Keep booking</AlertDialogCancel>
                     <AlertDialogAction
-                      className="bg-destructive text-destructive-foreground interaction-button--destructive"
+                      variant="destructive"
                       disabled={cancelling}
                       aria-busy={cancelling ? 'true' : undefined}
                       onClick={event => {
@@ -372,8 +372,7 @@ export default function PublicBookingPage() {
                         <Button
                           key={slot.start_time}
                           type="button"
-                          variant={selected ? 'default' : 'outline'}
-                          className={cn(selected && 'bg-blue-600 text-white interaction-button--primary')}
+                          variant={selected ? 'brand' : 'outline'}
                           aria-pressed={selected}
                           onClick={() => setSelectedSlot(slot)}
                         >
@@ -412,8 +411,8 @@ export default function PublicBookingPage() {
                     </div>
                   </div>
                   {error ? <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert> : null}
-                  <Button type="submit" className="w-full bg-blue-600 text-white interaction-button--primary sm:w-auto" disabled={submitting} aria-busy={submitting ? 'true' : undefined}>
-                    {submitting && <Loader2 aria-hidden="true" className="mr-2 h-4 w-4 animate-spin" />}
+                  <Button type="submit" variant="brand" className="w-full sm:w-auto" disabled={submitting} aria-busy={submitting ? 'true' : undefined}>
+                    {submitting && <Loader2 aria-hidden="true" className="animate-spin" />}
                     Confirm booking
                   </Button>
                 </section>

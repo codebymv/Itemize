@@ -299,7 +299,6 @@ export const NoteContent: React.FC<NoteContentProps> = ({
           readOnly={!isEditingContent}
           style={{ 
             height: '100%', 
-            fontFamily: '"Raleway", sans-serif',
             fontSize: '14px',
             lineHeight: '20px',
             border: 'none !important',
@@ -315,7 +314,6 @@ export const NoteContent: React.FC<NoteContentProps> = ({
               aiEnabled ? 'p-3 pr-8' : 'p-3'
             }`}
             style={{ 
-              fontFamily: '"Raleway", sans-serif',
               fontSize: '14px',
               lineHeight: '20px'
             }}
@@ -366,7 +364,6 @@ export const NoteContent: React.FC<NoteContentProps> = ({
             <div 
               className="text-gray-500 truncate text-xs md:text-xs" 
               style={{ 
-                fontFamily: '"Raleway", sans-serif',
                 fontSize: 'inherit'
               }}
             >

@@ -54,7 +54,7 @@ export function EmailContentEditor({ value, onChange, disabled = false, header }
         <div className="ml-auto flex shrink-0 items-center gap-1">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button type="button" variant="outline" size="sm" disabled={disabled} className="h-9 gap-2">
+              <Button type="button" variant="outline" size="toolbar" disabled={disabled}>
                 <Braces className="h-4 w-4" />Insert variable<ChevronDown className="h-3.5 w-3.5" />
               </Button>
             </DropdownMenuTrigger>

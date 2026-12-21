@@ -164,7 +164,7 @@ export function SendInvoiceModal({
 
                         {/* CC Recipients */}
                         <div>
-                            <Label className="text-sm" style={{ fontFamily: '"Raleway", sans-serif' }}>CC (optional)</Label>
+                            <Label className="text-sm">CC (optional)</Label>
                             <div className="flex gap-2 mt-1">
                                 <Input
                                     value={newCc}
@@ -200,7 +200,7 @@ export function SendInvoiceModal({
 
                         {/* Email Subject */}
                         <div className="space-y-2">
-                            <Label style={{ fontFamily: '"Raleway", sans-serif' }}>Subject</Label>
+                            <Label>Subject</Label>
                             <Input
                                 value={subject}
                                 onChange={(e) => setSubject(e.target.value)}
@@ -210,7 +210,7 @@ export function SendInvoiceModal({
 
                         {/* Email Message */}
                         <div className="space-y-2">
-                            <Label style={{ fontFamily: '"Raleway", sans-serif' }}>Message</Label>
+                            <Label>Message</Label>
                             <Textarea
                                 value={message}
                                 onChange={(e) => setMessage(e.target.value)}
@@ -233,7 +233,6 @@ export function SendInvoiceModal({
                                 <Label
                                     htmlFor="includePaymentLink"
                                     className={paymentLinksAvailable ? 'text-sm font-medium cursor-pointer' : 'text-sm font-medium'}
-                                    style={{ fontFamily: '"Raleway", sans-serif' }}
                                 >
                                     Include Payment Link
                                 </Label>
@@ -277,7 +276,8 @@ export function SendInvoiceModal({
                                     <button
                                         onClick={() => setShowInvoicePreview(!showInvoicePreview)}
                                         className="w-full flex items-center justify-between p-3 interaction-row rounded-lg"
-                                        type="button"
+                                       
+                                      type="button"
                                     >
                                         <div className="flex items-center gap-2">
                                             <FileText className="h-4 w-4 text-muted-foreground" />
@@ -338,12 +338,12 @@ export function SendInvoiceModal({
                     >
                         {showPreview ? (
                             <>
-                                <EyeOff className="h-4 w-4 mr-1" />
+                                <EyeOff />
                                 Hide preview
                             </>
                         ) : (
                             <>
-                                <Eye className="h-4 w-4 mr-1" />
+                                <Eye />
                                 Show preview
                             </>
                         )}
@@ -355,17 +355,14 @@ export function SendInvoiceModal({
                             variant="outline"
                             onClick={() => onOpenChange(false)}
                             disabled={sending}
-                            style={{ fontFamily: '"Raleway", sans-serif' }}
                         >
                             Cancel
                         </Button>
                         <Button
                             onClick={handleSend}
                             disabled={sending || !customerEmail || Boolean(invoiceId && deliveryBlocked)}
-                            className="bg-primary interaction-button--primary text-primary-foreground"
-                            style={{ fontFamily: '"Raleway", sans-serif' }}
                         >
-                            <Send className="h-4 w-4 mr-2" />
+                            <Send />
                             {sending ? 'Sending...' : 'Send invoice'}
                         </Button>
                     </div>

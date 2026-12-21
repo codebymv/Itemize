@@ -1091,10 +1091,6 @@
     color: hsl(var(--background));
   }
 
-  .font-raleway {
-    font-family: "Raleway", sans-serif;
-  }
-
   /* Italic glyphs hang past the layout box. Pair with truncate so the last letter is not clipped. */
   .italic-safe {
     padding-inline-end: 0.45em;
@@ -1146,17 +1142,6 @@ input, select, textarea {
   .safe-area-bottom {
     padding-bottom: max(0px, env(safe-area-inset-bottom));
   }
-}
-
-/* Force Raleway font for roadmap elements */
-.force-raleway {
-  font-family: "Raleway", sans-serif !important;
-}
-
-/* Force Raleway for progress bar specifically */
-.progress-bar-text {
-  font-family: "Raleway", sans-serif !important;
-  font-display: swap !important;
 }
 
 /* GLOBAL FONT OVERRIDE - Applied after all other styles */

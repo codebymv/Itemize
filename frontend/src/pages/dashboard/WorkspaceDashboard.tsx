@@ -29,7 +29,7 @@ export function WorkspaceDashboard() {
         >
             <div className="@container mb-8">
               <div className="@[44rem]:flex @[44rem]:items-center @[44rem]:justify-between @[44rem]:gap-6">
-                <h2 className="mb-2 text-2xl font-light tracking-tight @[44rem]:mb-0">
+                <h2 className="mb-2 text-2xl tracking-tight @[44rem]:mb-0">
                     Welcome back, <span className="font-medium">{firstName}</span>
                 </h2>
                 <p className="text-muted-foreground @[44rem]:shrink-0 @[44rem]:text-right">Pick up your client work where you left it</p>

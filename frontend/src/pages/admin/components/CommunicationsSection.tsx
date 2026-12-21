@@ -55,11 +55,9 @@ function PlanFilterControls({
             <Button
                 variant={planFilter === null ? 'default' : 'outline'}
                 onClick={() => onChange(null)}
-                className={`${compact ? 'col-span-2 w-full justify-start' : ''} ${planFilter === null
-                    ? 'h-11 bg-primary interaction-button--primary'
-                    : 'h-11'}`}
+                className={compact ? 'col-span-2 w-full justify-start' : undefined}
             >
-                <Globe2 className={`mr-1 h-4 w-4 ${planFilter === null ? 'text-white' : 'icon-accent'}`} />
+                <Globe2 className={`h-4 w-4 ${planFilter === null ? 'text-white' : 'icon-accent'}`} />
                 All
             </Button>
             {Object.entries(PLAN_METADATA).map(([planId, planMeta]) => {
@@ -69,11 +67,9 @@ function PlanFilterControls({
                         key={planId}
                         variant={planFilter === planId ? 'default' : 'outline'}
                         onClick={() => onChange(planFilter === planId ? null : planId)}
-                        className={`${compact ? 'w-full justify-start' : ''} ${planFilter === planId
-                            ? 'h-11 bg-primary interaction-button--primary'
-                            : 'h-11'}`}
+                        className={compact ? 'w-full justify-start' : undefined}
                     >
-                        <PlanIcon className={`mr-1 h-4 w-4 ${planFilter === planId ? 'text-white' : 'icon-accent'}`} />
+                        <PlanIcon className={`h-4 w-4 ${planFilter === planId ? 'text-white' : 'icon-accent'}`} />
                         {planMeta.displayName}
                     </Button>
                 );
@@ -517,22 +513,21 @@ export default function CommunicationsSection({
                                     disabled={loadingRecipients}
                                     className="h-11 px-3 text-sm text-muted-foreground hover:text-slate-700 dark:hover:text-slate-200"
                                 >
-                                    <X className="mr-1 h-3 w-3" />
+                                    <X className="h-3 w-3" />
                                     Clear
                                 </Button>
                                 <Button
                                     onClick={handleOpenCompose}
                                     disabled={loadingRecipients}
-                                    className="h-11 bg-primary interaction-button--primary"
                                 >
                                     {loadingRecipients ? (
                                         <>
-                                            <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                                            <Loader2 className="animate-spin" />
                                             Loading...
                                         </>
                                     ) : (
                                         <>
-                                            <Send className="mr-1 h-4 w-4" />
+                                            <Send />
                                             Email Selected
                                         </>
                                     )}

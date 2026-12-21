@@ -64,6 +64,8 @@ import {
   useSortable,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { NativeSelect } from '@/components/ui/native-select';
+import { Textarea } from '@/components/ui/textarea';
 
 // Sortable item wrapper component
 const SortableItem: React.FC<{ id: number; children: React.ReactNode }> = ({
@@ -365,22 +367,20 @@ export const VaultCard: React.FC<VaultCardProps> = ({
                   }}
                 />
                 <Button
-                  size="sm"
+                  size="iconCompact"
                   variant="ghost"
                   onClick={handleEditTitle}
-                  className="h-8 w-8 p-0"
                   aria-label="Save vault title"
                 >
                   <Check className="h-4 w-4" />
                 </Button>
                 <Button
-                  size="sm"
+                  size="iconCompact"
                   variant="ghost"
                   onClick={() => {
                     setEditTitle(vault.title || "Untitled Vault");
                     setIsEditing(false);
                   }}
-                  className="h-8 w-8 p-0"
                   aria-label="Cancel edit"
                 >
                   <X className="h-4 w-4" />
@@ -438,8 +438,7 @@ export const VaultCard: React.FC<VaultCardProps> = ({
                   <CollapsibleTrigger asChild>
                     <Button
                       variant="ghost"
-                      size="sm"
-                      className="h-8 w-8 p-0"
+                      size="iconCompact"
                       aria-label="Toggle vault details"
                     >
                       <ChevronDown
@@ -454,8 +453,8 @@ export const VaultCard: React.FC<VaultCardProps> = ({
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button
+                        size="iconCompact"
                         variant="ghost"
-                        className="h-8 w-8 p-0"
                         aria-label="Vault actions"
                       >
                         <MoreVertical className="h-4 w-4" />
@@ -464,7 +463,7 @@ export const VaultCard: React.FC<VaultCardProps> = ({
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem
                         onClick={() => setIsEditing(true)}
-                        className="group/menu font-raleway"
+                        className="group/menu"
                       >
                         <Edit3 className="mr-2 h-4 w-4" />
                         Edit Title
@@ -472,7 +471,7 @@ export const VaultCard: React.FC<VaultCardProps> = ({
                       {isVaultLocked && !isUnlockedForSession && (
                         <DropdownMenuItem
                           onClick={() => openSecurityDialog("unlock")}
-                          className="group/menu font-raleway"
+                          className="group/menu"
                         >
                           <KeyRound className="mr-2 h-4 w-4" />
                           Open Vault
@@ -488,7 +487,7 @@ export const VaultCard: React.FC<VaultCardProps> = ({
                                 : "set-password",
                           )
                         }
-                        className="group/menu font-raleway"
+                        className="group/menu"
                       >
                         <Lock className="mr-2 h-4 w-4" />
                         {needsEnrollment
@@ -504,7 +503,7 @@ export const VaultCard: React.FC<VaultCardProps> = ({
                             onClick={() =>
                               openSecurityDialog("remove-password")
                             }
-                            className="group/menu font-raleway"
+                            className="group/menu"
                           >
                             <KeyRound className="mr-2 h-4 w-4" />
                             Remove Password
@@ -514,7 +513,7 @@ export const VaultCard: React.FC<VaultCardProps> = ({
                         <DropdownMenuItem
                           onClick={handleShareVault}
                           disabled={isVaultLocked}
-                          className="group/menu font-raleway"
+                          className="group/menu"
                         >
                           <Share2 className="mr-2 h-4 w-4" />
                           Share
@@ -562,13 +561,12 @@ export const VaultCard: React.FC<VaultCardProps> = ({
                   {displayedItemCount === 1 ? "item" : "items"}
                 </span>
                 <Button
-                  size="sm"
+                  size="compact"
                   variant="outline"
                   onClick={() => setShowAddItem(true)}
-                  className="h-7"
                   disabled={isVaultLocked && !isUnlockedForSession}
                 >
-                  <Plus className="h-3.5 w-3.5 mr-1" />
+                  <Plus className="h-3.5 w-3.5" />
                   Add Item
                 </Button>
               </div>
@@ -587,7 +585,7 @@ export const VaultCard: React.FC<VaultCardProps> = ({
               {showAddItem && (
                 <div className="mb-4 p-3 rounded-lg border bg-muted/30">
                   <div className="flex items-center gap-2 mb-2">
-                    <select
+                    <NativeSelect
                       disabled={bulkImportPending}
                       value={newItemType}
                       onChange={(e) =>
@@ -595,11 +593,12 @@ export const VaultCard: React.FC<VaultCardProps> = ({
                           e.target.value as "key_value" | "secure_note",
                         )
                       }
-                      className="h-8 px-2 rounded-md border bg-background text-sm"
+                      aria-label="Item type"
+                      className="h-8 w-auto px-2 py-0 text-sm"
                     >
                       <option value="key_value">Key-Value</option>
                       <option value="secure_note">Secure Note</option>
-                    </select>
+                    </NativeSelect>
                     <Input
                       ref={newItemLabelRef}
                       value={newItemLabel}
@@ -634,11 +633,12 @@ export const VaultCard: React.FC<VaultCardProps> = ({
                       disabled={bulkImportPending}
                     />
                   ) : (
-                    <textarea
+                    <Textarea
                       value={newItemValue}
                       onChange={(e) => setNewItemValue(e.target.value)}
                       placeholder="Secure note content..."
-                      className="w-full p-2 rounded-md border bg-background font-mono text-sm min-h-[80px] mb-2"
+                      aria-label="Secure note"
+                      className="mb-2 font-mono"
                       autoComplete="off"
                       autoCorrect="off"
                       spellCheck={false}
@@ -661,7 +661,6 @@ export const VaultCard: React.FC<VaultCardProps> = ({
                     <Button
                       size="sm"
                       onClick={handleAddItem}
-                      className="bg-primary interaction-button--primary text-primary-foreground"
                       disabled={bulkImportPending}
                     >
                       Add

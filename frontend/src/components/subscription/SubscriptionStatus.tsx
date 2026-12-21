@@ -10,6 +10,7 @@ import {
 import { useSubscriptionState } from "@/contexts/SubscriptionContext";
 import { Plan, PLAN_METADATA, PLAN_PRICING } from "@/lib/subscription";
 import { Spinner } from "@/components/ui/Spinner";
+import { Button } from "@/components/ui/button";
 import { useManageSubscription } from "@/pages/settings/components/useManageSubscription";
 
 const PLAN_ICONS = {
@@ -86,15 +87,17 @@ export function SubscriptionStatus() {
               : `$${planPricing.monthly}/month`}
           </div>
           {manage.available && (
-            <button
+            <Button
+              variant="link"
+              size="inline"
               type="button"
               onClick={() => void manage.open()}
               disabled={manage.opening}
-              className="interaction-button--link inline-flex min-h-11 items-center gap-1 text-sm text-icon-accent"
+              className="min-h-11 text-icon-accent"
             >
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               {manage.opening ? "Opening billing…" : "Manage"}
-            </button>
+            </Button>
           )}
         </div>
       </div>

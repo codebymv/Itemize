@@ -130,9 +130,9 @@ export function createCanvasHeaderTools({
       <Tooltip>
         <TooltipTrigger asChild>
           <Button
+            size="header"
             data-canvas-add-button
             onClick={onAddClick}
-            className="h-11 min-w-11 gap-2 bg-primary px-3 font-light text-primary-foreground interaction-button--primary"
             aria-label="Add content"
           >
             <Plus className="h-4 w-4" />

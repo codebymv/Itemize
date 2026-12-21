@@ -223,7 +223,7 @@ export function CalendarsPage() {
                                         </div>
                                         <DropdownMenu>
                                             <DropdownMenuTrigger asChild onClick={event => event.stopPropagation()}>
-                                                <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0" disabled={working} aria-label={`More actions for ${calendar.name}`}><MoreHorizontal className="h-4 w-4" /></Button>
+                                                <Button variant="ghost" size="iconToolbar" className="shrink-0" disabled={working} aria-label={`More actions for ${calendar.name}`}><MoreHorizontal className="h-4 w-4" /></Button>
                                             </DropdownMenuTrigger>
                                             <DropdownMenuContent align="end" onClick={event => event.stopPropagation()}>
                                                 <DropdownMenuItem onClick={() => navigate(`/calendars/${calendar.id}`)}><Settings2 className="mr-2 h-4 w-4" />Edit calendar</DropdownMenuItem>

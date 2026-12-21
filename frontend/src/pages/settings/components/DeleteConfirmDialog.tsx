@@ -40,7 +40,7 @@ export const DeleteConfirmDialog: React.FC<DeleteConfirmDialogProps> = ({
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction
             onClick={onConfirm}
-            className="interaction-button--destructive bg-red-600 text-white"
+            variant="destructive"
           >
             Delete
           </AlertDialogAction>

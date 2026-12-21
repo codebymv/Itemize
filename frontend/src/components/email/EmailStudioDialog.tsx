@@ -69,7 +69,7 @@ export function EmailStudioDialog({
                   </Button>
                 </div>
                 <DialogClose asChild>
-                  <Button type="button" variant="ghost" size="icon" className="h-8 w-8 shrink-0" aria-label="Close email studio" disabled={busy}>
+                  <Button type="button" variant="ghost" size="iconCompact" className="shrink-0" aria-label="Close email studio" disabled={busy}>
                     <X className="h-4 w-4" />
                   </Button>
                 </DialogClose>

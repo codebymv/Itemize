@@ -209,16 +209,16 @@ export function CookieConsent() {
                 </button>
                 <Button
                   variant="outline"
-                  size="sm"
+                  size="compact"
                   onClick={handleEssentialOnly}
-                  className="bg-transparent text-white border-white hover:bg-white/10 hover:border-white h-7 sm:h-8 text-xs sm:text-sm"
+                  className="bg-transparent text-white border-white hover:bg-white/10 hover:border-white sm:h-8 sm:text-sm"
                 >
                   Reject
                 </Button>
                 <Button
-                  size="sm"
+                  size="compact"
                   onClick={handleAcceptAll}
-                  className="bg-white text-blue-700 hover:bg-white/90 h-7 sm:h-8 font-normal sm:font-medium text-xs sm:text-sm"
+                  className="bg-white text-blue-700 hover:bg-white/90 sm:h-8 font-normal sm:font-medium sm:text-sm"
                 >
                   Accept
                 </Button>

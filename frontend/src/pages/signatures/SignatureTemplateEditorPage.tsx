@@ -276,7 +276,7 @@ export default function SignatureTemplateEditorPage() {
                     onChange={(e) => setFile(e.target.files?.[0] || null)}
                   />
                   <Button variant="outline" onClick={handleUpload} disabled={!file || working} aria-busy={working || undefined}>
-                    <UploadCloud className="h-4 w-4 mr-2" />
+                    <UploadCloud />
                     Upload
                   </Button>
                 </div>
@@ -287,7 +287,7 @@ export default function SignatureTemplateEditorPage() {
               <CardHeader className="flex flex-row items-center justify-between">
                 <SectionCardTitle icon={Users}>Roles</SectionCardTitle>
                 <Button variant="outline" size="sm" onClick={addRole}>
-                  <Plus className="h-4 w-4 mr-2" />
+                  <Plus />
                   Add
                 </Button>
               </CardHeader>
@@ -310,9 +310,9 @@ export default function SignatureTemplateEditorPage() {
                       onChange={(e) => updateRole(index, { signing_order: Number(e.target.value) })}
                     />
                     <Button
-                      variant="ghost"
-                      size="icon"
-                      className="interaction-button--destructive-ghost ml-auto h-9 w-9 text-red-600 dark:text-red-400"
+                      variant="destructiveGhost"
+                      size="iconToolbar"
+                      className="ml-auto text-red-600 dark:text-red-400"
                       aria-label={`Remove ${role.role_name || `role ${index + 1}`}`}
                       onClick={() => removeRole(index)}
                     >

@@ -54,8 +54,7 @@ export function SuggestionActions({
             </span>
             <Button
               type="button"
-              size="sm"
-              className="h-8 px-2.5"
+              size="compact"
               style={accentFill(accent)}
               onClick={onAccept}
               aria-label={`Accept suggestion: ${suggestion}`}
@@ -65,9 +64,8 @@ export function SuggestionActions({
             </Button>
             <Button
               type="button"
-              size="sm"
+              size="compact"
               variant="outline"
-              className="h-8 px-2.5"
               onClick={onRegenerate}
               aria-label="Generate another suggestion"
             >
@@ -76,9 +74,8 @@ export function SuggestionActions({
             </Button>
             <Button
               type="button"
-              size="sm"
+              size="iconCompact"
               variant="ghost"
-              className="h-8 w-8 p-0"
               onClick={onDismiss}
               aria-label="Dismiss suggestion"
             >
@@ -91,9 +88,8 @@ export function SuggestionActions({
           <>
             <Button
               type="button"
-              size="sm"
+              size="compact"
               variant="outline"
-              className="h-8 px-2.5"
               onClick={onRegenerate}
               disabled={isLoading}
             >
@@ -102,9 +98,8 @@ export function SuggestionActions({
             </Button>
             <Button
               type="button"
-              size="sm"
+              size="iconCompact"
               variant="ghost"
-              className="h-8 w-8 p-0"
               onClick={onDismiss}
               aria-label="Dismiss AI suggestion message"
             >

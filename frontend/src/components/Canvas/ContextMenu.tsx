@@ -91,7 +91,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
       onClick={(e) => e.stopPropagation()}
     >
       <button 
-        className="dropdown-menu-item interaction-navigation relative flex w-full cursor-pointer select-none items-center rounded-sm border-none bg-transparent px-2 py-1.5 text-left text-sm outline-none font-raleway"
+        className="dropdown-menu-item interaction-navigation relative flex w-full cursor-pointer select-none items-center rounded-sm border-none bg-transparent px-2 py-1.5 text-left text-sm outline-none"
         onClick={(e) => handleClickItem(e, onAddList)}
       >
         <CheckSquare className="h-4 w-4 mr-2" />
@@ -99,7 +99,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
       </button>
       {onAddNote && (
         <button 
-          className="dropdown-menu-item interaction-navigation relative flex w-full cursor-pointer select-none items-center rounded-sm border-none bg-transparent px-2 py-1.5 text-left text-sm outline-none font-raleway"
+          className="dropdown-menu-item interaction-navigation relative flex w-full cursor-pointer select-none items-center rounded-sm border-none bg-transparent px-2 py-1.5 text-left text-sm outline-none"
           onClick={(e) => handleClickItem(e, onAddNote)}
         >
           <StickyNote className="h-4 w-4 mr-2" />
@@ -108,7 +108,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
       )}
       {onAddWireframe && extrasOffered && (
         <button 
-          className="dropdown-menu-item interaction-navigation relative flex w-full cursor-pointer select-none items-center rounded-sm border-none bg-transparent px-2 py-1.5 text-left text-sm outline-none font-raleway"
+          className="dropdown-menu-item interaction-navigation relative flex w-full cursor-pointer select-none items-center rounded-sm border-none bg-transparent px-2 py-1.5 text-left text-sm outline-none"
           onClick={(e) => handleClickItem(e, onAddWireframe)}
         >
           <GitBranch className="h-4 w-4 mr-2" />
@@ -117,7 +117,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
       )}
       {onAddWhiteboard && extrasOffered && (
         <button 
-          className="dropdown-menu-item interaction-navigation relative flex w-full cursor-pointer select-none items-center rounded-sm border-none bg-transparent px-2 py-1.5 text-left text-sm outline-none font-raleway"
+          className="dropdown-menu-item interaction-navigation relative flex w-full cursor-pointer select-none items-center rounded-sm border-none bg-transparent px-2 py-1.5 text-left text-sm outline-none"
           onClick={(e) => handleClickItem(e, onAddWhiteboard)}
         >
           <Palette className="h-4 w-4 mr-2" />
@@ -126,7 +126,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
       )}
       {onAddVault && access.has('vault') && (
         <button 
-          className="dropdown-menu-item interaction-navigation relative flex w-full cursor-pointer select-none items-center rounded-sm border-none bg-transparent px-2 py-1.5 text-left text-sm outline-none font-raleway"
+          className="dropdown-menu-item interaction-navigation relative flex w-full cursor-pointer select-none items-center rounded-sm border-none bg-transparent px-2 py-1.5 text-left text-sm outline-none"
           onClick={(e) => handleClickItem(e, onAddVault)}
         >
           <KeyRound className="h-4 w-4 mr-2" />
@@ -135,7 +135,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
       )}
       {onAddFrame && extrasOffered && (
         <button 
-          className="dropdown-menu-item interaction-navigation relative flex w-full cursor-pointer select-none items-center rounded-sm border-none bg-transparent px-2 py-1.5 text-left text-sm outline-none font-raleway"
+          className="dropdown-menu-item interaction-navigation relative flex w-full cursor-pointer select-none items-center rounded-sm border-none bg-transparent px-2 py-1.5 text-left text-sm outline-none"
           onClick={(e) => handleClickItem(e, onAddFrame)}
         >
           <Frame className="h-4 w-4 mr-2" />

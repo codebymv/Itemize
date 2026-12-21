@@ -214,7 +214,7 @@ export function WorkflowEnrollmentsDialog({ open, onOpenChange, organizationId, 
               </Select>
             </div>
             <Button className="self-end" onClick={() => void enroll()} disabled={!selectedContactId || pending} aria-busy={activeAction === 'enroll' || undefined}>
-              <UserPlus className="mr-2 h-4 w-4" />
+              <UserPlus />
               {activeAction === 'enroll' ? 'Enrolling…' : 'Enroll'}
             </Button>
           </div>
@@ -225,7 +225,7 @@ export function WorkflowEnrollmentsDialog({ open, onOpenChange, organizationId, 
               <p className="text-xs text-muted-foreground">{pagination.total} total</p>
             </div>
             <Button type="button" variant="ghost" size="sm" onClick={() => void refreshData()} disabled={refreshing}>
-              <RefreshCw className={cn('mr-2 h-4 w-4', refreshing && 'animate-spin')} /> Refresh
+              <RefreshCw className={cn('h-4 w-4', refreshing && 'animate-spin')} /> Refresh
             </Button>
           </div>
 
@@ -268,23 +268,23 @@ export function WorkflowEnrollmentsDialog({ open, onOpenChange, organizationId, 
                   <div className="flex flex-wrap gap-1">
                     {enrollment.status === 'active' && (
                       <Button size="sm" variant="outline" disabled={pending} aria-busy={busy || undefined} onClick={() => void changeState(enrollment, 'pause')}>
-                        <Pause className="mr-1 h-3.5 w-3.5" /> Pause
+                        <Pause className="h-3.5 w-3.5" /> Pause
                       </Button>
                     )}
                     {enrollment.status === 'paused' && (
                       <Button size="sm" variant="outline" disabled={pending} aria-busy={busy || undefined} onClick={() => void changeState(enrollment, 'resume')}>
-                        <Play className="mr-1 h-3.5 w-3.5" /> Resume
+                        <Play className="h-3.5 w-3.5" /> Resume
                       </Button>
                     )}
                     {enrollment.status === 'failed' && (
                       <Button size="sm" variant="outline" disabled={pending} aria-busy={busy || undefined} onClick={() => void changeState(enrollment, 'retry')}>
-                        <RotateCcw className="mr-1 h-3.5 w-3.5" /> Retry
+                        <RotateCcw className="h-3.5 w-3.5" /> Retry
                       </Button>
                     )}
                     {!['completed', 'cancelled'].includes(enrollment.status) && (
-                      <Button size="sm" variant="ghost" className="text-destructive" disabled={pending}
+                      <Button size="sm" variant="destructiveGhost" disabled={pending}
                         onClick={() => setEnrollmentToCancel(enrollment)}>
-                        <XCircle className="mr-1 h-3.5 w-3.5" /> Cancel
+                        <XCircle className="h-3.5 w-3.5" /> Cancel
                       </Button>
                     )}
                   </div>
@@ -299,11 +299,11 @@ export function WorkflowEnrollmentsDialog({ open, onOpenChange, organizationId, 
               <div className="flex gap-2">
                 <Button type="button" variant="outline" size="sm" disabled={enrollmentsQuery.isFetching || pagination.page <= 1}
                   onClick={() => setPage(pagination.page - 1)}>
-                  <ChevronLeft className="mr-1 h-4 w-4" /> Previous
+                  <ChevronLeft /> Previous
                 </Button>
                 <Button type="button" variant="outline" size="sm" disabled={enrollmentsQuery.isFetching || pagination.page >= pagination.totalPages}
                   onClick={() => setPage(pagination.page + 1)}>
-                  Next <ChevronRight className="ml-1 h-4 w-4" />
+                  Next <ChevronRight />
                 </Button>
               </div>
             </div>
@@ -325,7 +325,7 @@ export function WorkflowEnrollmentsDialog({ open, onOpenChange, organizationId, 
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={pending}>Keep running</AlertDialogCancel>
-            <AlertDialogAction className="bg-destructive text-destructive-foreground interaction-button--destructive"
+            <AlertDialogAction variant="destructive"
               disabled={pending}
               aria-busy={activeAction?.startsWith('cancel-') || undefined}
               onClick={() => void cancelSelectedEnrollment()}>

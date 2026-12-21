@@ -167,10 +167,10 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
               {!isFirstStep && (
                 <Button
                   variant="outline"
-                  size="icon"
+                  size="iconCompact"
                   onClick={handlePrevious}
                   title="Previous (←)"
-                  className="h-8 w-8 sm:h-9 sm:w-9"
+                  className="sm:h-9 sm:w-9"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </Button>
@@ -182,7 +182,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                 className="min-w-[100px] text-xs sm:min-w-[120px] sm:text-sm"
               >
                 {isLastStep ? (content.completeLabel ?? 'Get Started') : 'Next'}
-                {!isLastStep && <ChevronRight className="h-4 w-4 ml-1" />}
+                {!isLastStep && <ChevronRight />}
               </Button>
             </div>
           </div>

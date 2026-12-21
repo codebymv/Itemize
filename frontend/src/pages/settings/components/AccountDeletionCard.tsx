@@ -126,7 +126,7 @@ export function AccountDeletionAction() {
       >
         <AlertDialogTrigger asChild>
           <Button variant="destructive">
-            <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" />
+            <Trash2 aria-hidden="true" />
             Delete my account
           </Button>
         </AlertDialogTrigger>
@@ -226,7 +226,7 @@ export function AccountDeletionAction() {
                   disabled={!canDelete || deleting || checking}
                   aria-busy={deleting || undefined}
                 >
-                  {deleting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  {deleting && <Loader2 className="animate-spin" />}
                   {deleting ? 'Scheduling deletion...' : 'Schedule account deletion'}
                 </Button>
               )}

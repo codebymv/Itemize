@@ -110,7 +110,7 @@ export function BulkTagModal({
                 <ModalBody className="space-y-4">
                     {/* Mode selection */}
                     <div className="space-y-2">
-                        <Label style={{ fontFamily: '"Raleway", sans-serif' }}>Action</Label>
+                        <Label>Action</Label>
                         <RadioGroup value={mode} onValueChange={(v) => setMode(v as 'add' | 'remove')} className="flex gap-4">
                             <div className="flex items-center space-x-2">
                                 <RadioGroupItem value="add" id="add" />
@@ -129,7 +129,7 @@ export function BulkTagModal({
 
                     {/* Tag input */}
                     <div className="space-y-2">
-                        <Label style={{ fontFamily: '"Raleway", sans-serif' }}>Tags</Label>
+                        <Label>Tags</Label>
                         <div className="flex gap-2">
                             <Input
                                 placeholder="Enter tag name..."
@@ -168,15 +168,13 @@ export function BulkTagModal({
                     )}
                 </ModalBody>
                 <ModalFooter>
-                    <Button variant="outline" onClick={onClose} disabled={isSubmitting} style={{ fontFamily: '"Raleway", sans-serif' }} aria-label="Cancel">
+                    <Button variant="outline" onClick={onClose} disabled={isSubmitting} aria-label="Cancel">
                         Cancel
                     </Button>
                     <Button
                         onClick={handleSubmit}
                         disabled={tags.length === 0 || isSubmitting}
                         aria-busy={isSubmitting || undefined}
-                        className="bg-primary interaction-button--primary text-primary-foreground"
-                        style={{ fontFamily: '"Raleway", sans-serif' }}
                         aria-label={isSubmitting ? 'Updating tags...' : `${mode === 'add' ? 'Add' : 'Remove'} tags`}
                     >
                         {isSubmitting ? 'Updating...' : `${mode === 'add' ? 'Add' : 'Remove'} tags`}

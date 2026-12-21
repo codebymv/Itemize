@@ -172,18 +172,16 @@ const NoteCard: React.FC<NoteCardProps> = ({
                   }}
                 />
                 <Button
-                  size="sm"
+                  size="iconCompact"
                   variant="ghost"
                   onClick={handleEditTitle}
-                  className="h-8 w-8 p-0"
                 >
                   <Check className="h-4 w-4" />
                 </Button>
                 <Button
-                  size="sm"
+                  size="iconCompact"
                   variant="ghost"
                   onClick={() => setIsEditing(false)}
-                  className="h-8 w-8 p-0"
                 >
                   <X className="h-4 w-4" />
                 </Button>
@@ -240,7 +238,7 @@ const NoteCard: React.FC<NoteCardProps> = ({
                 </div>
                 <div className="flex">
                   <CollapsibleTrigger asChild>
-                    <Button variant="ghost" size="sm" className="h-8 w-8 p-0" aria-label="Toggle note details">
+                    <Button variant="ghost" size="iconCompact" aria-label="Toggle note details">
                       <ChevronDown className={cn(
                         "h-4 w-4 transition-transform",
                         isCollapsibleOpen ? "" : "transform rotate-180"
@@ -249,22 +247,22 @@ const NoteCard: React.FC<NoteCardProps> = ({
                   </CollapsibleTrigger>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" className="h-8 w-8 p-0" aria-label="Note actions">
+                      <Button size="iconCompact" variant="ghost" aria-label="Note actions">
                         <MoreVertical className="h-4 w-4" />
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => setIsEditing(true)} className="group/menu font-raleway">
+                      <DropdownMenuItem onClick={() => setIsEditing(true)} className="group/menu">
                         <Edit3 className="mr-2 h-4 w-4" />
                         Edit Title
                       </DropdownMenuItem>
                       {canShare && (
-                        <DropdownMenuItem onClick={handleShareNote} className="group/menu font-raleway">
+                        <DropdownMenuItem onClick={handleShareNote} className="group/menu">
                           <Share2 className="mr-2 h-4 w-4" />
                           Share
                         </DropdownMenuItem>
                       )}
-                      <DropdownMenuItem onClick={() => actions.run('archive')} className="group/menu font-raleway">
+                      <DropdownMenuItem onClick={() => actions.run('archive')} className="group/menu">
                         <Archive className="mr-2 h-4 w-4" />
                         Archive
                       </DropdownMenuItem>

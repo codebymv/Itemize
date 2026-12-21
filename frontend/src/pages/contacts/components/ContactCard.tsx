@@ -104,7 +104,7 @@ export function ContactCard({
                             />
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                                    <Button variant="ghost" size="icon" className="h-9 w-9" aria-label={`More actions for ${name}`}>
+                                    <Button variant="ghost" size="iconToolbar" aria-label={`More actions for ${name}`}>
                                         <MoreHorizontal className="h-4 w-4" />
                                     </Button>
                                 </DropdownMenuTrigger>
@@ -180,13 +180,13 @@ export function ContactCard({
                             }}
                             className="text-xs sm:text-sm"
                         >
-                            <Edit className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
+                            <Edit className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                             <ExpandedRowActionLabel full="Edit contact" compact="Edit" />
                         </Button>
                         {contact.email && (
-                            <Button size="sm" className="bg-primary interaction-button--primary text-primary-foreground text-xs sm:text-sm" asChild>
+                            <Button size="sm" className="text-xs sm:text-sm" asChild>
                                 <a href={`mailto:${contact.email}`} onClick={(e) => e.stopPropagation()}>
-                                    <Mail className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
+                                    <Mail className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                                     <ExpandedRowActionLabel full="Email contact" compact="Email" />
                                 </a>
                             </Button>
@@ -200,7 +200,7 @@ export function ContactCard({
                             }}
                             className="text-xs sm:text-sm"
                         >
-                            <Trash2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
+                            <Trash2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                             <ExpandedRowActionLabel full="Delete contact" compact="Delete" />
                         </Button>
                     </ExpandedRowActions>

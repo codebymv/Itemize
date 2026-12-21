@@ -13,6 +13,7 @@ import { useBillingStatus } from '@/hooks/useBillingStatus';
 import { PLAN_METADATA } from '@/lib/subscription';
 import { useSubscriptionFeatures } from '@/contexts/SubscriptionContext';
 import { useToast } from '@/hooks/use-toast';
+import { Button } from '@/components/ui/button';
 import { useLaunch } from '@/contexts/launch-access';
 
 // ============================================
@@ -177,18 +178,12 @@ export function TrialStatusCard({ className }: TrialStatusCardProps) {
       ) : (
       <>
       <div className="pt-2">
-        <button
+        <Button
           onClick={handleSubscribe}
           disabled={isRedirecting}
-          className={cn(
-            'w-full sm:w-auto px-6 py-3 rounded-lg font-semibold text-white',
-            'bg-primary interaction-button--primary dark:hover:bg-primary',
-            'focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2',
-            'transition-colors duration-200',
-            'disabled:opacity-50 disabled:cursor-not-allowed',
-            'flex items-center justify-center gap-2'
-          )}
+          className="w-full sm:w-auto"
           aria-label="Subscribe now to continue service"
+          type="button"
         >
           {isRedirecting ? (
             <>
@@ -201,7 +196,7 @@ export function TrialStatusCard({ className }: TrialStatusCardProps) {
               <span>Subscribe Now</span>
             </>
           )}
-        </button>
+        </Button>
       </div>
 
       {/* Info Text */}

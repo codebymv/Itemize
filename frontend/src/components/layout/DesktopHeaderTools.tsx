@@ -363,7 +363,7 @@ export function HeaderSearch({
         placeholder={placeholder}
         value={value}
         onValueChange={onChange}
-        className="bg-muted/20 font-raleway focus:bg-background"
+        className="bg-muted/20 focus:bg-background"
       />
     </div>
   );
@@ -374,7 +374,7 @@ export function HeaderSearch({
       <div className="desktop-header-search__label">
         <Popover>
           <PopoverTrigger asChild>
-            <Button type="button" variant="outline" className="h-11 min-w-11 px-3" aria-label={label}>
+            <Button size="header" type="button" variant="outline" aria-label={label}>
               <Search aria-hidden="true" className="h-4 w-4" />
               <span>Search</span>
             </Button>
@@ -450,7 +450,7 @@ export function HeaderFilters({
                   <Button
                     type="button"
                     variant="outline"
-                    className="relative h-11 min-w-11 gap-0.5 px-2 font-light"
+                    className="relative h-11 min-w-11 gap-0.5 px-2"
                     aria-label={`${label}: ${compactLabel}`}
                   >
                     <span className="whitespace-nowrap">{compactLabel}</span>

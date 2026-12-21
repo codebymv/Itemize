@@ -167,7 +167,7 @@ export function BookingEditorDialog({
               bookingCreation.reset();
               onOpenChange(false);
             })} disabled={saving}>Cancel</Button>
-            <Button type="submit" disabled={saving || !selectedCalendar} aria-busy={saving || undefined} className="bg-primary text-primary-foreground interaction-button--primary">{saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{booking ? 'Reschedule' : 'Create booking'}</Button>
+            <Button type="submit" disabled={saving || !selectedCalendar} aria-busy={saving || undefined}>{saving && <Loader2 className="animate-spin" />}{booking ? 'Reschedule' : 'Create booking'}</Button>
           </ModalFooter>
         </form>
       </ModalContent>

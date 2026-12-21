@@ -94,7 +94,7 @@ const shareConfig = {
 
 const ShareLinkLabel = ({ help, itemLabel }: { help?: string; itemLabel: string }) => (
   <div className="flex items-center gap-1.5">
-    <Label className="font-raleway">Share Link</Label>
+    <Label>Share Link</Label>
     {help && (
       <TooltipProvider delayDuration={200}>
         <Tooltip>
@@ -255,9 +255,9 @@ export const ShareModal = <TId extends string | number>({
 
         <ModalBody className="space-y-4">
           <div className="space-y-2">
-            <Label className="font-raleway">Sharing</Label>
+            <Label>Sharing</Label>
             <div className="p-3 bg-muted rounded-md">
-              <p className="font-medium text-sm flex items-center gap-2 font-raleway">
+              <p className="font-medium text-sm flex items-center gap-2">
                 <Icon className={`h-4 w-4 ${config.iconClassName}`} />
                 {itemTitle}
               </p>

@@ -207,13 +207,13 @@ function NotificationPanel({
             <TooltipTrigger asChild>
               <Button
                 variant="ghost"
-                size="icon"
+                size="iconCompact"
                 aria-disabled={markAllUnavailable}
                 aria-label={markAllLabel}
                 onClick={() => {
                   if (!markAllUnavailable) onMarkAllRead();
                 }}
-                className="h-8 w-8 shrink-0 text-muted-foreground aria-disabled:cursor-default aria-disabled:opacity-50"
+                className="shrink-0 text-muted-foreground aria-disabled:cursor-default aria-disabled:opacity-50"
               >
                 {isMarkingAllRead ? (
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -256,7 +256,7 @@ function NotificationPanel({
               return (
                 <div key={notification.id}>
                   {showGroup && (
-                    <p className="bg-muted/40 px-4 py-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                    <p className="bg-muted/40 px-4 py-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
                       {group}
                     </p>
                   )}
@@ -287,7 +287,7 @@ function NotificationPanel({
                         {!notification.readAt && (
                           <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary" aria-label="Unread" />
                         )}
-                        <span className="whitespace-nowrap text-right text-[11px] leading-4 text-muted-foreground">
+                        <span className="whitespace-nowrap text-right text-xs leading-4 text-muted-foreground">
                           {formatNotificationAge(notification.createdAt)}
                         </span>
                       </span>

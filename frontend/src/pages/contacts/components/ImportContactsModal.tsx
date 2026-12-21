@@ -291,20 +291,20 @@ export function ImportContactsModal({ organizationId, onClose, onImported }: Imp
                 </ModalBody>
                 <ModalFooter>
                     {step === 'upload' && (
-                        <Button variant="outline" onClick={onClose} style={{ fontFamily: '"Raleway", sans-serif' }} aria-label="Cancel">Cancel</Button>
+                        <Button variant="outline" onClick={onClose} aria-label="Cancel">Cancel</Button>
                     )}
                     {step === 'preview' && (
                         <>
-                            <Button variant="outline" disabled={importPending} onClick={() => { resetImportKey(); setStep('upload'); setParsedData([]); }} style={{ fontFamily: '"Raleway", sans-serif' }} aria-label="Back to upload">
+                            <Button variant="outline" disabled={importPending} onClick={() => { resetImportKey(); setStep('upload'); setParsedData([]); }} aria-label="Back to upload">
                                 Back
                             </Button>
-                            <Button onClick={handleImport} disabled={importPending} aria-busy={importPending ? 'true' : undefined} className="bg-primary interaction-button--primary text-primary-foreground" style={{ fontFamily: '"Raleway", sans-serif' }} aria-label={`Import ${parsedData.length} contacts`}>
+                            <Button onClick={handleImport} disabled={importPending} aria-busy={importPending ? 'true' : undefined} aria-label={`Import ${parsedData.length} contacts`}>
                                 Import {parsedData.length} contacts
                             </Button>
                         </>
                     )}
                     {step === 'complete' && (
-                        <Button onClick={onClose} className="bg-primary interaction-button--primary text-primary-foreground" style={{ fontFamily: '"Raleway", sans-serif' }} aria-label="Close">Done</Button>
+                        <Button onClick={onClose} aria-label="Close">Done</Button>
                     )}
                 </ModalFooter>
             </ModalContent>

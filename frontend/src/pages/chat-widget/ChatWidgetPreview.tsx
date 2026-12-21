@@ -92,7 +92,7 @@ export function ChatWidgetPreview({ config }: { config: ChatWidgetPreviewConfig 
       </div>
 
       {config.show_branding ? (
-        <div className="border-t px-3 py-2 text-center text-[10px] text-slate-400">
+        <div className="border-t px-3 py-2 text-center text-xs text-slate-400">
           Powered by <span className="font-semibold text-slate-600">Itemize</span>
         </div>
       ) : null}

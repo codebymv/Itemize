@@ -59,7 +59,7 @@ export function SettingsLinkButton({ children, ...props }: Omit<ButtonProps, 'as
   return (
     <Button type="button" variant="outline" {...props}>
       {children}
-      <ArrowRight className="ml-2 h-4 w-4 text-icon-accent" aria-hidden="true" />
+      <ArrowRight className="text-icon-accent" aria-hidden="true" />
     </Button>
   );
 }
@@ -83,7 +83,7 @@ export function SettingsPlanGate({
         <p className="mt-2 max-w-md text-sm text-muted-foreground">{description}</p>
         <Button onClick={onViewPlans} className="mt-5">
           View plans
-          <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
+          <ArrowRight aria-hidden="true" />
         </Button>
       </CardContent>
     </Card>

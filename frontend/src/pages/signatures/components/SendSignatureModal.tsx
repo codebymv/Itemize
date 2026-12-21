@@ -193,12 +193,12 @@ export function SendSignatureModal({
           >
             {showPreview ? (
               <>
-                <EyeOff className="h-4 w-4 mr-1" />
+                <EyeOff />
                 Hide preview
               </>
             ) : (
               <>
-                <Eye className="h-4 w-4 mr-1" />
+                <Eye />
                 Show preview
               </>
             )}
@@ -211,9 +211,8 @@ export function SendSignatureModal({
             <Button
               onClick={handleSend}
               disabled={!canSend}
-              className="bg-primary interaction-button--primary text-primary-foreground"
             >
-              <Send className="h-4 w-4 mr-2" />
+              <Send />
               {sending ? 'Sending...' : 'Send request'}
             </Button>
           </div>

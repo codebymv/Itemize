@@ -1198,8 +1198,7 @@ export function ContentsPage() {
           <TooltipTrigger asChild>
             <DropdownMenuTrigger asChild>
               <Button
-                size="icon"
-                className="h-9 w-9 bg-primary p-0 text-primary-foreground interaction-button--primary"
+                size="iconToolbar"
                 aria-label="Add content"
               >
                 <Plus className="h-4 w-4" />
@@ -1213,7 +1212,7 @@ export function ContentsPage() {
           <TooltipTrigger asChild>
             <DropdownMenuTrigger asChild>
               <Button
-                className="h-11 min-w-11 gap-2 bg-primary px-3 font-light text-primary-foreground interaction-button--primary"
+                size="header"
                 aria-label="Add content"
               >
                 <Plus className="h-4 w-4" />
@@ -1226,8 +1225,7 @@ export function ContentsPage() {
       ) : (
         <DropdownMenuTrigger asChild>
           <Button
-            size="sm"
-            className="h-9 bg-primary px-3 font-light text-primary-foreground interaction-button--primary"
+            size="toolbar"
           >
             <Plus className="h-4 w-4" />
             <span>Add Content</span>
@@ -1366,8 +1364,8 @@ export function ContentsPage() {
           <Tooltip>
             <TooltipTrigger asChild>
               <Button
+                size="header"
                 variant="outline"
-                className="h-11 min-w-11 gap-2 px-3 font-light"
                 onClick={() => navigate("/canvas")}
                 aria-label="Open Canvas"
               >
@@ -1414,14 +1412,14 @@ export function ContentsPage() {
               action={
                 allItemsCount > 0 && hasActiveFilters ? (
                   <Button variant="outline" onClick={clearFilters}>
-                    <RotateCcw className="h-4 w-4 mr-2" />
+                    <RotateCcw />
                     Clear filters
                   </Button>
                 ) : (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button className="bg-primary interaction-button--primary text-primary-foreground">
-                        <Plus className="h-4 w-4 mr-2" />
+                      <Button>
+                        <Plus />
                         Add Content
                       </Button>
                     </DropdownMenuTrigger>

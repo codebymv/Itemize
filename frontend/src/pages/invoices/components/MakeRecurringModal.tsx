@@ -197,7 +197,6 @@ export function MakeRecurringModal({
                     <Button
                         onClick={handleSubmit}
                         disabled={!isValid || converting}
-                        className="bg-primary interaction-button--primary text-primary-foreground"
                     >
                         {converting ? 'Creating...' : 'Create schedule'}
                     </Button>

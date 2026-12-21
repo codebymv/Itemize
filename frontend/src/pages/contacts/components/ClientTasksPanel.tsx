@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { createClientTask, getClientTasks, transitionClientTask, updateClientTask, type ClientTask, type ClientTaskInput } from '@/services/clientTasksGraphql';
 import { GraphqlRequestError } from '@/services/graphqlClient';
+import { NativeSelect } from '@/components/ui/native-select';
 
 type Props={organizationId:number;contactId?:number;taskId?:number;createRequested?:boolean;onCloseCreate?:()=>void;onCanCreate?:(canCreate:boolean)=>void};
 const localDate = (value:string|null) => {
@@ -80,7 +81,7 @@ function TaskPanel({organizationId,contactId,taskId,createRequested=false,onClos
   return <Card id="client-tasks">
     <CardHeader><div className="flex flex-wrap items-center justify-between gap-3"><CardTitle>Follow-ups</CardTitle><div className="flex gap-2">{contactId && <Button variant="outline" asChild><Link to="/contacts?view=follow-ups">All follow-ups</Link></Button>}{!taskId && query.data?.canCreate && <Button disabled={locked} onClick={openCreate}>New task</Button>}</div></div></CardHeader>
     <CardContent className="space-y-4">
-      {!taskId && <div className="flex flex-wrap gap-3"><Label htmlFor="task-view">Show</Label><select id="task-view" value={view} disabled={locked} className="rounded-md border bg-background p-2" onChange={e=>{setView(e.target.value);setPage(1);}}><option value="all">All tasks</option><option value="mine">My tasks</option><option value="unassigned">Needs assignment</option><option value="overdue">Overdue</option>{!contactId&&<option value="unlinked">Without a client</option>}</select></div>}
+      {!taskId && <div className="flex flex-wrap items-center gap-3"><Label htmlFor="task-view">Show</Label><NativeSelect id="task-view" value={view} disabled={locked} className="w-auto" onChange={e=>{setView(e.target.value);setPage(1);}}><option value="all">All tasks</option><option value="mine">My tasks</option><option value="unassigned">Needs assignment</option><option value="overdue">Overdue</option>{!contactId&&<option value="unlinked">Without a client</option>}</NativeSelect></div>}
       {!modal && errorBox}
       {query.isPending?<p role="status">Loading follow-ups…</p>:query.isError?<div role="alert"><p>Follow-ups could not be loaded.</p><Button variant="outline" onClick={()=>void query.refetch()}>Retry</Button></div>:<>
         {query.data.nodes.length===0?<p className="text-sm text-muted-foreground">{taskId?'This task is unavailable. It may have been removed or you may not have access.':'No follow-ups in this view.'}</p>:<ul className="space-y-3">{query.data.nodes.map(task=><li key={task.id} id={`task-${task.id}`} className="space-y-2 rounded-md border p-3">
@@ -99,9 +100,9 @@ function TaskPanel({organizationId,contactId,taskId,createRequested=false,onClos
         <form className="flex min-h-0 flex-1 flex-col" onSubmit={e=>{e.preventDefault();void save();}}><ModalBody className="space-y-4">{errorBox}<fieldset disabled={locked} className="space-y-4">
           <div><Label htmlFor="task-title">Title</Label><Input id="task-title" required maxLength={255} value={form.title} onChange={e=>setForm({...form,title:e.target.value})}/></div>
           <div><Label htmlFor="task-description">Details</Label><Textarea id="task-description" maxLength={4000} value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/></div>
-          <div><Label htmlFor="task-owner">Assigned to</Label><select id="task-owner" className="w-full rounded-md border bg-background p-2" value={form.assignee} onChange={e=>setForm({...form,assignee:e.target.value})}>{(!editing||query.data?.canManage)&&<option value="">Unassigned</option>}{editing?.assignedToId&&!query.data?.assignees.some(a=>a.id===editing.assignedToId)&&<option value={editing.assignedToId}>Previous assignee — select an active member</option>}{query.data?.assignees.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></div>
+          <div><Label htmlFor="task-owner">Assigned to</Label><NativeSelect id="task-owner" value={form.assignee} onChange={e=>setForm({...form,assignee:e.target.value})}>{(!editing||query.data?.canManage)&&<option value="">Unassigned</option>}{editing?.assignedToId&&!query.data?.assignees.some(a=>a.id===editing.assignedToId)&&<option value={editing.assignedToId}>Previous assignee — select an active member</option>}{query.data?.assignees.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</NativeSelect></div>
           <div><Label htmlFor="task-due">Due date and time</Label><Input id="task-due" type="datetime-local" value={form.due} onChange={e=>setForm({...form,due:e.target.value})}/></div>
-          <div><Label htmlFor="task-priority">Priority</Label><select id="task-priority" className="w-full rounded-md border bg-background p-2" value={form.priority} onChange={e=>setForm({...form,priority:e.target.value})}>{['low','medium','high','urgent'].map(p=><option key={p} value={p}>{p}</option>)}</select></div>
+          <div><Label htmlFor="task-priority">Priority</Label><NativeSelect id="task-priority" value={form.priority} onChange={e=>setForm({...form,priority:e.target.value})}>{['low','medium','high','urgent'].map(p=><option key={p} value={p}>{p}</option>)}</NativeSelect></div>
         </fieldset></ModalBody><ModalFooter>
           <Button type="submit" disabled={locked||!form.title.trim()}>{busy?'Saving…':'Save task'}</Button>
         </ModalFooter></form>

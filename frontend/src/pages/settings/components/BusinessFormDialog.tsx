@@ -140,7 +140,7 @@ export const BusinessFormDialog: React.FC<BusinessFormDialogProps> = ({
                         onClick={() => businessFileInputRef.current?.click()}
                         disabled={uploadingLogo || saving}
                       >
-                        <Upload className="h-3 w-3 mr-1" />
+                        <Upload className="h-3 w-3" />
                         {editingBusiness ? 'Replace' : 'Change'}
                       </Button>
                       {editingBusiness && (
@@ -152,7 +152,7 @@ export const BusinessFormDialog: React.FC<BusinessFormDialogProps> = ({
                           disabled={uploadingLogo}
                           className="text-destructive hover:text-destructive"
                         >
-                          <Trash2 className="h-3 w-3 mr-1" />
+                          <Trash2 className="h-3 w-3" />
                           Remove
                         </Button>
                       )}
@@ -165,7 +165,7 @@ export const BusinessFormDialog: React.FC<BusinessFormDialogProps> = ({
                           disabled={uploadingLogo || saving}
                           className="text-destructive hover:text-destructive"
                         >
-                          <Trash2 className="h-3 w-3 mr-1" />
+                          <Trash2 className="h-3 w-3" />
                           Remove
                         </Button>
                       )}
@@ -178,10 +178,10 @@ export const BusinessFormDialog: React.FC<BusinessFormDialogProps> = ({
                     onClick={() => businessFileInputRef.current?.click()}
                     disabled={uploadingLogo || saving}
                   >
-                    <Upload className="h-4 w-4 mr-2" />
+                    <Upload />
                     {uploadingLogo ? (
                       <>
-                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        <Loader2 className="animate-spin" />
                         Uploading...
                       </>
                     ) : (
@@ -212,11 +212,10 @@ export const BusinessFormDialog: React.FC<BusinessFormDialogProps> = ({
             onClick={onSave}
             disabled={saving || uploadingLogo}
             aria-busy={saving || uploadingLogo || undefined}
-            className="bg-primary interaction-button--primary text-primary-foreground"
           >
             {saving ? (
               <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                <Loader2 className="animate-spin" />
                 Saving...
               </>
             ) : editingBusiness ? 'Save changes' : 'Add business'}

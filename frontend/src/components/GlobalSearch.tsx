@@ -454,7 +454,7 @@ export function GlobalSearch({ open, onClose, hasPaidAccess }: GlobalSearchProps
           event.preventDefault();
           inputRef.current?.focus();
         }}
-        className="top-0 flex h-dvh w-full max-w-none translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-border bg-popover p-0 text-popover-foreground shadow-2xl sm:top-32 sm:h-auto sm:max-h-[70vh] sm:min-h-[400px] sm:max-w-2xl sm:translate-y-0 sm:rounded-xl"
+        className="top-0 flex h-dvh w-full max-w-none translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-border bg-popover p-0 text-popover-foreground shadow-2xl sm:top-32 sm:h-auto sm:max-h-[70vh] sm:min-h-[400px] sm:max-w-2xl sm:translate-y-0 sm:rounded-lg"
       >
         <DialogTitle className="sr-only">Global search</DialogTitle>
         <div className="flex shrink-0 items-center gap-3 border-b border-border bg-popover p-4">

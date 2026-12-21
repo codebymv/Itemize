@@ -527,7 +527,7 @@ export default function FormEditorPage() {
     const moreActions = (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <Button variant="outline" className="h-11 min-w-11 gap-2 px-3 font-light" aria-label="Form actions">
+                <Button size="header" variant="outline" aria-label="Form actions">
                     <MoreHorizontal className="h-4 w-4" />
                     <HeaderActionLabel>More</HeaderActionLabel>
                 </Button>
@@ -549,7 +549,7 @@ export default function FormEditorPage() {
         </DropdownMenu>
     );
     const publishAction = (
-        <Button variant="outline" className="h-11 min-w-11 gap-2 px-3 font-light" onClick={() => void changeStatus()} disabled={changingStatus || settingsDirty || fieldsDirty} aria-label={form.status === 'published' ? 'Unpublish form' : 'Publish form'}>
+        <Button size="header" variant="outline" onClick={() => void changeStatus()} disabled={changingStatus || settingsDirty || fieldsDirty} aria-label={form.status === 'published' ? 'Unpublish form' : 'Publish form'}>
             {changingStatus ? <Loader2 className="h-4 w-4 animate-spin" /> : form.status === 'published' ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             <span className="hidden xl:inline">{form.status === 'published' ? 'Unpublish' : 'Publish'}</span>
         </Button>
@@ -750,8 +750,8 @@ export default function FormEditorPage() {
                                 <Card>
                                     <CardHeader className="flex flex-row items-center justify-between space-y-0">
                                         <SectionCardTitle icon={ListPlus}>Form fields</SectionCardTitle>
-                                        <Button size="sm" className="bg-primary text-primary-foreground interaction-button--primary" onClick={addField}>
-                                            <Plus className="mr-2 h-4 w-4" />
+                                        <Button size="sm" onClick={addField}>
+                                            <Plus />
                                             Add field
                                         </Button>
                                     </CardHeader>
@@ -946,7 +946,7 @@ export default function FormEditorPage() {
                                                         size="sm"
                                                         onClick={() => setSubmissionToDelete(submission)}
                                                     >
-                                                        <Trash2 className="h-4 w-4 mr-2" />
+                                                        <Trash2 />
                                                         Delete
                                                     </Button>
                                                 </div>
@@ -1002,7 +1002,7 @@ export default function FormEditorPage() {
                                 event.preventDefault();
                                 void confirmDeleteSubmission();
                             }}
-                            className="bg-destructive text-destructive-foreground interaction-button--destructive"
+                            variant="destructive"
                         >
                             {deletingSubmission && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
                             Delete

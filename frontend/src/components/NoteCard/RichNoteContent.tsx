@@ -477,7 +477,6 @@ export const RichNoteContent: React.FC<RichNoteContentProps> = ({
               <div
                 className="text-muted-foreground truncate text-xs md:text-xs"
                 style={{
-                  fontFamily: '"Raleway", sans-serif',
                   fontSize: 'inherit'
                 }}
               >

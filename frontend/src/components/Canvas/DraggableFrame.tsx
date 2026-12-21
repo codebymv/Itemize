@@ -238,7 +238,7 @@ export const DraggableFrame: React.FC<DraggableFrameProps> = ({
   return (
     <div
       ref={frameRef}
-      className="draggable-frame absolute flex flex-col rounded-xl border-2"
+      className="draggable-frame absolute flex flex-col rounded-lg border-2"
       data-testid={`frame-${frame.id}`}
       style={{
         left: frame.position_x,
@@ -303,17 +303,17 @@ export const DraggableFrame: React.FC<DraggableFrameProps> = ({
               className="h-8 max-w-xs bg-background"
               maxLength={200}
             />
-            <Button type="button" size="sm" variant="ghost" className="h-8 w-8 p-0" aria-label="Save frame title" onMouseDown={(event) => event.preventDefault()} onClick={() => void commitTitle()}>
+            <Button type="button" size="iconCompact" variant="ghost" aria-label="Save frame title" onMouseDown={(event) => event.preventDefault()} onClick={() => void commitTitle()}>
               <Check className="h-4 w-4" aria-hidden="true" />
             </Button>
-            <Button type="button" size="sm" variant="ghost" className="h-8 w-8 p-0" aria-label="Cancel renaming" onMouseDown={(event) => event.preventDefault()} onClick={() => setIsEditingTitle(false)}>
+            <Button type="button" size="iconCompact" variant="ghost" aria-label="Cancel renaming" onMouseDown={(event) => event.preventDefault()} onClick={() => setIsEditingTitle(false)}>
               <X className="h-4 w-4" aria-hidden="true" />
             </Button>
           </div>
         ) : (
           <button
             type="button"
-            className="interaction-control min-w-0 max-w-[50%] shrink truncate rounded px-1 text-left font-raleway font-semibold text-foreground hover:bg-background/60"
+            className="interaction-control min-w-0 max-w-[50%] shrink truncate rounded px-1 text-left font-semibold text-foreground hover:bg-background/60"
             onClick={() => setIsEditingTitle(true)}
             title="Rename frame"
           >
@@ -348,22 +348,22 @@ export const DraggableFrame: React.FC<DraggableFrameProps> = ({
         />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button type="button" variant="ghost" size="sm" className="h-8 w-8 p-0" aria-label="Frame actions">
+            <Button type="button" variant="ghost" size="iconCompact" aria-label="Frame actions">
               <MoreVertical className="h-4 w-4" aria-hidden="true" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={() => setIsEditingTitle(true)} className="font-raleway">
+            <DropdownMenuItem onClick={() => setIsEditingTitle(true)}>
               <Pencil className="mr-2 h-4 w-4" aria-hidden="true" />
               Rename
             </DropdownMenuItem>
             {onArchive && (
-              <DropdownMenuItem onClick={() => onArchive(frame.id)} className="font-raleway">
+              <DropdownMenuItem onClick={() => onArchive(frame.id)}>
                 <Archive className="mr-2 h-4 w-4" aria-hidden="true" />
                 Archive frame
               </DropdownMenuItem>
             )}
-            <DropdownMenuItem onClick={() => setShowDelete(true)} variant="destructive" className="font-raleway">
+            <DropdownMenuItem onClick={() => setShowDelete(true)} variant="destructive">
               <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" />
               Delete frame
             </DropdownMenuItem>

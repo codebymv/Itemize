@@ -599,7 +599,7 @@ export function InboxPage() {
                                             type="button"
                                             variant="ghost"
                                             size="icon"
-                                            className="h-11 w-11 shrink-0 md:hidden"
+                                            className="shrink-0 md:hidden"
                                             aria-label="Back to conversations"
                                             onClick={() => {
                                                 setSelectedConversation(null);
@@ -636,7 +636,7 @@ export function InboxPage() {
                                     </div>
                                     <div className="flex items-center gap-2">
                                         <Button variant="outline" size="sm" onClick={handleCloseConversation}>
-                                            <Archive className="h-4 w-4 mr-2" />Close
+                                            <Archive />Close
                                         </Button>
                                     </div>
                                 </div>
@@ -755,7 +755,6 @@ export function InboxPage() {
                                             onClick={handleSendMessage}
                                             disabled={sendingMessage || !newMessage.trim()}
                                             aria-busy={sendingMessage}
-                                            className="bg-primary interaction-button--primary"
                                         >
                                             Send
                                         </Button>

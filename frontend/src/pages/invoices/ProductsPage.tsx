@@ -532,7 +532,7 @@ export function ProductsPage() {
                                             </div>
                                             <DropdownMenu>
                                                 <DropdownMenuTrigger asChild>
-                                                    <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Product actions">
+                                                    <Button variant="ghost" size="iconCompact" aria-label="Product actions">
                                                         <MoreHorizontal className="h-4 w-4" />
                                                     </Button>
                                                 </DropdownMenuTrigger>
@@ -725,7 +725,6 @@ export function ProductsPage() {
                         <Button
                             onClick={handleSave}
                             disabled={saving || !formData.name}
-                            className="bg-primary interaction-button--primary text-primary-foreground"
                             aria-busy={saving || undefined}
                         >
                             {saving ? 'Saving...' : editingProduct ? 'Save Changes' : 'Create Product'}

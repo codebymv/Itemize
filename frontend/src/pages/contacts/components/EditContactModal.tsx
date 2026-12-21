@@ -112,7 +112,7 @@ export function EditContactModal({
             {/* Basic Info */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="first_name" style={{ fontFamily: '"Raleway", sans-serif' }}>First Name</Label>
+                <Label htmlFor="first_name">First Name</Label>
                 <Input
                   id="first_name"
                   value={formData.first_name}
@@ -121,7 +121,7 @@ export function EditContactModal({
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="last_name" style={{ fontFamily: '"Raleway", sans-serif' }}>Last Name</Label>
+                <Label htmlFor="last_name">Last Name</Label>
                 <Input
                   id="last_name"
                   value={formData.last_name}
@@ -132,7 +132,7 @@ export function EditContactModal({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="email" style={{ fontFamily: '"Raleway", sans-serif' }}>Email</Label>
+              <Label htmlFor="email">Email</Label>
               <Input
                 id="email"
                 type="email"
@@ -155,7 +155,7 @@ export function EditContactModal({
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="company" style={{ fontFamily: '"Raleway", sans-serif' }}>Company</Label>
+                <Label htmlFor="company">Company</Label>
                 <Input
                   id="company"
                   value={formData.company}
@@ -175,7 +175,7 @@ export function EditContactModal({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="status" style={{ fontFamily: '"Raleway", sans-serif' }}>Status</Label>
+              <Label htmlFor="status">Status</Label>
               <Select
                 value={formData.status}
                 onValueChange={(value) => handleChange('status', value)}
@@ -227,14 +227,12 @@ export function EditContactModal({
           </ModalBody>
 
           <ModalFooter>
-            <Button type="button" variant="outline" onClick={() => dismissIfIdle(onClose)} disabled={loading} style={{ fontFamily: '"Raleway", sans-serif' }} aria-label="Cancel">
+            <Button type="button" variant="outline" onClick={() => dismissIfIdle(onClose)} disabled={loading} aria-label="Cancel">
               Cancel
             </Button>
             <Button 
               type="submit" 
               disabled={loading}
-              className="bg-primary interaction-button--primary text-primary-foreground"
-              style={{ fontFamily: '"Raleway", sans-serif' }}
               aria-busy={loading || undefined}
             >
               {loading ? 'Saving...' : 'Save Changes'}

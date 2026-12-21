@@ -94,7 +94,7 @@ export function ContactCatalogPicker({
           <span className="min-w-0 truncate">
             {selectedContact ? contactCatalogLabel(selectedContact) : placeholder}
           </span>
-          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <ChevronsUpDown className="shrink-0 text-muted-foreground" aria-hidden="true" />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-[min(24rem,calc(100vw-2rem))] p-0">
@@ -159,7 +159,7 @@ export function ContactCatalogPicker({
                   disabled={catalogQuery.isFetchingNextPage}
                 >
                   {catalogQuery.isFetchingNextPage && (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                    <Loader2 className="animate-spin" aria-hidden="true" />
                   )}
                   Load more contacts
                 </Button>

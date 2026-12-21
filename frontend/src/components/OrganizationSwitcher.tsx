@@ -49,7 +49,7 @@ export const OrganizationSwitcher = () => {
         <Button
           variant="outline"
           size="sm"
-          className="h-11 min-w-11 max-w-48 gap-2"
+          className="h-11 min-w-11 max-w-48"
           disabled={isSwitching || pending}
           aria-busy={isSwitching || pending ? 'true' : undefined}
           aria-label={`Current organization: ${organization.name}`}

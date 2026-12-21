@@ -279,7 +279,7 @@ export function PricingCards({
                         <div
                             key={planId}
                             className={cn(
-                                'relative rounded-2xl p-6 flex flex-col border',
+                                'relative rounded-lg p-6 flex flex-col border',
                                 isHighlighted
                                     ? cn(highlightedBg, highlightedBorder, 'text-white')
                                     : cn(cardBg, cardBorder)

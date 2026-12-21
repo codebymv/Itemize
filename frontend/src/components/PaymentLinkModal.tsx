@@ -118,12 +118,12 @@ export const PaymentLinkModal: React.FC<PaymentLinkModalProps> = ({
                 <ModalBody className="space-y-4">
                     {/* Invoice info display */}
                     <div className="space-y-2">
-                        <Label className="font-raleway">Invoice</Label>
+                        <Label>Invoice</Label>
                         <div className="p-3 bg-muted rounded-md">
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-2">
                                     <FileText className="h-4 w-4 text-slate-500" />
-                                    <span className="font-medium text-sm font-raleway">
+                                    <span className="font-medium text-sm">
                                         {invoiceNumber}
                                     </span>
                                 </div>
@@ -131,7 +131,7 @@ export const PaymentLinkModal: React.FC<PaymentLinkModalProps> = ({
                                     {formatCurrency(amountDue)}
                                 </span>
                             </div>
-                            <div className="mt-1 text-xs text-muted-foreground font-raleway">
+                            <div className="mt-1 text-xs text-muted-foreground">
                                 {customerName} • Due {formatDateOnly(dueDate)}
                             </div>
                         </div>
@@ -139,7 +139,7 @@ export const PaymentLinkModal: React.FC<PaymentLinkModalProps> = ({
 
                     {/* Payment link section */}
                     <div className="space-y-2">
-                        <Label className="font-raleway">Payment Link</Label>
+                        <Label>Payment Link</Label>
                         <div className="flex space-x-2">
                             <Input
                                 value={isLoading ? 'Generating payment link...' : (error ? 'Failed to generate link' : (paymentUrl || ''))}
@@ -172,7 +172,7 @@ export const PaymentLinkModal: React.FC<PaymentLinkModalProps> = ({
                                 <ExternalLink className="h-4 w-4" />
                             </Button>
                         </div>
-                        <p className="text-xs text-gray-500 font-raleway">
+                        <p className="text-xs text-gray-500">
                             Send this link to your customer to accept payment via Stripe
                         </p>
                     </div>
@@ -185,7 +185,6 @@ export const PaymentLinkModal: React.FC<PaymentLinkModalProps> = ({
                                 variant="outline"
                                 onClick={generateLink}
                                 disabled={isLoading}
-                                className="font-raleway"
                             >
                                 Try Again
                             </Button>

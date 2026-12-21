@@ -403,11 +403,11 @@ export function DeleteDialog({
     <AlertDialog open={open} onOpenChange={handleOpenChange}>
       <AlertDialogContent className="sm:max-w-[425px]">
         <AlertDialogHeader>
-          <AlertDialogTitle className="flex items-center gap-2 font-raleway">
+          <AlertDialogTitle className="flex items-center gap-2">
             <AlertTriangle className="h-5 w-5 text-destructive" />
             {displayTitle}
           </AlertDialogTitle>
-          <AlertDialogDescription className="font-raleway">
+          <AlertDialogDescription>
             {displayDescription}
           </AlertDialogDescription>
         </AlertDialogHeader>
@@ -415,11 +415,11 @@ export function DeleteDialog({
         {shouldShowPreview && (
           <div className="space-y-4">
             <div className="space-y-2">
-              <label className="text-sm font-medium font-raleway">
+              <p className="text-sm font-medium">
                 {config.typeLabel} to delete
-              </label>
+              </p>
               <div className="p-3 bg-muted rounded-md border">
-                <p className="font-medium text-sm flex items-center gap-2 font-raleway">
+                <p className="font-medium text-sm flex items-center gap-2">
                   {itemIcon || (
                     <ItemIcon 
                       className="h-4 w-4" 
@@ -436,7 +436,7 @@ export function DeleteDialog({
         <AlertDialogFooter>
           <AlertDialogCancel 
             disabled={isLoading}
-            className="font-raleway"
+           
           >
             {cancelText}
           </AlertDialogCancel>
@@ -444,7 +444,7 @@ export function DeleteDialog({
             onClick={handleConfirm}
             disabled={isLoading}
             aria-busy={isLoading ? 'true' : undefined}
-            className="bg-destructive interaction-button--destructive text-destructive-foreground font-raleway"
+            variant="destructive"
           >
             {isLoading ? (
               <>

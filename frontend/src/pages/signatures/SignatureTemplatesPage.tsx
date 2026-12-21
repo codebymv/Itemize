@@ -309,8 +309,7 @@ export default function SignatureTemplatesPage() {
                             <div className="flex items-center gap-2 flex-shrink-0">
                               <Button
                                 variant="ghost"
-                                size="sm"
-                                className="h-8 w-8 p-0"
+                                size="iconCompact"
                                 aria-label={isExpanded ? `Collapse ${template.title}` : `Expand ${template.title}`}
                                 aria-expanded={isExpanded}
                                 onClick={(e) => void handleToggleExpand(template.id, e)}
@@ -319,7 +318,7 @@ export default function SignatureTemplatesPage() {
                               </Button>
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                                  <Button variant="ghost" className="h-8 w-8 p-0" aria-label={`Actions for ${template.title}`}>
+                                  <Button size="iconCompact" variant="ghost" aria-label={`Actions for ${template.title}`}>
                                     <MoreVertical className="h-4 w-4" />
                                   </Button>
                                 </DropdownMenuTrigger>
@@ -368,12 +367,12 @@ export default function SignatureTemplatesPage() {
                                 }}
                                 className="text-xs sm:text-sm"
                               >
-                                <Eye className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
+                                <Eye className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                                 <ExpandedRowActionLabel full="View template" compact="View" />
                               </Button>
                               <Button
                                 size="sm"
-                                className="bg-primary interaction-button--primary text-primary-foreground text-xs sm:text-sm"
+                                className="text-xs sm:text-sm"
                                 disabled={creating}
                                 aria-busy={creating || undefined}
                                 onClick={(e) => {
@@ -383,9 +382,9 @@ export default function SignatureTemplatesPage() {
                                 }}
                               >
                                 {template.is_ready ? (
-                                  <Send className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
+                                  <Send className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                                 ) : (
-                                  <AlertCircle className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
+                                  <AlertCircle className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                                 )}
                                 <ExpandedRowActionLabel
                                   full={template.is_ready ? 'Use Template' : 'Finish Setup'}
@@ -394,14 +393,14 @@ export default function SignatureTemplatesPage() {
                               </Button>
                               <Button
                                 size="sm"
-                                variant="outline"
-                                className="text-destructive border-destructive/30 interaction-button--destructive-ghost focus:text-destructive text-xs sm:text-sm"
+                                variant="destructiveOutline"
+                                className="text-xs sm:text-sm"
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   setDeleteTemplateId(template.id);
                                 }}
                               >
-                                <Trash2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
+                                <Trash2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                                 <ExpandedRowActionLabel full="Delete template" compact="Delete" />
                               </Button>
                             </ExpandedRowActions>

@@ -153,7 +153,7 @@ export function ReputationWidgetsPage() {
                       <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground"><span>{getReputationPlatformLabel(widget.widget_type)}</span><span>{widget.min_rating}+ stars</span><span>Up to {widget.max_reviews} reviews</span></div>
                     </div>
                     <DropdownMenu>
-                      <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="h-9 w-9 shrink-0" aria-label={`More actions for ${widget.name}`} onClick={event => event.stopPropagation()}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                      <DropdownMenuTrigger asChild><Button variant="ghost" size="iconToolbar" className="shrink-0" aria-label={`More actions for ${widget.name}`} onClick={event => event.stopPropagation()}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
                       <DropdownMenuContent align="end" onClick={event => event.stopPropagation()}>
                         <DropdownMenuItem onClick={() => navigate(`/review-widgets/${widget.id}`)}><Pencil className="mr-2 h-4 w-4" />Edit</DropdownMenuItem>
                         <DropdownMenuItem onClick={() => void copyEmbedCode(widget)}><Copy className="mr-2 h-4 w-4" />Copy embed code</DropdownMenuItem>

@@ -19,7 +19,7 @@ export const ListProgressBar: React.FC<ListProgressBarProps> = ({
         className="h-2 mb-1"
         indicatorStyle={{ backgroundColor: 'var(--list-color)' }}
       />
-      <div className="text-xs text-gray-500 dark:text-white" style={{ fontFamily: '"Raleway", sans-serif' }}>
+      <div className="text-xs text-gray-500 dark:text-white">
         {completedItems} of {totalItems} completed
       </div>
     </div>

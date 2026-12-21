@@ -183,8 +183,7 @@ export function LineItemsTable({
                 {lineItems.length > 1 && (
                   <Button
                     variant="ghost"
-                    size="icon"
-                    className="h-8 w-8"
+                    size="iconCompact"
                     onClick={() => onRemoveLineItem(item.id)}
                     aria-label="Remove line item"
                   >
@@ -202,7 +201,7 @@ export function LineItemsTable({
           className="mt-4 border-primary/20 text-icon-accent hover:bg-theme-tint hover:text-primary dark:border-primary/40 dark:hover:bg-theme-tint/40 dark:hover:text-icon-accent"
           onClick={onAddLineItem}
         >
-          <Plus className="h-4 w-4 mr-2" />
+          <Plus />
           Add an item
         </Button>
       </CardContent>

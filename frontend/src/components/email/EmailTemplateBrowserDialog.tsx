@@ -137,7 +137,7 @@ export function EmailTemplateBrowserDialog<T extends EmailTemplateBrowserItem>({
             <div className="ml-auto flex shrink-0 items-center gap-2">
               {headerAction}
               <DialogClose asChild>
-                <Button type="button" variant="ghost" size="icon" className="h-8 w-8" aria-label="Close template browser">
+                <Button type="button" variant="ghost" size="iconCompact" aria-label="Close template browser">
                   <X className="h-4 w-4" />
                 </Button>
               </DialogClose>
@@ -212,8 +212,8 @@ export function EmailTemplateBrowserDialog<T extends EmailTemplateBrowserItem>({
                           </span>
                         </button>
                         <div className="flex shrink-0 items-center gap-1 pr-2">
-                          {renderPreview && <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-icon-accent hover:bg-primary/10 hover:text-primary dark:hover:text-icon-accent" onClick={() => setPreviewId(item.id)} aria-label={`Preview ${item.name}`}><Eye className="h-4 w-4" /></Button>}
-                          {onEdit && <Button type="button" variant="ghost" size="sm" className="hidden h-8 sm:inline-flex" onClick={() => onEdit(item)}>Edit</Button>}
+                          {renderPreview && <Button type="button" variant="ghost" size="iconCompact" className="text-icon-accent hover:bg-primary/10 hover:text-primary dark:hover:text-icon-accent" onClick={() => setPreviewId(item.id)} aria-label={`Preview ${item.name}`}><Eye className="h-4 w-4" /></Button>}
+                          {onEdit && <Button type="button" variant="ghost" size="compact" className="hidden sm:inline-flex" onClick={() => onEdit(item)}>Edit</Button>}
                         </div>
                       </div>
                     );
@@ -238,7 +238,7 @@ export function EmailTemplateBrowserDialog<T extends EmailTemplateBrowserItem>({
                   <p className="truncate text-sm font-medium">{previewItem.name}</p>
                   <p className="truncate text-xs text-muted-foreground">{previewItem.subject}</p>
                 </div>
-                <Button type="button" size="sm" className="bg-primary text-primary-foreground interaction-button--primary" onClick={() => choose(previewItem)}>Use template</Button>
+                <Button type="button" size="sm" onClick={() => choose(previewItem)}>Use template</Button>
               </div>
               <div className="min-h-0 flex-1 overflow-hidden p-3 sm:p-4">{renderPreview(previewItem)}</div>
             </section>

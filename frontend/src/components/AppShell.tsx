@@ -226,8 +226,9 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
                                     <Button
+                                      size="icon"
                                       variant="ghost"
-                                      className="relative h-11 w-11 rounded-full p-0"
+                                      className="relative rounded-full"
                                       aria-label={`Account menu for ${currentUser.name || currentUser.email}`}
                                     >
                                         <UserAvatar avatarKey={currentUser.avatarKey} name={currentUser.name} email={currentUser.email} className="h-11 w-11" />

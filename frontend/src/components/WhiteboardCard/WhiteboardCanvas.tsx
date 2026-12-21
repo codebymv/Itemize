@@ -633,22 +633,22 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
               <div className="flex items-center gap-1 p-1 rounded-md border bg-card border-border">
                 <Button
                   variant="ghost"
-                  size="sm"
+                  size="iconCompact"
                   onClick={() => handleToolChange('pen')}
                   aria-label="Pen"
                   title="Pen (B)"
-                  className={cn("h-8 w-8 p-0 text-foreground", currentTool === 'pen' && 'interaction-button--primary')}
+                  className={cn("text-foreground", currentTool === 'pen' && 'interaction-button--primary')}
                   style={currentTool === 'pen' ? accentFill(accent) : undefined}
                 >
                   <Brush className="h-4 w-4" />
                 </Button>
                 <Button
                   variant="ghost"
-                  size="sm"
+                  size="iconCompact"
                   onClick={() => handleToolChange('eraser')}
                   aria-label="Eraser"
                   title="Eraser (E)"
-                  className={cn("h-8 w-8 p-0 text-foreground", currentTool === 'eraser' && 'interaction-button--primary')}
+                  className={cn("text-foreground", currentTool === 'eraser' && 'interaction-button--primary')}
                   style={currentTool === 'eraser' ? accentFill(accent) : undefined}
                 >
                   <Eraser className="h-4 w-4" />
@@ -691,32 +691,32 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
             <div className="flex-shrink-0 flex items-center gap-1">
               <Button
                 variant="ghost"
-                size="sm"
+                size="iconCompact"
                 onClick={handleUndo}
                 aria-label="Undo"
                 title="Undo (Ctrl+Z)"
-                className="h-8 w-8 p-0 text-foreground"
+                className="text-foreground"
               >
                 <Undo className="h-4 w-4" />
               </Button>
               <Button
                 variant="ghost"
-                size="sm"
+                size="iconCompact"
                 onClick={handleRedo}
                 aria-label="Redo"
                 title="Redo (Ctrl+Y)"
-                className="h-8 w-8 p-0 text-foreground"
+                className="text-foreground"
               >
                 <Redo className="h-4 w-4" />
               </Button>
               <Button
                 variant="ghost"
-                size="sm"
+                size="iconCompact"
                 onClick={() => setShowClearConfirm(true)}
                 disabled={clearPending}
                 aria-label="Clear canvas"
                 title="Clear canvas"
-                className="h-8 w-8 p-0 text-foreground"
+                className="text-foreground"
               >
                 <X className="h-4 w-4" />
               </Button>
@@ -784,7 +784,7 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
           >
             <div className="flex items-center justify-between">
               <div
-                className="text-muted-foreground truncate text-xs md:text-xs font-raleway"
+                className="text-muted-foreground truncate text-xs md:text-xs"
                 style={{ 
                   fontSize: 'inherit'
                 }}

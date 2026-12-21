@@ -41,7 +41,7 @@ export const SharedNoteCard: React.FC<SharedNoteCardProps> = ({ noteData, isLive
         return <br key={index} />;
       }
       return (
-        <p key={index} className="text-sm mb-2 last:mb-0 font-raleway">
+        <p key={index} className="text-sm mb-2 last:mb-0">
           {line}
         </p>
       );

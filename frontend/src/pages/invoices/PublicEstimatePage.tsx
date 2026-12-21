@@ -121,7 +121,7 @@ export default function PublicEstimatePage() {
         <div className="grid min-h-[calc(100vh-4rem)] place-items-center p-6">
           <BrandedPublicCard className="w-full max-w-md">
             <CardContent padTop className="space-y-4 text-center">
-              <div className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-muted">
+              <div className="mx-auto grid h-12 w-12 place-items-center rounded-lg bg-muted">
                 <FileText className="h-6 w-6 text-muted-foreground" />
               </div>
               <h1 className="text-xl font-semibold">Estimate unavailable</h1>
@@ -157,7 +157,7 @@ export default function PublicEstimatePage() {
       <BrandedPublicContainer>
         {terminal && !responseBannerDismissed && (
           <div
-            className={`flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between ${
+            className={`flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between ${
               estimate.status === 'accepted'
                 ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
                 : 'border-destructive/30 bg-destructive/10 text-destructive'
@@ -177,8 +177,8 @@ export default function PublicEstimatePage() {
               <Button
                 type="button"
                 variant="ghost"
-                size="icon"
-                className="h-8 w-8 shrink-0 text-current hover:bg-current/10 hover:text-current"
+                size="iconCompact"
+                className="shrink-0 text-current hover:bg-current/10 hover:text-current"
                 aria-label="Dismiss response confirmation"
                 onClick={dismissResponseBanner}
               >
@@ -193,7 +193,7 @@ export default function PublicEstimatePage() {
             <section className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-1 border-b border-border bg-muted/25 p-6 sm:gap-x-8 sm:p-8">
               <p className="self-end text-xs uppercase tracking-wider text-muted-foreground">Prepared by</p>
               <div className="flex flex-col items-end text-right">
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-primary-foreground shadow-sm sm:text-xs">
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-primary-foreground shadow-sm sm:text-xs">
                   <span className="tabular-nums">{estimate.number}</span>
                 </div>
               </div>
@@ -336,10 +336,10 @@ export default function PublicEstimatePage() {
               </div>
               <div className="flex flex-col-reverse gap-3 sm:shrink-0 sm:flex-row">
                 <Button variant="outline" onClick={() => setConfirming('decline')} disabled={!!pending} aria-busy={pending === 'decline' ? 'true' : undefined}>
-                  {pending === 'decline' && <Loader2 aria-hidden="true" className="mr-2 h-4 w-4 animate-spin" />}Decline
+                  {pending === 'decline' && <Loader2 aria-hidden="true" className="animate-spin" />}Decline
                 </Button>
                 <Button onClick={() => setConfirming('accept')} disabled={!!pending} aria-busy={pending === 'accept' ? 'true' : undefined}>
-                  {pending === 'accept' && <Loader2 aria-hidden="true" className="mr-2 h-4 w-4 animate-spin" />}Accept estimate
+                  {pending === 'accept' && <Loader2 aria-hidden="true" className="animate-spin" />}Accept estimate
                 </Button>
               </div>
             </CardContent>
@@ -367,9 +367,7 @@ export default function PublicEstimatePage() {
           <AlertDialogFooter>
             <AlertDialogCancel disabled={actionPending}>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              className={confirming === 'decline'
-                ? 'bg-destructive text-destructive-foreground interaction-button--destructive'
-                : undefined}
+              variant={confirming === 'decline' ? 'destructive' : 'brand'}
               disabled={actionPending}
               aria-busy={actionPending || undefined}
               onClick={() => confirming && void respond(confirming)}

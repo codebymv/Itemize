@@ -37,7 +37,7 @@ export const ListAISuggestionButton: React.FC<ListAISuggestionButtonProps> = ({
           )}
           style={aiEnabled ? { borderColor: accent.color } : undefined}
         >
-          <Sparkles className={cn("h-4 w-4 mr-1", !aiEnabled && "text-gray-400")} style={aiEnabled ? accentInk(accent) : undefined} />
+          <Sparkles className={cn("h-4 w-4 ", !aiEnabled && "text-gray-400")} style={aiEnabled ? accentInk(accent) : undefined} />
           {isLoadingSuggestions ? "Thinking..." : 
             aiEnabled 
               ? (currentSuggestion ? "Add Suggestion" : "Get AI Suggestions")

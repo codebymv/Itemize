@@ -344,7 +344,7 @@ function WorkspaceEstimates({ organization }: { organization: ReturnType<typeof 
                                                         />
                                                         <DropdownMenu>
                                                             <DropdownMenuTrigger asChild onClick={(event) => event.stopPropagation()}>
-                                                                <Button variant="ghost" size="icon" className="h-9 w-9" aria-label="Estimate actions">
+                                                                <Button variant="ghost" size="iconToolbar" aria-label="Estimate actions">
                                                                     <MoreVertical className="h-4 w-4" />
                                                                 </Button>
                                                             </DropdownMenuTrigger>
@@ -421,18 +421,18 @@ function WorkspaceEstimates({ organization }: { organization: ReturnType<typeof 
                                             <div className="border-t bg-muted/30 px-6 py-6">
                                                 <ExpandedRowActions>
                                                     <Button variant="outline" size="sm" onClick={() => navigate(`/estimates/${estimate.id}`)}>
-                                                        <Pencil className="mr-2 h-4 w-4" />
+                                                        <Pencil />
                                                         <ExpandedRowActionLabel full={locked ? 'View estimate' : 'Edit estimate'} compact={locked ? 'View' : 'Edit'} />
                                                     </Button>
                                                     {sendOffered && estimate.status === 'draft' && (
                                                         <Button size="sm" disabled={sendingEstimateId !== null} aria-busy={sendingEstimateId === estimate.id} onClick={() => handleSendEstimate(estimate.id)}>
-                                                            <Send className="mr-2 h-4 w-4" />
+                                                            <Send />
                                                             <ExpandedRowActionLabel full="Send estimate" compact="Send" />
                                                         </Button>
                                                     )}
                                                     {estimate.status === 'accepted' && !estimate.converted_invoice_id && (
                                                         <Button size="sm" onClick={() => handleConvertToInvoice(estimate.id)}>
-                                                            <ArrowRight className="mr-2 h-4 w-4" />
+                                                            <ArrowRight />
                                                             <ExpandedRowActionLabel full="Convert to invoice" compact="Convert" />
                                                         </Button>
                                                     )}

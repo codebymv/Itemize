@@ -364,7 +364,7 @@ export function PipelinesPage() {
         {pipeline.is_default && (
           <Badge
             variant="secondary"
-            className="h-5 shrink-0 px-1.5 text-[10px] font-light"
+            className="h-5 shrink-0 px-1.5 text-xs font-normal"
           >
             Default
           </Badge>
@@ -390,7 +390,7 @@ export function PipelinesPage() {
               {!compact && activePipelineForEditing.is_default && (
                 <Badge
                   variant="secondary"
-                  className="pipeline-selector__selected-default h-5 shrink-0 px-1.5 text-[10px] font-light"
+                  className="pipeline-selector__selected-default h-5 shrink-0 px-1.5 text-xs font-normal"
                 >
                   Default
                 </Badge>
@@ -408,8 +408,8 @@ export function PipelinesPage() {
         <TooltipTrigger asChild>
           <DropdownMenuTrigger asChild>
             <Button
+              size="header"
               variant="outline"
-              className="h-11 min-w-11 gap-2 px-3 font-light"
               aria-label="Pipeline actions"
             >
               <MoreHorizontal className="h-4 w-4" />
@@ -637,10 +637,9 @@ export function PipelinesPage() {
                 <DropdownMenuTrigger asChild>
                   <Button
                     type="button"
-                    className="h-11 font-light"
                     aria-label="Show another pipeline"
                   >
-                    <CornerRightDown className="mr-2 h-4 w-4" />
+                    <CornerRightDown />
                     Show another pipeline
                   </Button>
                 </DropdownMenuTrigger>

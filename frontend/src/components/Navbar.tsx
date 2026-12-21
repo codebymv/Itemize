@@ -129,7 +129,7 @@ const Navbar: React.FC = () => {
             {currentUser ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="relative h-11 w-11 rounded-full p-0" aria-label={`Account menu for ${currentUser.name || currentUser.email}`}>
+                  <Button size="icon" variant="ghost" className="relative rounded-full" aria-label={`Account menu for ${currentUser.name || currentUser.email}`}>
                     <UserAvatar avatarKey={currentUser.avatarKey} name={currentUser.name} email={currentUser.email} className="h-11 w-11" />
                   </Button>
                 </DropdownMenuTrigger>

@@ -88,6 +88,8 @@ import { ExpandedRowActionLabel, ExpandedRowActions } from '@/components/ui/expa
 import { useRevenueFlowPreferences } from '@/hooks/useRevenueFlowPreferences';
 import { useSingleFlightAction } from '@/hooks/useSingleFlightAction';
 import { useStableMutationKey } from '@/hooks/useStableMutationKey';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
 
 type Payment = InvoicePayment;
 
@@ -684,8 +686,7 @@ export function PaymentsPage() {
                                                     {/* Chevron - Collapsible Trigger */}
                                                     <Button 
                                                         variant="ghost" 
-                                                        size="sm" 
-                                                        className="h-8 w-8 p-0"
+                                                        size="iconCompact"
                                                         aria-label={isExpanded ? 'Collapse payment details' : 'Expand payment details'}
                                                         onClick={(e) => {
                                                             e.stopPropagation();
@@ -700,7 +701,7 @@ export function PaymentsPage() {
                                                     {/* Dropdown Menu */}
                                                     <DropdownMenu>
                                                         <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                                                            <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Payment actions">
+                                                            <Button variant="ghost" size="iconCompact" aria-label="Payment actions">
                                                                 <MoreVertical className="h-4 w-4" />
                                                             </Button>
                                                         </DropdownMenuTrigger>
@@ -803,7 +804,7 @@ export function PaymentsPage() {
                                                                     navigate(`/invoices/${payment.invoice_id}`);
                                                                 }}
                                                             >
-                                                                <Receipt className="h-4 w-4 mr-2" />
+                                                                <Receipt />
                                                                 <ExpandedRowActionLabel full="View Invoice" compact="Invoice" />
                                                             </Button>
                                                         )}
@@ -816,7 +817,7 @@ export function PaymentsPage() {
                                                                     window.open(payment.receipt_url, '_blank', 'noopener,noreferrer');
                                                                 }}
                                                             >
-                                                                <Download className="h-4 w-4 mr-2" />
+                                                                <Download />
                                                                 <ExpandedRowActionLabel full="Download Receipt" compact="Download" />
                                                             </Button>
                                                         )}
@@ -891,7 +892,7 @@ export function PaymentsPage() {
                                                                             }}
                                                                         >
                                                                             {payment.stripe_payment_intent_id.slice(0, 20)}...
-                                                                            <Copy className="h-3 w-3 ml-1" />
+                                                                            <Copy className="h-3 w-3" />
                                                                         </Button>
                                                                     </div>
                                                                 )}
@@ -912,14 +913,14 @@ export function PaymentsPage() {
                                                                         <Button
                                                                             variant="link"
                                                                             size="sm"
-                                                                            className="text-sm font-medium text-icon-accent h-auto p-0"
+                                                                            className="text-sm text-icon-accent h-auto p-0"
                                                                             onClick={(e) => {
                                                                                 e.stopPropagation();
                                                                                 navigate(`/invoices/${payment.invoice_id}`);
                                                                             }}
                                                                         >
                                                                             {payment.invoice_number}
-                                                                            <ExternalLink className="h-3 w-3 ml-1" />
+                                                                            <ExternalLink className="h-3 w-3" />
                                                                         </Button>
                                                                     </div>
                                                                 )}
@@ -998,7 +999,7 @@ export function PaymentsPage() {
                   {refundRequest && (
                       <div className="space-y-4">
                           <div className="space-y-2">
-                              <label htmlFor="refund-amount" className="text-sm font-medium">Amount</label>
+                              <Label htmlFor="refund-amount">Amount</Label>
                               <Input
                                   id="refund-amount"
                                   type="number"
@@ -1014,10 +1015,9 @@ export function PaymentsPage() {
                               </p>
                           </div>
                           <div className="space-y-2">
-                              <label htmlFor="refund-reason" className="text-sm font-medium">Reason <span className="text-muted-foreground">(optional)</span></label>
-                              <textarea
+                              <Label htmlFor="refund-reason">Reason <span className="text-muted-foreground">(optional)</span></Label>
+                              <Textarea
                                   id="refund-reason"
-                                  className="min-h-20 w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none ring-offset-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                                   maxLength={500}
                                   value={refundReason}
                                   onChange={(event) => setRefundReason(event.target.value)}
@@ -1033,7 +1033,7 @@ export function PaymentsPage() {
                         Cancel
                     </Button>
                     <Button onClick={() => void handleRefund()} disabled={refunding} aria-busy={refunding || undefined}>
-                        {refunding && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        {refunding && <Loader2 className="animate-spin" />}
                         Refund {refundAmount && refundRequest
                             ? formatCurrency(Number(refundAmount), refundRequest.payment.currency)
                             : 'payment'}

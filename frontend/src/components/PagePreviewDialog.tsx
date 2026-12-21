@@ -200,9 +200,9 @@ function DeviceSelector({
         <Button
           key={value}
           variant={device === value ? 'default' : 'ghost'}
-          size="sm"
+          size="compact"
           onClick={() => onChange(value)}
-          className="h-8 min-w-0 flex-1 gap-2 px-2 sm:flex-none sm:px-3"
+          className="min-w-0 flex-1 sm:flex-none sm:px-3"
           aria-label={`${label} preview`}
         >
           <Icon className="h-4 w-4" />

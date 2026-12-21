@@ -60,9 +60,9 @@ export function AccountDataExportAction() {
       </div>
       <Button variant="outline" onClick={() => void downloadExport()} disabled={downloading}>
         {downloading ? (
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          <Loader2 className="animate-spin" />
         ) : (
-          <Download className="mr-2 h-4 w-4" />
+          <Download />
         )}
         {downloading ? 'Preparing export...' : 'Download JSON export'}
       </Button>

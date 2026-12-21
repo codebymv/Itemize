@@ -32,7 +32,7 @@ export const AdminNav = () => {
                         key={item.path}
                         active={isActive}
                         icon={item.icon}
-                        className="font-raleway"
+                       
                         onClick={() => navigate(item.path)}
                     >
                         {item.title}
@@ -56,7 +56,7 @@ export function AdminShellNavigation() {
             <Select value={activeItem.path} onValueChange={(value) => navigate(value)}>
                 <SelectTrigger
                     aria-label="Admin section"
-                    className="h-11 w-auto max-w-full gap-2 bg-background px-3 font-raleway [&>span]:!flex [&>span]:line-clamp-none"
+                    className="h-11 w-auto max-w-full gap-2 bg-background px-3 [&>span]:!flex [&>span]:line-clamp-none"
                 >
                     <span className="flex min-w-0 items-center gap-2 whitespace-nowrap">
                         <ActiveIcon

@@ -624,8 +624,8 @@ export function InvoiceEditorPage() {
                 <TooltipTrigger asChild>
                     <DropdownMenuTrigger asChild>
                         <Button
+                            size="header"
                             variant="outline"
-                            className="h-11 min-w-11 gap-2 px-3 font-light"
                             aria-label="Invoice actions"
                         >
                             <MoreHorizontal className="h-4 w-4" />
@@ -1080,8 +1080,8 @@ export function InvoiceEditorPage() {
                                 <Button
                                     type="button"
                                     variant="outline"
-                                    size="sm"
-                                    className="h-7 border-primary/20 px-2 text-icon-accent hover:bg-theme-tint dark:border-primary/40 dark:hover:bg-theme-tint/40"
+                                    size="compact"
+                                    className="border-primary/20 text-icon-accent hover:bg-theme-tint dark:border-primary/40 dark:hover:bg-theme-tint/40"
                                     onClick={() => {
                                         const rawRate = settings?.default_tax_rate;
                                         const parsedRate = typeof rawRate === 'string' 
@@ -1092,7 +1092,7 @@ export function InvoiceEditorPage() {
                                         setTaxRate(rate);
                                     }}
                                 >
-                                    <Plus className="h-3 w-3 mr-1" />
+                                    <Plus className="h-3 w-3" />
                                     Add tax
                                 </Button>
                                 <span className="text-muted-foreground">-</span>
@@ -1138,15 +1138,15 @@ export function InvoiceEditorPage() {
                             <Button
                                 type="button"
                                 variant="outline"
-                                size="sm"
-                                className="h-7 border-primary/20 px-2 text-icon-accent hover:bg-theme-tint dark:border-primary/40 dark:hover:bg-theme-tint/40"
+                                size="compact"
+                                className="border-primary/20 text-icon-accent hover:bg-theme-tint dark:border-primary/40 dark:hover:bg-theme-tint/40"
                                 onClick={(e) => {
                                     e.preventDefault();
                                     e.stopPropagation();
                                     setDiscountValue(0.01);
                                 }}
                             >
-                                <Plus className="h-3 w-3 mr-1" />
+                                <Plus className="h-3 w-3" />
                                 Add a discount
                             </Button>
                         )}
@@ -1259,9 +1259,8 @@ export function InvoiceEditorPage() {
                     <Button
                         onClick={handleSave}
                         disabled={!canSave}
-                        className="bg-primary interaction-button--primary text-primary-foreground"
                     >
-                        <Save className="h-4 w-4 mr-2" />
+                        <Save />
                         {primaryActionLabel}
                     </Button>
                 </div>

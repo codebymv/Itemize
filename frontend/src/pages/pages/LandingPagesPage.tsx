@@ -368,12 +368,12 @@ export function LandingPagesPage() {
                                             </div>
                                         </div>
                                         <div className="flex shrink-0 items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                                            <Button variant="ghost" size="icon" className="h-9 w-9" aria-label={`${isExpanded ? 'Collapse' : 'Preview'} ${page.name}`} onClick={() => void toggleExpanded(page)}>
+                                            <Button variant="ghost" size="iconToolbar" aria-label={`${isExpanded ? 'Collapse' : 'Preview'} ${page.name}`} onClick={() => void toggleExpanded(page)}>
                                                 <ChevronDown className={cn('h-4 w-4 transition-transform', isExpanded && 'rotate-180')} />
                                             </Button>
                                             <DropdownMenu>
                                                 <DropdownMenuTrigger asChild>
-                                                    <Button variant="ghost" size="icon" className="h-9 w-9" disabled={rowPending} aria-label={`More actions for ${page.name}`}>
+                                                    <Button variant="ghost" size="iconToolbar" disabled={rowPending} aria-label={`More actions for ${page.name}`}>
                                                         <MoreHorizontal className="h-4 w-4" />
                                                     </Button>
                                                 </DropdownMenuTrigger>
@@ -413,20 +413,20 @@ export function LandingPagesPage() {
                                                 <Button variant="outline" size="sm" onClick={() => navigate(`/pages/${page.id}`)}>
                                                     <Pencil className="h-4 w-4" /><ExpandedRowActionLabel full="Edit page" compact="Edit" />
                                                 </Button>
-                                                <Button size="sm" className="bg-primary text-primary-foreground interaction-button--primary" disabled={!previewData} onClick={() => previewData && setPreviewPage(previewData)}>
+                                                <Button size="sm" disabled={!previewData} onClick={() => previewData && setPreviewPage(previewData)}>
                                                     <Maximize2 className="h-4 w-4" /><ExpandedRowActionLabel full="Full preview" compact="Preview" />
                                                 </Button>
-                                                <Button size="sm" className="bg-primary text-primary-foreground interaction-button--primary" disabled={rowPending} onClick={() => handleToggleStatus(page, page.status === 'published' ? 'draft' : 'published')}>
+                                                <Button size="sm" disabled={rowPending} onClick={() => handleToggleStatus(page, page.status === 'published' ? 'draft' : 'published')}>
                                                     {page.status === 'published' ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                                                     <ExpandedRowActionLabel full={page.status === 'published' ? 'Unpublish page' : 'Publish page'} compact={page.status === 'published' ? 'Unpublish' : 'Publish'} />
                                                 </Button>
-                                                {page.status === 'published' && <Button size="sm" className="bg-primary text-primary-foreground interaction-button--primary" onClick={() => copyPageLink(page.slug)}>
+                                                {page.status === 'published' && <Button size="sm" onClick={() => copyPageLink(page.slug)}>
                                                     <Copy className="h-4 w-4" /><ExpandedRowActionLabel full="Copy public link" compact="Copy" />
                                                 </Button>}
-                                                <Button size="sm" className="bg-primary text-primary-foreground interaction-button--primary" disabled={rowPending} onClick={() => handleDuplicate(page.id)}>
+                                                <Button size="sm" disabled={rowPending} onClick={() => handleDuplicate(page.id)}>
                                                     <Copy className="h-4 w-4" /><ExpandedRowActionLabel full="Duplicate page" compact="Duplicate" />
                                                 </Button>
-                                                <Button size="sm" variant="outline" className="border-destructive/30 text-destructive interaction-button--destructive-ghost" onClick={() => setPageToDelete(page)}>
+                                                <Button size="sm" variant="destructiveOutline" onClick={() => setPageToDelete(page)}>
                                                     <Trash2 className="h-4 w-4" /><ExpandedRowActionLabel full="Delete page" compact="Delete" />
                                                 </Button>
                                             </ExpandedRowActions>

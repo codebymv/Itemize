@@ -277,9 +277,9 @@ export function BillingPanel() {
                                 disabled={processing}
                             >
                                 {processing ? (
-                                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                                    <Loader2 className="animate-spin" />
                                 ) : (
-                                    <ExternalLink className="h-4 w-4 mr-2" />
+                                    <ExternalLink />
                                 )}
                                 Manage Subscription
                             </Button>

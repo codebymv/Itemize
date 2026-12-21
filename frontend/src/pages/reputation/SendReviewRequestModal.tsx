@@ -650,7 +650,6 @@ export function SendReviewRequestModal({
                 type="submit"
                 disabled={loading}
                 aria-busy={loading}
-                className="bg-primary interaction-button--primary text-primary-foreground"
               >
                 {loading ? 'Sending...' : mode === 'single' ? 'Send request' : `Send ${bulkForm.selectedContactIds.length} request${bulkForm.selectedContactIds.length !== 1 ? 's' : ''}`}
               </Button>

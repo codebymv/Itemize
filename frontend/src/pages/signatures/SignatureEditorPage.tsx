@@ -636,8 +636,8 @@ export default function SignatureEditorPage() {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
+            size="header"
             variant="outline"
-            className="h-11 min-w-11 gap-2 px-3 font-light"
             aria-label="Document actions"
             disabled={working}
           >
@@ -984,7 +984,7 @@ function DraftDocumentEditor({
                 Recipients and routing
               </SectionCardTitle>
               <Button variant="outline" size="sm" onClick={addRecipient}>
-                <Plus className="mr-2 h-4 w-4" />
+                <Plus />
                 Add recipient
               </Button>
             </CardHeader>
@@ -1126,7 +1126,7 @@ function DraftDocumentEditor({
                 onClick={() => fileInputRef.current?.click()}
                 disabled={working}
               >
-                <Upload className="mr-2 h-4 w-4" />
+                <Upload />
                 {file || document?.file_name ? "Replace PDF" : "Choose PDF"}
               </Button>
               {file || document?.file_name ? (

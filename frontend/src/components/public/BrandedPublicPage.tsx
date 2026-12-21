@@ -34,14 +34,13 @@ export function BrandedPublicHeader() {
           <img src="/textwhite.png" alt="" aria-hidden="true" className="hidden h-6 w-auto dark:block" />
         </a>
         <div className="flex items-center gap-1 sm:gap-2">
-          <Button asChild size="sm" className="h-9 px-3 sm:px-4">
+          <Button asChild size="toolbar" className="sm:px-4">
             <a href="/register?mode=trial">Try Itemize</a>
           </Button>
           <Button
             type="button"
             variant="ghost"
-            size="icon"
-            className="h-9 w-9"
+            size="iconToolbar"
             onClick={() => setTheme(dark ? 'light' : 'dark')}
             aria-label={`Use ${dark ? 'light' : 'dark'} theme`}
           >

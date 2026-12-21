@@ -18,7 +18,7 @@ export function NotAvailableCTA({
   return (
     <BrandedPublicCard className="mx-auto w-full max-w-md">
       <div className="space-y-4 p-8 text-center">
-        <div className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-destructive/10">
+        <div className="mx-auto grid h-12 w-12 place-items-center rounded-lg bg-destructive/10">
           <XCircle className="h-6 w-6 text-destructive" />
         </div>
         <div>

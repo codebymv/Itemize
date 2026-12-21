@@ -341,7 +341,7 @@ function QueueDetailsPanel({
                     {details.hasMore && (
                         <div className="flex justify-center">
                             <Button type="button" variant="outline" size="sm" disabled={loading} onClick={onLoadMore}>
-                                {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                {loading && <Loader2 className="animate-spin" />}
                                 Load more
                             </Button>
                         </div>
@@ -609,7 +609,7 @@ export default function OperationsSection({
                                                     aria-expanded={expanded}
                                                     onClick={() => toggleQueue(queue.id)}
                                                 >
-                                                    {expanded ? <ChevronDown className="mr-1 h-4 w-4" /> : <ChevronRight className="mr-1 h-4 w-4" />}
+                                                    {expanded ? <ChevronDown /> : <ChevronRight />}
                                                     Details
                                                 </Button>
                                             </TableCell>
@@ -666,7 +666,7 @@ export default function OperationsSection({
                                             aria-expanded={expanded}
                                             onClick={() => toggleQueue(queue.id)}
                                         >
-                                            {expanded ? <ChevronDown className="mr-1 h-4 w-4" /> : <ChevronRight className="mr-1 h-4 w-4" />}
+                                            {expanded ? <ChevronDown /> : <ChevronRight />}
                                             Details
                                         </Button>
                                     </div>

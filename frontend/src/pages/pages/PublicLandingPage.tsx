@@ -88,12 +88,12 @@ export default function PublicLandingPage() {
     return (
       <main className="min-h-screen grid place-items-center bg-muted/30 px-4">
         <form
-          className="w-full max-w-sm rounded-xl border bg-background p-6 shadow-sm space-y-4"
+          className="w-full max-w-sm rounded-lg border bg-background p-6 shadow-sm space-y-4"
           onSubmit={submitPassword}
         >
           <div className="flex items-center gap-3">
             <LockKeyhole className="h-5 w-5" />
-            <h1 className="text-xl font-semibold">Password required</h1>
+            <h1 className="text-lg font-semibold">Password required</h1>
           </div>
           <Input
             type="password"

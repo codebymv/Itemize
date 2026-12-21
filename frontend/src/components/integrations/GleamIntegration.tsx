@@ -34,6 +34,7 @@ import {
   getGleamPairing,
   type GleamPairingOverview,
 } from "@/services/gleamPairingGraphql";
+import { NativeSelect } from '@/components/ui/native-select';
 
 const formatDueWindow = (minutes: number) => {
   if (minutes < 60) return `${minutes} minutes`;
@@ -301,9 +302,9 @@ export function GleamIntegration({
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
                       <Button
-                        variant="ghost"
+                        variant="destructiveGhost"
                         size="sm"
-                        className="h-auto shrink-0 px-0 text-destructive hover:bg-transparent hover:text-destructive"
+                        className="h-auto shrink-0 px-0 hover:bg-transparent"
                         disabled={busy}
                         aria-label="Disconnect in Itemize"
                       >
@@ -322,7 +323,7 @@ export function GleamIntegration({
                       <AlertDialogFooter>
                         <AlertDialogCancel>Cancel</AlertDialogCancel>
                         <AlertDialogAction
-                          className="bg-destructive text-destructive-foreground interaction-button--destructive"
+                          variant="destructive"
                           onClick={disconnect}
                         >
                           Disconnect in Itemize
@@ -366,12 +367,11 @@ export function GleamIntegration({
                       <Label htmlFor={`gleam-assignee-${organizationId}`}>
                         Assign new tasks to
                       </Label>
-                      <select
+                      <NativeSelect
                         id={`gleam-assignee-${organizationId}`}
                         value={assignee}
                         disabled={busy || hasIntent}
                         onChange={(event) => setAssignee(event.target.value)}
-                        className="interaction-field h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         <option value="">Select a team member</option>
                         {overview.assignees.map((user) => (
@@ -379,23 +379,22 @@ export function GleamIntegration({
                             {user.name}
                           </option>
                         ))}
-                      </select>
+                      </NativeSelect>
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor={`gleam-due-${organizationId}`}>
                         Follow-up due within
                       </Label>
-                      <select
+                      <NativeSelect
                         id={`gleam-due-${organizationId}`}
                         value={due}
                         disabled={busy || hasIntent}
                         onChange={(event) => setDue(event.target.value)}
-                        className="interaction-field h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         <option value="60">1 hour</option>
                         <option value="1440">1 day</option>
                         <option value="2880">2 days</option>
-                      </select>
+                      </NativeSelect>
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -439,7 +438,7 @@ export function GleamIntegration({
                       }
                     >
                       {busy && (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        <Loader2 className="animate-spin" />
                       )}
                       {hasIntent
                         ? "Retry creating code"

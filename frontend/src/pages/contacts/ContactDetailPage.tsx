@@ -323,8 +323,8 @@ export function ContactDetailPage() {
         <TooltipTrigger asChild>
           <DropdownMenuTrigger asChild>
             <Button
+              size="header"
               variant="outline"
-              className="h-11 min-w-11 gap-2 px-3 font-light"
               aria-label="Contact actions"
             >
               <MoreHorizontal className="h-4 w-4" />

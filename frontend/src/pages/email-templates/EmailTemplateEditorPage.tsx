@@ -602,8 +602,8 @@ export function EmailTemplateEditorPage() {
           <Button
             type="button"
             variant="outline"
-            size="sm"
-            className="h-8 px-2 text-icon-accent hover:bg-primary/10 hover:text-primary dark:hover:text-icon-accent sm:px-3"
+            size="compact"
+            className="text-icon-accent hover:bg-primary/10 hover:text-primary dark:hover:text-icon-accent sm:px-3"
             onClick={() => setTemplateBrowserOpen(true)}
           >
             <FileText className="h-4 w-4" />
@@ -638,8 +638,8 @@ export function EmailTemplateEditorPage() {
           <Button
             type="button"
             variant="outline"
-            size="sm"
-            className="h-8 px-2 text-icon-accent hover:bg-primary/10 hover:text-primary dark:hover:text-icon-accent sm:px-3"
+            size="compact"
+            className="text-icon-accent hover:bg-primary/10 hover:text-primary dark:hover:text-icon-accent sm:px-3"
             onClick={() => setTemplateDetailsOpen(true)}
           >
             <Settings2 className="h-4 w-4" />
@@ -735,7 +735,6 @@ export function EmailTemplateEditorPage() {
           <ModalFooter>
             <Button
               type="button"
-              className="bg-primary text-primary-foreground interaction-button--primary"
               onClick={() => setTemplateDetailsOpen(false)}
             >
               Done

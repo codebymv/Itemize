@@ -711,7 +711,7 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                                                         />
                                                         <DropdownMenu>
                                                             <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                                                                <Button variant="ghost" size="icon" className="h-9 w-9" aria-label="Invoice actions">
+                                                                <Button variant="ghost" size="iconToolbar" aria-label="Invoice actions">
                                                                     <MoreVertical className="h-4 w-4" />
                                                                 </Button>
                                                             </DropdownMenuTrigger>
@@ -848,32 +848,32 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                                                         }}
                                                         className="text-xs sm:text-sm"
                                                     >
-                                                        <Pencil className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
+                                                        <Pencil className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                                                         <ExpandedRowActionLabel full="Edit invoice" compact="Edit" />
                                                     </Button>
                                                     {sendOffered && invoice.status === 'draft' && (
                                                         <Button
                                                             size="sm"
-                                                            className="bg-primary interaction-button--primary text-primary-foreground text-xs sm:text-sm"
+                                                            className="text-xs sm:text-sm"
                                                             onClick={(e) => {
                                                                 e.stopPropagation();
                                                                 handleOpenSendModal(invoice, false);
                                                             }}
                                                         >
-                                                            <Send className="h-3.5 w-3.5 md:h-4 md:w-4 mr-1.5 md:mr-2" />
+                                                            <Send className="h-3.5 w-3.5 md:h-4 md:w-4" />
                                                             <ExpandedRowActionLabel full="Send Invoice" compact="Send" />
                                                         </Button>
                                                     )}
                                                     {sendOffered && ['sent', 'viewed', 'partial', 'overdue'].includes(invoice.status) && (
                                                         <Button
                                                             size="sm"
-                                                            className="bg-primary interaction-button--primary text-primary-foreground text-xs sm:text-sm"
+                                                            className="text-xs sm:text-sm"
                                                             onClick={(e) => {
                                                                 e.stopPropagation();
                                                                 handleOpenSendModal(invoice, true);
                                                             }}
                                                         >
-                                                            <RefreshCw className="h-3.5 w-3.5 md:h-4 md:w-4 mr-1.5 md:mr-2" />
+                                                            <RefreshCw className="h-3.5 w-3.5 md:h-4 md:w-4" />
                                                             <ExpandedRowActionLabel full="Resend Invoice" compact="Resend" />
                                                         </Button>
                                                     )}
@@ -881,11 +881,11 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                                                         size="sm"
                                                         onClick={(e) => handleDownloadPdf(invoice, e)}
                                                         disabled={downloadingInvoiceId !== null}
-                                                        className="bg-primary interaction-button--primary text-primary-foreground text-xs sm:text-sm"
+                                                        className="text-xs sm:text-sm"
                                                     >
                                                         {downloadingInvoiceId === invoice.id
-                                                            ? <Loader2 className="h-3.5 w-3.5 md:h-4 md:w-4 mr-1.5 md:mr-2 animate-spin" />
-                                                            : <Download className="h-3.5 w-3.5 md:h-4 md:w-4 mr-1.5 md:mr-2" />}
+                                                            ? <Loader2 className="h-3.5 w-3.5 md:h-4 md:w-4 animate-spin" />
+                                                            : <Download className="h-3.5 w-3.5 md:h-4 md:w-4" />}
                                                         <ExpandedRowActionLabel full="Download PDF" compact="Download" />
                                                     </Button>
                                                     {(paymentsOffered || linkOffered) && invoice.amount_due > 0 && !['cancelled', 'refunded', 'paid'].includes(invoice.status) && (
@@ -894,9 +894,9 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                                                                 <Button
                                                                     size="sm"
                                                                     onClick={(e) => handleOpenPaymentModal(invoice, e)}
-                                                                    className="bg-primary interaction-button--primary text-primary-foreground text-xs sm:text-sm"
+                                                                    className="text-xs sm:text-sm"
                                                                 >
-                                                                    <Wallet className="h-3.5 w-3.5 md:h-4 md:w-4 mr-1.5 md:mr-2" />
+                                                                    <Wallet className="h-3.5 w-3.5 md:h-4 md:w-4" />
                                                                     <ExpandedRowActionLabel full="Record Payment" compact="Record" />
                                                                 </Button>
                                                             )}
@@ -904,9 +904,9 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                                                                 <Button
                                                                     size="sm"
                                                                     onClick={(e) => handleCreatePaymentLink(invoice, e)}
-                                                                    className="bg-primary interaction-button--primary text-primary-foreground text-xs sm:text-sm"
+                                                                    className="text-xs sm:text-sm"
                                                                 >
-                                                                    <CreditCard className="h-3.5 w-3.5 md:h-4 md:w-4 mr-1.5 md:mr-2" />
+                                                                    <CreditCard className="h-3.5 w-3.5 md:h-4 md:w-4" />
                                                                     <ExpandedRowActionLabel full="Payment Link" compact="Link" />
                                                                 </Button>
                                                             )}
@@ -918,19 +918,19 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                                                         <Button
                                                             size="sm"
                                                             onClick={(e) => handleOpenRecurringModal(invoice, e)}
-                                                            className="bg-primary interaction-button--primary text-primary-foreground text-xs sm:text-sm"
+                                                            className="text-xs sm:text-sm"
                                                         >
-                                                            <Repeat className="h-3.5 w-3.5 md:h-4 md:w-4 mr-1.5 md:mr-2" />
+                                                            <Repeat className="h-3.5 w-3.5 md:h-4 md:w-4" />
                                                             <ExpandedRowActionLabel full="Make Recurring" compact="Recur" />
                                                         </Button>
                                                     )}
                                                     <Button
                                                         size="sm"
-                                                        variant="outline"
-                                                        className="text-destructive border-destructive/30 interaction-button--destructive-ghost focus:text-destructive text-xs sm:text-sm"
+                                                        variant="destructiveOutline"
+                                                        className="text-xs sm:text-sm"
                                                         onClick={(e) => handleDeleteClick(invoice, e)}
                                                     >
-                                                        <Trash2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
+                                                        <Trash2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                                                         <ExpandedRowActionLabel full="Delete invoice" compact="Delete" />
                                                     </Button>
                                                 </ExpandedRowActions>

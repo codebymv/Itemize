@@ -253,7 +253,7 @@ const UserHome = () => {
                 variant={selectedFilter === filter ? "default" : "outline"}
                 size="sm"
                 onClick={() => setSelectedFilter(filter)}
-                className={`capitalize ${selectedFilter === filter ? 'bg-primary interaction-button--primary' : ''}`}
+                className="capitalize"
               >
                 {filter} ({count})
               </Button>

@@ -281,7 +281,6 @@ export function CreateCalendarModal({
                         <Button
                             type="submit"
                             disabled={loading}
-                            className="bg-primary interaction-button--primary text-primary-foreground"
                             aria-label={loading ? 'Creating calendar...' : 'Create calendar'}
                             aria-busy={loading || undefined}
                         >

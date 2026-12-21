@@ -64,7 +64,7 @@ export const ErrorState = memo(({
         <Button
           type="button"
           onClick={actionHandler}
-          className={cn('mt-4 h-11 bg-primary text-primary-foreground interaction-button--primary', compact && 'mt-3')}
+          className={compact ? 'mt-3' : 'mt-4'}
         >
           {actionLabel}
         </Button>

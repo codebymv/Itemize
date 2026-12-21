@@ -473,8 +473,8 @@ export function SharedPage() {
           <Tooltip>
             <TooltipTrigger asChild>
               <Button
+                size="header"
                 variant="outline"
-                className="h-11 min-w-11 gap-2 px-3 font-light"
                 onClick={() => navigate('/canvas')}
                 aria-label="Open Canvas"
               >
@@ -519,9 +519,8 @@ export function SharedPage() {
               action={headerQueryCount === 0 ?
                 <Button
                   onClick={() => navigate(workspaceLanding.path)}
-                  className="bg-primary interaction-button--primary text-primary-foreground"
                 >
-                  <WorkspaceLandingIcon className="mr-2 h-4 w-4" />
+                  <WorkspaceLandingIcon />
                   Go to {workspaceLanding.title}
                 </Button>
                 : undefined}
@@ -550,7 +549,7 @@ export function SharedPage() {
                       trailing={(
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="sm" className="h-8 w-8 p-0" aria-label={`Actions for ${content.title}`}>
+                            <Button variant="ghost" size="iconCompact" aria-label={`Actions for ${content.title}`}>
                               <MoreVertical className="h-4 w-4" />
                             </Button>
                           </DropdownMenuTrigger>
@@ -583,8 +582,8 @@ export function SharedPage() {
                             </code>
                             <Button
                               variant="ghost"
-                              size="sm"
-                              className="h-8 w-8 flex-shrink-0 p-0"
+                              size="iconCompact"
+                              className="flex-shrink-0"
                               onClick={() => handleCopyLink(content)}
                               aria-label="Copy share link"
                             >
@@ -606,17 +605,17 @@ export function SharedPage() {
           <AlertDialog open={unshareDialogOpen} onOpenChange={handleUnshareDialogChange}>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle className="flex items-center gap-2 font-raleway">
+                <AlertDialogTitle className="flex items-center gap-2">
                   <AlertTriangle className="h-5 w-5 text-red-500" />
                   Disable Sharing?
                 </AlertDialogTitle>
-                <AlertDialogDescription className="font-raleway">
+                <AlertDialogDescription>
                   This will disable the public share link for "{contentToUnshare?.title}".
                   Anyone with the current link will no longer be able to access it.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel disabled={isUnsharing} className="font-raleway">
+                <AlertDialogCancel disabled={isUnsharing}>
                   Cancel
                 </AlertDialogCancel>
                 <AlertDialogAction
@@ -626,7 +625,7 @@ export function SharedPage() {
                   }}
                   disabled={isUnsharing}
                   aria-busy={isUnsharing || undefined}
-                  className="interaction-button--destructive bg-red-600 text-white font-raleway"
+                  variant="destructive"
                 >
                   Disable Sharing
                 </AlertDialogAction>

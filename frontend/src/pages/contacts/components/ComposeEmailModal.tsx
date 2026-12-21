@@ -181,7 +181,7 @@ export function ComposeEmailModal({
                     {/* Custom email content */}
                     <TabsContent value="custom" className="space-y-4 mt-4">
                         <div className="space-y-2">
-                            <Label htmlFor="subject" style={{ fontFamily: '"Raleway", sans-serif' }}>Subject</Label>
+                            <Label htmlFor="subject">Subject</Label>
                             <Input
                                 id="subject"
                                 placeholder="Email subject..."
@@ -236,7 +236,7 @@ export function ComposeEmailModal({
                         ) : (
                             <div className="space-y-4">
                                 <div className="space-y-2">
-                                    <Label style={{ fontFamily: '"Raleway", sans-serif' }}>Select Template</Label>
+                                    <Label>Select Template</Label>
                                     <Select value={selectedTemplateId} onValueChange={setSelectedTemplateId}>
                                         <SelectTrigger>
                                             <SelectValue placeholder="Choose a template..." />
@@ -283,7 +283,6 @@ export function ComposeEmailModal({
                             onClose();
                         }}
                         disabled={isSending}
-                        style={{ fontFamily: '"Raleway", sans-serif' }}
                         aria-label="Cancel"
                     >
                         Cancel
@@ -295,8 +294,6 @@ export function ComposeEmailModal({
                             (mode === 'template' && !selectedTemplateId) ||
                             (mode === 'custom' && (!subject.trim() || !body.trim()))
                         }
-                        className="gap-2 bg-primary interaction-button--primary text-primary-foreground"
-                        style={{ fontFamily: '"Raleway", sans-serif' }}
                         aria-label={isSending ? 'Sending email...' : 'Send email'}
                         aria-busy={isSending}
                     >

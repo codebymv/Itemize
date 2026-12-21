@@ -17,6 +17,8 @@ const buttonVariants = cva(
           "interaction-button--destructive bg-destructive text-destructive-foreground",
         destructiveGhost:
           "interaction-button--destructive-ghost text-destructive",
+        destructiveOutline:
+          "interaction-button--destructive-ghost border border-destructive/30 bg-background text-destructive",
         outline:
           "interaction-button--neutral border border-input bg-background",
         secondary:
@@ -36,6 +38,12 @@ const buttonVariants = cva(
         icon: "h-11 w-11",
         iconCompact: "h-8 w-8",
         iconToolbar: "h-9 w-9",
+        /** Dense rows only. Touch screens still get the 44px floor. */
+        iconMini: "h-7 w-7",
+        /** Actions beside the page title: icon only until there is room for the label. */
+        header: "h-11 min-w-11 px-3",
+        /** A text link inside a sentence or a row. */
+        inline: "h-auto p-0",
       },
     },
     defaultVariants: {

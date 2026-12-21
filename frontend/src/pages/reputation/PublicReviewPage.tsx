@@ -7,6 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { getPublicReviewRequest, submitPublicReview, type PublicReviewRequest } from '@/services/reputationApi';
 import { safePublicReviewRedirect } from './publicReviewBehavior';
 import { useSingleFlightAction } from '@/hooks/useSingleFlightAction';
+import { Label } from '@/components/ui/label';
 
 export default function PublicReviewPage() {
   const { token } = useParams<{ token: string }>();
@@ -102,11 +103,11 @@ export default function PublicReviewPage() {
               </div>
             </fieldset>
 
-            <label className="mt-8 block text-sm font-medium" htmlFor="review-text">Tell us more <span className="font-normal text-muted-foreground">(optional)</span></label>
+            <Label className="mt-8 block" htmlFor="review-text">Tell us more <span className="font-normal text-muted-foreground">(optional)</span></Label>
             <Textarea id="review-text" value={reviewText} maxLength={5000} onChange={event => setReviewText(event.target.value)} className="mt-2 min-h-32" placeholder="Share your experience" />
             {error ? <p role="alert" className="mt-4 text-sm text-destructive">{error}</p> : null}
-            <Button type="submit" disabled={submitting || rating === 0} className="mt-6 h-11 w-full">
-              {submitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}Submit feedback
+            <Button type="submit" disabled={submitting || rating === 0} className="mt-6 w-full">
+              {submitting ? <Loader2 className="animate-spin" /> : null}Submit feedback
             </Button>
           </form>
         </BrandedPublicCard>

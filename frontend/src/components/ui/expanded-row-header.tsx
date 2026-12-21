@@ -108,8 +108,7 @@ export function ExpandedRowToggle({ label, expanded, onToggle }: ExpandedRowTogg
     <Button
       type="button"
       variant="ghost"
-      size="icon"
-      className="h-9 w-9"
+      size="iconToolbar"
       aria-expanded={expanded}
       aria-label={(expanded ? 'Collapse ' : 'Expand ') + label}
       onClick={event => {

@@ -14,15 +14,14 @@ export function ManageSubscriptionAction() {
         </p>
       </div>
       <Button
-        className="bg-primary text-primary-foreground interaction-button--primary"
         onClick={() => void open()}
         disabled={opening}
         aria-busy={opening}
       >
         {opening ? (
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          <Loader2 className="animate-spin" />
         ) : (
-          <ExternalLink className="mr-2 h-4 w-4" />
+          <ExternalLink />
         )}
         {opening ? 'Opening billing…' : 'Manage subscription'}
       </Button>

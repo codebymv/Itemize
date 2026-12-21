@@ -458,7 +458,7 @@ export function SMSTemplateEditorPage() {
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button type="button" variant="outline" size="sm">
-                    <Braces className="mr-2 h-4 w-4" />
+                    <Braces />
                     Variables
                   </Button>
                 </DropdownMenuTrigger>

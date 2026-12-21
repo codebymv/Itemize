@@ -897,8 +897,8 @@ export function CampaignDetailPage() {
         <TooltipTrigger asChild>
           <DropdownMenuTrigger asChild>
             <Button
+              size="header"
               variant="outline"
-              className="h-11 min-w-11 gap-2 px-3 font-light"
               aria-label="Campaign actions"
               disabled={working}
             >
@@ -1416,7 +1416,7 @@ export function CampaignDetailPage() {
                       onClick={() => void openSendConfirmation()}
                       disabled={working || dirty}
                     >
-                      <Send className="mr-2 h-4 w-4" />
+                      <Send />
                       Send now
                     </Button>
                     {dirty && (
@@ -1928,7 +1928,7 @@ export function CampaignDetailPage() {
               disabled={working || !testEmail.trim()}
               aria-busy={working}
             >
-              <Send className="mr-2 h-4 w-4" />
+              <Send />
               Send test
             </Button>
           </ModalFooter>

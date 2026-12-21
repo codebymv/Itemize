@@ -79,7 +79,7 @@ export function ProductCatalogPicker({
           className="min-h-11 w-full justify-between px-3 font-normal"
         >
           <span className="truncate">{selectedProductId ? selectedName || 'Selected product' : 'Custom item'}</span>
-          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <ChevronsUpDown className="shrink-0 text-muted-foreground" aria-hidden="true" />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-[min(22rem,calc(100vw-2rem))] p-0">
@@ -134,7 +134,7 @@ export function ProductCatalogPicker({
                   onClick={() => void catalogQuery.fetchNextPage()}
                   disabled={catalogQuery.isFetchingNextPage}
                 >
-                  {catalogQuery.isFetchingNextPage && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
+                  {catalogQuery.isFetchingNextPage && <Loader2 className="animate-spin" aria-hidden="true" />}
                   Load more products
                 </Button>
               </div>

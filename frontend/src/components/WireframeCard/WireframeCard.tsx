@@ -135,18 +135,16 @@ const WireframeCard: React.FC<WireframeCardProps> = ({
                   }}
                 />
                 <Button
-                  size="sm"
+                  size="iconCompact"
                   variant="ghost"
                   onClick={handleEditTitle}
-                  className="h-8 w-8 p-0"
                 >
                   <Check className="h-4 w-4" />
                 </Button>
                 <Button
-                  size="sm"
+                  size="iconCompact"
                   variant="ghost"
                   onClick={() => setIsEditing(false)}
-                  className="h-8 w-8 p-0"
                 >
                   <X className="h-4 w-4" />
                 </Button>
@@ -203,7 +201,7 @@ const WireframeCard: React.FC<WireframeCardProps> = ({
                 </div>
                 <div className="flex">
                   <CollapsibleTrigger asChild>
-                    <Button variant="ghost" size="sm" className="h-8 w-8 p-0" aria-label="Toggle wireframe details">
+                    <Button variant="ghost" size="iconCompact" aria-label="Toggle wireframe details">
                       <ChevronDown className={cn(
                         "h-4 w-4 transition-transform",
                         isCollapsibleOpen ? "" : "transform rotate-180"
@@ -212,7 +210,7 @@ const WireframeCard: React.FC<WireframeCardProps> = ({
                   </CollapsibleTrigger>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" className="h-8 w-8 p-0" aria-label="Wireframe actions">
+                      <Button size="iconCompact" variant="ghost" aria-label="Wireframe actions">
                         <MoreVertical className="h-4 w-4" />
                       </Button>
                     </DropdownMenuTrigger>
@@ -222,12 +220,12 @@ const WireframeCard: React.FC<WireframeCardProps> = ({
                         Edit Title
                       </DropdownMenuItem>
                       {canShare && (
-                        <DropdownMenuItem onClick={handleShareWireframe} className="group/menu font-raleway">
+                        <DropdownMenuItem onClick={handleShareWireframe} className="group/menu">
                           <Share2 className="mr-2 h-4 w-4" />
                           Share
                         </DropdownMenuItem>
                       )}
-                      <DropdownMenuItem onClick={() => void archive('wireframe', wireframe.id)} className="group/menu font-raleway">
+                      <DropdownMenuItem onClick={() => void archive('wireframe', wireframe.id)} className="group/menu">
                         <Archive className="mr-2 h-4 w-4" />
                         Archive
                       </DropdownMenuItem>

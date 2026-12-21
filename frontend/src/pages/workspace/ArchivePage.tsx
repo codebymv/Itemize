@@ -100,7 +100,7 @@ export function ArchivePage() {
                           onClick={() => void restore(row.type, row.id)}
                           aria-label={`Restore ${meta.label.toLowerCase()} ${row.title}`}
                         >
-                          <ArchiveRestore className="mr-2 h-4 w-4" aria-hidden="true" />
+                          <ArchiveRestore aria-hidden="true" />
                           Restore
                         </Button>
                       )}

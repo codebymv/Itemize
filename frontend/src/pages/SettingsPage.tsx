@@ -135,12 +135,12 @@ export function SettingsNav() {
           <Button
             key={item.path}
             variant={isActive ? 'secondary' : 'ghost'}
-            className="justify-start text-muted-foreground hover:text-foreground font-raleway group/item"
+            className="justify-start text-muted-foreground hover:text-foreground group/item"
             onClick={() => navigate(item.path)}
           >
             <item.icon
               className={cn(
-                "mr-2 h-4 w-4 transition-colors group-hover/item:text-icon-accent",
+                "h-4 w-4 transition-colors group-hover/item:text-icon-accent",
                 isActive ? 'text-icon-accent' : 'text-muted-foreground'
               )}
             />
@@ -166,7 +166,7 @@ export function SettingsShellNavigation() {
       <Select value={activeItem.path} onValueChange={(value) => navigate(value)}>
         <SelectTrigger
           aria-label="Settings section"
-          className="h-11 w-auto max-w-full gap-2 bg-background px-3 font-raleway [&>span]:!flex [&>span]:line-clamp-none"
+          className="h-11 w-auto max-w-full gap-2 bg-background px-3 [&>span]:!flex [&>span]:line-clamp-none"
         >
           <span className="flex min-w-0 items-center gap-2 whitespace-nowrap">
             <ActiveIcon
@@ -385,7 +385,7 @@ function AccountInfo({
                     Compare plans
                     <ChevronDown
                       className={cn(
-                        'ml-2 h-4 w-4 text-icon-accent transition-transform',
+                        'h-4 w-4 text-icon-accent transition-transform',
                         plansOpen && 'rotate-180',
                       )}
                       aria-hidden="true"
@@ -475,26 +475,23 @@ function PreferencesSettings() {
           <div className="grid grid-cols-3 gap-2 sm:gap-4">
             <Button
               variant={theme === 'light' ? 'default' : 'outline'}
-              className={theme === 'light' ? 'bg-primary text-primary-foreground interaction-button--primary' : ''}
               onClick={() => setTheme('light')}
             >
-              <Sun className="mr-2 h-4 w-4" />
+              <Sun />
               Light
             </Button>
             <Button
               variant={theme === 'dark' ? 'default' : 'outline'}
-              className={`flex-1 ${theme === 'dark' ? 'bg-primary interaction-button--primary text-primary-foreground' : ''}`}
               onClick={() => setTheme('dark')}
             >
-              <Moon className="mr-2 h-4 w-4" />
+              <Moon />
               Dark
             </Button>
             <Button
               variant={theme === 'system' ? 'default' : 'outline'}
-              className={theme === 'system' ? 'bg-primary text-primary-foreground interaction-button--primary' : ''}
               onClick={() => setTheme('system')}
             >
-              <Monitor className="mr-2 h-4 w-4" />
+              <Monitor />
               System
             </Button>
           </div>

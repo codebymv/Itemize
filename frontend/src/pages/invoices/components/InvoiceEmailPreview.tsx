@@ -79,27 +79,19 @@ export function InvoiceEmailPreview({
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                     <Button
-                        variant={viewMode === 'desktop' ? 'default' : 'outline'}
+                        variant={viewMode === 'desktop' ? 'brand' : 'outline'}
                         size="sm"
                         onClick={() => setViewMode('desktop')}
-                        className={viewMode === 'desktop' 
-                            ? 'bg-blue-600 interaction-button--primary text-white'
-                            : ''
-                        }
                     >
-                        <Monitor className="h-4 w-4 mr-1" />
+                        <Monitor />
                         Desktop
                     </Button>
                     <Button
-                        variant={viewMode === 'mobile' ? 'default' : 'outline'}
+                        variant={viewMode === 'mobile' ? 'brand' : 'outline'}
                         size="sm"
                         onClick={() => setViewMode('mobile')}
-                        className={viewMode === 'mobile' 
-                            ? 'bg-blue-600 interaction-button--primary text-white'
-                            : ''
-                        }
                     >
-                        <Smartphone className="h-4 w-4 mr-1" />
+                        <Smartphone />
                         Mobile
                     </Button>
                 </div>
@@ -110,7 +102,7 @@ export function InvoiceEmailPreview({
                         onClick={handleOpenInNewWindow}
                         className="text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
                     >
-                        <ExternalLink className="h-4 w-4 mr-1" />
+                        <ExternalLink />
                         Open in New Window
                     </Button>
                 )}

@@ -426,7 +426,7 @@ export function AppSidebar() {
                             <SidebarMenuButton
                                 tooltip={item.title}
                                 isActive={isActive}
-                                className="h-10 group/item font-raleway"
+                                className="h-10 group/item"
                                 onClick={(event) => {
                                     if (isCollapsed) {
                                         event.preventDefault();
@@ -446,7 +446,7 @@ export function AppSidebar() {
                                         <SidebarMenuSubButton
                                             asChild
                                             isActive={location.pathname === subItem.path}
-                                            className="font-raleway"
+                                           
                                         >
                                             <button type="button" onClick={() => handleNavigate(subItem.path)} className="w-full cursor-pointer text-left">
                                                 <span className="block min-w-0 truncate whitespace-nowrap">{subItem.title}</span>
@@ -468,7 +468,7 @@ export function AppSidebar() {
                     isActive={isActive}
                     onClick={() => handleItemClick(item, item.disabled)}
                     className={cn(
-                        "h-10 group/item font-raleway",
+                        "h-10 group/item",
                         item.disabled ? 'opacity-50 cursor-not-allowed' : '',
                         isActive ? 'text-gray-900 dark:text-white font-medium' : '',
                     )}
@@ -602,7 +602,7 @@ export function AppSidebar() {
                                             <SidebarMenuButton
                                                 tooltip="More tools"
                                                 isActive={isMoreToolsRouteActive}
-                                                className="h-10 group/item font-raleway"
+                                                className="h-10 group/item"
                                                 aria-label="More tools"
                                                 onClick={(event) => {
                                                     if (isCollapsed) {
@@ -659,7 +659,7 @@ export function AppSidebar() {
                                                         <SidebarMenuButton
                                                             tooltip={item.title}
                                                             isActive={isActive}
-                                                            className="h-9 group/item font-raleway"
+                                                            className="h-9 group/item"
                                                             onClick={(e) => {
                                                                 if (isCollapsed) {
                                                                     e.preventDefault();
@@ -680,7 +680,7 @@ export function AppSidebar() {
                                                                     <SidebarMenuSubButton
                                                                         asChild
                                                                         isActive={location.pathname === subItem.path}
-                                                                        className="font-raleway"
+                                                                       
                                                                     >
                                                                         <button type="button" onClick={() => handleNavigate(subItem.path)} className="w-full cursor-pointer text-left">
                                                                             <span className="block min-w-0 truncate whitespace-nowrap">{subItem.title}</span>
@@ -702,7 +702,7 @@ export function AppSidebar() {
                                                 isActive={isActive}
                                                 onClick={() => handleItemClick(item)}
                                                 className={cn(
-                                                    "h-9 group/item font-raleway",
+                                                    "h-9 group/item",
                                                     isActive ? 'text-gray-900 dark:text-white font-medium' : ''
                                                 )}
                                             >

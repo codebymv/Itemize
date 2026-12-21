@@ -728,12 +728,12 @@ export function OrganizationSettings({
                   </SettingsLinkButton>
                 ) : businessProfilesAvailable ? (
                   <Button type="button" variant="outline" className="justify-start" onClick={() => navigate('/payment-settings')}>
-                    <Plus className="mr-2 h-4 w-4 text-icon-accent" />
+                    <Plus className="text-icon-accent" />
                     Add a business profile
                   </Button>
                 ) : (
                   <Button type="button" variant="outline" className="justify-start" onClick={() => void loadDetails()}>
-                    <RefreshCw className="mr-2 h-4 w-4 text-icon-accent" />
+                    <RefreshCw className="text-icon-accent" />
                     Retry loading business profiles
                   </Button>
                 )}
@@ -742,7 +742,7 @@ export function OrganizationSettings({
               {canManage && !setSaveButton && (
                 <div className="flex justify-end">
                   <Button onClick={() => void handleSave()} disabled={saving} aria-busy={saving || undefined}>
-                    {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                    {saving ? <Loader2 className="animate-spin" /> : <Save />}
                     Save changes
                   </Button>
                 </div>
@@ -796,7 +796,7 @@ export function OrganizationSettings({
                   >
                     <DialogTrigger asChild>
                       <Button type="button" className="w-fit shrink-0" disabled={allowanceLoading}>
-                        <Plus className="mr-2 h-4 w-4" />
+                        <Plus />
                         New organization
                       </Button>
                     </DialogTrigger>
@@ -825,7 +825,7 @@ export function OrganizationSettings({
                           onClick={() => void handleCreateOrganization()}
                           disabled={creatingOrganization || !organizationName.trim()}
                         >
-                          {creatingOrganization && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                          {creatingOrganization && <Loader2 className="animate-spin" />}
                           Create organization
                         </Button>
                       </ModalFooter>
@@ -891,7 +891,7 @@ export function OrganizationSettings({
                       onClick={() => void handleAddMember()}
                       disabled={memberSaving || memberLimitReached || !email.trim()}
                     >
-                      {memberSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plus className="mr-2 h-4 w-4" />}
+                      {memberSaving ? <Loader2 className="animate-spin" /> : <Plus />}
                       {memberLimitReached ? 'Plan limit reached' : 'Send invite'}
                     </Button>
                   </div>
@@ -1048,7 +1048,7 @@ export function OrganizationSettings({
                                   <AlertDialogFooter>
                                     <AlertDialogCancel>Cancel</AlertDialogCancel>
                                     <AlertDialogAction
-                                      className="bg-destructive text-destructive-foreground interaction-button--destructive"
+                                      variant="destructive"
                                       onClick={() => void handleRemove(member)}
                                       disabled={memberActionId !== null}
                                     >
@@ -1126,7 +1126,7 @@ export function OrganizationSettings({
                   >
                     {activityExpanded ? 'Show recent only' : `View all activity (${activity.length})`}
                     <ChevronDown
-                      className={`ml-2 h-4 w-4 text-icon-accent transition-transform ${activityExpanded ? 'rotate-180' : ''}`}
+                      className={`h-4 w-4 text-icon-accent transition-transform ${activityExpanded ? 'rotate-180' : ''}`}
                       aria-hidden="true"
                     />
                   </Button>
@@ -1151,7 +1151,7 @@ export function OrganizationSettings({
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
                       <Button variant="outline">
-                        <LogOut className="mr-2 h-4 w-4" aria-hidden="true" />
+                        <LogOut aria-hidden="true" />
                         Leave organization
                       </Button>
                     </AlertDialogTrigger>
@@ -1189,7 +1189,7 @@ export function OrganizationSettings({
                   <AlertDialog onOpenChange={(open) => { if (!open) setDeleteConfirmation(''); }}>
                     <AlertDialogTrigger asChild>
                       <Button variant="destructive">
-                        <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" />
+                        <Trash2 aria-hidden="true" />
                         Delete organization
                       </Button>
                     </AlertDialogTrigger>
@@ -1216,7 +1216,7 @@ export function OrganizationSettings({
                       <AlertDialogFooter>
                         <AlertDialogCancel>Cancel</AlertDialogCancel>
                         <AlertDialogAction
-                          className="bg-destructive text-destructive-foreground interaction-button--destructive"
+                          variant="destructive"
                           onClick={() => void handleLifecycle('delete')}
                           disabled={lifecycleAction !== null || deleteConfirmation !== organization.name}
                         >

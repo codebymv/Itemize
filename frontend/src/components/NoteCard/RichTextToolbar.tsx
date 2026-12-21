@@ -139,8 +139,7 @@ export const RichTextToolbar: React.FC<RichTextToolbarProps> = ({
         <Button
           type="button"
           variant="ghost"
-          size="sm"
-          className="h-8 w-8 p-0"
+          size="iconCompact"
           aria-label="Mention a client"
           title="Mention a client (@)"
           onClick={() => editor.chain().focus().insertContent('@').run()}

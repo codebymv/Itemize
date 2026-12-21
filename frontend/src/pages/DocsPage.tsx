@@ -256,13 +256,15 @@ const DocsPage: React.FC = () => {
           className={`w-full pl-10 pr-4 py-2 rounded-lg border ${borderColor} bg-background text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent transition-colors`}
         />
         {searchQuery && (
-          <button
+          <Button
+            variant="ghost"
+            size="iconCompact"
             type="button"
             onClick={() => setSearchQuery('')}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-foreground transition-colors"
+            className="absolute right-1.5 top-1/2 -translate-y-1/2 text-muted-foreground"
           >
             <X className="w-4 h-4" />
-          </button>
+          </Button>
         )}
       </div>
       {searchQuery && (
@@ -332,7 +334,6 @@ const DocsPage: React.FC = () => {
         prose-th:bg-secondary prose-th:text-foreground prose-th:font-semibold
         prose-td:border-border
         prose-hr:border-border prose-hr:my-8"
-      style={{ fontFamily: '"Raleway", sans-serif' }}
     >
       <ReactMarkdown remarkPlugins={[remarkGfm]}>
         {scoped ? trimHelpContent(markdownContent, access.has) : markdownContent}
@@ -367,7 +368,7 @@ const DocsPage: React.FC = () => {
               type="button"
               variant="outline"
               size="icon"
-              className="h-11 w-11 md:hidden"
+              className="md:hidden"
               aria-label="Open help menu"
               onClick={() => setIsSidebarOpen(true)}
             >

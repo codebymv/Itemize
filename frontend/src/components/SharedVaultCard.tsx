@@ -149,10 +149,9 @@ export const SharedVaultCard: React.FC<SharedVaultCardProps> = ({ vaultData }) =
                     {/* Actions */}
                     <div className="flex items-center gap-1 flex-shrink-0">
                       <Button
-                        size="sm"
+                        size="iconMini"
                         variant="ghost"
                         onClick={() => toggleVisibility(item.id)}
-                        className="h-7 w-7 p-0"
                         title={isVisible ? "Hide value" : "Show value"}
                       >
                         {isVisible ? (
@@ -163,10 +162,9 @@ export const SharedVaultCard: React.FC<SharedVaultCardProps> = ({ vaultData }) =
                       </Button>
 
                       <Button
-                        size="sm"
+                        size="iconMini"
                         variant="ghost"
                         onClick={() => copyToClipboard(item.value, item.id)}
-                        className="h-7 w-7 p-0"
                         title="Copy value"
                       >
                         {isCopied ? (

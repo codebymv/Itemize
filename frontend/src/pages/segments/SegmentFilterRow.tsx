@@ -84,7 +84,7 @@ export function SegmentFilterRow({ filter, index, fields, filterOptions, onChang
       <div className="space-y-2"><Label>Field</Label><Select value={filter.field} onValueChange={fieldId => { const next = fields.find(item => item.id === fieldId); onChange(index, { field: fieldId, operator: next?.operators[0] || 'equals', value: '' }); }}><SelectTrigger className="h-11 w-full"><SelectValue placeholder="Select field" /></SelectTrigger><SelectContent>{fields.map(item => <SelectItem key={item.id} value={item.id}>{item.label}</SelectItem>)}</SelectContent></Select></div>
       <div className="space-y-2"><Label>Rule</Label><Select value={filter.operator} onValueChange={operator => onChange(index, { ...filter, operator, value: operator === 'is_empty' || operator === 'is_not_empty' ? true : filter.value })}><SelectTrigger className="h-11 w-full"><SelectValue placeholder="Select rule" /></SelectTrigger><SelectContent>{field?.operators.map(operator => <SelectItem key={operator} value={operator}>{humanizeLabel(OPERATOR_LABELS[operator] || operator)}</SelectItem>)}</SelectContent></Select></div>
       <div className="space-y-2"><Label>Value</Label>{valueControl()}</div>
-      <Button type="button" variant="ghost" size="icon" className="h-11 w-11 text-muted-foreground hover:text-destructive sm:justify-self-end" onClick={() => onRemove(index)} aria-label={`Remove condition ${index + 1}`}><Trash2 className="h-4 w-4" /></Button>
+      <Button type="button" variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive sm:justify-self-end" onClick={() => onRemove(index)} aria-label={`Remove condition ${index + 1}`}><Trash2 className="h-4 w-4" /></Button>
     </div>
   );
 }

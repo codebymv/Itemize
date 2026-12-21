@@ -146,7 +146,7 @@ export function IntegrationStatusRow({
               <AlertDialogFooter>
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
                 <AlertDialogAction
-                  className="bg-destructive text-destructive-foreground interaction-button--destructive"
+                  variant="destructive"
                   onClick={onDisconnect}
                 >
                   {disconnectLabel}
@@ -162,15 +162,11 @@ export function IntegrationStatusRow({
             variant={
               primaryVariant ?? (primaryIsConnection ? 'default' : 'outline')
             }
-            className={cn(
-              primaryIsConnection &&
-                'bg-primary text-primary-foreground interaction-button--primary',
-            )}
             onClick={onPrimary}
             disabled={status === 'soon' || busy || !onPrimary}
             aria-busy={busy || undefined}
           >
-            {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+            {busy ? <Loader2 className="animate-spin" /> : null}
             {primaryLabel}
           </Button>
         ) : null}
@@ -179,8 +175,8 @@ export function IntegrationStatusRow({
           <Button
             type="button"
             variant="ghost"
-            size="icon"
-            className="h-9 w-9 shrink-0"
+            size="iconToolbar"
+            className="shrink-0"
             aria-label={`${expanded ? 'Collapse' : 'Expand'} ${name}`}
             aria-expanded={expanded}
             aria-controls={controlsId}

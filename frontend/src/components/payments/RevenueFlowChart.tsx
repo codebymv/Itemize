@@ -121,7 +121,7 @@ function MethodBreakdown({ trend }: { trend: RevenueFlowCurrency }) {
                   style={{ width: `${maximum > 0 ? Math.max(3, (method.grossReceived / maximum) * 100) : 0}%` }}
                 />
               </div>
-              <div className="flex justify-between gap-3 text-[11px] text-muted-foreground">
+              <div className="flex justify-between gap-3 text-xs text-muted-foreground">
                 <span>{method.settledPayments} payment{method.settledPayments === 1 ? '' : 's'}</span>
                 {method.refunds > 0 && (
                   <span className="text-red-600 dark:text-red-400">

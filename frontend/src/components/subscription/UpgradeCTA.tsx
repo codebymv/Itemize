@@ -118,7 +118,7 @@ export function UpgradeCTA({
                 <IconComponent className={cn(
                     'flex-shrink-0',
                     size === 'sm' ? 'h-3.5 w-3.5' : size === 'lg' ? 'h-5 w-5' : 'h-4 w-4',
-                    size !== 'icon' && 'mr-2'
+                    size !== 'icon' && ''
                 )} />
                 {size !== 'icon' && buttonText}
             </Link>

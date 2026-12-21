@@ -39,7 +39,7 @@ export function FailureNotice({
         </div>
       </div>
       {onRetry ? (
-        <Button type="button" variant="outline" className="h-11 shrink-0" onClick={onRetry}>
+        <Button type="button" variant="outline" className="shrink-0" onClick={onRetry}>
           {retryLabel}
         </Button>
       ) : null}

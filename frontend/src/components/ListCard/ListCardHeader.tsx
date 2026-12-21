@@ -74,19 +74,17 @@ export const ListCardHeader: React.FC<ListCardHeaderProps> = ({
               }}
             />
             <Button
-              size="sm"
+              size="iconCompact"
               variant="ghost"
               onClick={handleEditTitle}
-              className="h-8 w-8 p-0"
               aria-label="Save list title"
             >
               <Check className="h-4 w-4" />
             </Button>
             <Button
-              size="sm"
+              size="iconCompact"
               variant="ghost"
               onClick={() => setIsEditing(false)}
-              className="h-8 w-8 p-0"
               aria-label="Cancel edit"
             >
               <X className="h-4 w-4" />
@@ -144,7 +142,7 @@ export const ListCardHeader: React.FC<ListCardHeaderProps> = ({
             </div>
             <div className="flex">
               <CollapsibleTrigger asChild>
-                <Button variant="ghost" size="sm" className="h-8 w-8 p-0" aria-label="Toggle list details">
+                <Button variant="ghost" size="iconCompact" aria-label="Toggle list details">
                   <ChevronDown className={cn(
                     "h-4 w-4 transition-transform",
                     isCollapsibleOpen ? "" : "transform rotate-180"
@@ -153,23 +151,23 @@ export const ListCardHeader: React.FC<ListCardHeaderProps> = ({
               </CollapsibleTrigger>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="h-8 w-8 p-0" aria-label="List actions">
+                  <Button size="iconCompact" variant="ghost" aria-label="List actions">
                     <MoreVertical className="h-4 w-4" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem onClick={() => setIsEditing(true)} className="group/menu font-raleway">
+                  <DropdownMenuItem onClick={() => setIsEditing(true)} className="group/menu">
                     <Edit3 className="mr-2 h-4 w-4" />
                     Edit Title
                   </DropdownMenuItem>
                   {canShare && (
-                    <DropdownMenuItem onClick={handleShareList} className="group/menu font-raleway">
+                    <DropdownMenuItem onClick={handleShareList} className="group/menu">
                       <Share2 className="mr-2 h-4 w-4" />
                       Share
                     </DropdownMenuItem>
                   )}
                   {handleArchiveList && (
-                    <DropdownMenuItem onClick={handleArchiveList} className="group/menu font-raleway">
+                    <DropdownMenuItem onClick={handleArchiveList} className="group/menu">
                       <Archive className="mr-2 h-4 w-4" />
                       Archive
                     </DropdownMenuItem>

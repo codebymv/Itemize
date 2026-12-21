@@ -67,9 +67,8 @@ function DeviceControls({ device, onChange }: { device: PreviewDevice; onChange:
         <Button
           key={value}
           type="button"
-          variant={device === value ? 'default' : 'ghost'}
-          size="sm"
-          className={cn('h-8 gap-2 px-2.5', device === value && 'bg-blue-600 text-white interaction-button--primary')}
+          variant={device === value ? 'brand' : 'ghost'}
+          size="compact"
           onClick={() => onChange(value)}
           aria-label={`${label} calendar preview`}
           aria-pressed={device === value}
@@ -121,8 +120,8 @@ export function CalendarBookingPreview({
           <Button
             type="button"
             variant="ghost"
-            size="icon"
-            className="h-9 w-9 shrink-0"
+            size="iconToolbar"
+            className="shrink-0"
             onClick={openLivePage}
             disabled={!config.liveIsActive}
             aria-label={config.liveIsActive ? 'Open live booking page' : 'Save an active calendar to open its live booking page'}
@@ -181,12 +180,9 @@ export function CalendarBookingPreview({
                       <Button
                         key={time}
                         type="button"
-                        variant={selectedTime === time ? 'default' : 'outline'}
+                        variant={selectedTime === time ? 'brand' : 'outline'}
                         size="sm"
-                        className={cn(
-                          'border-slate-200 bg-white text-slate-700 hover:bg-slate-50',
-                          selectedTime === time && 'bg-blue-600 text-white interaction-button--primary',
-                        )}
+                        className={cn(selectedTime !== time && 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50')}
                         onClick={() => setSelectedTime(time)}
                       >
                         {time}

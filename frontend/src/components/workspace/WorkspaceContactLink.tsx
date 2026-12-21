@@ -76,7 +76,7 @@ export const WorkspaceContactLink: React.FC<WorkspaceContactLinkProps> = ({
       {isLinked ? (
         <>
           <Badge
-            className="max-w-full gap-0 border p-0 font-raleway"
+            className="max-w-full gap-0 border p-0"
             style={accentFill(accent)}
             data-testid="workspace-contact-chip"
           >
@@ -131,10 +131,10 @@ export const WorkspaceContactLink: React.FC<WorkspaceContactLinkProps> = ({
           type="button"
           variant="ghost"
           size="compact"
-          className="font-raleway text-muted-foreground"
+          className="text-muted-foreground"
           onClick={() => setOpen(true)}
         >
-          <Plus className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
           Link to client
         </Button>
       ) : (
@@ -143,7 +143,7 @@ export const WorkspaceContactLink: React.FC<WorkspaceContactLinkProps> = ({
           feature="CONTACTS"
           variant="subtle"
           size="compact"
-          className="font-raleway"
+         
           description="Link this to a client to prepare estimates and invoice drafts."
         >
           Link to a client

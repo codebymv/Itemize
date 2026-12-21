@@ -5,6 +5,7 @@
 
 import React from 'react';
 import { useSubscriptionFeatures, useSubscriptionState, FeatureName } from '../../contexts/SubscriptionContext';
+import { Button } from '@/components/ui/button';
 import { Sparkles, ArrowRight, X, Check } from 'lucide-react';
 
 interface UpgradePromptProps {
@@ -104,21 +105,23 @@ export function UpgradePrompt({
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <button
-              onClick={() => startCheckout(suggestedPlan, 'monthly')}
-              className="interaction-button--primary inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-primary-foreground"
+            <Button
+              onClick={() => startCheckout(suggestedPlan, 'monthly')} type="button"
             >
               Upgrade Now
               <ArrowRight className="w-4 h-4" />
-            </button>
+            </Button>
             {dismissible && (
-              <button
+              <Button
+                variant="ghost"
+                size="iconCompact"
                 onClick={onDismiss}
-                className="interaction-control rounded-md p-2 text-muted-foreground"
+                className="text-muted-foreground"
                 aria-label="Dismiss upgrade prompt"
+                type="button"
               >
                 <X className="w-4 h-4" />
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -132,31 +135,35 @@ export function UpgradePrompt({
       <div className={`flex items-center gap-3 p-3 bg-muted/50 rounded-lg ${className}`}>
         <Sparkles className="w-5 h-5 text-primary flex-shrink-0" />
         <span className="text-sm flex-1">{headline || `Unlock more with ${suggestedPlanName}`}</span>
-        <button
-          onClick={() => startCheckout(suggestedPlan, 'monthly')}
-          className="text-sm font-medium text-primary hover:underline"
+        <Button
+          variant="link"
+          size="inline"
+          onClick={() => startCheckout(suggestedPlan, 'monthly')} type="button"
         >
           Upgrade
-        </button>
+        </Button>
       </div>
     );
   }
 
   // Card variant (default)
   return (
-    <div className={`relative bg-card border border-border rounded-xl overflow-hidden ${className}`}>
+    <div className={`relative bg-card border border-border rounded-lg overflow-hidden ${className}`}>
       {/* Decorative gradient */}
       <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-primary via-purple-500 to-primary" />
       
       <div className="p-6">
         {dismissible && (
-          <button
+          <Button
+            variant="ghost"
+            size="iconCompact"
             onClick={onDismiss}
-            className="interaction-control absolute right-4 top-4 rounded-md p-1 text-muted-foreground"
+            className="absolute right-3 top-3 text-muted-foreground"
             aria-label="Dismiss upgrade prompt"
+            type="button"
           >
             <X className="w-4 h-4" />
-          </button>
+          </Button>
         )}
         
         <div className="flex items-center gap-3 mb-4">
@@ -185,19 +192,20 @@ export function UpgradePrompt({
         )}
         
         <div className="flex items-center gap-3">
-          <button
+          <Button
             onClick={() => startCheckout(suggestedPlan, 'monthly')}
-            className="interaction-button--primary inline-flex flex-1 items-center justify-center gap-2 rounded-md bg-primary px-4 py-2.5 text-primary-foreground"
+            className="flex-1"
+            type="button"
           >
             <Sparkles className="w-4 h-4" />
             Upgrade to {suggestedPlanName}
-          </button>
-          <button
-            onClick={() => startCheckout(suggestedPlan, 'yearly')}
-            className="interaction-button--neutral rounded-md border border-border px-4 py-2.5 text-sm font-medium"
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => startCheckout(suggestedPlan, 'yearly')} type="button"
           >
             Save with yearly
-          </button>
+          </Button>
         </div>
       </div>
     </div>

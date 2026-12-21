@@ -54,10 +54,10 @@ export function WorkspaceBoundary({ children }: { children: ReactNode }) {
         description="This tool is turned on for this workspace. It starts working once the organization has a paid plan with a card on file."
         action={(
           <div className="flex flex-wrap items-center justify-center gap-2">
-            <Button asChild className="h-11">
+            <Button asChild>
               <Link to={AVAILABLE_PLANS_PATH}>Add a card</Link>
             </Button>
-            <Button asChild variant="outline" className="h-11">
+            <Button asChild variant="outline">
               <Link to="/">Back to your workspace</Link>
             </Button>
           </div>
@@ -75,10 +75,10 @@ export function WorkspaceBoundary({ children }: { children: ReactNode }) {
       description="This tool isn't turned on for this workspace. Nothing here has been lost, and the rest of your workspace works as usual."
       action={(
         <div className="flex flex-wrap items-center justify-center gap-2">
-          <Button asChild className="h-11">
+          <Button asChild>
             <Link to="/">Back to your workspace</Link>
           </Button>
-          <Button asChild variant="outline" className="h-11">
+          <Button asChild variant="outline">
             <Link to="/help">Visit help</Link>
           </Button>
         </div>

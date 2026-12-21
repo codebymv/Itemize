@@ -137,7 +137,7 @@ export function InvoicePreviewCard({
                         )}
                     </div>
                     <div className="text-right">
-                        <h2 className={`text-2xl font-light ${headerColor} mb-1`}>{headerTitle}</h2>
+                        <h2 className={`text-2xl ${headerColor} mb-1`}>{headerTitle}</h2>
                         {documentNumber && (
                             <p className={`text-sm ${colors.textMuted}`}>{documentNumber}</p>
                         )}

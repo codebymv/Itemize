@@ -56,7 +56,7 @@ interface QuickAction {
 }
 
 const DASHBOARD_PERIODS: PeriodOption[] = ['7days', '30days', '90days'];
-const DASHBOARD_CARD_ACTION_CLASS = ['shrink-0 whitespace-nowrap text-xs font-light', 'text-icon-accent hover:bg-theme-tint/50 hover:text-primary', ' dark:hover:bg-theme-tint/20 dark:hover:text-icon-accent'].join(' ');
+const DASHBOARD_CARD_ACTION_CLASS = ['shrink-0 whitespace-nowrap text-xs', 'text-icon-accent hover:bg-theme-tint/50 hover:text-primary', ' dark:hover:bg-theme-tint/20 dark:hover:text-icon-accent'].join(' ');
 
 export function DashboardPage() {
     const { currentUser } = useAuthState();
@@ -211,7 +211,7 @@ export function DashboardPage() {
             {/* Welcome Section */}
             <div className="@container mb-8">
               <div className="@[44rem]:flex @[44rem]:items-center @[44rem]:justify-between @[44rem]:gap-6">
-                <h2 className="mb-2 text-2xl font-light tracking-tight @[44rem]:mb-0">
+                <h2 className="mb-2 text-2xl tracking-tight @[44rem]:mb-0">
                     Welcome back, <span className="font-medium">{firstName}</span>
                 </h2>
                 <p className="text-muted-foreground @[44rem]:shrink-0 @[44rem]:text-right">Here's a look at your performance</p>
@@ -314,7 +314,7 @@ export function DashboardPage() {
                                             View
                                             <span className="hidden @[22rem]:inline"> Details</span>
                                         </span>
-                                        <ArrowRight className="ml-1 h-3 w-3" />
+                                        <ArrowRight className="h-3 w-3" />
                                     </Button>
                                 )}
                             </div>
@@ -341,7 +341,7 @@ export function DashboardPage() {
                                             View
                                             <span className="hidden @[22rem]:inline"> Details</span>
                                         </span>
-                                        <ArrowRight className="ml-1 h-3 w-3" />
+                                        <ArrowRight className="h-3 w-3" />
                                     </Button>
                                 )}
                             </div>
@@ -381,7 +381,7 @@ export function DashboardPage() {
                                         View
                                         <span className="hidden @[22rem]:inline"> Details</span>
                                     </span>
-                                    <ArrowRight className="ml-1 h-3 w-3" />
+                                    <ArrowRight className="h-3 w-3" />
                                 </Button>
                             )}
                         </div>
@@ -545,15 +545,15 @@ export function DashboardPage() {
                                 </div>
                                 <p className="min-w-0 basis-[max-content] grow text-sm text-muted-foreground">
                                     Automate emails, tasks, and contact updates in{' '}
-                                    <button type="button" onClick={() => navigate('/automations')} className="text-icon-accent hover:underline dark:hover:text-icon-accent">
+                                    <Button variant="link" size="inline" type="button" onClick={() => navigate('/automations')} className="text-icon-accent">
                                         Automations
-                                    </button>
+                                    </Button>
                                     .
                                 </p>
                             </div>
-                            <button type="button" onClick={() => setProTipDismissed(true)} className="shrink-0 text-muted-foreground transition-colors hover:text-foreground" aria-label="Dismiss">
+                            <Button variant="ghost" size="iconMini" type="button" onClick={() => setProTipDismissed(true)} className="shrink-0 text-muted-foreground" aria-label="Dismiss">
                                 <X className="h-4 w-4" />
-                            </button>
+                            </Button>
                         </div>
                     </CardHeader>
                 </Card>

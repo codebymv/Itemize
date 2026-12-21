@@ -704,7 +704,7 @@ export function ChatWidgetPage() {
                           className="absolute right-2 top-2"
                           onClick={() => void copyEmbedCode()}
                         >
-                          <Copy className="mr-2 h-4 w-4" />
+                          <Copy />
                           Copy
                         </Button>
                       </div>
@@ -717,7 +717,6 @@ export function ChatWidgetPage() {
                         <Button
                           type="button"
                           onClick={() => void handleSave()}
-                          className="h-11 bg-primary text-primary-foreground interaction-button--primary"
                         >
                           Save widget
                         </Button>

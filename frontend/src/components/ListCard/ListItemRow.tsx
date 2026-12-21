@@ -76,19 +76,17 @@ const ListItemRow: React.FC<ListItemRowProps> = ({
             }}
           />
           <Button
-            size="sm"
+            size="iconCompact"
             variant="ghost"
             onClick={handleEditItem}
-            className="h-8 w-8 p-0"
             aria-label={`Save changes to ${readableText}`}
           >
             <Check className="h-4 w-4" />
           </Button>
           <Button
-            size="sm"
+            size="iconCompact"
             variant="ghost"
             onClick={() => setEditingItemText('')}
-            className="h-8 w-8 p-0"
             aria-label={`Cancel editing ${readableText}`}
           >
             <X className="h-4 w-4" />
@@ -130,19 +128,17 @@ const ListItemRow: React.FC<ListItemRowProps> = ({
           </button>
           <div className="interaction-reveal flex">
             <Button
-              size="sm"
+              size="iconCompact"
               variant="ghost"
               onClick={() => startEditingItem(item)}
-              className="h-8 w-8 p-0"
               aria-label={`Edit ${readableText}`}
             >
               <Edit3 className="h-4 w-4" />
             </Button>
             <Button
-              size="sm"
+              size="iconCompact"
               variant="destructiveGhost"
               onClick={() => removeItem(item.id)}
-              className="h-8 w-8 p-0"
               aria-label={`Delete ${readableText}`}
             >
               <Trash2 className="h-4 w-4" />

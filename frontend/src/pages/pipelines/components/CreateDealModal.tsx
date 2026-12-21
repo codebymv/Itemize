@@ -124,7 +124,7 @@ export function CreateDealModal({
                 name="title"
                 render={({ field }) => (
                   <FormItem className="space-y-2">
-                    <FormLabel htmlFor="title" style={{ fontFamily: '"Raleway", sans-serif' }}>Deal Title *</FormLabel>
+                    <FormLabel htmlFor="title">Deal Title *</FormLabel>
                     <FormControl>
                       <Input
                         id="title"
@@ -143,7 +143,7 @@ export function CreateDealModal({
                   name="value"
                   render={({ field }) => (
                     <FormItem className="space-y-2">
-                      <FormLabel htmlFor="value" style={{ fontFamily: '"Raleway", sans-serif' }}>Value ($)</FormLabel>
+                      <FormLabel htmlFor="value">Value ($)</FormLabel>
                       <FormControl>
                         <Input
                           id="value"
@@ -163,7 +163,7 @@ export function CreateDealModal({
                   name="stage_id"
                   render={({ field }) => (
                     <FormItem className="space-y-2">
-                      <FormLabel htmlFor="stage" style={{ fontFamily: '"Raleway", sans-serif' }}>Stage</FormLabel>
+                      <FormLabel htmlFor="stage">Stage</FormLabel>
                       <Select onValueChange={field.onChange} defaultValue={field.value}>
                         <SelectTrigger>
                           <SelectValue placeholder="Select stage" />
@@ -192,7 +192,7 @@ export function CreateDealModal({
                 name="contact_id"
                 render={({ field }) => (
                   <FormItem className="space-y-2">
-                    <FormLabel htmlFor="contact" style={{ fontFamily: '"Raleway", sans-serif' }}>Contact</FormLabel>
+                    <FormLabel htmlFor="contact">Contact</FormLabel>
                     <ContactCatalogPicker
                       organizationId={organizationId}
                       selectedContact={selectedContact}
@@ -212,7 +212,7 @@ export function CreateDealModal({
                   name="probability"
                   render={({ field }) => (
                     <FormItem className="space-y-2">
-                      <FormLabel htmlFor="probability" style={{ fontFamily: '"Raleway", sans-serif' }}>Probability (%)</FormLabel>
+                      <FormLabel htmlFor="probability">Probability (%)</FormLabel>
                       <FormControl>
                         <Input
                           id="probability"
@@ -232,7 +232,7 @@ export function CreateDealModal({
                   name="expected_close_date"
                   render={({ field }) => (
                     <FormItem className="space-y-2">
-                      <FormLabel htmlFor="expected_close_date" style={{ fontFamily: '"Raleway", sans-serif' }}>Expected Close</FormLabel>
+                      <FormLabel htmlFor="expected_close_date">Expected Close</FormLabel>
                       <FormControl>
                         <Input
                           id="expected_close_date"
@@ -247,14 +247,12 @@ export function CreateDealModal({
               </div>
             </ModalBody>
             <ModalFooter>
-              <Button type="button" variant="outline" onClick={() => dismissIfIdle(close)} disabled={loading} style={{ fontFamily: '"Raleway", sans-serif' }} aria-label="Cancel">
+              <Button type="button" variant="outline" onClick={() => dismissIfIdle(close)} disabled={loading} aria-label="Cancel">
                 Cancel
               </Button>
               <Button
                 type="submit"
                 disabled={loading}
-                className="bg-primary interaction-button--primary text-primary-foreground"
-                style={{ fontFamily: '"Raleway", sans-serif' }}
                 aria-label={loading ? 'Creating deal...' : 'Create deal'}
                 aria-busy={loading || undefined}
               >

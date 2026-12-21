@@ -716,8 +716,7 @@ export function RecurringInvoicesPage() {
                                                     {/* Chevron - Collapsible Trigger */}
                                                     <Button 
                                                         variant="ghost" 
-                                                        size="sm" 
-                                                        className="h-8 w-8 p-0"
+                                                        size="iconCompact"
                                                         onClick={(e) => {
                                                             e.stopPropagation();
                                                             handleToggleExpand(recurring.id, e);
@@ -731,7 +730,7 @@ export function RecurringInvoicesPage() {
                                                     {/* Dropdown Menu */}
                                                     <DropdownMenu>
                                                         <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                                                            <Button variant="ghost" className="h-8 w-8 p-0">
+                                                            <Button size="iconCompact" variant="ghost">
                                                                 <MoreVertical className="h-4 w-4" />
                                                             </Button>
                                                         </DropdownMenuTrigger>
@@ -819,7 +818,7 @@ export function RecurringInvoicesPage() {
                                                         size="sm"
                                                         onClick={(e) => e.stopPropagation()}
                                                     >
-                                                        <Edit className="h-4 w-4 mr-2" />
+                                                        <Edit />
                                                         <ExpandedRowActionLabel full="Edit Template" compact="Edit" />
                                                     </Button>
                                                     <Button
@@ -827,17 +826,16 @@ export function RecurringInvoicesPage() {
                                                         size="sm"
                                                         onClick={(e) => e.stopPropagation()}
                                                     >
-                                                        <History className="h-4 w-4 mr-2" />
+                                                        <History />
                                                         <ExpandedRowActionLabel full="View History" compact="History" />
                                                     </Button>
                                                     {recurring.status !== 'completed' && (
                                                         <Button
                                                             size="sm"
-                                                            className="bg-primary interaction-button--primary text-primary-foreground"
                                                             onClick={(e) => handleGenerateNow(recurring.id, e)}
                                                             disabled={generatingInvoice === recurring.id || (recurring.needs_review && organization?.role !== 'owner')}
                                                         >
-                                                            <FileText className="h-4 w-4 mr-2" />
+                                                            <FileText />
                                                             <ExpandedRowActionLabel
                                                                 full={generatingInvoice === recurring.id ? 'Generating...' : 'Generate Next Invoice'}
                                                                 compact={generatingInvoice === recurring.id ? 'Wait' : 'Generate'}
@@ -853,30 +851,28 @@ export function RecurringInvoicesPage() {
                                                                 handlePause(recurring.id);
                                                             }}
                                                         >
-                                                            <Pause className="h-4 w-4 mr-2" />
+                                                            <Pause />
                                                             <ExpandedRowActionLabel full="Pause Schedule" compact="Pause" />
                                                         </Button>
                                                     )}
                                                     {recurring.status === 'paused' && (
                                                         <Button
                                                             size="sm"
-                                                            className="bg-primary interaction-button--primary text-primary-foreground"
                                                             onClick={(e) => {
                                                                 e.stopPropagation();
                                                                 handleResume(recurring.id);
                                                             }}
                                                         >
-                                                            <Play className="h-4 w-4 mr-2" />
+                                                            <Play />
                                                             <ExpandedRowActionLabel full="Resume Schedule" compact="Resume" />
                                                         </Button>
                                                     )}
                                                     <Button
-                                                        variant="outline"
+                                                        variant="destructiveOutline"
                                                         size="sm"
-                                                        className="border-destructive text-destructive interaction-button--destructive-ghost"
                                                         onClick={(e) => handleDeleteClick(recurring, e)}
                                                     >
-                                                        <Trash2 className="h-4 w-4 mr-2" />
+                                                        <Trash2 />
                                                         <ExpandedRowActionLabel full="Delete Template" compact="Delete" />
                                                     </Button>
                                                 </ExpandedRowActions>
@@ -976,14 +972,14 @@ export function RecurringInvoicesPage() {
                                                                                 <Button
                                                                                     variant="link"
                                                                                     size="sm"
-                                                                                    className="text-sm font-medium text-icon-accent h-auto p-0"
+                                                                                    className="text-sm text-icon-accent h-auto p-0"
                                                                                     onClick={(e) => {
                                                                                         e.stopPropagation();
                                                                                         navigate(`/invoices`);
                                                                                     }}
                                                                                 >
                                                                                     {expandedData.source_invoice_number}
-                                                                                    <ExternalLink className="h-3 w-3 ml-1" />
+                                                                                    <ExternalLink className="h-3 w-3" />
                                                                                 </Button>
                                                                             </div>
                                                                         )}
@@ -1117,7 +1113,7 @@ export function RecurringInvoicesPage() {
                             <div className="flex items-center justify-between mb-3">
                                 <Label>Line Items</Label>
                                 <Button variant="outline" size="sm" onClick={addLineItem}>
-                                    <Plus className="h-4 w-4 mr-1" />Add
+                                    <Plus />Add
                                 </Button>
                             </div>
                             <div className="space-y-3">
@@ -1177,7 +1173,6 @@ export function RecurringInvoicesPage() {
                         <Button
                             onClick={handleSaveRecurring}
                             disabled={saving || !templateName || lineItems.filter(i => i.name).length === 0}
-                            className="bg-primary interaction-button--primary text-primary-foreground"
                             aria-busy={saving || undefined}
                         >
                             {saving ? 'Creating...' : 'Create schedule'}

@@ -133,7 +133,6 @@ export const SharedListCard: React.FC<SharedListCardProps> = ({ listData, isLive
                       ? 'text-muted-foreground line-through'
                       : 'text-foreground'
                   }`}
-                  style={{ fontFamily: '"Raleway", sans-serif' }}
                   title={item.text}
                 >
                   {item.text}

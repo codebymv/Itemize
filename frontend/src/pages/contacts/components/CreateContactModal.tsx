@@ -112,7 +112,7 @@ export function CreateContactModal({
                 name="first_name"
                 render={({ field }) => (
                   <FormItem className="space-y-2">
-                    <FormLabel htmlFor="first_name" style={{ fontFamily: '"Raleway", sans-serif' }}>First Name</FormLabel>
+                    <FormLabel htmlFor="first_name">First Name</FormLabel>
                     <FormControl>
                       <Input
                         id="first_name"
@@ -129,7 +129,7 @@ export function CreateContactModal({
                 name="last_name"
                 render={({ field }) => (
                   <FormItem className="space-y-2">
-                    <FormLabel htmlFor="last_name" style={{ fontFamily: '"Raleway", sans-serif' }}>Last Name</FormLabel>
+                    <FormLabel htmlFor="last_name">Last Name</FormLabel>
                     <FormControl>
                       <Input
                         id="last_name"
@@ -148,7 +148,7 @@ export function CreateContactModal({
               name="email"
               render={({ field }) => (
                 <FormItem className="space-y-2">
-                  <FormLabel htmlFor="email" style={{ fontFamily: '"Raleway", sans-serif' }}>Email</FormLabel>
+                  <FormLabel htmlFor="email">Email</FormLabel>
                   <FormControl>
                     <Input
                       id="email"
@@ -167,7 +167,7 @@ export function CreateContactModal({
               name="phone"
               render={({ field }) => (
                 <FormItem className="space-y-2">
-                  <FormLabel htmlFor="phone" style={{ fontFamily: '"Raleway", sans-serif' }}>Phone</FormLabel>
+                  <FormLabel htmlFor="phone">Phone</FormLabel>
                   <FormControl>
                     <Input
                       id="phone"
@@ -187,7 +187,7 @@ export function CreateContactModal({
                 name="company"
                 render={({ field }) => (
                   <FormItem className="space-y-2">
-                    <FormLabel htmlFor="company" style={{ fontFamily: '"Raleway", sans-serif' }}>Company</FormLabel>
+                    <FormLabel htmlFor="company">Company</FormLabel>
                     <FormControl>
                       <Input
                         id="company"
@@ -204,7 +204,7 @@ export function CreateContactModal({
                 name="job_title"
                 render={({ field }) => (
                   <FormItem className="space-y-2">
-                    <FormLabel htmlFor="job_title" style={{ fontFamily: '"Raleway", sans-serif' }}>Job Title</FormLabel>
+                    <FormLabel htmlFor="job_title">Job Title</FormLabel>
                     <FormControl>
                       <Input
                         id="job_title"
@@ -224,7 +224,7 @@ export function CreateContactModal({
                 name="status"
                 render={({ field }) => (
                   <FormItem className="space-y-2">
-                    <FormLabel htmlFor="status" style={{ fontFamily: '"Raleway", sans-serif' }}>Status</FormLabel>
+                    <FormLabel htmlFor="status">Status</FormLabel>
                     <Select onValueChange={field.onChange} defaultValue={field.value}>
                       <SelectTrigger>
                         <SelectValue />
@@ -243,7 +243,7 @@ export function CreateContactModal({
                 name="source"
                 render={({ field }) => (
                   <FormItem className="space-y-2">
-                    <FormLabel htmlFor="source" style={{ fontFamily: '"Raleway", sans-serif' }}>Source</FormLabel>
+                    <FormLabel htmlFor="source">Source</FormLabel>
                     <Select onValueChange={field.onChange} defaultValue={field.value}>
                       <SelectTrigger>
                         <SelectValue />
@@ -263,14 +263,12 @@ export function CreateContactModal({
 
             </ModalBody>
             <ModalFooter>
-              <Button type="button" variant="outline" onClick={() => dismissIfIdle(close)} disabled={loading} style={{ fontFamily: '"Raleway", sans-serif' }} aria-label="Cancel">
+              <Button type="button" variant="outline" onClick={() => dismissIfIdle(close)} disabled={loading} aria-label="Cancel">
                 Cancel
               </Button>
               <Button
                 type="submit"
                 disabled={loading}
-                className="bg-primary interaction-button--primary text-primary-foreground"
-                style={{ fontFamily: '"Raleway", sans-serif' }}
                 aria-label={loading ? 'Creating contact' : 'Create contact'}
                 aria-busy={loading || undefined}
               >

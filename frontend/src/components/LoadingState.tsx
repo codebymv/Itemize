@@ -47,7 +47,6 @@ export function LoadingState({
             'text-muted-foreground',
             kind === 'page' ? 'text-lg' : 'text-sm',
           )}
-          style={{ fontFamily: '"Raleway", sans-serif' }}
           aria-hidden="true"
         >
           {message}

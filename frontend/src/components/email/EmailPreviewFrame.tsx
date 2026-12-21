@@ -114,7 +114,7 @@ export function EmailPreviewFrame({ html, loading = false, error, className }: E
             <Smartphone className="h-4 w-4" /><span className="hidden sm:inline">Mobile</span>
           </Button>
         </div>
-        <Button type="button" variant="ghost" size="icon" className="h-9 w-9" disabled={!html} onClick={openPreview} aria-label="Open preview in a new window" title="Open preview in a new window">
+        <Button type="button" variant="ghost" size="iconToolbar" disabled={!html} onClick={openPreview} aria-label="Open preview in a new window" title="Open preview in a new window">
           <ExternalLink className="h-4 w-4" />
         </Button>
       </div>

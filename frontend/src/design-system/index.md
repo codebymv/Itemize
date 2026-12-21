@@ -147,34 +147,31 @@ removes an offender.
 
 ### Buttons
 
-#### Primary Button
-Used for main actions and CTAs.
+Pick the look with `variant` and the height with `size`. Never restate a color,
+height, icon size or icon margin in `className`; the button already spaces its
+icon and label. `className` is for placement (`w-full`, `shrink-0`, `sm:w-auto`).
 
 ```tsx
 import { Button } from '@/components/ui/button'
 
-<Button>
-  Save Changes
-</Button>
+<Button><Plus /> New invoice</Button>
+<Button variant="outline">Cancel</Button>
+<Button variant="destructive">Delete</Button>
 ```
 
-#### Secondary Button
-Used for secondary actions.
+| Variant | Use |
+| --- | --- |
+| default | The one primary action on a surface |
+| outline, secondary | Supporting actions |
+| ghost, accentGhost | Icon and row actions |
+| destructive | Confirming a delete |
+| destructiveOutline, destructiveGhost | Offering a delete or disconnect before the confirmation |
+| toggle | A mode switch, with `aria-pressed` |
+| link | A text link, usually with `size="inline"` |
+| brand | The main action on marketing and sign-in pages |
 
-```tsx
-<Button variant="secondary">
-  Cancel
-</Button>
-```
-
-#### Destructive Button
-Used for delete/destroy actions.
-
-```tsx
-<Button variant="destructive">
-  Delete
-</Button>
-```
+A raw `<button>` is only for something that is not a button shape: a whole
+selectable card or row, a color swatch, a canvas handle.
 
 ### Control primitives
 
@@ -190,8 +187,14 @@ Control height is determined by context, not by page-local classes:
 | Context | Primitive size | Height |
 | --- | --- | --- |
 | Forms, dialogs, page actions, app shell | default | 44px |
-| Dense toolbars and menu triggers | toolbar | 36px |
-| Embedded editors and small mode switches | compact | 32px |
+| Actions beside the page title | header | 44px |
+| Dense toolbars and menu triggers | toolbar, iconToolbar | 36px |
+| Embedded editors and small mode switches | compact, iconCompact | 32px |
+| Icon actions inside a dense row | iconMini | 28px |
+
+Labels use `Label` as it is, linked with `htmlFor`. Long answers use `Textarea`.
+`NativeSelect` is the browser's own menu with the shared look: use it where the
+form needs `required`, a disabled `<fieldset>`, or the phone's native picker.
 
 Default `Input` and `SelectTrigger` controls are 44px tall and use 16px text so
 mobile browsers do not zoom when a field receives focus. Use
@@ -789,18 +792,8 @@ creation. Navigation, refresh, preview, export, and other utilities remain
 secondary even when no primary action exists; never turn them blue merely to fill
 the final shell slot.
 
-Primary actions inside a page or mobile command bar use consistent styling and a
-44 pixel minimum target:
-
-```tsx
-<Button
-  className="h-11"
-  onClick={handleClick}
->
-  <Icon className="h-4 w-4 mr-2" />
-  Button Text
-</Button>
-```
+Primary actions inside a page or mobile command bar use the default `Button`,
+which already has the 44 pixel target.
 
 List-page mobile search, filters, and actions use `MobileQueryBar`, which enforces
 the same minimum target for descendant inputs and buttons.
@@ -939,14 +932,11 @@ Or use the built-in shadcn/ui component that handles theme automatically:
 
 ## Font Styles
 
-All text uses Raleway (primary) display font:
+All text uses Raleway, set once in `src/index.css`. Never set the font on a page
+or component. Only weights 400, 600 and 700 load. Text is 12px or larger; smaller
+sizes are only for count badges, keyboard hints and canvas marks.
 
 ```tsx
-// Heading with display font
-<h1 className="landing-heading font-raleway">
-  Headline
-</h1>
-
 // Body text
 <p className="text-sm text-muted-foreground">
   Description text

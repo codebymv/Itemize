@@ -94,21 +94,19 @@ export const VaultItemRow: React.FC<VaultItemRowProps> = ({
         
         <div className="flex items-center gap-1 justify-end">
           <Button
-            size="sm"
+            size="compact"
             variant="ghost"
             onClick={onSaveEdit}
-            className="h-7 px-2"
           >
-            <Check className="h-4 w-4 mr-1" />
+            <Check />
             Save
           </Button>
           <Button
-            size="sm"
+            size="compact"
             variant="ghost"
             onClick={onCancelEdit}
-            className="h-7 px-2"
           >
-            <X className="h-4 w-4 mr-1" />
+            <X />
             Cancel
           </Button>
         </div>
@@ -172,10 +170,9 @@ export const VaultItemRow: React.FC<VaultItemRowProps> = ({
       {/* Actions */}
       <div className="interaction-reveal flex items-center gap-1">
         <Button
-          size="sm"
+          size="iconMini"
           variant="ghost"
           onClick={onToggleVisibility}
-          className="h-7 w-7 p-0"
           title={isVisible ? "Hide value" : "Show value"}
           aria-label={`${isVisible ? 'Hide' : 'Show'} ${item.label}`}
         >
@@ -187,10 +184,9 @@ export const VaultItemRow: React.FC<VaultItemRowProps> = ({
         </Button>
         
         <Button
-          size="sm"
+          size="iconMini"
           variant="ghost"
           onClick={onCopy}
-          className="h-7 w-7 p-0"
           title="Copy value"
           aria-label={`Copy ${item.label}`}
         >
@@ -198,10 +194,9 @@ export const VaultItemRow: React.FC<VaultItemRowProps> = ({
         </Button>
         
         <Button
-          size="sm"
+          size="iconMini"
           variant="ghost"
           onClick={onStartEdit}
-          className="h-7 w-7 p-0"
           title="Edit item"
           aria-label={`Edit ${item.label}`}
         >
@@ -209,10 +204,9 @@ export const VaultItemRow: React.FC<VaultItemRowProps> = ({
         </Button>
         
         <Button
-          size="sm"
-          variant="ghost"
+          size="iconMini"
+          variant="destructiveGhost"
           onClick={onDelete}
-          className="h-7 w-7 p-0 text-destructive hover:text-destructive"
           title="Delete item"
           aria-label={`Delete ${item.label}`}
         >

@@ -14,6 +14,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
+import { Label } from '@/components/ui/label';
 
 interface ContactFiltersProps {
   statusFilter: string;
@@ -49,10 +50,10 @@ export function ContactFilters({
       <Popover>
         <PopoverTrigger asChild>
           <Button variant="outline" size="sm">
-            <Filter className="h-4 w-4 mr-2" />
+            <Filter />
             Filters
             {hasActiveFilters && (
-              <Badge variant="secondary" className="ml-2 h-5 w-5 p-0 flex items-center justify-center">
+              <Badge variant="secondary" className="h-5 w-5 p-0 flex items-center justify-center">
                 {(statusFilter !== 'all' ? 1 : 0) + (tagsFilter.length > 0 ? 1 : 0) + (assignedToFilter ? 1 : 0)}
               </Badge>
             )}
@@ -64,16 +65,16 @@ export function ContactFilters({
               <h4 className="font-medium">Filters</h4>
               {hasActiveFilters && (
                 <Button variant="ghost" size="sm" onClick={clearFilters} aria-label="Clear all filters">
-                  <X className="h-4 w-4 mr-1" />
+                  <X />
                   Clear all
                 </Button>
               )}
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium">Status</label>
+              <Label htmlFor="contact-filter-status">Status</Label>
               <Select value={statusFilter} onValueChange={onStatusChange}>
-                <SelectTrigger>
+                <SelectTrigger id="contact-filter-status">
                   <SelectValue placeholder="All statuses" />
                 </SelectTrigger>
                 <SelectContent>
@@ -87,12 +88,12 @@ export function ContactFilters({
 
             {teamMembers.length > 0 && (
               <div className="space-y-2">
-                <label className="text-sm font-medium">Assigned to</label>
+                <Label htmlFor="contact-filter-owner">Assigned to</Label>
                 <Select
                   value={assignedToFilter?.toString() || 'all'}
                   onValueChange={(v) => onAssignedToChange(v === 'all' ? undefined : parseInt(v))}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id="contact-filter-owner">
                     <SelectValue placeholder="Anyone" />
                   </SelectTrigger>
                   <SelectContent>
@@ -109,7 +110,7 @@ export function ContactFilters({
 
             {availableTags.length > 0 && (
               <div className="space-y-2">
-                <label className="text-sm font-medium">Tags</label>
+                <p className="text-sm font-medium leading-none">Tags</p>
                 <div className="flex flex-wrap gap-1">
                   {availableTags.map((tag) => (
                     <Badge

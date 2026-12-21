@@ -173,7 +173,6 @@ export function CreatePaymentModal({
                     <Button
                         onClick={handleSubmit}
                         disabled={!isValid || creating}
-                        className="bg-primary interaction-button--primary text-primary-foreground"
                     >
                         {creating ? 'Recording...' : 'Record payment'}
                     </Button>

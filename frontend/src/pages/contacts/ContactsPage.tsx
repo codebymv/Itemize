@@ -270,8 +270,8 @@ function ContactListPage() {
         <TooltipTrigger asChild>
           <DropdownMenuTrigger asChild>
             <Button
+              size="header"
               variant="outline"
-              className="h-11 min-w-11 gap-2 px-3 font-light"
               aria-label="Contact actions"
             >
               <MoreHorizontal className="h-4 w-4" />
@@ -414,15 +414,15 @@ function ContactListPage() {
                   </span>
                   <div className="flex items-center gap-2">
                     <Button variant="outline" size="sm" onClick={() => setShowBulkTagModal(true)}>
-                      <Tag className="h-4 w-4 mr-2" />
+                      <Tag />
                       Tag
                     </Button>
                     <Button variant="outline" size="sm" disabled>
-                      <UserPlus className="h-4 w-4 mr-2" />
+                      <UserPlus />
                       Assign
                     </Button>
                     <Button variant="destructive" size="sm" onClick={handleBulkDelete}>
-                      <Trash2 className="h-4 w-4 mr-2" />
+                      <Trash2 />
                       Delete
                     </Button>
                   </div>

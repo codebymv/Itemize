@@ -165,8 +165,8 @@ export function SocialPage() {
                                 actionLabel={searchQuery ? 'Clear search' : undefined}
                                 onAction={searchQuery ? () => setSearchQuery('') : undefined}
                                 action={!searchQuery ? (
-                                    <Button onClick={() => void handleConnectFacebook()} disabled={connectPending} aria-busy={connectPending ? 'true' : undefined} className="bg-primary text-primary-foreground interaction-button--primary">
-                                        <IntegrationProviderMark provider="facebook" className="mr-2 h-4 w-4" />
+                                    <Button onClick={() => void handleConnectFacebook()} disabled={connectPending} aria-busy={connectPending ? 'true' : undefined}>
+                                        <IntegrationProviderMark provider="facebook" />
                                         Connect Facebook
                                     </Button>
                                 ) : undefined}

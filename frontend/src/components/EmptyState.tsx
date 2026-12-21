@@ -69,11 +69,7 @@ export const EmptyState = memo(({
           type="button"
           variant={isResultsState ? 'outline' : 'default'}
           onClick={onAction}
-          className={cn(
-            'mt-4 h-11',
-            !isResultsState && 'bg-primary text-primary-foreground interaction-button--primary',
-            compact && 'mt-3',
-          )}
+          className={compact ? 'mt-3' : 'mt-4'}
         >
           {actionLabel}
         </Button>
