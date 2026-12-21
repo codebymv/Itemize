@@ -1486,7 +1486,7 @@ export function CampaignDetailPage() {
                 value={formatInteger(campaign.total_recipients)}
                 icon={Users}
                 description={`${formatInteger(campaign.total_sent)} sent`}
-                colorTheme="blue"
+                colorTheme="theme"
               />
               <StatCard
                 title="Delivered campaign messages"

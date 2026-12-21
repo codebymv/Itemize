@@ -334,7 +334,7 @@ export function SignaturesPage() {
               value={stats.draft}
               icon={FileText}
               description="In preparation"
-              colorTheme="blue"
+              colorTheme="theme"
               isLoading={loading}
             />
             <StatCard

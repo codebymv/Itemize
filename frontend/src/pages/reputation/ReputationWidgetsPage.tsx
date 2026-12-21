@@ -111,8 +111,8 @@ export function ReputationWidgetsPage() {
     >
       {!loadError ? <FramedSection title="Overview" icon={PieChart} className="mb-6">
         <ResponsiveCardRail label="Widget summary" desktopColumns="md:grid-cols-3" className="responsive-stat-summary mb-0">
-          <StatCard title="Total widgets" badgeText="Total" value={widgets.length} icon={LayoutGrid} description="Configured widgets" colorTheme="blue" isLoading={loading} />
-          <StatCard title="Available widgets" badgeText="Available" value={availableCount} icon={Code2} description="Rendering when installed" colorTheme="blue" isLoading={loading} />
+          <StatCard title="Total widgets" badgeText="Total" value={widgets.length} icon={LayoutGrid} description="Configured widgets" colorTheme="theme" isLoading={loading} />
+          <StatCard title="Available widgets" badgeText="Available" value={availableCount} icon={Code2} description="Rendering when installed" colorTheme="theme" isLoading={loading} />
           <StatCard title="Unavailable widgets" badgeText="Unavailable" value={widgets.length - availableCount} icon={Pause} description="Retained for later" colorTheme="orange" isLoading={loading} />
         </ResponsiveCardRail>
       </FramedSection> : null}

@@ -36,7 +36,7 @@ export function ClientPaymentsTab({ payments }: ClientPaymentsTabProps) {
           badgeText="Invoices Paid"
           value={totalInvoicesPaid}
           icon={CheckCircle2}
-          colorTheme="blue"
+          colorTheme="theme"
         />
         <StatCard
           title="Transactions"

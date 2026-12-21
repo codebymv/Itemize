@@ -45,6 +45,15 @@ describe('ThemeColorPicker', () => {
     expect(toast).not.toHaveBeenCalled();
   });
 
+  it('does not apply an unrecognized server theme to the current account', async () => {
+    updateViewerPreferencesViaGraphql.mockResolvedValue({ themeColor: 'unknown' });
+    render(<ThemeColorPicker />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Purple' }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'destructive' })));
+    expect(document.documentElement.hasAttribute('data-theme-color')).toBe(false);
+    expect(updateCurrentUser).not.toHaveBeenCalled();
+  });
+
   it('reverts and explains when the save fails', async () => {
     updateViewerPreferencesViaGraphql.mockRejectedValue(new Error('offline'));
     render(<ThemeColorPicker />);

@@ -14,7 +14,7 @@ import { PLAN_METADATA, type Plan } from "@/lib/subscription";
 interface CheckoutSuccessModalProps {
   open: boolean;
   onClose: () => void;
-  onConfirmed?: () => void | Promise<void>;
+  onConfirmed?: () => void | Promise<unknown>;
 }
 
 const CONFIRMATION_ATTEMPTS = 5;

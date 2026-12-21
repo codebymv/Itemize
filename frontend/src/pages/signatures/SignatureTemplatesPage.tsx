@@ -233,7 +233,7 @@ export default function SignatureTemplatesPage() {
                 value={stats.total}
                 icon={FileSignature}
                 description="Reusable document setups"
-                colorTheme="blue"
+                colorTheme="theme"
                 isLoading={loading}
               />
               <StatCard

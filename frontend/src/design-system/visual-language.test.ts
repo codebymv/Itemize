@@ -302,6 +302,11 @@ describe('visual language: shared page chrome', () => {
     expect(offenders.map(file => file.path)).toEqual([]);
   });
 
+  it('uses the active theme for stat cards instead of the retired blue token', () => {
+    const retired = ALL_SOURCES.filter(({ body }) => /colorTheme\s*=\s*["']blue["']/.test(body));
+    expect(retired.map(file => file.path)).toEqual([]);
+  });
+
   it('keeps every StatCard summary inside ResponsiveCardRail', () => {
     const offenders = ALL_SOURCES.filter(file => (
       file.path.startsWith('pages/') &&

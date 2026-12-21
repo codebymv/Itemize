@@ -158,8 +158,8 @@ export function CalendarsPage() {
             {!loadError && (
                 <FramedSection title="Overview" icon={PieChart} className="mb-6">
                 <ResponsiveCardRail label="Calendar summary" desktopColumns="md:grid-cols-2 lg:grid-cols-4" className="responsive-stat-summary mb-0">
-                    <StatCard title="Total calendars" badgeText="Total" value={stats.total} icon={CalendarDays} description={`${stats.total} configured`} colorTheme="blue" isLoading={loading} />
-                    <StatCard title="Active calendars" badgeText="Active" value={stats.active} icon={CalendarCheck2} description="Accepting bookings" colorTheme="blue" isLoading={loading} />
+                    <StatCard title="Total calendars" badgeText="Total" value={stats.total} icon={CalendarDays} description={`${stats.total} configured`} colorTheme="theme" isLoading={loading} />
+                    <StatCard title="Active calendars" badgeText="Active" value={stats.active} icon={CalendarCheck2} description="Accepting bookings" colorTheme="theme" isLoading={loading} />
                     <StatCard title="Paused calendars" badgeText="Paused" value={stats.inactive} icon={CalendarOff} description="Not accepting bookings" colorTheme="orange" isLoading={loading} />
                     <StatCard title="Upcoming bookings" badgeText="Upcoming" value={stats.upcoming} icon={CalendarCheck2} description="Across all calendars" colorTheme="green" isLoading={loading} />
                 </ResponsiveCardRail>

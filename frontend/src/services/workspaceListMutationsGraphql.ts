@@ -1,35 +1,11 @@
 import type { ListPayload } from './api';
 import { graphqlMutationRequest } from './graphqlClient';
-import type { LegacyWorkspaceList } from './workspaceContentGraphql';
-
-type GraphqlWorkspaceList = {
-  id: number;
-  userId: number;
-  title: string;
-  category: string;
-  categoryId: number | null;
-  items: Array<{ id: string; text: string; completed: boolean }>;
-  colorValue: string | null;
-  positionX: number;
-  positionY: number;
-  width: number | null;
-  height: number | null;
-  zIndex: number;
-  shareToken: string | null;
-  isPublic: boolean;
-  sharedAt: string | null;
-  createdAt: string;
-  updatedAt: string;
-};
-
-const listFields = `
-  id userId title category categoryId
-  items { id text completed }
-  colorValue positionX positionY width height zIndex
-  contactId contactName
-  references { entityType entityId label status total currency sentAt viewedAt paidAt acceptedAt declinedAt }
-  shareToken isPublic sharedAt createdAt updatedAt archivedAt
-`;
+import {
+  type GraphqlWorkspaceList,
+  type LegacyWorkspaceList,
+  listFields,
+  mapList,
+} from './workspaceContentGraphql';
 
 const createListMutation = `
   mutation CreateWorkspaceList($input: CreateWorkspaceListInput!) {
@@ -48,31 +24,6 @@ const deleteListMutation = `
     deleteWorkspaceList(id: $id, mutationId: $mutationId) { deletedId }
   }
 `;
-
-const mapList = (list: GraphqlWorkspaceList): LegacyWorkspaceList => ({
-  id: list.id,
-  user_id: list.userId,
-  title: list.title,
-  category: list.category,
-  type: list.category,
-  category_id: list.categoryId,
-  items: list.items,
-  color_value: list.colorValue,
-  position_x: list.positionX,
-  position_y: list.positionY,
-  width: list.width,
-  height: list.height,
-  z_index: list.zIndex,
-  contact_id: list.contactId,
-  contact_name: list.contactName,
-  references: list.references ?? [],
-  share_token: list.shareToken,
-  is_public: list.isPublic,
-  shared_at: list.sharedAt,
-  created_at: list.createdAt,
-  updated_at: list.updatedAt,
-  archived_at: list.archivedAt ?? null,
-});
 
 const mapInput = (input: ListPayload) => ({
   title: input.title,

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
+  type LucideIcon,
   StickyNote,
   CheckSquare,
   Palette,
@@ -147,10 +148,7 @@ const itemConfig = {
 
 const VAULT_PASSWORD_MIN_LENGTH = 8;
 
-const presetIconMap: Record<
-  PresetIconName,
-  React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>
-> = {
+const presetIconMap: Record<PresetIconName, LucideIcon> = {
   rocket: Rocket,
   "user-plus": UserPlus,
   "calendar-check": CalendarCheck,

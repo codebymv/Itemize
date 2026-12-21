@@ -9,6 +9,7 @@ import {
   THEME_COLOR_LABELS,
   THEME_PALETTE,
   applyThemeColor,
+  isThemeColor,
   type ThemeColor,
 } from '@/lib/themeColor';
 import { updateViewerPreferencesViaGraphql } from '@/services/authGraphql';
@@ -33,6 +34,8 @@ export function ThemeColorPicker() {
     setSaving(next);
     try {
       const user = await updateViewerPreferencesViaGraphql(next);
+      if (!isThemeColor(user.themeColor)) throw new Error('Unexpected theme color');
+      if (user.themeColor !== next) applyThemeColor(user.themeColor);
       if (currentUser) updateCurrentUser({ themeColor: user.themeColor });
     } catch {
       applyThemeColor(previous);

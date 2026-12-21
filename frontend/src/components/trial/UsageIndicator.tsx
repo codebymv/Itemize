@@ -32,11 +32,11 @@ const fillClass: Record<UsageState, string> = {
 };
 
 const iconTheme: Record<UsageState, StatTheme> = {
-  normal: "blue",
+  normal: "theme",
   warning: "orange",
   critical: "red",
-  unlimited: "blue",
-  unavailable: "blue",
+  unlimited: "theme",
+  unavailable: "gray",
 };
 
 export function UsageIndicator({

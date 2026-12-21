@@ -381,7 +381,7 @@ function ContactListPage() {
                 value={contactStats.total}
                 icon={Users}
                 description={`${contactStats.total} contact${contactStats.total !== 1 ? 's' : ''}`}
-                colorTheme="blue"
+                colorTheme="theme"
                 isLoading={loading}
               />
               <StatCard

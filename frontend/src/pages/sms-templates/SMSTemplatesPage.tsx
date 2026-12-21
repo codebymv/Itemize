@@ -170,10 +170,10 @@ export function SMSTemplatesPage() {
   >
     {!loadError && <FramedSection title="Overview" icon={PieChart} className="mb-6">
       <ResponsiveCardRail label="SMS template summary" desktopColumns="md:grid-cols-2 lg:grid-cols-4" className="responsive-stat-summary mb-0">
-      <StatCard title="Total SMS templates" badgeText="Total" value={stats.total} icon={MessageSquare} description={`${stats.total} reusable`} colorTheme="blue" isLoading={loading} />
-      <StatCard title="Available SMS templates" badgeText="Available" value={stats.active} icon={MessageSquare} description="Ready for new sends" colorTheme="blue" isLoading={loading} />
+      <StatCard title="Total SMS templates" badgeText="Total" value={stats.total} icon={MessageSquare} description={`${stats.total} reusable`} colorTheme="theme" isLoading={loading} />
+      <StatCard title="Available SMS templates" badgeText="Available" value={stats.active} icon={MessageSquare} description="Ready for new sends" colorTheme="theme" isLoading={loading} />
       <StatCard title="Unavailable SMS templates" badgeText="Unavailable" value={stats.inactive} icon={MessageSquare} description="Not selectable" colorTheme="orange" isLoading={loading} />
-      <StatCard title="SMS template categories" badgeText="Categories" value={stats.categories} icon={FolderOpen} description="Catalog groups" colorTheme="blue" isLoading={loading} />
+      <StatCard title="SMS template categories" badgeText="Categories" value={stats.categories} icon={FolderOpen} description="Catalog groups" colorTheme="theme" isLoading={loading} />
       </ResponsiveCardRail>
     </FramedSection>}
     <Card><CardContent className="p-0">{loading ? <div className="space-y-4 p-6">{Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-20 w-full" />)}</div>

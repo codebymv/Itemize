@@ -71,6 +71,7 @@ describe('core invoice GraphQL adapter', () => {
   it('maps list filters, pagination, and decimal strings', async () => {
     vi.mocked(graphqlRequest).mockResolvedValue({
       invoices: {
+        asOfDate: '2026-07-18',
         nodes: [graphqlInvoice()],
         pageInfo: { page: 2, pageSize: 10, total: 21, totalPages: 3 },
       },
@@ -85,7 +86,7 @@ describe('core invoice GraphQL adapter', () => {
       }, 4),
     ).resolves.toMatchObject({
       invoices: [{ tax_rate: 8.25, tax_amount: 2.06, total: 26.06, amount_due: 26.06 }],
-      pagination: { page: 2, limit: 10, total: 21, totalPages: 3 },
+      pagination: { page: 2, limit: 10, total: 21, totalPages: 3, asOfDate: '2026-07-18' },
     });
     expect(graphqlRequest).toHaveBeenCalledWith(
       expect.stringContaining('query Invoices'),

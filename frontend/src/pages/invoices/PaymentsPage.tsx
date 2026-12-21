@@ -541,7 +541,7 @@ export function PaymentsPage() {
                         value={<ResponsiveMoneyValue amount={currencyOverview.grossAmount} currency={currencyOverview.currency} locale="en-US" />}
                         icon={CreditCard}
                         description={`${currencyOverview.grossCount} successful`}
-                        colorTheme="blue"
+                        colorTheme="theme"
                         isLoading={loading}
                     />
                     <StatCard

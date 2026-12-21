@@ -142,6 +142,8 @@ describe('workspace list GraphQL mutation consumer', () => {
             ...list,
             contactId: 3,
             contactName: 'Casey Sanchez',
+            references: [{ entityType: 'invoice', entityId: 23, label: 'INV-23' }],
+            archivedAt: null,
           },
         },
       }),
@@ -156,7 +158,11 @@ describe('workspace list GraphQL mutation consumer', () => {
         updated_at: list.updatedAt,
         contact_id: 3,
       }),
-    ).resolves.toMatchObject({ contact_id: 3, contact_name: 'Casey Sanchez' });
+    ).resolves.toMatchObject({
+      contact_id: 3, contact_name: 'Casey Sanchez',
+      references: [{ entityType: 'invoice', entityId: 23, label: 'INV-23' }],
+      archived_at: null,
+    });
 
     const body = JSON.parse(
       String((vi.mocked(fetch).mock.calls[0][1] as RequestInit).body),

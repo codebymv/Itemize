@@ -22,7 +22,8 @@ vi.mock('@/lib/api', () => ({
   },
 }));
 
-vi.mock('./workspaceContentGraphql', () => ({
+vi.mock('./workspaceContentGraphql', async (importOriginal) => ({
+  ...await importOriginal<typeof import('./workspaceContentGraphql')>(),
   getCanvasListsViaGraphql: vi.fn(),
   getWorkspaceListsViaGraphql: vi.fn(),
   getWorkspaceNotesViaGraphql: vi.fn(),
@@ -30,7 +31,6 @@ vi.mock('./workspaceContentGraphql', () => ({
   getWorkspaceWireframesViaGraphql: vi.fn(),
   updateCanvasPositionsViaGraphql: vi.fn(),
   workspaceContentExistsViaGraphql: vi.fn(),
-  wireframeFields: '',
 }));
 
 vi.mock('./workspaceWhiteboardMutationsGraphql', () => ({

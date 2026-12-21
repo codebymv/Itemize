@@ -173,7 +173,7 @@ function countMobileActions(node: ReactNode): number {
   // Transparent grouping elements should not consume an action slot of their
   // own. Count their controls so dense editor groups can collapse as a unit.
   if (node.type === Fragment || node.type === 'div' || node.type === 'span') {
-    return Children.toArray(node.props.children).reduce(
+    return Children.toArray(node.props.children).reduce<number>(
       (total, child) => total + countMobileActions(child),
       0,
     );

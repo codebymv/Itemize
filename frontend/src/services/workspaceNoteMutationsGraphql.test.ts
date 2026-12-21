@@ -135,6 +135,8 @@ describe('workspace note GraphQL mutation consumer', () => {
             ...note,
             contactId: 3,
             contactName: 'Casey Sanchez',
+            references: [{ entityType: 'invoice', entityId: 23, label: 'INV-23' }],
+            archivedAt: null,
           },
         },
       }),
@@ -142,7 +144,11 @@ describe('workspace note GraphQL mutation consumer', () => {
 
     await expect(
       updateWorkspaceNoteViaGraphql(9, { contact_id: 3 }),
-    ).resolves.toMatchObject({ contact_id: 3, contact_name: 'Casey Sanchez' });
+    ).resolves.toMatchObject({
+      contact_id: 3, contact_name: 'Casey Sanchez',
+      references: [{ entityType: 'invoice', entityId: 23, label: 'INV-23' }],
+      archived_at: null,
+    });
 
     const body = JSON.parse(
       String((vi.mocked(fetch).mock.calls[0][1] as RequestInit).body),

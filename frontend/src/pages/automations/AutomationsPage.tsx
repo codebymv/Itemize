@@ -371,7 +371,7 @@ export function AutomationsPage() {
               value={stats.total}
               icon={Zap}
               description={`${stats.total} configured`}
-              colorTheme="blue"
+              colorTheme="theme"
               isLoading={loading}
             />
             <StatCard
@@ -389,7 +389,7 @@ export function AutomationsPage() {
               value={stats.active}
               icon={Play}
               description={`${stats.active} switched on`}
-              colorTheme="blue"
+              colorTheme="theme"
               isLoading={loading}
             />
             <StatCard

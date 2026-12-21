@@ -101,21 +101,21 @@ function StatisticsSection() {
                     badgeText="Total Users"
                     value={(stats?.users || 0).toLocaleString()}
                     icon={Users}
-                    colorTheme="blue"
+                    colorTheme="theme"
                 />
                 <StatCard
                     title="Contacts"
                     badgeText="Contacts"
                     value={(stats?.contacts || 0).toLocaleString()}
                     icon={Contact}
-                    colorTheme="blue"
+                    colorTheme="theme"
                 />
                 <StatCard
                     title="Invoices"
                     badgeText="Invoices"
                     value={(stats?.invoices || 0).toLocaleString()}
                     icon={BarChart3}
-                    colorTheme="blue"
+                    colorTheme="theme"
                 />
             </ResponsiveCardRail>
 
@@ -166,7 +166,7 @@ function StatisticsSection() {
                             value={percent(funnel?.workspaceActivationRate)}
                             description={`${funnel?.organizationsWorkspaceActivated || 0} orgs · ${formatMedian(funnel?.medianHoursToWorkspace)}`}
                             icon={PanelsTopLeft}
-                            colorTheme="blue"
+                            colorTheme="theme"
                         />
                         <StatCard
                             title="Trial started"
@@ -182,7 +182,7 @@ function StatisticsSection() {
                             value={percent(funnel?.contactCreationRate)}
                             description={`${funnel?.organizationsContactCreated || 0} orgs · ${formatMedian(funnel?.medianHoursToContact)}`}
                             icon={Contact}
-                            colorTheme="blue"
+                            colorTheme="theme"
                         />
                         <StatCard
                             title="Artifact created"
@@ -190,7 +190,7 @@ function StatisticsSection() {
                             value={percent(funnel?.artifactCreationRate)}
                             description={`${funnel?.organizationsArtifactCreated || 0} orgs · ${formatMedian(funnel?.medianHoursToArtifact)}`}
                             icon={FilePlus2}
-                            colorTheme="blue"
+                            colorTheme="theme"
                         />
                         <StatCard
                             title="First send"
@@ -198,7 +198,7 @@ function StatisticsSection() {
                             value={percent(funnel?.artifactToSendRate)}
                             description={`${funnel?.organizationsSent || 0} orgs · ${formatMedian(funnel?.medianHoursToSend)}`}
                             icon={Send}
-                            colorTheme="blue"
+                            colorTheme="theme"
                         />
                     </ResponsiveCardRail>
                 </div>

@@ -164,10 +164,10 @@ export function EmailTemplatesPage() {
   >
     {!loadError && <FramedSection title="Overview" icon={PieChart} className="mb-6">
       <ResponsiveCardRail label="Email template summary" desktopColumns="md:grid-cols-2 lg:grid-cols-4" className="responsive-stat-summary mb-0">
-      <StatCard title="Total email templates" badgeText="Total" value={stats.total} icon={FileText} description={`${stats.total} reusable`} colorTheme="blue" isLoading={loading} />
-      <StatCard title="Available email templates" badgeText="Available" value={stats.active} icon={Mail} description="Ready for new sends" colorTheme="blue" isLoading={loading} />
+      <StatCard title="Total email templates" badgeText="Total" value={stats.total} icon={FileText} description={`${stats.total} reusable`} colorTheme="theme" isLoading={loading} />
+      <StatCard title="Available email templates" badgeText="Available" value={stats.active} icon={Mail} description="Ready for new sends" colorTheme="theme" isLoading={loading} />
       <StatCard title="Unavailable email templates" badgeText="Unavailable" value={stats.inactive} icon={FileText} description="Not selectable" colorTheme="orange" isLoading={loading} />
-      <StatCard title="Email template categories" badgeText="Categories" value={stats.categories} icon={FolderOpen} description="Catalog groups" colorTheme="blue" isLoading={loading} />
+      <StatCard title="Email template categories" badgeText="Categories" value={stats.categories} icon={FolderOpen} description="Catalog groups" colorTheme="theme" isLoading={loading} />
       </ResponsiveCardRail>
     </FramedSection>}
     <Card><CardContent className="p-0">{loading ? <div className="space-y-4 p-6">{Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-20 w-full" />)}</div>

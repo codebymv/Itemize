@@ -1239,7 +1239,7 @@ function ReadOnlyDocumentDetail({
             value={summary.total}
             icon={Users}
             description="Assigned to this request"
-            colorTheme="blue"
+            colorTheme="theme"
           />
           <StatCard
             title="Recipients still active"

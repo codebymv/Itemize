@@ -1,36 +1,13 @@
 import type { CreateNotePayload, NotePayload } from './api';
 import { graphqlMutationRequest } from './graphqlClient';
-import type { LegacyWorkspaceNote } from './workspaceContentGraphql';
-import { getWorkspaceNoteViaGraphql } from './workspaceContentGraphql';
+import {
+  type GraphqlWorkspaceNote,
+  type LegacyWorkspaceNote,
+  getWorkspaceNoteViaGraphql,
+  noteFields,
+  mapNote,
+} from './workspaceContentGraphql';
 import { reconcileWorkspaceUpdate } from './workspaceMutationReconciliation';
-
-type GraphqlWorkspaceNote = {
-  id: number;
-  userId: number;
-  title: string;
-  content: string;
-  category: string;
-  categoryId: number | null;
-  colorValue: string | null;
-  positionX: number;
-  positionY: number;
-  width: number | null;
-  height: number | null;
-  zIndex: number;
-  shareToken: string | null;
-  isPublic: boolean;
-  sharedAt: string | null;
-  createdAt: string;
-  updatedAt: string;
-};
-
-const noteFields = `
-  id userId title content category categoryId
-  colorValue positionX positionY width height zIndex
-  contactId contactName
-  references { entityType entityId label status total currency sentAt viewedAt paidAt acceptedAt declinedAt }
-  shareToken isPublic sharedAt createdAt updatedAt archivedAt
-`;
 
 const createNoteMutation = `
   mutation CreateWorkspaceNote($input: CreateWorkspaceNoteInput!) {
@@ -49,30 +26,6 @@ const deleteNoteMutation = `
     deleteWorkspaceNote(id: $id, mutationId: $mutationId) { deletedId }
   }
 `;
-
-const mapNote = (note: GraphqlWorkspaceNote): LegacyWorkspaceNote => ({
-  id: note.id,
-  user_id: note.userId,
-  title: note.title,
-  content: note.content,
-  category: note.category,
-  category_id: note.categoryId,
-  color_value: note.colorValue,
-  position_x: note.positionX,
-  position_y: note.positionY,
-  width: note.width,
-  height: note.height,
-  z_index: note.zIndex,
-  contact_id: note.contactId,
-  contact_name: note.contactName,
-  references: note.references ?? [],
-  share_token: note.shareToken,
-  is_public: note.isPublic,
-  shared_at: note.sharedAt,
-  created_at: note.createdAt,
-  updated_at: note.updatedAt,
-  archived_at: note.archivedAt ?? null,
-});
 
 const mapInput = (input: CreateNotePayload | NotePayload) => ({
   ...(input.title === undefined ? {} : { title: input.title }),

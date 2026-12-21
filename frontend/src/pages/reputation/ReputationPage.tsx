@@ -148,8 +148,8 @@ export function ReputationPage() {
           />
         ) : (
         <ResponsiveCardRail label="Reputation summary" desktopColumns="md:grid-cols-5" className="responsive-stat-summary mb-0">
-          <StatCard title="Total reviews" badgeText="Total" value={totalReviews} icon={FileText} description="Across all sources" colorTheme="blue" isLoading={analyticsLoading} />
-          <StatCard title="Average rating" badgeText="Average" value={Number(totals?.average_rating ?? 0).toFixed(1)} icon={Star} description="Out of 5" colorTheme="blue" isLoading={analyticsLoading} />
+          <StatCard title="Total reviews" badgeText="Total" value={totalReviews} icon={FileText} description="Across all sources" colorTheme="theme" isLoading={analyticsLoading} />
+          <StatCard title="Average rating" badgeText="Average" value={Number(totals?.average_rating ?? 0).toFixed(1)} icon={Star} description="Out of 5" colorTheme="theme" isLoading={analyticsLoading} />
           <StatCard title="Positive reviews" badgeText="Positive" value={totals?.positive_reviews ?? 0} icon={ThumbsUp} description={`${positivePercent}% of reviews`} colorTheme="green" isLoading={analyticsLoading} />
           <StatCard title="Neutral reviews" badgeText="Neutral" value={neutralReviews} icon={MessageSquare} description="Neutral sentiment" colorTheme="gray" isLoading={analyticsLoading} />
           <StatCard title="Negative reviews" badgeText="Negative" value={totals?.negative_reviews ?? 0} icon={ThumbsDown} description="Needs attention" colorTheme="red" isLoading={analyticsLoading} />

@@ -65,17 +65,7 @@ import {
 } from "./workspaceVaultGraphql";
 
 // Types for API requests
-export interface CreateNotePayload {
-  title?: string;
-  content?: string;
-  category?: string;
-  color_value: string;
-  position_x?: number;
-  position_y?: number;
-  width?: number;
-  height?: number;
-  z_index?: number;
-}
+export type CreateNotePayload = Omit<NotePayload, "id"> & { color_value: string };
 
 export type CanvasPositionUpdate = {
   type: "list" | "note" | "whiteboard" | "wireframe" | "vault" | "frame";
@@ -121,18 +111,7 @@ export interface CanvasData {
   shapes?: unknown[];
 }
 
-export interface CreateWhiteboardPayload {
-  title?: string;
-  category?: string;
-  canvas_data?: CanvasData | string;
-  canvas_width?: number;
-  canvas_height?: number;
-  background_color?: string;
-  position_x?: number;
-  position_y?: number;
-  z_index?: number;
-  color_value?: string;
-}
+export type CreateWhiteboardPayload = Omit<WhiteboardPayload, "id">;
 
 export interface ListPayload {
   id?: string | number;
@@ -186,6 +165,7 @@ export interface BackendListResponse {
   type?: string;
   items?: Array<{ id: string; text: string; completed: boolean }>;
   created_at?: string;
+  updated_at?: string;
   color_value?: string | null;
   position_x?: number;
   position_y?: number;
@@ -482,17 +462,7 @@ export interface FlowData {
   viewport: { x: number; y: number; zoom: number };
 }
 
-export interface CreateWireframePayload {
-  title?: string;
-  category?: string;
-  flow_data?: FlowData | string;
-  position_x?: number;
-  position_y?: number;
-  width?: number;
-  height?: number;
-  z_index?: number;
-  color_value?: string;
-}
+export type CreateWireframePayload = Omit<WireframePayload, "id">;
 
 export interface WireframePayload {
   id?: number;

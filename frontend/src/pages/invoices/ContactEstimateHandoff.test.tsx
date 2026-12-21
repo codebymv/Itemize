@@ -113,7 +113,6 @@ describe('contact to estimate handoff', () => {
         notes: [],
         whiteboards: [],
         wireframes: [],
-      frames: [],
         frames: [],
       },
     });

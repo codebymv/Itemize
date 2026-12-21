@@ -61,6 +61,7 @@ const invoice = {
   currency: 'USD',
   status: 'draft' as const,
   is_recurring: false,
+  is_recurring_source: false,
   custom_fields: {},
   created_at: '2026-07-18T12:00:00.000Z',
   updated_at: '2026-07-18T12:00:00.000Z',
@@ -96,7 +97,7 @@ describe('core invoice API transport selection', () => {
   it('routes all five core invoice operations through GraphQL', async () => {
     vi.mocked(getInvoicesViaGraphql).mockResolvedValue({
       invoices: [invoice],
-      pagination: { page: 1, limit: 20, total: 1, totalPages: 1 },
+      pagination: { page: 1, limit: 20, total: 1, totalPages: 1, asOfDate: '2026-07-18' },
     });
     vi.mocked(getInvoiceViaGraphql).mockResolvedValue(invoice);
     vi.mocked(createInvoiceViaGraphql).mockResolvedValue(invoice);

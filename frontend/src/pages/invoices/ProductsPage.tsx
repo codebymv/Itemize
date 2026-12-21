@@ -440,7 +440,7 @@ export function ProductsPage() {
                     value={stats.oneTime}
                     icon={Tag}
                     description="Single-charge catalog items"
-                    colorTheme="blue"
+                    colorTheme="theme"
                     isLoading={loading}
                 />
                 <StatCard
@@ -449,7 +449,7 @@ export function ProductsPage() {
                     value={stats.recurring}
                     icon={RefreshCw}
                     description="Repeat-billing catalog items"
-                    colorTheme="blue"
+                    colorTheme="theme"
                     isLoading={loading}
                 />
                 <StatCard
