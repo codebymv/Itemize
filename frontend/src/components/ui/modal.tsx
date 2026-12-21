@@ -38,7 +38,7 @@ const ModalContent = React.forwardRef<
 ))
 ModalContent.displayName = 'ModalContent'
 
-interface ModalHeaderProps extends React.HTMLAttributes<HTMLDivElement> {
+interface ModalHeaderProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title'> {
   title: React.ReactNode
   description: React.ReactNode
   icon?: LucideIcon

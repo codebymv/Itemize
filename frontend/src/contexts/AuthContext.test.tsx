@@ -104,6 +104,7 @@ describe('AuthProvider GraphQL authentication', () => {
       emailVerified: true,
       role: 'USER',
       createdAt: '2026-08-27T18:25:00.000Z',
+      themeColor: 'blue',
     });
 
     const protectedWrapper = ({ children }: { children: ReactNode }) => (
@@ -128,6 +129,7 @@ describe('AuthProvider GraphQL authentication', () => {
       emailVerified: true,
       role: 'USER',
       createdAt: '2026-08-27T18:25:00.000Z',
+      themeColor: 'blue',
     });
 
     const protectedWrapper = ({ children }: { children: ReactNode }) => (
@@ -195,6 +197,7 @@ describe('AuthProvider GraphQL authentication', () => {
         email: 'member@example.com',
         name: 'Member',
         role: 'USER',
+        provider: 'email',
         photoURL: 'https://example.test/avatar',
       },
     });

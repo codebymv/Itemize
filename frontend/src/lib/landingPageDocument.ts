@@ -21,9 +21,7 @@ export type LandingPageDocument = Pick<
   | 'custom_css'
   | 'custom_js'
   | 'custom_head'
-  | 'organization_name'
-  | 'sections'
->;
+> & Partial<Pick<PublicPage, 'organization_name' | 'sections'>>;
 
 const DEFAULT_THEME: PageTheme = {
   primaryColor: BRAND_BLUE,

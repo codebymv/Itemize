@@ -1,3 +1,4 @@
+import { unlinkedContent } from '@/test/mocks/workspaceContent';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import api from '@/lib/api';
 import { createList, deleteList, updateList } from './api';
@@ -36,6 +37,7 @@ const list = {
   width: 340,
   height: 265,
   z_index: 0,
+  ...unlinkedContent,
   share_token: null,
   is_public: false,
   shared_at: null,

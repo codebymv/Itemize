@@ -1,5 +1,5 @@
 import type { CanvasPositionUpdate } from './api';
-import type { WorkspaceReference } from '@/types';
+import type { FlowData, Whiteboard, Wireframe, WorkspaceReference } from '@/types';
 import { graphqlMutationRequest, graphqlRequest } from './graphqlClient';
 import { rememberWorkspaceWhiteboardRevision } from './workspaceWhiteboardRevision';
 import { rememberWorkspaceWireframeRevision } from './workspaceWireframeRevision';
@@ -184,7 +184,7 @@ export type LegacyWorkspaceWhiteboard = {
   title: string;
   category: string;
   category_id: number | null;
-  canvas_data: unknown;
+  canvas_data: Whiteboard['canvas_data'];
   canvas_width: number;
   canvas_height: number;
   background_color: string;
@@ -209,7 +209,7 @@ export type LegacyWorkspaceWireframe = {
   title: string;
   category: string;
   category_id: number | null;
-  flow_data: unknown;
+  flow_data: Wireframe['flow_data'];
   position_x: number;
   position_y: number;
   width: number;
@@ -393,9 +393,18 @@ export const mapNote = (note: GraphqlWorkspaceNote): LegacyWorkspaceNote => ({
 export const mapWhiteboard = (
   whiteboard: GraphqlWorkspaceWhiteboard,
 ): LegacyWorkspaceWhiteboard => {
-  let canvasData: unknown = [];
+  let canvasData: Whiteboard['canvas_data'] = [];
   try {
-    canvasData = JSON.parse(whiteboard.canvasData);
+    const value: unknown = JSON.parse(whiteboard.canvasData);
+    if (Array.isArray(value)) {
+      canvasData = value;
+    } else if (value && typeof value === 'object' && 'paths' in value && Array.isArray(value.paths)) {
+      canvasData = { ...value, paths: value.paths };
+    } else if (typeof value === 'string') {
+      canvasData = value;
+    } else if (value && typeof value === 'object') {
+      canvasData = whiteboard.canvasData;
+    }
   } catch {
     canvasData = [];
   }
@@ -429,16 +438,34 @@ export const mapWhiteboard = (
   };
 };
 
+// Older diagrams omit the viewport. Keep their exact shape for save reconciliation.
+function isFlowData(value: unknown): value is FlowData {
+  if (!value || typeof value !== 'object' ||
+      !('nodes' in value) || !Array.isArray(value.nodes) ||
+      !('edges' in value) || !Array.isArray(value.edges)) return false;
+  if (!('viewport' in value)) return true;
+  const view = value.viewport;
+  return !!view && typeof view === 'object' &&
+    'x' in view && typeof view.x === 'number' &&
+    'y' in view && typeof view.y === 'number' &&
+    'zoom' in view && typeof view.zoom === 'number';
+}
+
 export const mapWireframe = (
   wireframe: GraphqlWorkspaceWireframe,
 ): LegacyWorkspaceWireframe => {
-  let flowData: unknown = {
+  let flowData: Wireframe['flow_data'] = {
     nodes: [],
     edges: [],
     viewport: { x: 0, y: 0, zoom: 1 },
   };
   try {
-    flowData = JSON.parse(wireframe.flowData);
+    const value: unknown = JSON.parse(wireframe.flowData);
+    if (typeof value === 'string' || isFlowData(value)) {
+      flowData = value;
+    } else if (value && typeof value === 'object') {
+      flowData = wireframe.flowData;
+    }
   } catch {
     // Preserve a safe, renderable empty diagram if persisted legacy JSON is bad.
   }

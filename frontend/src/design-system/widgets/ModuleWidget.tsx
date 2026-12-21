@@ -6,6 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { cn } from '@/lib/utils'
 import {
+  type LucideIcon,
   Receipt,
   FileSignature,
   Map,
@@ -18,7 +19,7 @@ import { EmptyState } from '@/components/EmptyState'
 export interface ModuleWidgetProps {
   title: string
   description?: string
-  icon: React.ElementType
+  icon: LucideIcon
   iconColor?: string
   primaryStat: string | number
   primaryStatLabel?: string

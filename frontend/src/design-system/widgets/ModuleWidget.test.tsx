@@ -1,9 +1,7 @@
-import React from 'react';
+import { Receipt as TestIcon } from 'lucide-react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ModuleWidget } from './ModuleWidget';
-
-const TestIcon = () => <span aria-hidden="true" />;
 
 describe('ModuleWidget', () => {
   it('keeps compact summaries closed without rendering an expand control', () => {

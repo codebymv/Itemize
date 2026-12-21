@@ -13,6 +13,7 @@
     "build:check": "node scripts/verify-build-size.js",
     "analyze": "ANALYZE=true npm run build",
     "lint": "eslint .",
+    "typecheck": "tsc --noEmit -p tsconfig.app.json",
     "preview": "vite preview",
     "start": "node scripts/serve-spa.mjs",
     "test": "vitest",

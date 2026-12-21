@@ -29,6 +29,7 @@ jobs:
       - run: bash .github/verify.sh npm ci
       - run: bash .github/verify.sh npm run release:contracts
       - run: bash .github/verify.sh npm run lint:frontend
+      - run: bash .github/verify.sh npm run typecheck --workspace itemize-frontend
       - run: bash .github/verify.sh npm run test
       - run: bash .github/verify.sh npm run build:graphql
       - run: bash .github/verify.sh npm run build:frontend

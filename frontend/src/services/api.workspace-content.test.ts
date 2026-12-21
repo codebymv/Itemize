@@ -1,3 +1,4 @@
+import { unlinkedContent } from '@/test/mocks/workspaceContent';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import api from '@/lib/api';
 import {
@@ -77,6 +78,7 @@ describe('workspace content API GraphQL transport', () => {
       type: 'Work',
       category_id: 2,
       z_index: 0,
+      ...unlinkedContent,
       share_token: null,
       is_public: false,
       shared_at: null,

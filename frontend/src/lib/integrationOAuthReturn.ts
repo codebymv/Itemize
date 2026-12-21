@@ -38,13 +38,20 @@ export function integrationOAuthToast(result: IntegrationOAuthResult): {
   description: string;
   variant?: 'destructive';
 } {
-  if (result.ok && result.provider === 'google') {
+  if (result.ok === false) {
+    return {
+      title: 'Connection failed',
+      description: result.error.replace(/_/g, ' '),
+      variant: 'destructive',
+    };
+  }
+  if (result.provider === 'google') {
     return {
       title: 'Google Calendar connected',
       description: 'Your Google Calendar is now linked and ready to sync.',
     };
   }
-  if (result.ok && result.provider === 'stripe') {
+  if (result.provider === 'stripe') {
     if (result.pending) {
       return {
         title: 'Stripe setup submitted',
@@ -57,16 +64,8 @@ export function integrationOAuthToast(result: IntegrationOAuthResult): {
       description: 'Invoice card payments will go to your Stripe account.',
     };
   }
-  if (result.ok) {
-    return {
-      title: 'Facebook connected',
-      description: 'Your Facebook Page is now linked for inbox conversations.',
-    };
-  }
-
   return {
-    title: 'Connection failed',
-    description: result.error.replace(/_/g, ' '),
-    variant: 'destructive',
+    title: 'Facebook connected',
+    description: 'Your Facebook Page is now linked for inbox conversations.',
   };
 }

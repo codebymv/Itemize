@@ -47,9 +47,9 @@ describe('SMS-template permanent GraphQL transport', () => {
     vi.mocked(adapter.getSmsTemplateViaGraphql).mockResolvedValue(template);
     vi.mocked(adapter.createSmsTemplateViaGraphql).mockResolvedValue(template);
     vi.mocked(adapter.updateSmsTemplateViaGraphql).mockResolvedValue(template);
-    vi.mocked(adapter.deleteSmsTemplateViaGraphql).mockResolvedValue({ success: true });
+    vi.mocked(adapter.deleteSmsTemplateViaGraphql).mockResolvedValue({ success: true, deleted_id: template.id });
     vi.mocked(adapter.duplicateSmsTemplateViaGraphql).mockResolvedValue(template);
-    vi.mocked(adapter.getSmsTemplateCategoriesViaGraphql).mockResolvedValue([]);
+    vi.mocked(adapter.getSmsTemplateCategoriesViaGraphql).mockResolvedValue({ categories: [] });
     vi.mocked(adapter.getSmsMessageInfoViaGraphql).mockResolvedValue({
       length: 2, segments: 1, encoding: 'GSM', charsRemaining: 158,
     });
@@ -57,6 +57,8 @@ describe('SMS-template permanent GraphQL transport', () => {
       success: true,
       message: 'Delivery queued',
       delivery_id: '12',
+      conversation_id: 8,
+      message_id: 12,
       status: 'queued',
       replayed: false,
     });
@@ -64,6 +66,8 @@ describe('SMS-template permanent GraphQL transport', () => {
       success: true,
       message: 'Delivery queued',
       delivery_id: '13',
+      conversation_id: 8,
+      message_id: 13,
       status: 'queued',
       replayed: false,
     });

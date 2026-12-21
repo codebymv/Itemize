@@ -126,12 +126,7 @@ export interface Note {
   archived_at?: string | null;
 }
 
-export interface CanvasPath {
-  drawMode: boolean;
-  strokeColor: string;
-  strokeWidth: number;
-  paths: Array<{ x: number; y: number }>;
-}
+export type CanvasPath = import('@/lib/whiteboardCanvasData').WhiteboardSketchPath;
 
 export interface CanvasData {
   paths: CanvasPath[];
@@ -143,7 +138,7 @@ export interface Whiteboard {
   user_id: number;
   title: string;
   category?: string; // Optional category field, defaults to "General" (null)
-  canvas_data: CanvasData | string; // Raw library data - react-sketch-canvas format
+  canvas_data: CanvasData | CanvasPath[] | string; // Raw library data - react-sketch-canvas format
   canvas_width: number;
   canvas_height: number;
   background_color: string;
@@ -233,7 +228,7 @@ export interface FlowViewport {
 export interface FlowData {
   nodes: FlowNode[];
   edges: FlowEdge[];
-  viewport: FlowViewport;
+  viewport?: FlowViewport;
 }
 
 export interface Wireframe {

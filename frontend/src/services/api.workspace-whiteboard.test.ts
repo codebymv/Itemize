@@ -1,3 +1,4 @@
+import { unlinkedContent } from '@/test/mocks/workspaceContent';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import api from '@/lib/api';
 import {
@@ -53,6 +54,7 @@ const whiteboard = {
   position_y: 30,
   z_index: 0,
   color_value: '#3B82F6',
+  ...unlinkedContent,
   share_token: null,
   is_public: false,
   shared_at: null,

@@ -40,6 +40,7 @@ const status = (overrides: Partial<BillingStatus> = {}): BillingStatus => ({
   landing_pages_limit: 10,
   forms_limit: 10,
   calendars_limit: 3,
+  trial_eligible: false,
   trial_started_at: "2026-08-21T00:00:00.000Z",
   trial_ends_at: "2026-09-04T00:00:00.000Z",
   trial_end_acknowledged_at: null,

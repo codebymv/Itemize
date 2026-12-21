@@ -1,7 +1,7 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 
 declare module 'axios' {
-  export interface AxiosRequestConfig<D = unknown> {
+  export interface AxiosRequestConfig<D, P> {
     /**
      * Opts a write into retrying a request that received no HTTP response.
      * Set this only when the server durably deduplicates the repeated request.

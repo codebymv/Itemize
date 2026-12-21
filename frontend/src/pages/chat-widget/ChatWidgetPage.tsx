@@ -210,10 +210,7 @@ export function ChatWidgetPage() {
     }
 
     await runSave(async () => {
-      const creationKey = config.id ? null : createAttempt.begin(JSON.stringify({
-        ...config,
-        allowed_domains: [...config.allowed_domains].sort(),
-      }));
+      const creationKey = config.id ? null : createAttempt.begin(JSON.stringify(config));
       if (!config.id && !creationKey) return;
       let savedConfig: ChatWidgetConfig;
       try {

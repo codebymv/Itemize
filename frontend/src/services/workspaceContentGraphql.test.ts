@@ -338,6 +338,24 @@ describe('workspace content GraphQL consumer', () => {
     expect(body.variables).toEqual({ type: 'wireframe', id: 7 });
   });
 
+  it('keeps erasers and legacy diagrams unchanged when reading a saved edit', async () => {
+    const sketch = {
+      paths: [{ drawMode: false, strokeWidth: 4, strokeColor: '#000', paths: [{ x: 2, y: 5 }] }],
+      shapes: [],
+    };
+    const diagram = { nodes: [], edges: [] };
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(response({
+        data: { workspaceWhiteboard: { ...whiteboard, canvasData: JSON.stringify(sketch) } },
+      }))
+      .mockResolvedValueOnce(response({
+        data: { workspaceWireframe: { ...wireframe, flowData: JSON.stringify(diagram) } },
+      }));
+
+    expect((await getWorkspaceWhiteboardViaGraphql(6))?.canvas_data).toEqual(sketch);
+    expect((await getWorkspaceWireframeViaGraphql(7))?.flow_data).toEqual(diagram);
+  });
+
   it('reads exact records for ambiguous update reconciliation', async () => {
     vi.mocked(fetch)
       .mockResolvedValueOnce(response({ data: { workspaceNote: note } }))

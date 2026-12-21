@@ -54,6 +54,8 @@ describe('email-template permanent GraphQL transport', () => {
       success: true,
       message: 'Delivery queued',
       delivery_id: '12',
+      conversation_id: 8,
+      message_id: 12,
       status: 'queued',
       replayed: false,
     });
@@ -61,6 +63,8 @@ describe('email-template permanent GraphQL transport', () => {
       success: true,
       message: 'Delivery queued',
       delivery_id: '13',
+      conversation_id: 8,
+      message_id: 13,
       status: 'queued',
       replayed: false,
     });

@@ -2,6 +2,22 @@ import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createList, createNote, createWireframe } from '@/services/api';
 import { useCanvasCRUD } from './useCanvasCRUD';
+import { unlinkedContent } from '@/test/mocks/workspaceContent';
+
+const card = {
+  ...unlinkedContent,
+  user_id: 1, category: 'General', category_id: null,
+  position_x: 0, position_y: 0, z_index: 0,
+  width: 340, height: 265, color_value: '#3B82F6',
+  is_public: false, share_token: null, shared_at: null,
+  created_at: '2026-07-18T12:00:00.000Z', updated_at: '2026-07-18T12:00:00.000Z',
+};
+
+const listDefaults = {
+  ...card, type: 'General', createdAt: new Date(card.created_at), shared_at: undefined,
+  position_x: undefined, position_y: undefined,
+};
+const emptyDiagram = { nodes: [], edges: [], viewport: { x: 0, y: 0, zoom: 1 } };
 
 vi.mock('@/hooks/use-toast', () => ({
   useToast: () => ({ toast: vi.fn() }),
@@ -40,6 +56,7 @@ describe('useCanvasCRUD creation coordinates', () => {
 
   it('preserves zero coordinates returned by the canvas and API', async () => {
     vi.mocked(createList).mockResolvedValue({
+      ...listDefaults,
       id: 1,
       title: 'Origin list',
       type: 'General',
@@ -73,6 +90,7 @@ describe('useCanvasCRUD creation coordinates', () => {
 
   it('uses a safe default when no creation position is supplied or returned', async () => {
     vi.mocked(createList).mockResolvedValue({
+      ...listDefaults,
       id: 2,
       title: 'Default list',
       type: 'General',
@@ -99,13 +117,14 @@ describe('useCanvasCRUD creation coordinates', () => {
 
   it('passes preset content into list, note, and wireframe creation payloads', async () => {
     vi.mocked(createList).mockResolvedValue({
+      ...listDefaults,
       id: 3,
       title: 'Launch',
       type: 'General',
       items: [],
     });
-    vi.mocked(createNote).mockResolvedValue({ id: 4, title: 'Brief' });
-    vi.mocked(createWireframe).mockResolvedValue({ id: 5, title: 'Landing' });
+    vi.mocked(createNote).mockResolvedValue({ ...card, content: '', id: 4, title: 'Brief' });
+    vi.mocked(createWireframe).mockResolvedValue({ ...card, flow_data: emptyDiagram, id: 5, title: 'Landing' });
     const { result } = renderHook(() => useCanvasCRUD(
       null,
       { isCategoryInUse: () => true, addCategory: vi.fn() },
@@ -173,9 +192,9 @@ describe('useCanvasCRUD creation coordinates', () => {
   });
 
   it('keeps scratch creation on the standard canvas dimensions', async () => {
-    vi.mocked(createList).mockResolvedValue({ id: 6, title: 'List', items: [] });
-    vi.mocked(createNote).mockResolvedValue({ id: 7, title: 'Note' });
-    vi.mocked(createWireframe).mockResolvedValue({ id: 8, title: 'Wireframe' });
+    vi.mocked(createList).mockResolvedValue({ ...listDefaults, id: 6, title: 'List', items: [] });
+    vi.mocked(createNote).mockResolvedValue({ ...card, content: '', id: 7, title: 'Note' });
+    vi.mocked(createWireframe).mockResolvedValue({ ...card, flow_data: emptyDiagram, id: 8, title: 'Wireframe' });
     const { result } = renderHook(() => useCanvasCRUD(
       null,
       { isCategoryInUse: () => true, addCategory: vi.fn() },

@@ -265,7 +265,7 @@ export function GlobalSearch({ open, onClose, hasPaidAccess }: GlobalSearchProps
               const matchedWireframes = wireframesData.value
                 .filter((w: { title?: string }) => (w.title || '').toLowerCase().includes(lowerQuery))
                 .slice(0, 3)
-                .map((w: { id: string; title?: string }) => ({
+                .map((w) => ({
                   id: `wireframe-${w.id}`,
                   type: 'wireframe' as const,
                   title: w.title || 'Untitled Wireframe',

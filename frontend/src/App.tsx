@@ -546,12 +546,7 @@ const App = () => {
           themes={['light', 'dark', 'system']}
         >
           <ThemeFavicon />
-          <BrowserRouter
-            future={{
-              v7_startTransition: true,
-              v7_relativeSplatPath: true
-            }}
-          >
+          <BrowserRouter>
             <AuthProvider>
               <OrganizationProvider>
                 <LaunchProvider>

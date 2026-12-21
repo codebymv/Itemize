@@ -89,7 +89,6 @@ export interface ChatSession {
     id: number;
     organization_id: number;
     widget_id: number;
-    session_token: string;
     
     // Visitor info
     visitor_name?: string;
@@ -104,6 +103,7 @@ export interface ChatSession {
     current_page_url?: string;
     country?: string;
     city?: string;
+    timezone?: string;
     
     // Links
     contact_id?: number;

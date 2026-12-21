@@ -32,7 +32,7 @@ interface CanvasToolbarProps {
   setCategoryFilter: (value: string) => void;
   getUniqueCategories: string[];
   getCategoryCounts: Record<string, number>;
-  onAddClick?: (event: MouseEvent) => void;
+  onAddClick?: (event: MouseEvent<HTMLButtonElement>) => void;
 }
 
 /** Builds the rule-bound Canvas slots consumed by the responsive shell lane. */

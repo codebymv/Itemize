@@ -532,10 +532,11 @@ export const getInvoicePdf = async (
         headers: organizationId ? { 'x-organization-id': organizationId.toString() } : {},
         responseType: 'blob'
     });
+    const contentType = response.headers?.['content-type'];
     const blob = response.data instanceof Blob
         ? response.data
         : new Blob([response.data], {
-            type: response.headers?.['content-type'] || 'application/pdf'
+            type: typeof contentType === 'string' && contentType ? contentType : 'application/pdf'
         });
     return {
         blob,

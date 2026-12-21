@@ -78,7 +78,7 @@ export const isPublicAuthSkipPath = (pathname: string): boolean => {
 };
 
 const normalizeUser = (data: Record<string, unknown>): User | null => {
-  const uid = (data.id || data.uid) as string | undefined;
+  const uid = data?.id || data?.uid;
   if (!uid) return null;
   return {
     uid: String(uid),
@@ -178,20 +178,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           return;
         }
 
-        const responseData = await getCurrentUserViaGraphql();
-
-        if (responseData && (responseData.id || responseData.uid)) {
-          const user = normalizeUser(responseData as unknown as Record<string, unknown>);
-          if (user) {
-            setCurrentUser(user);
-            markAuthenticatedSession();
-            setToken(null);
-          } else {
-            throw new Error('Invalid user data received');
-          }
-        } else {
-          throw new Error('Invalid user data received');
-        }
+        const user = normalizeUser(await getCurrentUserViaGraphql());
+        if (!user) throw new Error('Invalid user data received');
+        setCurrentUser(user);
+        markAuthenticatedSession();
+        setToken(null);
       } catch (error) {
         const isDefinitiveLogout =
           error instanceof GraphqlRequestError
@@ -233,7 +224,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const loginWithEmail = useCallback(async (email: string, password: string): Promise<void> => {
     try {
       const response = await loginViaGraphql(email, password);
-      establishSession(response.user);
+      establishSession({ ...response.user, uid: String(response.user.uid) });
     } catch (error) {
       if (
         error instanceof GraphqlRequestError ||

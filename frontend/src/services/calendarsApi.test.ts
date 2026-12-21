@@ -246,6 +246,7 @@ describe('calendar API transport selection', () => {
     const input = {
       start_time: booking.start_time,
       end_time: booking.end_time,
+      timezone: booking.timezone,
       attendee_name: 'Maya Patel',
       attendee_email: 'maya@example.test',
     };

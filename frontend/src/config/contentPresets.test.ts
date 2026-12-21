@@ -37,7 +37,7 @@ describe("content presets", () => {
 
     expect(note.noteContent).toContain("<h2>");
     expect(wireframe.wireframeFlowData?.nodes.length).toBeGreaterThanOrEqual(6);
-    expect(wireframe.wireframeFlowData?.viewport.zoom).toBeGreaterThan(0);
+    expect(wireframe.wireframeFlowData?.viewport?.zoom).toBeGreaterThan(0);
   });
 
   it("derives an initial canvas footprint from each preset's content", () => {

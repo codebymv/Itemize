@@ -1,3 +1,4 @@
+import { unlinkedContent } from '@/test/mocks/workspaceContent';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import api from '@/lib/api';
 import {
@@ -42,6 +43,7 @@ const note = {
   width: 570,
   height: 350,
   z_index: 0,
+  ...unlinkedContent,
   share_token: null,
   is_public: false,
   shared_at: null,

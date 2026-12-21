@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Document, Page, pdfjs } from 'react-pdf';
+import { Document, ResponsivePdfPage } from '@/components/signatures/ResponsivePdfPage';
 import { useParams } from 'react-router-dom';
 import { LoadingState } from '@/components/LoadingState';
 import { Button } from '@/components/ui/button';
@@ -20,11 +20,6 @@ import {
   BrandedPublicPage,
   PublicPrivateLinkNotice,
 } from '@/components/public/BrandedPublicPage';
-
-import 'react-pdf/dist/Page/AnnotationLayer.css';
-import 'react-pdf/dist/Page/TextLayer.css';
-
-pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
 
 type FieldValueMap = Record<number, string>;
 
@@ -126,7 +121,6 @@ export default function SignPage() {
   const [selectedFieldId, setSelectedFieldId] = useState<number | null>(null);
   const [pageNumber, setPageNumber] = useState(1);
   const [numPages, setNumPages] = useState(1);
-  const [pageWidth, setPageWidth] = useState(720);
   const [signatureValue, setSignatureValue] = useState<string | null>(null);
   const [initialsValue, setInitialsValue] = useState<string | null>(null);
   const [captureOpen, setCaptureOpen] = useState(false);
@@ -139,7 +133,6 @@ export default function SignPage() {
   const [activeAction, setActiveAction] = useState<'sign' | 'decline' | null>(null);
   const { pending: submitting, run } = useSingleFlightAction();
   const pendingAction = submitting ? activeAction : null;
-  const containerRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const pageRefs = useRef<Array<HTMLDivElement | null>>([]);
 
@@ -164,17 +157,6 @@ export default function SignPage() {
     if (token) return `${getApiUrl()}/api/public/sign/${token}/file`;
     return url;
   }, [data, token]);
-
-  useEffect(() => {
-    if (!containerRef.current) return;
-    const observer = new ResizeObserver((entries) => {
-      const entry = entries[0];
-      if (!entry) return;
-      setPageWidth(Math.min(900, entry.contentRect.width));
-    });
-    observer.observe(containerRef.current);
-    return () => observer.disconnect();
-  }, []);
 
   const handleScroll = () => {
     const container = scrollRef.current;
@@ -351,7 +333,7 @@ export default function SignPage() {
           <CardTitle>Document Preview</CardTitle>
         </CardHeader>
         <CardContent>
-          <div ref={containerRef} className="border rounded-md bg-muted/30 p-4">
+          <div className="border rounded-md bg-muted/30 p-4">
             <div className="flex items-center gap-2 mb-3 text-sm">
               <span>Page</span>
               <Input
@@ -385,12 +367,7 @@ export default function SignPage() {
                         }}
                         className="relative w-full max-w-4xl mx-auto bg-white"
                       >
-                        <Page
-                          pageNumber={pageIndex}
-                          width={pageWidth}
-                          renderAnnotationLayer={false}
-                          renderTextLayer={false}
-                        />
+                        <ResponsivePdfPage pageNumber={pageIndex} />
                         {fields
                           .filter((field) => field.page_number === pageIndex)
                           .map((field) => (

@@ -1,7 +1,8 @@
 import api from "../lib/api";
 import { logger } from "../lib/logger";
 import { MIN_LIST_WIDTH } from "../constants/dimensions";
-import type { JsonValue } from "@/types";
+import type { Whiteboard, Wireframe } from "@/types";
+export type { CanvasData, CanvasPath, FlowData } from "@/types";
 import {
   createCategoryViaGraphql,
   deleteCategoryViaGraphql,
@@ -99,18 +100,6 @@ const deleteWorkspaceContentWithReconciliation = async <T>(
   }
 };
 
-export interface CanvasPath {
-  drawMode: boolean;
-  strokeColor: string;
-  strokeWidth: number;
-  paths: Array<{ x: number; y: number }>;
-}
-
-export interface CanvasData {
-  paths: CanvasPath[];
-  shapes?: unknown[];
-}
-
 export type CreateWhiteboardPayload = Omit<WhiteboardPayload, "id">;
 
 export interface ListPayload {
@@ -146,7 +135,7 @@ export interface WhiteboardPayload {
   id?: number;
   title?: string;
   category?: string;
-  canvas_data?: CanvasData | string;
+  canvas_data?: Whiteboard["canvas_data"];
   canvas_width?: number;
   canvas_height?: number;
   background_color?: string;
@@ -443,32 +432,13 @@ export const deleteWhiteboard = async (
 };
 
 // Wireframe types and API functions
-export interface FlowData {
-  nodes: Array<{
-    id: string;
-    type?: string;
-    position: { x: number; y: number };
-    data: { label: string; [key: string]: JsonValue };
-    style?: Record<string, JsonValue>;
-  }>;
-  edges: Array<{
-    id: string;
-    source: string;
-    target: string;
-    type?: string;
-    label?: string;
-    animated?: boolean;
-  }>;
-  viewport: { x: number; y: number; zoom: number };
-}
-
 export type CreateWireframePayload = Omit<WireframePayload, "id">;
 
 export interface WireframePayload {
   id?: number;
   title?: string;
   category?: string;
-  flow_data?: FlowData | string;
+  flow_data?: Wireframe["flow_data"];
   position_x?: number;
   position_y?: number;
   width?: number;

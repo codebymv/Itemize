@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Document, Page, pdfjs } from 'react-pdf';
+import { Document, ResponsivePdfPage } from '@/components/signatures/ResponsivePdfPage';
 import { Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -7,12 +7,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { SignatureField, SignatureTemplateField } from '@/services/signaturesApi';
 import { getAssetUrl, getApiUrl } from '@/lib/api';
-
-import 'react-pdf/dist/Page/AnnotationLayer.css';
-import 'react-pdf/dist/Page/TextLayer.css';
-
-// Serve the worker from the same origin so production CSP permits PDF rendering.
-pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
 
 type FieldPlacementField = SignatureField | SignatureTemplateField;
 
@@ -41,12 +35,10 @@ export default function FieldPlacementCanvas<TField extends FieldPlacementField>
   const [fieldType, setFieldType] = useState<SignatureField['field_type']>('signature');
   const [pageNumber, setPageNumber] = useState(1);
   const [numPages, setNumPages] = useState(1);
-  const [pageWidth, setPageWidth] = useState(800);
   const [roleName, setRoleName] = useState<string>(roles[0] || '');
   const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedFieldId, setSelectedFieldId] = useState<number | null>(null);
   const [previewPageCount, setPreviewPageCount] = useState(2);
-  const containerRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const pageRefs = useRef<Array<HTMLDivElement | null>>([]);
 
@@ -70,17 +62,6 @@ export default function FieldPlacementCanvas<TField extends FieldPlacementField>
     }
     return resolvedUrl;
   }, [localFile, resolvedUrl, documentId]);
-
-  useEffect(() => {
-    if (!containerRef.current) return;
-    const observer = new ResizeObserver((entries) => {
-      const entry = entries[0];
-      if (!entry) return;
-      setPageWidth(Math.min(900, entry.contentRect.width));
-    });
-    observer.observe(containerRef.current);
-    return () => observer.disconnect();
-  }, []);
 
   useEffect(() => {
     if (pageNumber > numPages) setPageNumber(numPages);
@@ -219,7 +200,7 @@ export default function FieldPlacementCanvas<TField extends FieldPlacementField>
         </div>
       )}
 
-      <div className="w-full" ref={containerRef}>
+      <div className="w-full">
         {!pdfFile && (
           <div className="flex items-center justify-center text-xs text-muted-foreground h-48">
             Upload a PDF to start placing fields.
@@ -254,7 +235,7 @@ export default function FieldPlacementCanvas<TField extends FieldPlacementField>
                     ref={(el) => {
                       pageRefs.current[index] = el;
                     }}
-                    className="relative w-full border border-dashed border-muted-foreground/40 bg-white"
+                    className="relative w-full max-w-4xl mx-auto border border-dashed border-muted-foreground/40 bg-white"
                     onClick={(event) => handleCanvasClick(event, pageIndex)}
                     role="button"
                     tabIndex={0}
@@ -262,12 +243,7 @@ export default function FieldPlacementCanvas<TField extends FieldPlacementField>
                       handleCanvasKeyDown(event, pageIndex);
                     }}
                   >
-                    <Page
-                      pageNumber={pageIndex}
-                      width={pageWidth}
-                      renderTextLayer={false}
-                      renderAnnotationLayer={false}
-                    />
+                    <ResponsivePdfPage pageNumber={pageIndex} />
                     {fields
                       .filter((field) => field.page_number === pageIndex)
                       .map((field) => (
