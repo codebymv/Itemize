@@ -1,3 +1,6 @@
 \!docs/forensic-ux-audit-report.md text eol=lf
 \!docs/run-locally.md text eol=lf
 \!docs/Security/jwt-token-refresh.md text eol=lf
+backend/docs/forensic-ux-audit-report.md text eol=lf
+backend/docs/run-locally.md text eol=lf
+backend/docs/Security/jwt-token-refresh.md text eol=lf
