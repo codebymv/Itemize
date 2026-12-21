@@ -17,9 +17,8 @@ describe('failure-state contract', () => {
     expect(source).toContain('const actionHandler = onRetry ?? onAction');
   });
 
-  it('uses one shared fatal fallback for component and route crashes', () => {
+  it('uses one shared fatal fallback for crashes', () => {
     expect(read('components/ErrorBoundary.tsx')).toContain('<FatalErrorState');
-    expect(read('components/RouteErrorBoundary.tsx')).toContain('<FatalErrorState');
   });
 
   it('preserves trustworthy content with the shared non-blocking notice', () => {

@@ -1035,7 +1035,7 @@ must also have stable request ownership, freshness, and failure behavior.
   could not be confirmed. When an unchanged retry is idempotent, say that retry
   is safe.
 
-See [the mutation lifecycle audit](./mutation-audit.md) for current high-impact
+See [the mutation lifecycle audit](../../docs/mutation-audit.md) for current high-impact
 coverage and the remaining migration queue.
 
 - Give every route one critical read model when its fields share the same
@@ -1080,7 +1080,7 @@ Compatibility mode changes operation shape, not cardinality: each support
 resource still receives at most one bounded read. An off-page selected record
 may add one direct lookup; it must never trigger an implicit page-walking loop.
 
-See [the measured fetching audit](./fetching-audit.md) for the current request
+See [the measured fetching audit](../../docs/fetching-audit.md) for the current request
 budgets, observed route counts, and prioritized migration queue.
 
 ---

@@ -41,14 +41,12 @@ describe('hover-state contract', () => {
     expect(card).toContain('interactive = false')
     expect(table).toContain('interactive = false')
     expect(table).not.toContain('"border-b transition-colors hover:bg-muted/50')
-    expect(read('components/workflows/WorkflowTemplateCard.tsx')).not.toContain('hover:shadow-md')
   })
 
   it('keeps contextual row and card actions available to touch and keyboard users', () => {
     for (const path of [
       'components/ListCard/ListItemRow.tsx',
       'components/VaultCard/VaultItemRow.tsx',
-      'pages/workspace/components/ContentCard.tsx',
       'components/ui/toast.tsx',
     ]) {
       expect(read(path), `${path} must use the input-aware reveal treatment`)

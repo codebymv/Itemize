@@ -30,6 +30,13 @@ describe('reloadOnStaleChunk', () => {
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
+  it('reloads when a dynamic import rejects with a stale-chunk message', () => {
+    const event = new Event('unhandledrejection', { cancelable: true }) as Event & { reason: Error };
+    event.reason = new Error('Failed to fetch dynamically imported module');
+    window.dispatchEvent(event);
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
   it('keeps the page when only an optional module is blocked', async () => {
     let prevented: boolean | undefined;
     const result = await importOptional(async () => {
