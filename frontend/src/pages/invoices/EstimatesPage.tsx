@@ -62,7 +62,7 @@ import { FramedSection } from '@/components/ui/framed-section';
 import { useRouteOnboarding } from '@/hooks/useOnboardingTrigger';
 import { OnboardingModal } from '@/components/OnboardingModal';
 import { ONBOARDING_CONTENT } from '@/config/onboardingContent';
-import { formatDateOnly } from './utils/invoiceFormatters';
+import { daysPastDeadline, formatCurrency, formatDateOnly, getContactName } from './utils/invoiceFormatters';
 import { DeleteDialog } from '@/components/ui/delete-dialog';
 import { InvoicePreviewCard } from './components/InvoicePreviewCard';
 import { ExpandedRowHeader, ExpandedRowToggle } from '@/components/ui/expanded-row-header';
@@ -80,17 +80,6 @@ const getWholeDaysSince = (value: string): number => {
     const then = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
 
     return Math.max(0, Math.round((today - then) / DAY_MS));
-};
-
-const getEffectiveEstimateStatus = (estimate: Estimate): Estimate['status'] => {
-    if (
-        estimate.status === 'sent'
-        && new Date(`${estimate.valid_until.split('T')[0]}T23:59:59`).getTime() < Date.now()
-    ) {
-        return 'expired';
-    }
-
-    return estimate.status;
 };
 
 export function EstimatesPage() {
@@ -180,21 +169,6 @@ function WorkspaceEstimates({ organization }: { organization: ReturnType<typeof 
         } catch (error) {
             return false;
         }
-    };
-
-    const formatCurrency = (amount: number, currency = 'USD') => {
-        return new Intl.NumberFormat('en-US', {
-            style: 'currency',
-            currency
-        }).format(amount || 0);
-    };
-
-    const getContactName = (estimate: Estimate) => {
-        if (estimate.customer_name) return estimate.customer_name;
-        if (estimate.contact_first_name || estimate.contact_last_name) {
-            return `${estimate.contact_first_name || ''} ${estimate.contact_last_name || ''}`.trim();
-        }
-        return 'Unknown';
     };
 
     const headerFilterCount = Number(activeTab !== 'all');
@@ -329,7 +303,8 @@ function WorkspaceEstimates({ organization }: { organization: ReturnType<typeof 
                         <div className="divide-y">
                             {estimates.map((estimate) => {
                                 const isExpanded = expandedId === estimate.id;
-                                const effectiveStatus = getEffectiveEstimateStatus(estimate);
+                                const daysLate = daysPastDeadline(estimate.valid_until, pagination?.asOfDate);
+                                const effectiveStatus = estimate.status === 'sent' && daysLate > 0 ? 'expired' : estimate.status;
                                 const statusVisual = getEstimateStatusVisual(effectiveStatus);
                                 const canDelete = !estimate.approval_method && !estimate.converted_invoice_id;
                                 const locked = estimate.status !== 'draft' || estimate.terms_locked;
@@ -414,7 +389,7 @@ function WorkspaceEstimates({ organization }: { organization: ReturnType<typeof 
                                                     <>
                                                         {effectiveStatus === 'expired' && (
                                                             <span className="font-medium text-red-600 dark:text-red-400">
-                                                                {getWholeDaysSince(estimate.valid_until)}d expired
+                                                                {daysLate}d expired
                                                             </span>
                                                         )}
                                                         {effectiveStatus === 'accepted' && estimate.accepted_at && (

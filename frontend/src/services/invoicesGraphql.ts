@@ -136,6 +136,7 @@ export const legacyInvoiceDetailFields = `
 const invoicesQuery = `
   query Invoices($filter: InvoiceFilterInput, $page: PageInput) {
     invoices(filter: $filter, page: $page) {
+      asOfDate
       nodes { ${coreFields} }
       pageInfo { page pageSize total totalPages }
     }
@@ -396,6 +397,7 @@ export const getInvoicesViaGraphql = async (
 ) => {
   type InvoicePageData = {
     invoices: {
+      asOfDate?: string;
       nodes: GraphqlInvoice[];
       pageInfo: {
         page: number;
@@ -433,6 +435,7 @@ export const getInvoicesViaGraphql = async (
   return {
     invoices: data.invoices.nodes.map(mapInvoice),
     pagination: {
+      asOfDate: data.invoices.asOfDate,
       page: data.invoices.pageInfo.page,
       limit: data.invoices.pageInfo.pageSize,
       total: data.invoices.pageInfo.total,

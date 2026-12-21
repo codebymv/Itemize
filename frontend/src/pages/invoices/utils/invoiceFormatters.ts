@@ -42,7 +42,25 @@ export function formatCurrency(amount: number, currency: string = 'USD'): string
   return new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: currency,
-  }).format(amount);
+  }).format(Number(amount) || 0);
+}
+
+export function getContactName(document: {
+  customer_name?: string | null;
+  contact_first_name?: string | null;
+  contact_last_name?: string | null;
+}): string {
+  return document.customer_name?.trim()
+    || [document.contact_first_name, document.contact_last_name].filter(Boolean).join(' ').trim()
+    || 'Unknown';
+}
+
+/** Calendar deadlines follow the server's date, independent of the browser's time zone. */
+export function daysPastDeadline(deadline: string, asOfDate?: string): number {
+  const end = Date.parse(deadline.slice(0, 10));
+  const today = Date.parse(asOfDate ?? new Date().toISOString().slice(0, 10));
+  if (!Number.isFinite(end) || !Number.isFinite(today)) return 0;
+  return Math.max(0, (today - end) / 86_400_000);
 }
 
 /**

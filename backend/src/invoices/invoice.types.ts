@@ -253,6 +253,10 @@ export class Invoice {
 
 @ObjectType()
 export class InvoicePage {
+  /** Calendar date used by the list filters and status totals. */
+  @Field()
+  asOfDate: string;
+
   @Field(() => [Invoice])
   nodes: Invoice[];
 

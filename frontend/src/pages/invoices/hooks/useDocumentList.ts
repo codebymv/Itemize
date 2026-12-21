@@ -5,9 +5,15 @@ import { graphqlRequest } from '@/services/graphqlClient';
 type DocumentKind = 'invoices' | 'estimates';
 export type SummaryRow = { status: string; currency: string; amount: string; count: number };
 
+type SummaryResponse = { summary: SummaryRow[] };
+
 const summaries = {
-    invoices: 'query InvoiceOverview { summary: invoiceStatusSummary { status currency amount count } }',
-    estimates: 'query EstimateOverview { summary: estimateStatusSummary { status currency amount count } }',
+    invoices: (org: number) => graphqlRequest<SummaryResponse, Record<string, never>>(
+        'query InvoiceOverview { summary: invoiceStatusSummary { status currency amount count } }', {}, org,
+    ),
+    estimates: (org: number) => graphqlRequest<SummaryResponse, Record<string, never>>(
+        'query EstimateOverview { summary: estimateStatusSummary { status currency amount count } }', {}, org,
+    ),
 };
 
 export function useDocumentList<Row, Detail = Row>(
@@ -15,7 +21,7 @@ export function useDocumentList<Row, Detail = Row>(
     organizationId: number | null,
     fetchPage: (params: { page: number; search?: string; status: string }, organization: number) => Promise<{
         rows: Row[];
-        pagination: { page: number; limit: number; total: number; totalPages: number };
+        pagination: { asOfDate?: string; page: number; limit: number; total: number; totalPages: number };
     }>,
     fetchPreview: (id: number, organization: number) => Promise<Detail>,
 ) {
@@ -64,9 +70,7 @@ export function useDocumentList<Row, Detail = Row>(
     const overview = useQuery({
         ...options,
         queryKey: [...key, 'summary'],
-        queryFn: async () => (await graphqlRequest<{ summary: SummaryRow[] }, Record<string, never>>(
-            summaries[kind], {}, organizationId!,
-        )).summary,
+        queryFn: async () => (await summaries[kind](organizationId!)).summary,
     });
     const lastPage = Math.max(1, list.data?.pagination.totalPages ?? page);
     useEffect(() => {

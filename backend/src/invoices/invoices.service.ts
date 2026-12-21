@@ -75,6 +75,7 @@ export class InvoicesService {
       offset: normalized.offset,
     });
     return {
+      asOfDate: result.asOfDate,
       nodes: result.rows.map((row) => this.mapAggregate({
         invoice: row,
         items: [],

@@ -1,3 +1,4 @@
+import { formatCurrency } from './utils/invoiceFormatters';
 import { LedgerPagination } from './components/LedgerPagination';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -244,14 +245,6 @@ export function PaymentsPage() {
     useEffect(() => {
         fetchPayments();
     }, [fetchPayments]);
-
-    const formatCurrency = (amount: number, currency: string = 'USD') => {
-        const validAmount = Number(amount) || 0;
-        return new Intl.NumberFormat('en-US', {
-            style: 'currency',
-            currency: currency
-        }).format(validAmount);
-    };
 
     const formatDate = (dateString: string) => {
         return new Date(dateString).toLocaleDateString('en-US', {

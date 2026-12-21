@@ -249,7 +249,7 @@ export const getInvoices = async (
         search?: string;
     } = {},
     organizationId?: number
-): Promise<{ invoices: Invoice[]; pagination: { page: number; limit: number; total: number; totalPages: number } }> => {
+): Promise<{ invoices: Invoice[]; pagination: { asOfDate?: string; page: number; limit: number; total: number; totalPages: number } }> => {
     return getInvoicesViaGraphql(params, organizationId);
 };
 

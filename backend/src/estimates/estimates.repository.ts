@@ -265,7 +265,7 @@ export class EstimatesRepository {
 
   async findPage(
     criteria: EstimateCriteria,
-  ): Promise<{ rows: EstimateRow[]; total: number }> {
+  ): Promise<{ rows: EstimateRow[]; total: number; asOfDate: string }> {
     const values: unknown[] = [criteria.organizationId];
     const clauses = ['e.organization_id = $1'];
     if (criteria.status !== undefined) {
@@ -285,8 +285,8 @@ export class EstimatesRepository {
       );
     }
     const where = clauses.join(' AND ');
-    const count = await this.pool.query<{ total: string }>(
-      `SELECT COUNT(*) AS total FROM estimates e WHERE ${where}`,
+    const count = await this.pool.query<{ total: string; today: string }>(
+      `SELECT COUNT(*) AS total, CURRENT_DATE::text AS today FROM estimates e WHERE ${where}`,
       values,
     );
     values.push(criteria.pageSize, criteria.offset);
@@ -300,7 +300,7 @@ export class EstimatesRepository {
        LIMIT $${values.length - 1} OFFSET $${values.length}`,
       values,
     );
-    return { rows: rows.rows, total: Number(count.rows[0].total) };
+    return { rows: rows.rows, total: Number(count.rows[0].total), asOfDate: count.rows[0].today };
   }
 
   async findById(

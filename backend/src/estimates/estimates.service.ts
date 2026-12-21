@@ -52,6 +52,7 @@ export class EstimatesService {
       offset: normalized.offset,
     });
     return {
+      asOfDate: result.asOfDate,
       nodes: result.rows.map((estimate) => this.mapAggregate({ estimate, items: [] })),
       pageInfo: pageInfo(normalized.page, normalized.pageSize, result.total),
     };

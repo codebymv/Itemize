@@ -184,6 +184,10 @@ export class Estimate {
 
 @ObjectType()
 export class EstimatePage {
+  /** Calendar date used by the list filters and status totals. */
+  @Field()
+  asOfDate: string;
+
   @Field(() => [Estimate])
   nodes: Estimate[];
 

@@ -291,7 +291,7 @@ export class InvoicesRepository {
 
   async findPage(
     criteria: InvoiceCriteria,
-  ): Promise<{ rows: InvoiceRow[]; total: number }> {
+  ): Promise<{ rows: InvoiceRow[]; total: number; asOfDate: string }> {
     const values: unknown[] = [criteria.organizationId];
     const clauses = ['i.organization_id = $1'];
     if (criteria.status === 'unpaid') {
@@ -314,8 +314,8 @@ export class InvoicesRepository {
       );
     }
     const where = clauses.join(' AND ');
-    const count = await this.pool.query<{ total: string }>(
-      `SELECT COUNT(*) AS total FROM invoices i WHERE ${where}`,
+    const count = await this.pool.query<{ total: string; today: string }>(
+      `SELECT COUNT(*) AS total, CURRENT_DATE::text AS today FROM invoices i WHERE ${where}`,
       values,
     );
     values.push(criteria.pageSize, criteria.offset);
@@ -331,7 +331,7 @@ export class InvoicesRepository {
        LIMIT $${values.length - 1} OFFSET $${values.length}`,
       values,
     );
-    return { rows: rows.rows, total: Number(count.rows[0].total) };
+    return { rows: rows.rows, total: Number(count.rows[0].total), asOfDate: count.rows[0].today };
   }
 
   async findById(

@@ -299,14 +299,24 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
        SELECT $1, 'PAGE-' || n, CURRENT_DATE - 1, CASE WHEN n=1 THEN 'sent' ELSE 'draft' END,
               CASE WHEN n=1 THEN 125 ELSE 0 END FROM generate_series(1,21) n`, [organizationId]);
     try {
+      const { rows: [clock] } = await pool.query<{ today: string }>(
+        'SELECT CURRENT_DATE::text AS today');
+      await pool.query(
+        `INSERT INTO estimates (organization_id, estimate_number, valid_until, status, total)
+         VALUES ($1, 'PAGE-TODAY', CURRENT_DATE, 'sent', 35)`, [organizationId]);
       const result = await graphql(memberToken, organizationId, `{
-        invoices(filter: {status:"unpaid", search:"PAGE-1"}) { nodes { invoiceNumber } }
+        current: estimates(filter: {status:"sent", search:"PAGE-TODAY"}) { asOfDate nodes { validUntil } }
+        invoices(filter: {status:"unpaid", search:"PAGE-1"}) { asOfDate nodes { invoiceNumber } }
         estimates(filter: {status:"expired", search:"PAGE-1"}) { nodes { estimateNumber } }
         invoiceStatusSummary { status count currency amount }
         estimateStatusSummary { status count currency amount }
       }`).expect(200);
       expect(result.body.errors).toBeUndefined();
       const data = result.body.data;
+      expect(data.invoices.asOfDate).toBe(clock.today);
+      expect(data.current).toEqual({ asOfDate: clock.today, nodes: [{ validUntil: clock.today }] });
+      expect(data.estimateStatusSummary).toContainEqual(
+        { status: 'sent', count: 1, currency: 'USD', amount: '35.00' });
       expect(data.invoices.nodes).toEqual([{ invoiceNumber: 'PAGE-1' }]);
       expect(data.estimates.nodes).toEqual([{ estimateNumber: 'PAGE-1' }]);
       expect(data.invoiceStatusSummary).toEqual(expect.arrayContaining([

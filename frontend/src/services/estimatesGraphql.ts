@@ -178,12 +178,14 @@ export const getEstimatesViaGraphql = async (
 ): Promise<EstimateListResponse> => {
   const data = await graphqlRequest<{
     estimates: {
+      asOfDate?: string;
       nodes: GraphqlEstimate[];
       pageInfo: { page: number; pageSize: number; total: number; totalPages: number };
     };
   }, Record<string, unknown>>(
     `query Estimates($filter: EstimateFilterInput, $page: PageInput) {
       estimates(filter: $filter, page: $page) {
+        asOfDate
         nodes { ${coreFields} }
         pageInfo { page pageSize total totalPages }
       }
@@ -201,6 +203,7 @@ export const getEstimatesViaGraphql = async (
   return {
     estimates: data.estimates.nodes.map(mapEstimate),
     pagination: {
+      asOfDate: data.estimates.asOfDate,
       page: data.estimates.pageInfo.page,
       limit: data.estimates.pageInfo.pageSize,
       total: data.estimates.pageInfo.total,

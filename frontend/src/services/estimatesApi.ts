@@ -94,7 +94,7 @@ export interface EstimateListParams {
 
 export interface EstimateListResponse {
   estimates: Estimate[];
-  pagination: { page: number; limit: number; total: number; totalPages: number };
+  pagination: { asOfDate?: string; page: number; limit: number; total: number; totalPages: number };
 }
 
 export const getEstimates = async (

@@ -86,7 +86,8 @@ import { useOnboardingTrigger } from '@/hooks/useOnboardingTrigger';
 import { OnboardingModal } from '@/components/OnboardingModal';
 import { ONBOARDING_CONTENT } from '@/config/onboardingContent';
 import { getInvoiceStatusVisual } from './constants/invoiceConstants';
-import { getPaidAgeLabel, getWholeDaysSince } from './invoiceRowMetadata';
+import { getPaidAgeLabel } from './invoiceRowMetadata';
+import { daysPastDeadline, formatCurrency, getContactName } from './utils/invoiceFormatters';
 import { InvoiceViewSelect, type InvoiceView } from './components/InvoiceViewSelect';
 import { ExpandedRowActionLabel, ExpandedRowActions } from '@/components/ui/expanded-row';
 
@@ -191,30 +192,19 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
 
     // Handle payment success/cancelled query params from Stripe redirect
     useEffect(() => {
-        const params = new URLSearchParams(window.location.search);
-        const paymentStatus = params.get('payment');
-        const invoiceId = params.get('invoice');
-        
-        if (paymentStatus === 'success') {
-            toast({ 
-                title: 'Payment Successful', 
-                description: invoiceId 
-                    ? `Payment for invoice #${invoiceId} has been processed.`
-                    : 'The invoice payment has been processed.'
-            });
-            // Clean up URL without reloading
-            window.history.replaceState({}, '', window.location.pathname);
-            // Refresh invoices to show updated status
-            fetchInvoices();
-        } else if (paymentStatus === 'cancelled') {
-            toast({ 
-                title: 'Payment Cancelled', 
-                description: 'The payment was cancelled. You can try again anytime.',
-                variant: 'destructive'
-            });
-            // Clean up URL
-            window.history.replaceState({}, '', window.location.pathname);
+        const url = new URL(window.location.href);
+        const result = url.searchParams.get('payment');
+        if (result !== 'success' && result !== 'cancelled') return;
+        // A redirect is not proof of settlement. The refreshed ledger is authoritative.
+        if (result === 'success') {
+            toast({ title: 'Returned from checkout', description: 'Check the invoice for the latest payment status.' });
+            void fetchInvoices();
+        } else {
+            toast({ title: 'Checkout closed', description: 'You can try again from the invoice.' });
         }
+        url.searchParams.delete('payment');
+        url.searchParams.delete('invoice');
+        window.history.replaceState(window.history.state, '', url);
     }, [toast, fetchInvoices]);
 
     const handleCreateInvoice = () => {
@@ -488,38 +478,6 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
         }
     };
 
-    // Helper to format date without timezone issues
-    const formatPreviewDate = (dateStr: string) => {
-        if (!dateStr) return '';
-        const [year, month, day] = dateStr.split('T')[0].split('-').map(Number);
-        const date = new Date(year, month - 1, day);
-        return date.toLocaleDateString('en-US', {
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric'
-        });
-    };
-
-    const formatCurrency = (amount: number, currency = 'USD') => {
-        return new Intl.NumberFormat('en-US', {
-            style: 'currency',
-            currency
-        }).format(amount || 0);
-    };
-
-    const getContactName = (invoice: Invoice) => {
-        if (invoice.customer_name) return invoice.customer_name;
-        if (invoice.contact_first_name || invoice.contact_last_name) {
-            return `${invoice.contact_first_name || ''} ${invoice.contact_last_name || ''}`.trim();
-        }
-        return 'Unknown';
-    };
-
-    const isOverdue = (invoice: Invoice) => {
-        return ['sent', 'viewed', 'partial'].includes(invoice.status) && 
-               invoice.due_date.slice(0, 10) < new Date().toISOString().slice(0, 10);
-    };
-
     const headerFilterCount = Number(activeTab !== 'all');
     const headerQueryCount = headerFilterCount + Number(searchQuery.trim().length > 0);
     const handleInvoiceViewChange = (view: InvoiceView) => {
@@ -707,7 +665,9 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                         <div className="divide-y">
                             {invoices.map((invoice) => {
                                 const isExpanded = expandedId === invoice.id;
-                                const effectiveStatus = isOverdue(invoice) ? 'overdue' : invoice.status;
+                                const daysLate = daysPastDeadline(invoice.due_date, pagination?.asOfDate);
+                                const effectiveStatus = daysLate > 0 && ['sent', 'viewed', 'partial'].includes(invoice.status)
+                                    ? 'overdue' : invoice.status;
                                 const statusVisual = getInvoiceStatusVisual(effectiveStatus);
                                 const StatusIcon = statusVisual.icon;
                                 const paidAgeLabel = invoice.status === 'paid'
@@ -854,9 +814,9 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                                                 )}
                                                 footer={(
                                                     <>
-                                                        {isOverdue(invoice) && (
+                                                        {effectiveStatus === 'overdue' && daysLate > 0 && (
                                                             <span className="font-medium text-red-600 dark:text-red-400">
-                                                                {getWholeDaysSince(invoice.due_date)}d overdue
+                                                                {daysLate}d overdue
                                                             </span>
                                                         )}
                                                         {paidAgeLabel && (

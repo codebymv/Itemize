@@ -9,10 +9,12 @@ import { InvoicesPage } from './InvoicesPage';
 
 const fixture = vi.hoisted(() => ({
     org: 1,
+    toast: vi.fn(),
     overview: vi.fn(),
     page: vi.fn(),
     preview: vi.fn(),
 }));
+vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: fixture.toast }) }));
 vi.mock('@/hooks/useOrganization', () => ({
     useOrganization: () => ({ organizationId: fixture.org, isLoading: false, error: null }),
 }));
@@ -31,6 +33,7 @@ vi.mock('@/services/estimatesApi', () => ({ getEstimates: fixture.page, getEstim
 
 beforeEach(() => {
     fixture.org = 1;
+    fixture.toast.mockClear();
     fixture.preview.mockReset().mockRejectedValue(new Error('Preview unavailable'));
     fixture.overview.mockReset().mockResolvedValue({ summary: [
         { status: 'draft', currency: 'USD', count: 1, amount: '125.00' },
@@ -78,4 +81,37 @@ it.each([
     expect(screen.queryByRole('alert')).toBeNull();
     expect(fixture.page).toHaveBeenLastCalledWith({ page: 1, status: 'all', search: undefined }, 2);
     expect(fixture.preview).toHaveBeenCalledTimes(1);
+});
+
+it.each([
+    { kind: 'invoice', Page: InvoicesPage, label: '1d overdue' },
+    { kind: 'estimate', Page: EstimatesPage, label: '1d expired' },
+])('uses the server date for the $kind deadline', async ({ Page, label }) => {
+    const row = {
+        id: 4, invoice_number: 'INV-4', estimate_number: 'EST-4', status: 'sent', currency: 'USD',
+        total: 25, amount_due: 25, amount_paid: 0, due_date: '2031-01-31', valid_until: '2031-01-31',
+    };
+    fixture.page.mockResolvedValue({
+        invoices: [row], estimates: [row],
+        pagination: { page: 1, limit: 20, total: 1, totalPages: 1, asOfDate: '2031-02-01' },
+    });
+    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter>
+        <TooltipProvider><Page /></TooltipProvider>
+    </MemoryRouter></QueryClientProvider>);
+    expect(await screen.findByText(label)).toBeInTheDocument();
+});
+
+it('treats an invoice checkout return as a refresh without asserting settlement', async () => {
+    const original = window.location.href;
+    try {
+        window.history.replaceState({}, '', '/invoices?payment=success&invoice=27&view=all#activity');
+        render(<QueryClientProvider client={new QueryClient()}><MemoryRouter>
+            <TooltipProvider><InvoicesPage /></TooltipProvider>
+        </MemoryRouter></QueryClientProvider>);
+        await screen.findByText('DOC-1-1');
+        expect(fixture.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Returned from checkout' }));
+        expect(window.location.search + window.location.hash).toBe('?view=all#activity');
+    } finally {
+        window.history.replaceState({}, '', original);
+    }
 });
