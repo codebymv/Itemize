@@ -7,14 +7,8 @@ import React, { useCallback, useState, useEffect } from 'react';
 import { History as HistoryIcon, Eye, Play, Trash2, RotateCcw, Clock, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
-import { ScrollArea } from '@/components/ui/scroll-area';
+import { Dialog } from '@/components/ui/dialog';
+import { ModalBody, ModalContent, ModalHeader } from '@/components/ui/modal';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -185,23 +179,19 @@ export function PageVersionHistory({ pageId, pageName, open, onOpenChange, onPre
                 onOpenChange(nextOpen);
             }
         }}>
-            <DialogContent className="max-w-4xl h-[80vh] p-0 flex flex-col">
-                <DialogHeader className="border-b px-6 py-4 pr-12">
-                    <div className="flex items-center justify-between">
-                        <DialogTitle className="flex items-center gap-2">
-                            <HistoryIcon className="h-5 w-5 text-icon-accent" />
-                            Version History - {pageName}
-                        </DialogTitle>
-                        <DialogDescription className="sr-only">
-                            Browse, save, preview, and restore versions of {pageName}.
-                        </DialogDescription>
+            <ModalContent size="xl" className="sm:h-[80dvh]">
+                <ModalHeader
+                    icon={HistoryIcon}
+                    title="Version history"
+                    description={pageName}
+                    actions={
                         <Button onClick={handleCreateVersion} disabled={loading || !organizationId || mutationPending} aria-busy={mutationPending ? 'true' : undefined} size="sm">
                             <Clock className="h-4 w-4 mr-2" />
-                            Save New Version
+                            Save new version
                         </Button>
-                    </div>
-                </DialogHeader>
-                <ScrollArea className="flex-1 p-6">
+                    }
+                />
+                <ModalBody>
                     {loading ? (
                         <div className="flex items-center justify-center h-40">
                             <p className="text-muted-foreground">Loading versions...</p>
@@ -300,8 +290,8 @@ export function PageVersionHistory({ pageId, pageName, open, onOpenChange, onPre
                             ))}
                         </div>
                     )}
-                </ScrollArea>
-            </DialogContent>
+                </ModalBody>
+            </ModalContent>
 
             <DeleteDialog
                 open={deleteVersionId !== null}

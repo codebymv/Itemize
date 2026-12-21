@@ -1,14 +1,13 @@
 import React, { useState } from 'react';
 import { Tag, Plus, Minus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Dialog } from '@/components/ui/dialog';
 import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
+  ModalBody,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+} from '@/components/ui/modal';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
@@ -101,18 +100,14 @@ export function BulkTagModal({
         <Dialog open onOpenChange={(open) => {
             if (!open) dismissIfIdle(onClose);
         }}>
-            <DialogContent className="max-w-md">
-                <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2">
-                        <Tag className="h-5 w-5 text-icon-accent" />
-                        Manage Tags
-                    </DialogTitle>
-                    <DialogDescription style={{ fontFamily: '"Raleway", sans-serif' }}>
-                        {mode === 'add' ? 'Add' : 'Remove'} tags for {selectedContactIds.length} selected contact{selectedContactIds.length > 1 ? 's' : ''}
-                    </DialogDescription>
-                </DialogHeader>
+            <ModalContent size="sm">
+                <ModalHeader
+                  icon={Tag}
+                  title="Manage tags"
+                  description={<>{mode === 'add' ? 'Add' : 'Remove'} tags for {selectedContactIds.length} selected contact{selectedContactIds.length > 1 ? 's' : ''}</>}
+                />
 
-                <div className="space-y-4 py-4">
+                <ModalBody className="space-y-4">
                     {/* Mode selection */}
                     <div className="space-y-2">
                         <Label style={{ fontFamily: '"Raleway", sans-serif' }}>Action</Label>
@@ -120,13 +115,13 @@ export function BulkTagModal({
                             <div className="flex items-center space-x-2">
                                 <RadioGroupItem value="add" id="add" />
                                 <Label htmlFor="add" className="flex items-center gap-1 cursor-pointer">
-                                    <Plus className="h-3 w-3" /> Add Tags
+                                    <Plus className="h-3 w-3" /> Add tags
                                 </Label>
                             </div>
                             <div className="flex items-center space-x-2">
                                 <RadioGroupItem value="remove" id="remove" />
                                 <Label htmlFor="remove" className="flex items-center gap-1 cursor-pointer">
-                                    <Minus className="h-3 w-3" /> Remove Tags
+                                    <Minus className="h-3 w-3" /> Remove tags
                                 </Label>
                             </div>
                         </RadioGroup>
@@ -171,9 +166,8 @@ export function BulkTagModal({
                             ))}
                         </div>
                     )}
-                </div>
-
-                <DialogFooter>
+                </ModalBody>
+                <ModalFooter>
                     <Button variant="outline" onClick={onClose} disabled={isSubmitting} style={{ fontFamily: '"Raleway", sans-serif' }} aria-label="Cancel">
                         Cancel
                     </Button>
@@ -185,10 +179,10 @@ export function BulkTagModal({
                         style={{ fontFamily: '"Raleway", sans-serif' }}
                         aria-label={isSubmitting ? 'Updating tags...' : `${mode === 'add' ? 'Add' : 'Remove'} tags`}
                     >
-                        {isSubmitting ? 'Updating...' : `${mode === 'add' ? 'Add' : 'Remove'} Tags`}
+                        {isSubmitting ? 'Updating...' : `${mode === 'add' ? 'Add' : 'Remove'} tags`}
                     </Button>
-                </DialogFooter>
-            </DialogContent>
+                </ModalFooter>
+            </ModalContent>
         </Dialog>
     );
 }

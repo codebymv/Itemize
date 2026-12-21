@@ -228,9 +228,7 @@ export function EstimateEditorPage() {
             setIssueDate(getTodayDateString());
         }
         if (isNew && !validUntil) {
-            const date = new Date();
-            date.setDate(date.getDate() + 30);
-            setValidUntil(date.toISOString().split('T')[0]);
+            setValidUntil(getTodayDateString(30));
         }
     }, [isNew, issueDate, validUntil]);
 

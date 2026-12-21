@@ -3,7 +3,8 @@ import { Monitor, Smartphone, Tablet, X } from 'lucide-react';
 
 import { FormPreviewCanvas } from '@/components/forms/FormPreviewCanvas';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogClose, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { ModalContent } from '@/components/ui/modal';
 import type { Form } from '@/types';
 import { cn } from '@/lib/utils';
 
@@ -26,10 +27,10 @@ export function FormPreviewDialog({ open, onOpenChange, form }: FormPreviewDialo
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent hideCloseButton className="flex h-[90vh] max-w-7xl flex-col gap-0 overflow-hidden p-0">
-        <DialogHeader className="shrink-0 border-b px-4 py-3">
+      <ModalContent hideCloseButton size="studio">
+        <DialogHeader className="shrink-0 border-b px-4 py-3 text-left sm:px-6">
           <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center">
-            <DialogTitle className="truncate text-lg font-semibold">{form.name}</DialogTitle>
+            <DialogTitle className="truncate text-base">{form.name}</DialogTitle>
             <DialogDescription className="sr-only">
               Preview this form at desktop, tablet, and mobile widths.
             </DialogDescription>
@@ -52,7 +53,7 @@ export function FormPreviewDialog({ open, onOpenChange, form }: FormPreviewDialo
             <FormPreviewCanvas form={form} idPrefix={`form-preview-dialog-${form.id}`} className="min-h-full" />
           </div>
         </div>
-      </DialogContent>
+      </ModalContent>
     </Dialog>
   );
 }

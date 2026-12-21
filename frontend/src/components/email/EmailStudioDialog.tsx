@@ -2,7 +2,8 @@ import { type ReactNode } from 'react';
 import { Eye, Loader2, Mail, MonitorCog, Save, Send, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogClose, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { ModalContent } from '@/components/ui/modal';
 import { cn } from '@/lib/utils';
 import type { EmailContentValue } from './EmailContentEditor';
 import { EmailPreviewPane } from './EmailPreviewPane';
@@ -44,17 +45,17 @@ export function EmailStudioDialog({
   const busy = saving || testing || publishing;
   return (
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent hideCloseButton className="flex h-[100dvh] w-screen max-w-none flex-col gap-0 overflow-hidden border-0 p-0 sm:h-[94dvh] sm:w-[96vw] sm:max-w-[1500px] sm:rounded-xl sm:border">
+        <ModalContent hideCloseButton size="studio">
           <DialogHeader className="shrink-0 border-b px-4 py-3 sm:px-5">
             <div className="flex min-w-0 items-center gap-2 sm:gap-3">
               <div className="flex min-w-0 items-center gap-2">
                 <Mail className="h-5 w-5 shrink-0 text-icon-accent" />
                 <div className="min-w-0">
                   <div className="flex min-w-0 items-center gap-2">
-                    <DialogTitle className="truncate text-base sm:text-lg">{title}</DialogTitle>
+                    <DialogTitle className="truncate text-base">{title}</DialogTitle>
                     {status && <Badge variant="outline" className={cn('hidden shrink-0 sm:inline-flex', status.className)}>{status.label}</Badge>}
                   </div>
-                  {subtitle && <DialogDescription className="truncate text-left text-xs sm:text-sm">{subtitle}</DialogDescription>}
+                  {subtitle && <DialogDescription className="truncate text-left">{subtitle}</DialogDescription>}
                 </div>
               </div>
               <div className="ml-auto flex shrink-0 items-center gap-2">
@@ -105,7 +106,7 @@ export function EmailStudioDialog({
               )}
             </footer>
           )}
-        </DialogContent>
+        </ModalContent>
       </Dialog>
   );
 }

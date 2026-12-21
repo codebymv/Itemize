@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Check, Eye, FileText, Loader2, Mail, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogClose, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { ModalContent } from '@/components/ui/modal';
 import { SearchField } from '@/components/ui/search-field';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { EmptyState } from '@/components/EmptyState';
@@ -125,16 +126,13 @@ export function EmailTemplateBrowserDialog<T extends EmailTemplateBrowserItem>({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent hideCloseButton className={cn(
-        'flex h-[100dvh] w-screen max-w-none flex-col gap-0 overflow-hidden border-0 p-0 sm:h-[90dvh] sm:w-[94vw] sm:rounded-xl sm:border',
-        previewItem ? 'sm:max-w-6xl' : 'sm:max-w-3xl',
-      )}>
+      <ModalContent hideCloseButton size="studio" className={previewItem ? undefined : 'sm:max-w-4xl'}>
         <DialogHeader className="shrink-0 border-b px-4 py-3 sm:px-5">
           <div className="flex min-w-0 items-center gap-3">
             <FileText className="h-5 w-5 shrink-0 text-icon-accent" />
             <div className="min-w-0">
-              <DialogTitle className="truncate text-base sm:text-lg">{title}</DialogTitle>
-              <DialogDescription className="truncate text-left text-xs sm:text-sm">{description}</DialogDescription>
+              <DialogTitle className="truncate text-base">{title}</DialogTitle>
+              <DialogDescription className="truncate text-left">{description}</DialogDescription>
             </div>
             <div className="ml-auto flex shrink-0 items-center gap-2">
               {headerAction}
@@ -246,7 +244,7 @@ export function EmailTemplateBrowserDialog<T extends EmailTemplateBrowserItem>({
             </section>
           ) : null}
         </div>
-      </DialogContent>
+      </ModalContent>
     </Dialog>
   );
 }

@@ -1,14 +1,13 @@
 import React, { useRef } from 'react';
 import { useLaunch } from '@/contexts/launch-access';
 import { Building, Upload, Trash2, Loader2 } from 'lucide-react';
+import { Dialog } from '@/components/ui/dialog';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+  ModalBody,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+} from '@/components/ui/modal';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -63,17 +62,13 @@ export const BusinessFormDialog: React.FC<BusinessFormDialogProps> = ({
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-[500px]">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Building className="h-5 w-5 text-icon-accent" />
-            {editingBusiness ? 'Edit Business' : 'Add Business'}
-          </DialogTitle>
-          <DialogDescription>
-            This identity appears on customer-facing estimates and invoices.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="grid gap-4 py-4">
+      <ModalContent size="md">
+        <ModalHeader
+          icon={Building}
+          title={editingBusiness ? 'Edit business' : 'Add business'}
+          description="This identity appears on customer-facing estimates and invoices."
+        />
+        <ModalBody className="grid gap-4">
           <div className="space-y-2">
             <Label htmlFor="business-name">Business Name *</Label>
             <Input
@@ -119,7 +114,7 @@ export const BusinessFormDialog: React.FC<BusinessFormDialogProps> = ({
               id="business-address"
               value={formData.address}
               onChange={(e) => onFormChange('address' as keyof BusinessFormData, e.target.value)}
-              placeholder="123 Business St, Suite 100\nCity, State 12345"
+              placeholder={"123 Business St, Suite 100\nCity, State 12345"}
               rows={3}
             />
           </div>
@@ -208,8 +203,8 @@ export const BusinessFormDialog: React.FC<BusinessFormDialogProps> = ({
               </div>
             </div>
           )}
-        </div>
-        <DialogFooter>
+        </ModalBody>
+        <ModalFooter>
           <Button variant="outline" onClick={onCancel} disabled={saving || uploadingLogo}>
             Cancel
           </Button>
@@ -224,10 +219,10 @@ export const BusinessFormDialog: React.FC<BusinessFormDialogProps> = ({
                 <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                 Saving...
               </>
-            ) : editingBusiness ? 'Save Changes' : 'Add Business'}
+            ) : editingBusiness ? 'Save changes' : 'Add business'}
           </Button>
-        </DialogFooter>
-      </DialogContent>
+        </ModalFooter>
+      </ModalContent>
     </Dialog>
   );
 };

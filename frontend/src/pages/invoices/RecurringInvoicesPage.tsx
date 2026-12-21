@@ -90,6 +90,7 @@ import { ExpandedRowActionLabel, ExpandedRowActions } from '@/components/ui/expa
 import { QUERY_STALE_TIME_MS, shouldRetryQuery } from '@/lib/queryPolicy';
 import { ContactCatalogPicker } from '@/components/ContactCatalogPicker';
 import type { Contact } from '@/types';
+import { getTodayDateString } from './utils/invoiceFormatters';
 
 const RECURRING_FREQUENCIES: RecurringFrequency[] = ['weekly', 'monthly', 'quarterly', 'yearly'];
 const PAGE_SIZE = 20;
@@ -294,7 +295,7 @@ export function RecurringInvoicesPage() {
         setSelectedContact(null);
         setCustomerName('');
         setFrequency('monthly');
-        setStartDate(new Date().toISOString().split('T')[0]);
+        setStartDate(getTodayDateString());
         setEndDate('');
         setLineItems([{ id: crypto.randomUUID(), name: '', description: '', quantity: 1, unit_price: 0, tax_rate: 0 }]);
         setDialogOpen(true);

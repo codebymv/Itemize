@@ -1,12 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Eye } from 'lucide-react';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog } from '@/components/ui/dialog';
+import { ModalBody, ModalContent, ModalHeader } from '@/components/ui/modal';
 import { getAssetUrl } from '@/lib/api';
 import { Business } from '@/services/invoicesApi';
 import { getInvoiceFooterText } from '../utils/invoiceFormatters';
@@ -64,7 +59,8 @@ export function InvoicePreview({
     notes,
     termsAndConditions,
 }: InvoicePreviewProps) {
-    const previewViewportRef = useRef<HTMLDivElement | null>(null);
+    // The dialog mounts its content after opening, so measure when the node arrives.
+    const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
     const [previewScale, setPreviewScale] = useState(1);
     const [previewHeight, setPreviewHeight] = useState(990);
     const baseWidth = 768;
@@ -92,8 +88,6 @@ export function InvoicePreview({
     const validItems = lineItems.filter(item => item.name.trim());
 
     useEffect(() => {
-        if (!open) return;
-        const viewport = previewViewportRef.current;
         if (!viewport) return;
 
         const updateScale = () => {
@@ -112,26 +106,23 @@ export function InvoicePreview({
         return () => {
             resizeObserver.disconnect();
         };
-    }, [open, baseWidth, baseHeight]);
+    }, [viewport, baseWidth, baseHeight]);
 
     // These styles MUST match the backend pdf.service.js generateInvoiceHTML exactly
     // Any changes here should be mirrored in the backend
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col w-[95vw] sm:w-full">
-                <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2">
-                        <Eye className="h-5 w-5 text-blue-600" />
-                        Invoice Preview
-                    </DialogTitle>
-                    <DialogDescription style={{ fontFamily: '"Raleway", sans-serif' }}>
-                        This is exactly how your invoice PDF will appear
-                    </DialogDescription>
-                </DialogHeader>
+            <ModalContent size="xl">
+                <ModalHeader
+                  icon={Eye}
+                  title="Invoice preview"
+                  description="This is exactly how your invoice PDF will appear"
+                />
 
                 {/* Invoice Preview Content - matches PDF exactly */}
                 {/* Note: Raleway font should be loaded in index.html for full parity */}
-                <div ref={previewViewportRef} className="w-full overflow-y-auto overflow-x-hidden">
+                <ModalBody>
+                    <div ref={setViewport} className="flex justify-center overflow-hidden">
                     <div style={{
                         width: baseWidth * previewScale,
                         height: previewHeight,
@@ -366,8 +357,9 @@ export function InvoicePreview({
                             </div>
                         </div>
                     </div>
-                </div>
-            </DialogContent>
+                    </div>
+                </ModalBody>
+            </ModalContent>
         </Dialog>
     );
 }

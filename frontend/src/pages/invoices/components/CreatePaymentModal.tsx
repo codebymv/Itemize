@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
+import { Dialog } from '@/components/ui/dialog';
 import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-    DialogDescription,
-    DialogFooter,
-} from '@/components/ui/dialog';
+  ModalBody,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+} from '@/components/ui/modal';
+import { getTodayDateString } from '../utils/invoiceFormatters';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -60,7 +60,7 @@ export function CreatePaymentModal({
         if (open) {
             setAmount('');
             setPaymentMethod('cash');
-            setPaymentDate(new Date().toISOString().split('T')[0]);
+            setPaymentDate(getTodayDateString());
             setNotes('');
         }
     }, [open]);
@@ -82,18 +82,14 @@ export function CreatePaymentModal({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-[500px]">
-                <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2">
-                        <DollarSign className="h-5 w-5 text-icon-accent" />
-                        Record Payment
-                    </DialogTitle>
-                    <DialogDescription>
-                        Record a manual payment received outside of the invoice system.
-                    </DialogDescription>
-                </DialogHeader>
+            <ModalContent size="md">
+                <ModalHeader
+                  icon={DollarSign}
+                  title="Record payment"
+                  description="Record a manual payment received outside of the invoice system."
+                />
 
-                <div className="space-y-4 py-4">
+                <ModalBody className="space-y-4">
                     {/* Amount */}
                     <div className="space-y-2">
                         <Label htmlFor="amount">Payment Amount *</Label>
@@ -169,9 +165,8 @@ export function CreatePaymentModal({
                             rows={2}
                         />
                     </div>
-                </div>
-
-                <DialogFooter>
+                </ModalBody>
+                <ModalFooter>
                     <Button variant="outline" onClick={() => onOpenChange(false)} disabled={creating}>
                         Cancel
                     </Button>
@@ -180,10 +175,10 @@ export function CreatePaymentModal({
                         disabled={!isValid || creating}
                         className="bg-primary interaction-button--primary text-primary-foreground"
                     >
-                        {creating ? 'Recording...' : 'Record Payment'}
+                        {creating ? 'Recording...' : 'Record payment'}
                     </Button>
-                </DialogFooter>
-            </DialogContent>
+                </ModalFooter>
+            </ModalContent>
         </Dialog>
     );
 }

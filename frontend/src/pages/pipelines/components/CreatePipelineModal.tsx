@@ -13,14 +13,13 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
+import { Dialog } from '@/components/ui/dialog';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+  ModalBody,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+} from '@/components/ui/modal';
 import { useToast } from '@/hooks/use-toast';
 import { Pipeline } from '@/types';
 import { createPipeline, updatePipeline } from '@/services/pipelinesApi';
@@ -146,22 +145,18 @@ export function CreatePipelineModal({
 
   return (
     <Dialog open onOpenChange={(open) => !open && close()}>
-      <DialogContent className="sm:max-w-[450px]">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Kanban className="h-5 w-5 text-icon-accent" />
-            {isEditing ? 'Edit Pipeline' : 'Create New Pipeline'}
-          </DialogTitle>
-          <DialogDescription style={{ fontFamily: '"Raleway", sans-serif' }}>
-            {isEditing
+      <ModalContent size="md">
+        <ModalHeader
+          icon={Kanban}
+          title={isEditing ? 'Edit pipeline' : 'Create pipeline'}
+          description={isEditing
               ? "Update this pipeline's details and stages"
               : 'Create a new sales pipeline with default stages'}
-          </DialogDescription>
-        </DialogHeader>
+        />
 
         <Form {...form}>
-        <form onSubmit={form.handleSubmit(handleSubmit)}>
-          <div className="grid gap-4 py-4">
+        <form onSubmit={form.handleSubmit(handleSubmit)} className="flex min-h-0 flex-1 flex-col">
+          <ModalBody className="grid gap-4">
             <FormField
               control={form.control}
               name="name"
@@ -298,9 +293,8 @@ export function CreatePipelineModal({
                 </p>
               </div>
             )}
-          </div>
-
-          <DialogFooter>
+          </ModalBody>
+          <ModalFooter>
             <Button type="button" variant="outline" onClick={close} disabled={loading} style={{ fontFamily: '"Raleway", sans-serif' }} aria-label="Cancel">
               Cancel
             </Button>
@@ -316,12 +310,12 @@ export function CreatePipelineModal({
             >
               {loading
                 ? (isEditing ? 'Saving...' : 'Creating...')
-                : (isEditing ? 'Save Changes' : 'Create Pipeline')}
+                : (isEditing ? 'Save changes' : 'Create pipeline')}
             </Button>
-          </DialogFooter>
+          </ModalFooter>
         </form>
         </Form>
-      </DialogContent>
+      </ModalContent>
     </Dialog>
   );
 }

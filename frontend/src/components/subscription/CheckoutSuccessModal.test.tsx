@@ -63,7 +63,7 @@ describe("CheckoutSuccessModal", () => {
     render(<CheckoutSuccessModal open onClose={vi.fn()} />);
 
     expect(
-      await screen.findByText("Confirming your subscription..."),
+      await screen.findByText("Confirming your subscription"),
     ).toBeInTheDocument();
     expect(screen.queryByText("Welcome to Solo")).not.toBeInTheDocument();
   });

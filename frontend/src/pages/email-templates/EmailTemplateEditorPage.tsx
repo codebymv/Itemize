@@ -18,14 +18,13 @@ import { ShellBackButton } from "@/components/layout/ShellBackButton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Dialog } from "@/components/ui/dialog";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  ModalBody,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+} from "@/components/ui/modal";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -670,14 +669,13 @@ export function EmailTemplateEditorPage() {
       />}
 
       <Dialog open={templateDetailsOpen} onOpenChange={setTemplateDetailsOpen}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Template details</DialogTitle>
-            <DialogDescription className="sr-only">
-              Manage this template's name, category, and availability.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
+        <ModalContent size="md">
+          <ModalHeader
+            title="Template details"
+            description="Manage this template's name, category, and availability."
+            descriptionVisuallyHidden
+          />
+          <ModalBody className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="template-name">Name</Label>
               <Input
@@ -733,8 +731,8 @@ export function EmailTemplateEditorPage() {
               help="Unavailable templates remain editable but cannot be selected for new sends."
               helpLabel="About template availability"
             />
-          </div>
-          <DialogFooter>
+          </ModalBody>
+          <ModalFooter>
             <Button
               type="button"
               className="bg-primary text-primary-foreground interaction-button--primary"
@@ -742,8 +740,8 @@ export function EmailTemplateEditorPage() {
             >
               Done
             </Button>
-          </DialogFooter>
-        </DialogContent>
+          </ModalFooter>
+        </ModalContent>
       </Dialog>
     </PageLayout>
   );

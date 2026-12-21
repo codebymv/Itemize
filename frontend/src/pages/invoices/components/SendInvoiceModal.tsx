@@ -4,14 +4,8 @@ import { InvoiceDeliveryStatus } from './InvoiceDeliveryStatus';
 import React, { useState, useEffect } from 'react';
 import { formatCalendarDate } from '@/lib/calendar-date';
 import { Link } from 'react-router-dom';
-import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-    DialogDescription,
-    DialogFooter,
-} from '@/components/ui/dialog';
+import { Dialog } from '@/components/ui/dialog';
+import { ModalBody, ModalContent, ModalFooter, ModalHeader } from '@/components/ui/modal';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -143,19 +137,15 @@ export function SendInvoiceModal({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className={showPreview ? "sm:max-w-[1200px]" : "sm:max-w-[550px]"}>
-                <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2">
-                        <Send className="h-5 w-5 text-icon-accent" />
-                        Send Invoice
-                    </DialogTitle>
-                    <DialogDescription style={{ fontFamily: '"Raleway", sans-serif' }}>
-                        Customize the email before sending the invoice to your customer.
-                    </DialogDescription>
-                </DialogHeader>
+            <ModalContent size={showPreview ? 'studio' : 'lg'}>
+                <ModalHeader
+                  icon={Send}
+                  title="Send invoice"
+                  description="Customize the email before sending the invoice to your customer."
+                />
 
-                <div className={`${showPreview ? 'grid grid-cols-2 gap-6 max-h-[70vh]' : 'space-y-4 max-h-[65vh]'} overflow-y-auto`}>
-                    {open && invoiceId && organizationId && <div className="col-span-2"><InvoiceDeliveryStatus invoiceId={invoiceId} organizationId={organizationId} onBlocked={setDeliveryBlocked} sending={sending} /></div>}
+                <ModalBody className={showPreview ? 'grid content-start gap-6 lg:grid-cols-2' : 'space-y-4'}>
+                    {open && invoiceId && organizationId && <div className="lg:col-span-2"><InvoiceDeliveryStatus invoiceId={invoiceId} organizationId={organizationId} onBlocked={setDeliveryBlocked} sending={sending} /></div>}
                     {/* Left Column - Form */}
                     <div className="space-y-4">
                         {/* Recipient Info */}
@@ -336,9 +326,9 @@ export function SendInvoiceModal({
                             )}
                         </div>
                     )}
-                </div>
+                </ModalBody>
 
-                <DialogFooter className="flex items-center justify-between sm:justify-between">
+                <ModalFooter className="gap-2 sm:items-center sm:justify-between">
                     {/* Preview Toggle Button - Left Side */}
                     <Button
                         variant="outline"
@@ -349,18 +339,18 @@ export function SendInvoiceModal({
                         {showPreview ? (
                             <>
                                 <EyeOff className="h-4 w-4 mr-1" />
-                                Hide Preview
+                                Hide preview
                             </>
                         ) : (
                             <>
                                 <Eye className="h-4 w-4 mr-1" />
-                                Show Preview
+                                Show preview
                             </>
                         )}
                     </Button>
 
                     {/* Action Buttons - Right Side */}
-                    <div className="flex gap-2">
+                    <div className="flex gap-2 max-sm:[&>button]:flex-1">
                         <Button
                             variant="outline"
                             onClick={() => onOpenChange(false)}
@@ -376,11 +366,11 @@ export function SendInvoiceModal({
                             style={{ fontFamily: '"Raleway", sans-serif' }}
                         >
                             <Send className="h-4 w-4 mr-2" />
-                            {sending ? 'Sending...' : 'Send Invoice'}
+                            {sending ? 'Sending...' : 'Send invoice'}
                         </Button>
                     </div>
-                </DialogFooter>
-            </DialogContent>
+                </ModalFooter>
+            </ModalContent>
         </Dialog>
     );
 }

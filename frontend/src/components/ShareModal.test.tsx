@@ -110,13 +110,13 @@ describe('ShareModal', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Revoke Sharing' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Revoke sharing' }));
     await waitFor(() => expect(onUnshare).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(
-      screen.getByRole('button', { name: 'Revoke Sharing' }),
+      screen.getByRole('button', { name: 'Revoke sharing' }),
     ).not.toHaveAttribute('aria-busy'));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Revoke Sharing' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Revoke sharing' }));
     await waitFor(() => expect(onUnshare).toHaveBeenCalledTimes(2));
 
     expect(onUnshare.mock.calls[0][0]).toBe(4);

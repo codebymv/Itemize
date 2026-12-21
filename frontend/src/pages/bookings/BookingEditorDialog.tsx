@@ -2,14 +2,13 @@ import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { CalendarCheck2, Loader2 } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Dialog } from '@/components/ui/dialog';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+  ModalBody,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+} from '@/components/ui/modal';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -130,45 +129,48 @@ export function BookingEditorDialog({
         onOpenChange(false);
       });
     }}>
-      <DialogContent className="sm:max-w-xl">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2"><CalendarCheck2 className="h-5 w-5 text-icon-accent" />{booking ? 'Reschedule booking' : 'New booking'}</DialogTitle>
-          <DialogDescription>{booking ? 'Choose a new date and time.' : 'Schedule an appointment for a customer.'}</DialogDescription>
-        </DialogHeader>
-        <form onSubmit={submit} className="space-y-5">
-          {!booking ? (
-            <div className="space-y-2">
-              <Label htmlFor="booking-calendar">Calendar</Label>
-              <Select value={calendarId} onValueChange={setCalendarId} required>
-                <SelectTrigger id="booking-calendar"><SelectValue placeholder="Select a calendar" /></SelectTrigger>
-                <SelectContent>{calendars.filter(calendar => calendar.is_active).map(calendar => <SelectItem key={calendar.id} value={String(calendar.id)}>{calendar.name}</SelectItem>)}</SelectContent>
-              </Select>
-            </div>
-          ) : null}
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2"><Label htmlFor="booking-editor-date">Date</Label><Input id="booking-editor-date" type="date" required value={date} onChange={event => setDate(event.target.value)} /></div>
-            <div className="space-y-2"><Label htmlFor="booking-editor-time">Time</Label><Input id="booking-editor-time" type="time" required value={time} onChange={event => setTime(event.target.value)} /></div>
-          </div>
-          <p className="text-xs text-muted-foreground">{booking?.timezone ?? selectedCalendar?.timezone}</p>
-          {!booking ? (
+      <ModalContent size="md">
+        <ModalHeader
+          icon={CalendarCheck2}
+          title={booking ? 'Reschedule booking' : 'New booking'}
+          description={booking ? 'Choose a new date and time.' : 'Schedule an appointment for a customer.'}
+        />
+        <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
+          <ModalBody className="space-y-5">
+            {!booking ? (
+              <div className="space-y-2">
+                <Label htmlFor="booking-calendar">Calendar</Label>
+                <Select value={calendarId} onValueChange={setCalendarId} required>
+                  <SelectTrigger id="booking-calendar"><SelectValue placeholder="Select a calendar" /></SelectTrigger>
+                  <SelectContent>{calendars.filter(calendar => calendar.is_active).map(calendar => <SelectItem key={calendar.id} value={String(calendar.id)}>{calendar.name}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+            ) : null}
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2 sm:col-span-2"><Label htmlFor="booking-editor-name">Attendee name</Label><Input id="booking-editor-name" required value={name} onChange={event => setName(event.target.value)} /></div>
-              <div className="space-y-2"><Label htmlFor="booking-editor-email">Email <span className="text-muted-foreground">(optional)</span></Label><Input id="booking-editor-email" type="email" value={email} onChange={event => setEmail(event.target.value)} /></div>
-              <div className="space-y-2"><Label htmlFor="booking-editor-phone">Phone <span className="text-muted-foreground">(optional)</span></Label><Input id="booking-editor-phone" type="tel" value={phone} onChange={event => setPhone(event.target.value)} /></div>
-              <div className="space-y-2 sm:col-span-2"><Label htmlFor="booking-editor-title">Title <span className="text-muted-foreground">(optional)</span></Label><Input id="booking-editor-title" value={title} onChange={event => setTitle(event.target.value)} /></div>
-              <div className="space-y-2 sm:col-span-2"><Label htmlFor="booking-editor-notes">Notes <span className="text-muted-foreground">(optional)</span></Label><Textarea id="booking-editor-notes" rows={3} value={notes} onChange={event => setNotes(event.target.value)} /></div>
+              <div className="space-y-2"><Label htmlFor="booking-editor-date">Date</Label><Input id="booking-editor-date" type="date" required value={date} onChange={event => setDate(event.target.value)} /></div>
+              <div className="space-y-2"><Label htmlFor="booking-editor-time">Time</Label><Input id="booking-editor-time" type="time" required value={time} onChange={event => setTime(event.target.value)} /></div>
             </div>
-          ) : null}
-          {error ? <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert> : null}
-          <DialogFooter>
+            <p className="text-xs text-muted-foreground">{booking?.timezone ?? selectedCalendar?.timezone}</p>
+            {!booking ? (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2 sm:col-span-2"><Label htmlFor="booking-editor-name">Attendee name</Label><Input id="booking-editor-name" required value={name} onChange={event => setName(event.target.value)} /></div>
+                <div className="space-y-2"><Label htmlFor="booking-editor-email">Email <span className="text-muted-foreground">(optional)</span></Label><Input id="booking-editor-email" type="email" value={email} onChange={event => setEmail(event.target.value)} /></div>
+                <div className="space-y-2"><Label htmlFor="booking-editor-phone">Phone <span className="text-muted-foreground">(optional)</span></Label><Input id="booking-editor-phone" type="tel" value={phone} onChange={event => setPhone(event.target.value)} /></div>
+                <div className="space-y-2 sm:col-span-2"><Label htmlFor="booking-editor-title">Title <span className="text-muted-foreground">(optional)</span></Label><Input id="booking-editor-title" value={title} onChange={event => setTitle(event.target.value)} /></div>
+                <div className="space-y-2 sm:col-span-2"><Label htmlFor="booking-editor-notes">Notes <span className="text-muted-foreground">(optional)</span></Label><Textarea id="booking-editor-notes" rows={3} value={notes} onChange={event => setNotes(event.target.value)} /></div>
+              </div>
+            ) : null}
+            {error ? <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert> : null}
+          </ModalBody>
+          <ModalFooter>
             <Button type="button" variant="outline" onClick={() => dismissIfIdle(() => {
               bookingCreation.reset();
               onOpenChange(false);
             })} disabled={saving}>Cancel</Button>
             <Button type="submit" disabled={saving || !selectedCalendar} aria-busy={saving || undefined} className="bg-primary text-primary-foreground interaction-button--primary">{saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{booking ? 'Reschedule' : 'Create booking'}</Button>
-          </DialogFooter>
+          </ModalFooter>
         </form>
-      </DialogContent>
+      </ModalContent>
     </Dialog>
   );
 }

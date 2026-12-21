@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { CreditCard, Copy, Check, ExternalLink, FileText } from 'lucide-react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from './ui/dialog';
+import { Dialog } from './ui/dialog';
+import { ModalBody, ModalContent, ModalFooter, ModalHeader } from './ui/modal';
+import { formatDateOnly } from '@/pages/invoices/utils/invoiceFormatters';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
@@ -47,15 +49,7 @@ export const PaymentLinkModal: React.FC<PaymentLinkModalProps> = ({
         }).format(amount);
     };
 
-    const formatDate = (dateString: string) => {
-        return new Date(dateString).toLocaleDateString('en-US', {
-            month: 'short',
-            day: 'numeric',
-            year: 'numeric',
-        });
-    };
-
-    // Auto-generate payment link when modal opens
+// Auto-generate payment link when modal opens
     useEffect(() => {
         if (open) {
             setPaymentUrl(null);
@@ -114,18 +108,14 @@ export const PaymentLinkModal: React.FC<PaymentLinkModalProps> = ({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-[500px]">
-                <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2 font-raleway">
-                        <CreditCard className="h-5 w-5 text-icon-accent" />
-                        Payment Link
-                    </DialogTitle>
-                    <DialogDescription className="font-raleway">
-                        Share this link with your customer to collect payment
-                    </DialogDescription>
-                </DialogHeader>
+            <ModalContent size="md">
+                <ModalHeader
+                    icon={CreditCard}
+                    title="Payment link"
+                    description="Share this link with your customer to collect payment."
+                />
 
-                <div className="space-y-4">
+                <ModalBody className="space-y-4">
                     {/* Invoice info display */}
                     <div className="space-y-2">
                         <Label className="font-raleway">Invoice</Label>
@@ -142,7 +132,7 @@ export const PaymentLinkModal: React.FC<PaymentLinkModalProps> = ({
                                 </span>
                             </div>
                             <div className="mt-1 text-xs text-muted-foreground font-raleway">
-                                {customerName} • Due {formatDate(dueDate)}
+                                {customerName} • Due {formatDateOnly(dueDate)}
                             </div>
                         </div>
                     </div>
@@ -201,19 +191,13 @@ export const PaymentLinkModal: React.FC<PaymentLinkModalProps> = ({
                             </Button>
                         </div>
                     )}
-
-                    {/* Actions */}
-                    <div className="flex justify-end pt-2">
-                        <Button
-                            type="button"
-                            onClick={() => onOpenChange(false)}
-                            className="font-raleway"
-                        >
-                            Done
-                        </Button>
-                    </div>
-                </div>
-            </DialogContent>
+                </ModalBody>
+                <ModalFooter>
+                    <Button type="button" onClick={() => onOpenChange(false)}>
+                        Done
+                    </Button>
+                </ModalFooter>
+            </ModalContent>
         </Dialog>
     );
 };

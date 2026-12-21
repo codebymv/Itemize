@@ -52,15 +52,13 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import { Dialog, DialogTrigger } from '@/components/ui/dialog';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
+  ModalBody,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+} from '@/components/ui/modal';
 import { useAuthState } from '@/contexts/AuthContext';
 import { useOrganizationContext } from '@/contexts/organization-context';
 import { useSubscriptionFeatures, useSubscriptionState } from '@/contexts/SubscriptionContext';
@@ -802,14 +800,12 @@ export function OrganizationSettings({
                         New organization
                       </Button>
                     </DialogTrigger>
-                    <DialogContent>
-                      <DialogHeader>
-                        <DialogTitle>Create an organization</DialogTitle>
-                        <DialogDescription>
-                          Starts on Free. Upgrade this organization anytime.
-                        </DialogDescription>
-                      </DialogHeader>
-                      <div className="grid gap-2 py-2">
+                    <ModalContent size="md">
+                      <ModalHeader
+                        title="Create an organization"
+                        description="Starts on Free. Upgrade this organization anytime."
+                      />
+                      <ModalBody className="grid gap-2">
                         <Label htmlFor="new-organization-name">New organization name</Label>
                         <Input
                           id="new-organization-name"
@@ -822,8 +818,8 @@ export function OrganizationSettings({
                             if (event.key === 'Enter') void handleCreateOrganization();
                           }}
                         />
-                      </div>
-                      <DialogFooter>
+                      </ModalBody>
+                      <ModalFooter>
                         <Button
                           type="button"
                           onClick={() => void handleCreateOrganization()}
@@ -832,8 +828,8 @@ export function OrganizationSettings({
                           {creatingOrganization && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                           Create organization
                         </Button>
-                      </DialogFooter>
-                    </DialogContent>
+                      </ModalFooter>
+                    </ModalContent>
                   </Dialog>
                 ) : allowance ? (
                   <SettingsLinkButton className="w-fit shrink-0" onClick={() => navigate(AVAILABLE_PLANS_PATH)}>

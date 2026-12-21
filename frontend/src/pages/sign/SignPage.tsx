@@ -7,7 +7,8 @@ import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogFooter } from '@/components/ui/dialog';
+import { ModalBody, ModalContent, ModalHeader } from '@/components/ui/modal';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import { useSingleFlightAction } from '@/hooks/useSingleFlightAction';
@@ -474,72 +475,72 @@ export default function SignPage() {
       </Card>
 
       <Dialog open={captureOpen} onOpenChange={setCaptureOpen}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>{captureType === 'initials' ? 'Add Initials' : 'Add Signature'}</DialogTitle>
-            <DialogDescription>
-              Draw, type, or upload your {captureType === 'initials' ? 'initials' : 'signature'}.
-            </DialogDescription>
-          </DialogHeader>
-          <Tabs defaultValue="draw">
-            <TabsList className="w-full">
-              <TabsTrigger value="draw">Draw</TabsTrigger>
-              <TabsTrigger value="type">Type</TabsTrigger>
-              <TabsTrigger value="upload">Upload</TabsTrigger>
-            </TabsList>
-            <TabsContent value="draw" className="space-y-4">
-              <SignatureCanvas onSave={applyCaptureValue} />
-            </TabsContent>
-            <TabsContent value="type" className="space-y-4">
-              <Input
-                placeholder={captureType === 'initials' ? 'Enter initials' : 'Enter full name'}
-                value={typedValue}
-                onChange={(e) => setTypedValue(e.target.value)}
-              />
-              <div className="flex flex-wrap gap-2">
-                {SIGNATURE_FONTS.map((font) => (
-                  <Button
-                    key={font.value}
-                    type="button"
-                    variant={selectedFont === font.value ? 'default' : 'outline'}
-                    onClick={() => setSelectedFont(font.value)}
-                  >
-                    {font.label}
+        <ModalContent size="lg">
+          <ModalHeader
+            title={captureType === 'initials' ? 'Add initials' : 'Add signature'}
+            description={<>Draw, type, or upload your {captureType === 'initials' ? 'initials' : 'signature'}.</>}
+          />
+          <ModalBody className="space-y-4">
+            <Tabs defaultValue="draw">
+              <TabsList className="w-full">
+                <TabsTrigger value="draw">Draw</TabsTrigger>
+                <TabsTrigger value="type">Type</TabsTrigger>
+                <TabsTrigger value="upload">Upload</TabsTrigger>
+              </TabsList>
+              <TabsContent value="draw" tabIndex={-1} className="space-y-4">
+                <SignatureCanvas onSave={applyCaptureValue} />
+              </TabsContent>
+              <TabsContent value="type" tabIndex={-1} className="space-y-4">
+                <Input
+                  placeholder={captureType === 'initials' ? 'Enter initials' : 'Enter full name'}
+                  value={typedValue}
+                  onChange={(e) => setTypedValue(e.target.value)}
+                />
+                <div className="flex flex-wrap gap-2">
+                  {SIGNATURE_FONTS.map((font) => (
+                    <Button
+                      key={font.value}
+                      type="button"
+                      variant={selectedFont === font.value ? 'default' : 'outline'}
+                      onClick={() => setSelectedFont(font.value)}
+                    >
+                      {font.label}
+                    </Button>
+                  ))}
+                </div>
+                <div className="border rounded-md bg-muted/30 p-4 text-3xl" style={{ fontFamily: selectedFont }}>
+                  {typedValue || (captureType === 'initials' ? 'AB' : 'Alex Baker')}
+                </div>
+                <DialogFooter>
+                  <Button type="button" onClick={handleTypedApply} disabled={!typedValue.trim()}>
+                    Use {captureType === 'initials' ? 'initials' : 'signature'}
                   </Button>
-                ))}
-              </div>
-              <div className="border rounded-md bg-muted/30 p-4 text-3xl" style={{ fontFamily: selectedFont }}>
-                {typedValue || (captureType === 'initials' ? 'AB' : 'Alex Baker')}
-              </div>
-              <DialogFooter>
-                <Button type="button" onClick={handleTypedApply} disabled={!typedValue.trim()}>
-                  Use {captureType === 'initials' ? 'Initials' : 'Signature'}
-                </Button>
-              </DialogFooter>
-            </TabsContent>
-            <TabsContent value="upload" className="space-y-4">
-              <Input
-                type="file"
-                accept="image/png,image/jpeg"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (!file) return;
-                  const reader = new FileReader();
-                  reader.onload = () => setUploadValue(String(reader.result || ''));
-                  reader.readAsDataURL(file);
-                }}
-              />
-              {uploadValue && (
-                <img src={uploadValue} alt="Uploaded signature" className="max-h-32 border rounded-md bg-white" />
-              )}
-              <DialogFooter>
-                <Button type="button" onClick={handleUploadApply} disabled={!uploadValue}>
-                  Use Uploaded {captureType === 'initials' ? 'Initials' : 'Signature'}
-                </Button>
-              </DialogFooter>
-            </TabsContent>
-          </Tabs>
-        </DialogContent>
+                </DialogFooter>
+              </TabsContent>
+              <TabsContent value="upload" tabIndex={-1} className="space-y-4">
+                <Input
+                  type="file"
+                  accept="image/png,image/jpeg"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = () => setUploadValue(String(reader.result || ''));
+                    reader.readAsDataURL(file);
+                  }}
+                />
+                {uploadValue && (
+                  <img src={uploadValue} alt="Uploaded signature" className="max-h-32 border rounded-md bg-white" />
+                )}
+                <DialogFooter>
+                  <Button type="button" onClick={handleUploadApply} disabled={!uploadValue}>
+                    Use uploaded {captureType === 'initials' ? 'initials' : 'signature'}
+                  </Button>
+                </DialogFooter>
+              </TabsContent>
+            </Tabs>
+          </ModalBody>
+        </ModalContent>
       </Dialog>
         <PublicPrivateLinkNotice contentLabel="signature request" sensitive />
       </BrandedPublicContainer>

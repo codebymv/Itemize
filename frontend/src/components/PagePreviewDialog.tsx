@@ -5,11 +5,11 @@ import { Badge } from '@/components/ui/badge';
 import {
   Dialog,
   DialogClose,
-  DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { ModalContent } from '@/components/ui/modal';
 import type { Page } from '@/services/pagesApi';
 import { getPageVersion, type PageVersion } from '@/services/pageVersionsApi';
 import type { LandingPageDocument } from '@/lib/landingPageDocument';
@@ -104,11 +104,11 @@ export function PagePreviewDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent hideCloseButton className="flex h-[90vh] max-w-7xl flex-col gap-0 overflow-hidden p-0">
-        <DialogHeader className="shrink-0 border-b px-4 py-3">
+      <ModalContent hideCloseButton size="studio">
+        <DialogHeader className="shrink-0 border-b px-4 py-3 text-left sm:px-6">
           <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center">
             <div className="flex min-w-0 items-center gap-3">
-              <DialogTitle className="truncate text-lg font-semibold">
+              <DialogTitle className="truncate text-base">
                 {page.name}
               </DialogTitle>
               <DialogDescription className="sr-only">
@@ -176,7 +176,7 @@ export function PagePreviewDialog({
             )}
           </div>
         </div>
-      </DialogContent>
+      </ModalContent>
     </Dialog>
   );
 }

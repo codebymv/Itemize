@@ -38,14 +38,13 @@ import { DeleteDialog } from "../ui/delete-dialog";
 import { WorkspaceContentCard } from "../workspace/WorkspaceContentCard";
 import { EmptyState } from '@/components/EmptyState';
 import { ErrorState } from '@/components/ErrorState';
+import { Dialog } from "../ui/dialog";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "../ui/dialog";
+  ModalBody,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+} from "../ui/modal";
 import { useTheme } from "next-themes";
 import {
   DndContext,
@@ -771,72 +770,73 @@ export const VaultCard: React.FC<VaultCardProps> = ({
           if (!open) closeSecurityDialog();
         }}
       >
-        <DialogContent className="sm:max-w-[425px]">
-          <DialogHeader>
-            <DialogTitle>
-              {securityDialogMode === "unlock" && "Open Vault"}
-              {securityDialogMode === "set-password" && "Set vault password"}
-              {securityDialogMode === "change-password" && "Change Password"}
-              {securityDialogMode === "remove-password" && "Remove Password"}
-            </DialogTitle>
-            <DialogDescription>
-              {securityDialogMode === "unlock"
+        <ModalContent size="sm">
+          <ModalHeader
+            title={
+              securityDialogMode === "unlock"
+                ? "Open vault"
+                : securityDialogMode === "set-password"
+                  ? "Set vault password"
+                  : securityDialogMode === "change-password"
+                    ? "Change password"
+                    : "Remove password"
+            }
+            description={securityDialogMode === "unlock"
                 ? "Enter the vault password. It never leaves this device."
                 : securityDialogMode === "remove-password"
                   ? "Enter the current master password."
                   : "This password cannot be reset by email. Save the emergency kit."}
-            </DialogDescription>
-          </DialogHeader>
-
-          {(securityDialogMode === "unlock" ||
-            securityDialogMode === "change-password" ||
-            securityDialogMode === "remove-password") && (
-            <Input
-              type="password"
-              value={masterPasswordInput}
-              onChange={(event) => setMasterPasswordInput(event.target.value)}
-              placeholder={
-                securityDialogMode === "unlock"
-                  ? "Master password"
-                  : "Current password"
-              }
-              autoComplete="off"
-              autoFocus
-              onKeyDown={(event) => {
-                if (event.key === "Enter") void handleSecuritySubmit();
-              }}
-            />
-          )}
-
-          {(securityDialogMode === "set-password" ||
-            securityDialogMode === "change-password") && (
-            <>
+          />
+          <ModalBody className="space-y-4">
+            {(securityDialogMode === "unlock" ||
+              securityDialogMode === "change-password" ||
+              securityDialogMode === "remove-password") && (
               <Input
                 type="password"
-                value={newMasterPasswordInput}
-                onChange={(event) =>
-                  setNewMasterPasswordInput(event.target.value)
+                value={masterPasswordInput}
+                onChange={(event) => setMasterPasswordInput(event.target.value)}
+                placeholder={
+                  securityDialogMode === "unlock"
+                    ? "Master password"
+                    : "Current password"
                 }
-                placeholder="New password"
                 autoComplete="off"
-                autoFocus={securityDialogMode === "set-password"}
-              />
-              <Input
-                type="password"
-                value={confirmMasterPasswordInput}
-                onChange={(event) =>
-                  setConfirmMasterPasswordInput(event.target.value)
-                }
-                placeholder="Confirm new password"
-                autoComplete="off"
+                autoFocus
                 onKeyDown={(event) => {
                   if (event.key === "Enter") void handleSecuritySubmit();
                 }}
               />
-            </>
-          )}
+            )}
 
-          <DialogFooter>
+            {(securityDialogMode === "set-password" ||
+              securityDialogMode === "change-password") && (
+              <>
+                <Input
+                  type="password"
+                  value={newMasterPasswordInput}
+                  onChange={(event) =>
+                    setNewMasterPasswordInput(event.target.value)
+                  }
+                  placeholder="New password"
+                  autoComplete="off"
+                  autoFocus={securityDialogMode === "set-password"}
+                />
+                <Input
+                  type="password"
+                  value={confirmMasterPasswordInput}
+                  onChange={(event) =>
+                    setConfirmMasterPasswordInput(event.target.value)
+                  }
+                  placeholder="Confirm new password"
+                  autoComplete="off"
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") void handleSecuritySubmit();
+                  }}
+                />
+              </>
+            )}
+          </ModalBody>
+          <ModalFooter>
             <Button
               variant="outline"
               onClick={closeSecurityDialog}
@@ -850,8 +850,8 @@ export const VaultCard: React.FC<VaultCardProps> = ({
             >
               {isUnlocking ? <Spinner size="xs" /> : "Continue"}
             </Button>
-          </DialogFooter>
-        </DialogContent>
+          </ModalFooter>
+        </ModalContent>
       </Dialog>
       <Dialog
         open={Boolean(recoveryKit)}
@@ -859,15 +859,15 @@ export const VaultCard: React.FC<VaultCardProps> = ({
           if (!open) dismissRecoveryKit();
         }}
       >
-        <DialogContent className="sm:max-w-[480px]">
-          <DialogHeader>
-            <DialogTitle>Emergency kit</DialogTitle>
-            <DialogDescription>
-              Save this recovery secret. Itemize cannot reset the password.
-            </DialogDescription>
-          </DialogHeader>
-          <Input readOnly value={recoveryKit ?? ""} autoComplete="off" />
-          <DialogFooter>
+        <ModalContent size="md">
+          <ModalHeader
+            title="Emergency kit"
+            description="Save this recovery secret. Itemize cannot reset the password."
+          />
+          <ModalBody className="space-y-4">
+            <Input readOnly value={recoveryKit ?? ""} autoComplete="off" />
+          </ModalBody>
+          <ModalFooter>
             <Button
               variant="outline"
               onClick={() => {
@@ -878,8 +878,8 @@ export const VaultCard: React.FC<VaultCardProps> = ({
               Copy
             </Button>
             <Button onClick={dismissRecoveryKit}>I saved it</Button>
-          </DialogFooter>
-        </DialogContent>
+          </ModalFooter>
+        </ModalContent>
       </Dialog>
     </Collapsible>
     </CardAccentProvider>

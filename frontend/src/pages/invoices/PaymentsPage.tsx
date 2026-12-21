@@ -74,14 +74,13 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { Dialog } from '@/components/ui/dialog';
 import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
+  ModalBody,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+} from '@/components/ui/modal';
 import { CreatePaymentModal } from './components/CreatePaymentModal';
 import type { PaymentData } from './components/CreatePaymentModal';
 import { getPaymentStatusVisual } from './constants/paymentConstants';
@@ -990,46 +989,46 @@ export function PaymentsPage() {
                 if (!open) dismissRefundIfIdle(() => setRefundRequest(null));
             }}
         >
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Refund payment</DialogTitle>
-                    <DialogDescription>
-                        Stripe refunds the original payment method. Cannot be undone.
-                    </DialogDescription>
-                </DialogHeader>
-                {refundRequest && (
-                    <div className="space-y-4">
-                        <div className="space-y-2">
-                            <label htmlFor="refund-amount" className="text-sm font-medium">Amount</label>
-                            <Input
-                                id="refund-amount"
-                                type="number"
-                                min="0.01"
-                                max={refundRequest.payment.refundable_amount}
-                                step="0.01"
-                                value={refundAmount}
-                                onChange={(event) => setRefundAmount(event.target.value)}
-                                disabled={refunding}
-                            />
-                            <p className="text-xs text-muted-foreground">
-                                Up to {formatCurrency(refundRequest.payment.refundable_amount, refundRequest.payment.currency)} is available.
-                            </p>
-                        </div>
-                        <div className="space-y-2">
-                            <label htmlFor="refund-reason" className="text-sm font-medium">Reason <span className="text-muted-foreground">(optional)</span></label>
-                            <textarea
-                                id="refund-reason"
-                                className="min-h-20 w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none ring-offset-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                                maxLength={500}
-                                value={refundReason}
-                                onChange={(event) => setRefundReason(event.target.value)}
-                                placeholder="Customer request, duplicate payment, or another note"
-                                disabled={refunding}
-                            />
-                        </div>
-                    </div>
-                )}
-                <DialogFooter>
+            <ModalContent size="md">
+                <ModalHeader
+                  title="Refund payment"
+                  description="Stripe refunds the original payment method. Cannot be undone."
+                />
+                <ModalBody className="space-y-4">
+                  {refundRequest && (
+                      <div className="space-y-4">
+                          <div className="space-y-2">
+                              <label htmlFor="refund-amount" className="text-sm font-medium">Amount</label>
+                              <Input
+                                  id="refund-amount"
+                                  type="number"
+                                  min="0.01"
+                                  max={refundRequest.payment.refundable_amount}
+                                  step="0.01"
+                                  value={refundAmount}
+                                  onChange={(event) => setRefundAmount(event.target.value)}
+                                  disabled={refunding}
+                              />
+                              <p className="text-xs text-muted-foreground">
+                                  Up to {formatCurrency(refundRequest.payment.refundable_amount, refundRequest.payment.currency)} is available.
+                              </p>
+                          </div>
+                          <div className="space-y-2">
+                              <label htmlFor="refund-reason" className="text-sm font-medium">Reason <span className="text-muted-foreground">(optional)</span></label>
+                              <textarea
+                                  id="refund-reason"
+                                  className="min-h-20 w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none ring-offset-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                                  maxLength={500}
+                                  value={refundReason}
+                                  onChange={(event) => setRefundReason(event.target.value)}
+                                  placeholder="Customer request, duplicate payment, or another note"
+                                  disabled={refunding}
+                              />
+                          </div>
+                      </div>
+                  )}
+                </ModalBody>
+                <ModalFooter>
                     <Button variant="outline" onClick={() => dismissRefundIfIdle(() => setRefundRequest(null))} disabled={refunding}>
                         Cancel
                     </Button>
@@ -1039,8 +1038,8 @@ export function PaymentsPage() {
                             ? formatCurrency(Number(refundAmount), refundRequest.payment.currency)
                             : 'payment'}
                     </Button>
-                </DialogFooter>
-            </DialogContent>
+                </ModalFooter>
+            </ModalContent>
         </Dialog>
         </PageLayout>
     );

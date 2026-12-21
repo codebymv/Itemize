@@ -3,14 +3,13 @@ import { DollarSign } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Dialog } from '@/components/ui/dialog';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+  ModalBody,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+} from '@/components/ui/modal';
 import {
   Select,
   SelectContent,
@@ -110,147 +109,144 @@ export function CreateDealModal({
 
   return (
     <Dialog open onOpenChange={(open) => !open && dismissIfIdle(close)}>
-      <DialogContent className="sm:max-w-[500px]">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <DollarSign className="h-5 w-5 text-icon-accent" />
-            Create New Deal
-          </DialogTitle>
-          <DialogDescription style={{ fontFamily: '"Raleway", sans-serif' }}>
-            Add a new opportunity to your pipeline
-          </DialogDescription>
-        </DialogHeader>
+      <ModalContent size="md">
+        <ModalHeader
+          icon={DollarSign}
+          title="Create deal"
+          description="Add a new opportunity to your pipeline"
+        />
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(handleSubmit)} className="grid gap-4 py-4">
-            <FormField
-              control={form.control}
-              name="title"
-              render={({ field }) => (
-                <FormItem className="space-y-2">
-                  <FormLabel htmlFor="title" style={{ fontFamily: '"Raleway", sans-serif' }}>Deal Title *</FormLabel>
-                  <FormControl>
-                    <Input
-                      id="title"
-                      placeholder="e.g., Enterprise Contract - Acme Corp"
-                      {...field}
+          <form onSubmit={form.handleSubmit(handleSubmit)} className="flex min-h-0 flex-1 flex-col">
+            <ModalBody className="grid gap-4">
+              <FormField
+                control={form.control}
+                name="title"
+                render={({ field }) => (
+                  <FormItem className="space-y-2">
+                    <FormLabel htmlFor="title" style={{ fontFamily: '"Raleway", sans-serif' }}>Deal Title *</FormLabel>
+                    <FormControl>
+                      <Input
+                        id="title"
+                        placeholder="e.g., Enterprise Contract - Acme Corp"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <FormField
+                  control={form.control}
+                  name="value"
+                  render={({ field }) => (
+                    <FormItem className="space-y-2">
+                      <FormLabel htmlFor="value" style={{ fontFamily: '"Raleway", sans-serif' }}>Value ($)</FormLabel>
+                      <FormControl>
+                        <Input
+                          id="value"
+                          type="number"
+                          placeholder="0"
+                          min="0"
+                          step="0.01"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="stage_id"
+                  render={({ field }) => (
+                    <FormItem className="space-y-2">
+                      <FormLabel htmlFor="stage" style={{ fontFamily: '"Raleway", sans-serif' }}>Stage</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select stage" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {stages.map((stage) => (
+                            <SelectItem key={stage.id} value={stage.id}>
+                              <div className="flex items-center gap-2">
+                                <div
+                                  className="w-2 h-2 rounded-full"
+                                  style={{ backgroundColor: stage.color }}
+                                />
+                                {stage.name}
+                              </div>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <FormField
+                control={form.control}
+                name="contact_id"
+                render={({ field }) => (
+                  <FormItem className="space-y-2">
+                    <FormLabel htmlFor="contact" style={{ fontFamily: '"Raleway", sans-serif' }}>Contact</FormLabel>
+                    <ContactCatalogPicker
+                      organizationId={organizationId}
+                      selectedContact={selectedContact}
+                      onSelect={(contact) => {
+                        setSelectedContact(contact);
+                        field.onChange(contact ? String(contact.id) : '');
+                      }}
+                      placeholder="Select a contact (optional)"
                     />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <FormField
-                control={form.control}
-                name="value"
-                render={({ field }) => (
-                  <FormItem className="space-y-2">
-                    <FormLabel htmlFor="value" style={{ fontFamily: '"Raleway", sans-serif' }}>Value ($)</FormLabel>
-                    <FormControl>
-                      <Input
-                        id="value"
-                        type="number"
-                        placeholder="0"
-                        min="0"
-                        step="0.01"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
                   </FormItem>
                 )}
               />
-              <FormField
-                control={form.control}
-                name="stage_id"
-                render={({ field }) => (
-                  <FormItem className="space-y-2">
-                    <FormLabel htmlFor="stage" style={{ fontFamily: '"Raleway", sans-serif' }}>Stage</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select stage" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {stages.map((stage) => (
-                          <SelectItem key={stage.id} value={stage.id}>
-                            <div className="flex items-center gap-2">
-                              <div
-                                className="w-2 h-2 rounded-full"
-                                style={{ backgroundColor: stage.color }}
-                              />
-                              {stage.name}
-                            </div>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </FormItem>
-                )}
-              />
-            </div>
 
-            <FormField
-              control={form.control}
-              name="contact_id"
-              render={({ field }) => (
-                <FormItem className="space-y-2">
-                  <FormLabel htmlFor="contact" style={{ fontFamily: '"Raleway", sans-serif' }}>Contact</FormLabel>
-                  <ContactCatalogPicker
-                    organizationId={organizationId}
-                    selectedContact={selectedContact}
-                    onSelect={(contact) => {
-                      setSelectedContact(contact);
-                      field.onChange(contact ? String(contact.id) : '');
-                    }}
-                    placeholder="Select a contact (optional)"
-                  />
-                </FormItem>
-              )}
-            />
-
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <FormField
-                control={form.control}
-                name="probability"
-                render={({ field }) => (
-                  <FormItem className="space-y-2">
-                    <FormLabel htmlFor="probability" style={{ fontFamily: '"Raleway", sans-serif' }}>Probability (%)</FormLabel>
-                    <FormControl>
-                      <Input
-                        id="probability"
-                        type="number"
-                        placeholder="0"
-                        min="0"
-                        max="100"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="expected_close_date"
-                render={({ field }) => (
-                  <FormItem className="space-y-2">
-                    <FormLabel htmlFor="expected_close_date" style={{ fontFamily: '"Raleway", sans-serif' }}>Expected Close</FormLabel>
-                    <FormControl>
-                      <Input
-                        id="expected_close_date"
-                        type="date"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            <DialogFooter>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <FormField
+                  control={form.control}
+                  name="probability"
+                  render={({ field }) => (
+                    <FormItem className="space-y-2">
+                      <FormLabel htmlFor="probability" style={{ fontFamily: '"Raleway", sans-serif' }}>Probability (%)</FormLabel>
+                      <FormControl>
+                        <Input
+                          id="probability"
+                          type="number"
+                          placeholder="0"
+                          min="0"
+                          max="100"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="expected_close_date"
+                  render={({ field }) => (
+                    <FormItem className="space-y-2">
+                      <FormLabel htmlFor="expected_close_date" style={{ fontFamily: '"Raleway", sans-serif' }}>Expected Close</FormLabel>
+                      <FormControl>
+                        <Input
+                          id="expected_close_date"
+                          type="date"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            </ModalBody>
+            <ModalFooter>
               <Button type="button" variant="outline" onClick={() => dismissIfIdle(close)} disabled={loading} style={{ fontFamily: '"Raleway", sans-serif' }} aria-label="Cancel">
                 Cancel
               </Button>
@@ -262,12 +258,12 @@ export function CreateDealModal({
                 aria-label={loading ? 'Creating deal...' : 'Create deal'}
                 aria-busy={loading || undefined}
               >
-                {loading ? 'Creating...' : 'Create Deal'}
+                {loading ? 'Creating...' : 'Create deal'}
               </Button>
-            </DialogFooter>
+            </ModalFooter>
           </form>
         </Form>
-      </DialogContent>
+      </ModalContent>
     </Dialog>
   );
 }

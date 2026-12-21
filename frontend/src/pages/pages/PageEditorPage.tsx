@@ -43,13 +43,8 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-    DialogDescription,
-} from '@/components/ui/dialog';
+import { Dialog } from '@/components/ui/dialog';
+import { ModalBody, ModalContent, ModalHeader } from '@/components/ui/modal';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -571,33 +566,31 @@ export function PageEditorPage() {
 
 {/* Add Section Dialog */}
             <Dialog open={showAddSection} onOpenChange={setShowAddSection}>
-                <DialogContent className="max-w-2xl">
-                    <DialogHeader>
-                        <DialogTitle className="flex items-center gap-2">
-                            <Plus className="h-5 w-5 text-icon-accent" />
-                            Add section
-                        </DialogTitle>
-                        <DialogDescription>
-                            Choose a section type.
-                        </DialogDescription>
-                    </DialogHeader>
-                    <ScrollArea className="max-h-[60vh]">
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-1">
-                            {(Object.entries(SECTION_TEMPLATES) as [SectionType, typeof SECTION_TEMPLATES[SectionType]][]).map(([type, template]) => (
-                                <button
-                                    key={type}
-                                    className="interaction-card flex flex-col items-center gap-2 rounded-lg border p-4 text-left"
-                                    onClick={() => handleAddSection(type)}
-                                >
-                                    <div className="w-10 h-10 rounded-lg bg-theme-tint dark:bg-theme-tint/30 flex items-center justify-center">
-                                        {SECTION_ICONS[type]}
-                                    </div>
-                                    <span className="text-sm font-medium">{template.name}</span>
-                                </button>
-                            ))}
-                        </div>
-                    </ScrollArea>
-                </DialogContent>
+                <ModalContent size="lg">
+                    <ModalHeader
+                      icon={Plus}
+                      title="Add section"
+                      description="Choose a section type."
+                    />
+                    <ModalBody className="space-y-4">
+                      <ScrollArea className="max-h-[60vh]">
+                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-1">
+                              {(Object.entries(SECTION_TEMPLATES) as [SectionType, typeof SECTION_TEMPLATES[SectionType]][]).map(([type, template]) => (
+                                  <button
+                                      key={type}
+                                      className="interaction-card flex flex-col items-center gap-2 rounded-lg border p-4 text-left"
+                                      onClick={() => handleAddSection(type)}
+                                  >
+                                      <div className="w-10 h-10 rounded-lg bg-theme-tint dark:bg-theme-tint/30 flex items-center justify-center">
+                                          {SECTION_ICONS[type]}
+                                      </div>
+                                      <span className="text-sm font-medium">{template.name}</span>
+                                  </button>
+                              ))}
+                          </div>
+                      </ScrollArea>
+                    </ModalBody>
+                </ModalContent>
             </Dialog>
 
             {/* Page Preview Dialog */}

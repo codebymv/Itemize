@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
+import { Dialog } from '@/components/ui/dialog';
 import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-    DialogDescription,
-    DialogFooter,
-} from '@/components/ui/dialog';
+  ModalBody,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+} from '@/components/ui/modal';
+import { getTodayDateString } from '../utils/invoiceFormatters';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -76,9 +76,7 @@ export function MakeRecurringModal({
             setTemplateName(customerName || `Invoice ${invoiceNumber}`);
             setFrequency('monthly');
             // Default start date to tomorrow
-            const tomorrow = new Date();
-            tomorrow.setDate(tomorrow.getDate() + 1);
-            setStartDate(tomorrow.toISOString().split('T')[0]);
+            setStartDate(getTodayDateString(1));
             setEndDate('');
         }
     }, [open, customerName, invoiceNumber]);
@@ -98,18 +96,14 @@ export function MakeRecurringModal({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-[500px]">
-                <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2">
-                        <Repeat className="h-5 w-5 text-icon-accent" />
-                        Create recurring schedule
-                    </DialogTitle>
-                    <DialogDescription>
-                        Repeat invoice <span className="font-semibold">{invoiceNumber}</span> on a schedule.
-                    </DialogDescription>
-                </DialogHeader>
+            <ModalContent size="md">
+                <ModalHeader
+                  icon={Repeat}
+                  title="Create recurring schedule"
+                  description={<>Repeat invoice <span className="font-semibold">{invoiceNumber}</span> on a schedule.</>}
+                />
 
-                <div className="space-y-4 py-4">
+                <ModalBody className="space-y-4">
                     {/* Info Alert */}
                     <Alert variant="default" className="border-primary/30 bg-theme-tint dark:bg-theme-tint/20">
                         <Info className="h-4 w-4 text-icon-accent" />
@@ -195,9 +189,8 @@ export function MakeRecurringModal({
                             Leave empty for no end date
                         </p>
                     </div>
-                </div>
-
-                <DialogFooter>
+                </ModalBody>
+                <ModalFooter>
                     <Button variant="outline" onClick={() => onOpenChange(false)} disabled={converting}>
                         Cancel
                     </Button>
@@ -208,8 +201,8 @@ export function MakeRecurringModal({
                     >
                         {converting ? 'Creating...' : 'Create schedule'}
                     </Button>
-                </DialogFooter>
-            </DialogContent>
+                </ModalFooter>
+            </ModalContent>
         </Dialog>
     );
 }

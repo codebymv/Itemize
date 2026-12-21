@@ -15,7 +15,8 @@ const modalWidths = {
   md: 'sm:max-w-lg',
   lg: 'sm:max-w-2xl',
   xl: 'sm:max-w-4xl',
-  studio: 'h-dvh max-h-dvh w-screen max-w-none rounded-none sm:h-[90dvh] sm:w-[calc(100vw-2rem)] sm:max-w-6xl sm:rounded-lg',
+  /** Previews and editors that need the whole screen. */
+  studio: 'h-dvh max-h-dvh w-screen max-w-none rounded-none sm:h-[92dvh] sm:max-h-[92dvh] sm:w-[calc(100vw-2rem)] sm:max-w-[1500px] sm:rounded-lg',
 } as const
 
 type ModalContentProps = React.ComponentPropsWithoutRef<typeof DialogContent> & {
@@ -62,12 +63,12 @@ function ModalHeader({
       className={cn('shrink-0 border-b px-6 py-4 pr-12 text-left', className)}
       {...props}
     >
-      <div className="flex min-w-0 items-start justify-between gap-4">
+      <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
         <div className="min-w-0">
-          <DialogTitle className="flex min-w-0 items-center gap-2 text-base">
+          <DialogTitle className="flex min-w-0 items-start gap-2 text-base leading-5">
             {leading}
             {Icon ? <Icon className="h-5 w-5 shrink-0 text-icon-accent" /> : null}
-            <span className="truncate">{title}</span>
+            <span className="min-w-0 break-words">{title}</span>
           </DialogTitle>
           <DialogDescription
             className={cn('mt-1', descriptionVisuallyHidden && 'sr-only')}

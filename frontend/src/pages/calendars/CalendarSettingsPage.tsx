@@ -54,6 +54,7 @@ import type {
 import { getCalendarStatusVisual } from "./constants/schedulingVisuals";
 import { CalendarBookingPreview } from "./CalendarBookingPreview";
 import { cn } from "@/lib/utils";
+import { getTodayDateString } from '@/pages/invoices/utils/invoiceFormatters';
 
 const DAYS = [
   "Sunday",
@@ -919,7 +920,7 @@ export function CalendarSettingsPage() {
                       <Input
                         id="override-date"
                         type="date"
-                        min={new Date().toISOString().slice(0, 10)}
+                        min={getTodayDateString()}
                         value={overrideDraft.date}
                         onChange={(event) =>
                           setOverrideDraft((previous) => ({

@@ -56,7 +56,7 @@ describe('CreateDealModal', () => {
       </QueryClientProvider>,
     );
 
-    expect(screen.getByRole('dialog', { name: 'Create New Deal' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Create deal' })).toBeInTheDocument();
     expect(screen.getByRole('spinbutton', { name: 'Value ($)' })).toHaveAttribute(
       'step',
       '0.01',

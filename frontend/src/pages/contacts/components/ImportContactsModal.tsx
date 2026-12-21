@@ -2,14 +2,13 @@ import React, { useState, useRef, useCallback } from 'react';
 import { Upload, FileSpreadsheet, AlertTriangle, CheckCircle2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/Spinner';
+import { Dialog } from '@/components/ui/dialog';
 import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
+  ModalBody,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+} from '@/components/ui/modal';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import {
@@ -160,21 +159,17 @@ export function ImportContactsModal({ organizationId, onClose, onImported }: Imp
         <Dialog open onOpenChange={open => {
             if (!open) dismissIfIdle(() => { resetImportKey(); onClose(); });
         }}>
-            <DialogContent className="max-w-2xl max-h-[80vh] overflow-hidden flex flex-col" aria-busy={importPending ? 'true' : undefined}>
-                <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2">
-                        <FileSpreadsheet className="h-5 w-5 text-icon-accent" />
-                        Import Contacts from CSV
-                    </DialogTitle>
-                    <DialogDescription style={{ fontFamily: '"Raleway", sans-serif' }}>
-                        {step === 'upload' && 'Upload a CSV file with contact information'}
+            <ModalContent size="lg" aria-busy={importPending ? 'true' : undefined}>
+                <ModalHeader
+                  icon={FileSpreadsheet}
+                  title="Import contacts from CSV"
+                  description={<>{step === 'upload' && 'Upload a CSV file with contact information'}
                         {step === 'preview' && 'Review the contacts before importing'}
                         {step === 'importing' && 'Importing contacts...'}
-                        {step === 'complete' && 'Import completed'}
-                    </DialogDescription>
-                </DialogHeader>
+                        {step === 'complete' && 'Import completed'}</>}
+                />
 
-                <div className="flex-1 overflow-auto py-4">
+                <ModalBody>
                     {/* Upload step */}
                     {step === 'upload' && (
                         <div
@@ -187,7 +182,7 @@ export function ImportContactsModal({ organizationId, onClose, onImported }: Imp
                             <p className="text-lg font-medium mb-2">Drop your CSV file here</p>
                             <p className="text-sm text-muted-foreground mb-4">or click to browse</p>
                             <Button variant="outline" className="pointer-events-none">
-                                Select File
+                                Select file
                             </Button>
                             <input
                                 ref={fileInputRef}
@@ -293,9 +288,8 @@ export function ImportContactsModal({ organizationId, onClose, onImported }: Imp
                             <AlertDescription>{error}</AlertDescription>
                         </Alert>
                     )}
-                </div>
-
-                <DialogFooter>
+                </ModalBody>
+                <ModalFooter>
                     {step === 'upload' && (
                         <Button variant="outline" onClick={onClose} style={{ fontFamily: '"Raleway", sans-serif' }} aria-label="Cancel">Cancel</Button>
                     )}
@@ -305,15 +299,15 @@ export function ImportContactsModal({ organizationId, onClose, onImported }: Imp
                                 Back
                             </Button>
                             <Button onClick={handleImport} disabled={importPending} aria-busy={importPending ? 'true' : undefined} className="bg-primary interaction-button--primary text-primary-foreground" style={{ fontFamily: '"Raleway", sans-serif' }} aria-label={`Import ${parsedData.length} contacts`}>
-                                Import {parsedData.length} Contacts
+                                Import {parsedData.length} contacts
                             </Button>
                         </>
                     )}
                     {step === 'complete' && (
                         <Button onClick={onClose} className="bg-primary interaction-button--primary text-primary-foreground" style={{ fontFamily: '"Raleway", sans-serif' }} aria-label="Close">Done</Button>
                     )}
-                </DialogFooter>
-            </DialogContent>
+                </ModalFooter>
+            </ModalContent>
         </Dialog>
     );
 }

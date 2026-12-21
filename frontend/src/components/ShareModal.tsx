@@ -13,7 +13,8 @@ import {
   ShieldAlert,
   Info
 } from 'lucide-react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from './ui/dialog';
+import { Dialog } from './ui/dialog';
+import { ModalBody, ModalContent, ModalFooter, ModalHeader } from './ui/modal';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
@@ -244,18 +245,15 @@ export const ShareModal = <TId extends string | number>({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-[500px]">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 font-raleway">
-            <Share2 className="h-5 w-5 text-icon-accent" />
-            {`Share ${config.label}`}
-          </DialogTitle>
-          <DialogDescription className="sr-only">
-            {config.description}
-          </DialogDescription>
-        </DialogHeader>
+      <ModalContent size="md">
+        <ModalHeader
+          icon={Share2}
+          title={`Share ${config.label.toLowerCase()}`}
+          description={config.description}
+          descriptionVisuallyHidden
+        />
 
-        <div className="space-y-4">
+        <ModalBody className="space-y-4">
           <div className="space-y-2">
             <Label className="font-raleway">Sharing</Label>
             <div className="p-3 bg-muted rounded-md">
@@ -269,7 +267,7 @@ export const ShareModal = <TId extends string | number>({
           {isLocked && (
             <Alert variant="destructive">
               <ShieldAlert className="h-4 w-4" />
-              <AlertTitle>Locked Vault</AlertTitle>
+              <AlertTitle>Locked vault</AlertTitle>
               <AlertDescription>
                 Unlock this vault on the canvas before sharing.
               </AlertDescription>
@@ -279,7 +277,7 @@ export const ShareModal = <TId extends string | number>({
           {showWarningState && !isLocked && !shareData && (
             <Alert className="border-amber-500 bg-amber-50 dark:bg-amber-950/20">
               <AlertTriangle className="h-4 w-4 text-amber-600" />
-              <AlertTitle className="text-amber-800 dark:text-amber-400">Security Warning</AlertTitle>
+              <AlertTitle className="text-amber-800 dark:text-amber-400">Security warning</AlertTitle>
               <AlertDescription className="text-amber-700 dark:text-amber-300">
                 <p className="mb-2">You are about to publish a snapshot of this vault. Anyone with the full URL, including the fragment after #, can read it. Itemize never sees that fragment.</p>
                 <ul className="list-disc list-inside space-y-1 text-sm">
@@ -292,146 +290,91 @@ export const ShareModal = <TId extends string | number>({
           )}
 
           {shareData ? (
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <ShareLinkLabel help={config.shareHelp} itemLabel={config.label} />
-                <div className="flex space-x-2">
-                  <Input
-                    value={shareData.shareUrl || ''}
-                    readOnly
-                    className="flex-1"
-                    aria-label={`${config.label} share link`}
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    onClick={handleCopyLink}
-                    disabled={isLoading}
-                    aria-label="Copy link"
-                  >
-                    {copied ? <Check className="h-4 w-4 text-green-600" /> : <Copy className="h-4 w-4" />}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    onClick={handleOpenLink}
-                    disabled={isLoading}
-                    aria-label="Open link"
-                  >
-                    <ExternalLink className="h-4 w-4" />
-                  </Button>
-                </div>
+            <div className="space-y-2">
+              <ShareLinkLabel help={config.shareHelp} itemLabel={config.label} />
+              <div className="flex space-x-2">
+                <Input
+                  value={shareData.shareUrl || ''}
+                  readOnly
+                  className="flex-1"
+                  aria-label={`${config.label} share link`}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  onClick={handleCopyLink}
+                  disabled={isLoading}
+                  aria-label="Copy link"
+                >
+                  {copied ? <Check className="h-4 w-4 text-green-600" /> : <Copy className="h-4 w-4" />}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  onClick={handleOpenLink}
+                  disabled={isLoading}
+                  aria-label="Open link"
+                >
+                  <ExternalLink className="h-4 w-4" />
+                </Button>
               </div>
+            </div>
+          ) : isLoading && !isLocked && !showWarningState ? (
+            <div className="space-y-2">
+              <ShareLinkLabel help={config.shareHelp} itemLabel={config.label} />
+              <div className="flex space-x-2">
+                <Input
+                  value="Generating share link..."
+                  readOnly
+                  className="flex-1"
+                  placeholder="Generating share link..."
+                  aria-label={`${config.label} share link`}
+                />
+                <Button type="button" variant="outline" size="icon" disabled aria-label="Copy link">
+                  <Copy className="h-4 w-4" />
+                </Button>
+                <Button type="button" variant="outline" size="icon" disabled aria-label="Open link">
+                  <ExternalLink className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          ) : null}
+        </ModalBody>
 
-              <div className="flex justify-between space-x-2">
-                <Button
-                  type="button"
-                  onClick={handleUnshare}
-                  disabled={isLoading}
-                  aria-busy={isLoading || undefined}
-                  className="interaction-button--destructive bg-destructive font-raleway text-destructive-foreground"
-                >
-                  Revoke Sharing
-                </Button>
-<Button
-                  type="button"
-                  onClick={() => handleOpenChange(false)}
-                  className="interaction-button--primary bg-primary font-raleway text-primary-foreground"
-                >
-                  Done
-                </Button>
-              </div>
-            </div>
-          ) : isLocked ? (
-            <div className="flex justify-end">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => handleOpenChange(false)}
-                  className="font-raleway"
-              >
-                Close
+        <ModalFooter className={shareData ? 'sm:justify-between' : undefined}>
+          {shareData ? (
+            <>
+              <Button type="button" variant="destructive" onClick={handleUnshare} disabled={isLoading} aria-busy={isLoading || undefined}>
+                Revoke sharing
               </Button>
-            </div>
-          ) : showWarningState ? (
-            <div className="space-y-4">
-              <div className="flex justify-end space-x-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => handleOpenChange(false)}
-                  className="font-raleway"
-                >
-                  Cancel
-                </Button>
-<Button
-                  type="button"
-                  onClick={handleShare}
-                  disabled={isLoading}
-                  aria-busy={isLoading || undefined}
-                  className="interaction-button--primary bg-primary font-raleway text-primary-foreground"
-                >
-                  I understand, Share
-                </Button>
-              </div>
-            </div>
-          ) : isLoading ? (
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <ShareLinkLabel help={config.shareHelp} itemLabel={config.label} />
-                <div className="flex space-x-2">
-                  <Input
-                    value="Generating share link..."
-                    readOnly
-                    className="flex-1"
-                    placeholder="Generating share link..."
-                    aria-label={`${config.label} share link`}
-                  />
-                  <Button type="button" variant="outline" size="icon" disabled aria-label="Copy link">
-                    <Copy className="h-4 w-4" />
-                  </Button>
-                  <Button type="button" variant="outline" size="icon" disabled aria-label="Open link">
-                    <ExternalLink className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-              <div className="flex justify-end">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => handleOpenChange(false)}
-                  disabled={isLoading}
-                  className="font-raleway"
-                >
-                  Cancel
-                </Button>
-              </div>
-            </div>
+              <Button type="button" onClick={() => handleOpenChange(false)}>
+                Done
+              </Button>
+            </>
+          ) : isLocked ? (
+            <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
+              Close
+            </Button>
           ) : (
-            <div className="flex justify-end space-x-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => handleOpenChange(false)}
-                  className="font-raleway"
-              >
+            <>
+              <Button type="button" variant="outline" onClick={() => handleOpenChange(false)} disabled={isLoading && !showWarningState}>
                 Cancel
               </Button>
-<Button
-                type="button"
-                onClick={handleShare}
-                disabled={isLoading}
-                aria-busy={isLoading || undefined}
-                  className="interaction-button--primary bg-primary font-raleway text-primary-foreground"
-              >
-                Share
-              </Button>
-            </div>
+              {showWarningState ? (
+                <Button type="button" onClick={handleShare} disabled={isLoading} aria-busy={isLoading || undefined}>
+                  I understand, share
+                </Button>
+              ) : isLoading ? null : (
+                <Button type="button" onClick={handleShare}>
+                  Share
+                </Button>
+              )}
+            </>
           )}
-        </div>
-      </DialogContent>
+        </ModalFooter>
+      </ModalContent>
     </Dialog>
   );
 };

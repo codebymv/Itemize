@@ -6,7 +6,13 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { DeleteDialog } from '@/components/ui/delete-dialog';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog } from '@/components/ui/dialog';
+import {
+  ModalBody,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+} from '@/components/ui/modal';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -196,7 +202,11 @@ export function SMSTemplatesPage() {
       </div>
     </div>}
     {onboarding.featureKey && ONBOARDING_CONTENT[onboarding.featureKey] && <OnboardingModal isOpen={onboarding.showModal} onClose={onboarding.handleClose} onComplete={onboarding.handleComplete} onDismiss={onboarding.handleDismiss} content={ONBOARDING_CONTENT[onboarding.featureKey]} />}
-    <Dialog open={Boolean(testTemplate)} onOpenChange={open => { if (!open && (!testTemplate || !isTemplatePending(testTemplate.id))) { setTestTemplate(null); setTestPhone(''); } }}><DialogContent className="sm:max-w-md"><DialogHeader><DialogTitle>Send a test SMS</DialogTitle><DialogDescription>Send {testTemplate?.name} to a phone number before using it in a campaign.</DialogDescription></DialogHeader><div className="space-y-2"><Label htmlFor="test-sms-phone">Destination phone number</Label><Input id="test-sms-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="+1 555 555 0100" value={testPhone} onChange={event => setTestPhone(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') void handleSendTest(); }} /></div><DialogFooter><Button variant="outline" onClick={() => { if (!testTemplate || !isTemplatePending(testTemplate.id)) { setTestTemplate(null); setTestPhone(''); } }} disabled={testTemplate ? isTemplatePending(testTemplate.id) : false}>Cancel</Button><Button className="bg-primary text-primary-foreground interaction-button--primary" onClick={() => void handleSendTest()} disabled={!testPhone.trim() || (testTemplate ? isTemplatePending(testTemplate.id) : false)}><Send className="mr-2 h-4 w-4" />Send test</Button></DialogFooter></DialogContent></Dialog>
+    <Dialog open={Boolean(testTemplate)} onOpenChange={open => { if (!open && (!testTemplate || !isTemplatePending(testTemplate.id))) { setTestTemplate(null); setTestPhone(''); } }}><ModalContent size="sm"><ModalHeader
+      title="Send a test SMS"
+      description={<>Send {testTemplate?.name} to a phone number before using it in a campaign.</>}
+    /><ModalBody className="space-y-2"><Label htmlFor="test-sms-phone">Destination phone number</Label><Input id="test-sms-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="+1 555 555 0100" value={testPhone} onChange={event => setTestPhone(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') void handleSendTest(); }} /></ModalBody>
+    <ModalFooter><Button variant="outline" onClick={() => { if (!testTemplate || !isTemplatePending(testTemplate.id)) { setTestTemplate(null); setTestPhone(''); } }} disabled={testTemplate ? isTemplatePending(testTemplate.id) : false}>Cancel</Button><Button className="bg-primary text-primary-foreground interaction-button--primary" onClick={() => void handleSendTest()} disabled={!testPhone.trim() || (testTemplate ? isTemplatePending(testTemplate.id) : false)}><Send className="mr-2 h-4 w-4" />Send test</Button></ModalFooter></ModalContent></Dialog>
     <DeleteDialog open={Boolean(templateToDelete)} onOpenChange={open => !open && setTemplateToDelete(null)} onConfirm={handleDelete} itemType="sms-template" itemTitle={templateToDelete?.name} />
   </PageLayout>;
 }

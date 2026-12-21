@@ -1,9 +1,17 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join, relative, sep } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const SRC = join(process.cwd(), 'src')
 const read = (path: string) => readFileSync(join(SRC, path), 'utf8')
+const appFiles = (dir = SRC): string[] => readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+  const path = join(dir, entry.name)
+  if (entry.isDirectory()) return appFiles(path)
+  return /\.tsx$/.test(entry.name) && !/\.test\.tsx$/.test(entry.name) ? [relative(SRC, path).split(sep).join('/')] : []
+})
+
+// Search surfaces have no title bar, body or footer, so they own their shell.
+const RAW_DIALOG_FILES = ['components/GlobalSearch.tsx', 'components/ui/command.tsx', 'components/ui/modal.tsx']
 
 describe('modal anatomy contract', () => {
   it('bounds the shell and gives scrolling to the body only', () => {
@@ -45,6 +53,17 @@ describe('modal anatomy contract', () => {
     expect(source).toContain('<ModalHeader')
     expect(source).toContain('<ModalBody')
     expect(source).toContain('<ModalFooter')
+  })
+
+  it('keeps every other dialog on the shared modal shell and its named sizes', () => {
+    const files = appFiles()
+    expect(files.filter(path => /<DialogContent\b/.test(read(path))).sort()).toEqual(RAW_DIALOG_FILES)
+
+    const customWidths = files.filter(path =>
+      [...read(path).matchAll(/<ModalContent\b[^>]*?className=(?:"([^"]*)"|\{([^}]*)\})/g)]
+        .some(match => /max-w-/.test(match[1] ?? match[2])))
+    // The template list grows to the full studio width once a preview is open.
+    expect(customWidths).toEqual(['components/email/EmailTemplateBrowserDialog.tsx'])
   })
 
   it('documents modal hierarchy and scrolling ownership', () => {

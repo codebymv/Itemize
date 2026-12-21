@@ -1,12 +1,8 @@
 import { useEffect, useState } from "react";
 import { CheckCircle, Clock, ArrowRight, Loader2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog } from "@/components/ui/dialog";
+import { ModalBody, ModalContent, ModalFooter, ModalHeader } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { billingApi, BillingStatus } from "@/services/billingApi";
 import { PLAN_METADATA, type Plan } from "@/lib/subscription";
@@ -114,62 +110,47 @@ export function CheckoutSuccessModal({
         if (!isOpen) onClose();
       }}
     >
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader className="text-center items-center">
-          <div className="w-16 h-16 mx-auto mb-3">
-            <img
-              src="/icon.png"
-              alt="Itemize"
-              className="w-full h-full object-contain"
-            />
-          </div>
-          <DialogTitle className="text-xl font-bold">
-            {confirmationState === "confirmed"
+      <ModalContent size="sm">
+        <ModalHeader
+          icon={confirmationState === "confirmed" ? CheckCircle : Clock}
+          title={
+            confirmationState === "confirmed"
               ? `Welcome to ${planMeta.displayName}`
               : confirmationState === "delayed"
                 ? "Still waiting for confirmation"
-                : "Confirming your subscription..."}
-          </DialogTitle>
-        </DialogHeader>
+                : "Confirming your subscription"
+          }
+          description={
+            confirmationState === "confirmed"
+              ? isTrialing && trialEndDate
+                ? `Your 14-day free trial is active. It ends ${trialEndDate}.`
+                : "Your subscription is active."
+              : confirmationState === "delayed"
+                ? "Stripe confirmation pending. Check again shortly."
+                : "Stripe is securely confirming your subscription."
+          }
+        />
 
         {confirmationState === "checking" && (
-          <div className="flex flex-col items-center gap-3 py-6 text-center">
+          <ModalBody className="flex justify-center py-8">
             <Loader2 className="h-6 w-6 animate-spin text-icon-accent" />
-            <p className="text-sm text-muted-foreground">
-              Stripe is securely confirming your subscription.
-            </p>
-          </div>
+          </ModalBody>
         )}
 
         {confirmationState === "delayed" && (
-          <div className="space-y-4 py-3 text-center">
-            <p className="text-sm text-muted-foreground">
-              Stripe confirmation pending. Check again shortly.
-            </p>
-            <div className="grid gap-2 sm:grid-cols-2">
-              <Button variant="outline" onClick={onClose}>
-                Back to billing
-              </Button>
-              <Button onClick={() => setRetryKey((value) => value + 1)}>
-                Check again
-              </Button>
-            </div>
-          </div>
+          <ModalFooter className="border-t-0">
+            <Button variant="outline" onClick={onClose}>
+              Back to billing
+            </Button>
+            <Button onClick={() => setRetryKey((value) => value + 1)}>
+              Check again
+            </Button>
+          </ModalFooter>
         )}
 
         {confirmationState === "confirmed" && (
-          <div className="space-y-4 pt-2">
-            {isTrialing && trialEndDate && (
-              <div className="flex items-start gap-2 justify-center rounded-lg bg-theme-tint border border-primary/30 dark:border-primary/40 px-4 py-2.5">
-                <Clock className="h-4 w-4 text-primary dark:text-icon-accent flex-shrink-0 mt-0.5" />
-                <div className="text-sm text-primary dark:text-icon-accent">
-                  <p>Your 14-day free trial is active.</p>
-                  <p>Trial ends {trialEndDate}.</p>
-                </div>
-              </div>
-            )}
-
-            <div className="space-y-3">
+          <>
+            <ModalBody className="space-y-3">
               <p className="text-sm font-medium text-muted-foreground">
                 Your plan includes:
               </p>
@@ -181,21 +162,21 @@ export function CheckoutSuccessModal({
                   </li>
                 ))}
               </ul>
-            </div>
-
-            <Button
-              onClick={() => {
-                onClose();
-                navigate("/dashboard");
-              }}
-              className="w-full bg-primary interaction-button--primary text-primary-foreground"
-            >
-              Go to Dashboard
-              <ArrowRight className="h-4 w-4 ml-2" />
-            </Button>
-          </div>
+            </ModalBody>
+            <ModalFooter>
+              <Button
+                onClick={() => {
+                  onClose();
+                  navigate("/dashboard");
+                }}
+              >
+                Go to dashboard
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+            </ModalFooter>
+          </>
         )}
-      </DialogContent>
+      </ModalContent>
     </Dialog>
   );
 }

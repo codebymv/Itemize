@@ -72,10 +72,11 @@ export function getPaymentTermsLabel(days: number): string {
 }
 
 /**
- * Gets today's date in YYYY-MM-DD format (local timezone)
+ * Gets today's date in YYYY-MM-DD format (local timezone), or a day relative to it.
  */
-export function getTodayDateString(): string {
+export function getTodayDateString(offsetDays = 0): string {
   const now = new Date();
+  now.setDate(now.getDate() + offsetDays);
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
 

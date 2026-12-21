@@ -1,12 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle
-} from '@/components/ui/dialog';
+import { Dialog } from '@/components/ui/dialog';
+import { ModalBody, ModalContent, ModalFooter, ModalHeader } from '@/components/ui/modal';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -97,18 +91,14 @@ export function SendSignatureModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={showPreview ? 'sm:max-w-[1200px]' : 'sm:max-w-[600px]'}>
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Send className="h-5 w-5 text-icon-accent" />
-            Send Signature Request
-          </DialogTitle>
-          <DialogDescription>
-            Customize the email before sending. Solo includes 25 documents first sent per UTC calendar month. Drafts, reminders, and retries do not use additional allowance.
-          </DialogDescription>
-        </DialogHeader>
+      <ModalContent size={showPreview ? 'studio' : 'lg'}>
+        <ModalHeader
+          icon={Send}
+          title="Send signature request"
+          description="Customize the email before sending. Solo includes 25 documents first sent per UTC calendar month. Drafts, reminders, and retries do not use additional allowance."
+        />
 
-        <div className={`${showPreview ? 'grid grid-cols-2 gap-6 max-h-[70vh]' : 'space-y-4 max-h-[65vh]'} overflow-y-auto`}>
+        <ModalBody className={showPreview ? 'grid content-start gap-6 lg:grid-cols-2' : 'space-y-4'}>
           <div className="space-y-4">
             <div className="p-3 bg-muted/50 rounded-lg space-y-2">
               <div className="flex items-center gap-2 text-sm">
@@ -192,9 +182,9 @@ export function SendSignatureModal({
               />
             </div>
           )}
-        </div>
+        </ModalBody>
 
-        <DialogFooter className="flex items-center justify-between sm:justify-between">
+        <ModalFooter className="gap-2 sm:items-center sm:justify-between">
           <Button
             variant="outline"
             size="sm"
@@ -204,17 +194,17 @@ export function SendSignatureModal({
             {showPreview ? (
               <>
                 <EyeOff className="h-4 w-4 mr-1" />
-                Hide Preview
+                Hide preview
               </>
             ) : (
               <>
                 <Eye className="h-4 w-4 mr-1" />
-                Show Preview
+                Show preview
               </>
             )}
           </Button>
 
-          <div className="flex gap-2">
+          <div className="flex gap-2 max-sm:[&>button]:flex-1">
             <Button variant="outline" onClick={() => onOpenChange(false)} disabled={sending}>
               Cancel
             </Button>
@@ -224,11 +214,11 @@ export function SendSignatureModal({
               className="bg-primary interaction-button--primary text-primary-foreground"
             >
               <Send className="h-4 w-4 mr-2" />
-              {sending ? 'Sending...' : 'Send Request'}
+              {sending ? 'Sending...' : 'Send request'}
             </Button>
           </div>
-        </DialogFooter>
-      </DialogContent>
+        </ModalFooter>
+      </ModalContent>
     </Dialog>
   );
 }

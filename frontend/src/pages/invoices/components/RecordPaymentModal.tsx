@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
+import { Dialog } from '@/components/ui/dialog';
 import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-    DialogDescription,
-    DialogFooter,
-} from '@/components/ui/dialog';
+  ModalBody,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+} from '@/components/ui/modal';
+import { getTodayDateString } from '../utils/invoiceFormatters';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -80,7 +80,7 @@ export function RecordPaymentModal({
             setAmount(numericAmountDue.toFixed(2));
             setPaymentMethod('cash');
             // Default to today
-            setPaymentDate(new Date().toISOString().split('T')[0]);
+            setPaymentDate(getTodayDateString());
             setNotes('');
         }
     }, [open, amountDue]);
@@ -107,19 +107,15 @@ export function RecordPaymentModal({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-[500px]">
-                <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2">
-                        <DollarSign className="h-5 w-5 text-icon-accent" />
-                        Record Payment
-                    </DialogTitle>
-                    <DialogDescription>
-                        Record a payment for invoice <span className="font-semibold">{invoiceNumber}</span>
-                        {customerName && <> from <span className="font-semibold">{customerName}</span></>}.
-                    </DialogDescription>
-                </DialogHeader>
+            <ModalContent size="md">
+                <ModalHeader
+                  icon={DollarSign}
+                  title="Record payment"
+                  description={<>Record a payment for invoice <span className="font-semibold">{invoiceNumber}</span>
+                        {customerName && <> from <span className="font-semibold">{customerName}</span></>}.</>}
+                />
 
-                <div className="space-y-4 py-4">
+                <ModalBody className="space-y-4">
                     {/* Invoice Summary */}
                     <div className="rounded-lg border bg-muted/30 p-3 space-y-2">
                         <div className="flex justify-between text-sm">
@@ -213,9 +209,8 @@ export function RecordPaymentModal({
                             rows={2}
                         />
                     </div>
-                </div>
-
-                <DialogFooter>
+                </ModalBody>
+                <ModalFooter>
                     <Button variant="outline" onClick={() => onOpenChange(false)} disabled={recording}>
                         Cancel
                     </Button>
@@ -226,8 +221,8 @@ export function RecordPaymentModal({
                     >
                         {recording ? 'Recording...' : `Record ${formatCurrency(parsedAmount)}`}
                     </Button>
-                </DialogFooter>
-            </DialogContent>
+                </ModalFooter>
+            </ModalContent>
         </Dialog>
     );
 }

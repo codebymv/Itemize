@@ -6,14 +6,8 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Checkbox } from '@/components/ui/checkbox';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { Dialog } from '@/components/ui/dialog';
+import { ModalBody, ModalContent, ModalFooter, ModalHeader } from '@/components/ui/modal';
 import {
   Select,
   SelectContent,
@@ -296,31 +290,30 @@ export function SendReviewRequestModal({
         onClose();
       }
     }}>
-      <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden sm:max-w-[600px]">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Send className="h-5 w-5 text-icon-accent" />
-            Send Review Request
-          </DialogTitle>
-          <DialogDescription>
-            Send one request or reach multiple contacts in a single batch.
-          </DialogDescription>
-        </DialogHeader>
+      <ModalContent size="lg">
+        <ModalHeader
+          icon={Send}
+          title="Send review request"
+          description="Send one request or reach multiple contacts in a single batch."
+        />
 
-        <Tabs value={mode} onValueChange={(v) => setMode(v as 'single' | 'bulk')} className="flex-1 flex flex-col overflow-hidden">
+        <Tabs value={mode} onValueChange={(v) => setMode(v as 'single' | 'bulk')} className="flex min-h-0 flex-1 flex-col">
+          <div className="shrink-0 px-6 pt-5">
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="single" className="flex items-center gap-2">
               <User className="h-4 w-4" />
-              Single Request
+              Single request
             </TabsTrigger>
             <TabsTrigger value="bulk" className="flex items-center gap-2">
               <Users className="h-4 w-4" />
-              Bulk Requests
+              Bulk requests
             </TabsTrigger>
           </TabsList>
+          </div>
 
-          <form onSubmit={handleSubmit} className="flex-1 flex flex-col overflow-hidden">
-            <TabsContent value="single" className="flex-1 overflow-auto mt-4 space-y-4">
+          <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+            <ModalBody className="pt-0">
+            <TabsContent value="single" tabIndex={-1} className="mt-4 space-y-4">
               {/* Contact Selection Toggle */}
               <div className="flex items-center space-x-2">
                 <Checkbox
@@ -504,7 +497,7 @@ export function SendReviewRequestModal({
               </div>
             </TabsContent>
 
-            <TabsContent value="bulk" className="flex-1 overflow-auto mt-4 space-y-4">
+            <TabsContent value="bulk" tabIndex={-1} className="mt-4 space-y-4">
               {/* Contact Multi-Select */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
@@ -640,7 +633,8 @@ export function SendReviewRequestModal({
               </div>
             </TabsContent>
 
-            <DialogFooter className="mt-4 pt-4 border-t">
+            </ModalBody>
+            <ModalFooter>
               <Button
                 type="button"
                 variant="outline"
@@ -658,12 +652,12 @@ export function SendReviewRequestModal({
                 aria-busy={loading}
                 className="bg-primary interaction-button--primary text-primary-foreground"
               >
-                {loading ? 'Sending...' : mode === 'single' ? 'Send Request' : `Send ${bulkForm.selectedContactIds.length} Request${bulkForm.selectedContactIds.length !== 1 ? 's' : ''}`}
+                {loading ? 'Sending...' : mode === 'single' ? 'Send request' : `Send ${bulkForm.selectedContactIds.length} request${bulkForm.selectedContactIds.length !== 1 ? 's' : ''}`}
               </Button>
-            </DialogFooter>
+            </ModalFooter>
           </form>
         </Tabs>
-      </DialogContent>
+      </ModalContent>
     </Dialog>
   );
 }

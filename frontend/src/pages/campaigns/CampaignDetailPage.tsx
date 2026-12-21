@@ -39,14 +39,13 @@ import { EmptyState } from "@/components/EmptyState";
 import { PreviewPlaceholder } from "@/components/preview/PreviewPlaceholder";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DeleteDialog } from "@/components/ui/delete-dialog";
+import { Dialog } from "@/components/ui/dialog";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  ModalBody,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+} from "@/components/ui/modal";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -1901,15 +1900,12 @@ export function CampaignDetailPage() {
         setTestOpen(open);
         if (!open) resetCampaignTestAttempt();
       }}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Send a test email</DialogTitle>
-            <DialogDescription>
-              Send the current saved campaign content to one address. This does
-              not enroll a recipient or change campaign statistics.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-2">
+        <ModalContent size="md">
+          <ModalHeader
+            title="Send a test email"
+            description="Send the current saved campaign content to one address. This does not enroll a recipient or change campaign statistics."
+          />
+          <ModalBody className="space-y-2">
             <Label htmlFor="campaign-test-email">Destination email</Label>
             <Input
               id="campaign-test-email"
@@ -1918,8 +1914,8 @@ export function CampaignDetailPage() {
               onChange={(event) => setTestEmail(event.target.value)}
               placeholder="you@example.com"
             />
-          </div>
-          <DialogFooter>
+          </ModalBody>
+          <ModalFooter>
             <Button
               variant="outline"
               onClick={() => setTestOpen(false)}
@@ -1935,8 +1931,8 @@ export function CampaignDetailPage() {
               <Send className="mr-2 h-4 w-4" />
               Send test
             </Button>
-          </DialogFooter>
-        </DialogContent>
+          </ModalFooter>
+        </ModalContent>
       </Dialog>
 
       {organizationId && (

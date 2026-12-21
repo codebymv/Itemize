@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Loader2, Mail, MessageSquareText, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Dialog } from '@/components/ui/dialog';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+  ModalBody,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+} from '@/components/ui/modal';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -131,18 +130,15 @@ export function NewMessageDialog({
 
   return (
     <Dialog open={open} onOpenChange={value => { if (!sending) onOpenChange(value); }}>
-      <DialogContent className="flex max-h-[90dvh] w-[calc(100vw-2rem)] max-w-xl flex-col overflow-hidden p-0">
-        <DialogHeader className="border-b px-6 py-5 pr-12">
-          <DialogTitle className="flex items-center gap-2">
-            <MessageSquareText className="h-5 w-5 text-icon-accent" />
-            New message
-          </DialogTitle>
-          <DialogDescription className="sr-only">
-            Send an email or SMS to a contact.
-          </DialogDescription>
-        </DialogHeader>
+      <ModalContent size="lg">
+        <ModalHeader
+          icon={MessageSquareText}
+          title="New message"
+          description="Send an email or SMS to a contact."
+          descriptionVisuallyHidden
+        />
 
-        <div className="min-h-0 space-y-5 overflow-y-auto px-6 py-1">
+        <ModalBody className="space-y-5">
           <div className="space-y-2">
             <Label>Contact</Label>
             <ContactCatalogPicker
@@ -196,16 +192,15 @@ export function NewMessageDialog({
               className="min-h-40 resize-y"
             />
           </div>
-        </div>
-
-        <DialogFooter className="border-t px-6 py-4">
+        </ModalBody>
+        <ModalFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={sending}>Cancel</Button>
           <Button type="button" onClick={() => void handleSend()} disabled={!canSend || sending} aria-busy={sending} className="bg-primary text-primary-foreground interaction-button--primary">
             {sending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
             Send
           </Button>
-        </DialogFooter>
-      </DialogContent>
+        </ModalFooter>
+      </ModalContent>
     </Dialog>
   );
 }

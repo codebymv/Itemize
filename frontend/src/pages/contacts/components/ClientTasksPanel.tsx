@@ -3,7 +3,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog } from '@/components/ui/dialog';
+import { ModalBody, ModalContent, ModalFooter, ModalHeader } from '@/components/ui/modal';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -94,16 +95,17 @@ function TaskPanel({organizationId,contactId,taskId,createRequested=false,onClos
         </li>)}</ul>}
         {!taskId && <div className="flex items-center gap-3"><Button variant="outline" disabled={locked||!query.data.pageInfo.hasPreviousPage} onClick={()=>setPage(p=>p-1)}>Previous</Button><span className="text-sm">Page {page} · {query.data.pageInfo.total} tasks</span><Button variant="outline" disabled={locked||!query.data.pageInfo.hasNextPage} onClick={()=>setPage(p=>p+1)}>Next</Button></div>}
       </>}
-      <Dialog open={modal} onOpenChange={open=>{if(!open&&!locked){setCreating(false);setEditing(null);setError('');}}}><DialogContent className="max-h-[90vh] overflow-y-auto"><DialogHeader><DialogTitle>{editing?'Edit follow-up':'New follow-up'}</DialogTitle><DialogDescription>Choose the next action, its owner and when it is due.</DialogDescription></DialogHeader>
-        {errorBox}<form className="space-y-4" onSubmit={e=>{e.preventDefault();void save();}}><fieldset disabled={locked} className="space-y-4">
+      <Dialog open={modal} onOpenChange={open=>{if(!open&&!locked){setCreating(false);setEditing(null);setError('');}}}><ModalContent size="md"><ModalHeader title={editing?'Edit follow-up':'New follow-up'} description="Choose the next action, its owner and when it is due."/>
+        <form className="flex min-h-0 flex-1 flex-col" onSubmit={e=>{e.preventDefault();void save();}}><ModalBody className="space-y-4">{errorBox}<fieldset disabled={locked} className="space-y-4">
           <div><Label htmlFor="task-title">Title</Label><Input id="task-title" required maxLength={255} value={form.title} onChange={e=>setForm({...form,title:e.target.value})}/></div>
           <div><Label htmlFor="task-description">Details</Label><Textarea id="task-description" maxLength={4000} value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/></div>
           <div><Label htmlFor="task-owner">Assigned to</Label><select id="task-owner" className="w-full rounded-md border bg-background p-2" value={form.assignee} onChange={e=>setForm({...form,assignee:e.target.value})}>{(!editing||query.data?.canManage)&&<option value="">Unassigned</option>}{editing?.assignedToId&&!query.data?.assignees.some(a=>a.id===editing.assignedToId)&&<option value={editing.assignedToId}>Previous assignee — select an active member</option>}{query.data?.assignees.map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></div>
           <div><Label htmlFor="task-due">Due date and time</Label><Input id="task-due" type="datetime-local" value={form.due} onChange={e=>setForm({...form,due:e.target.value})}/></div>
           <div><Label htmlFor="task-priority">Priority</Label><select id="task-priority" className="w-full rounded-md border bg-background p-2" value={form.priority} onChange={e=>setForm({...form,priority:e.target.value})}>{['low','medium','high','urgent'].map(p=><option key={p} value={p}>{p}</option>)}</select></div>
-          <Button type="submit" disabled={!form.title.trim()}>{busy?'Saving…':'Save task'}</Button>
-        </fieldset></form>
-      </DialogContent></Dialog>
+        </fieldset></ModalBody><ModalFooter>
+          <Button type="submit" disabled={locked||!form.title.trim()}>{busy?'Saving…':'Save task'}</Button>
+        </ModalFooter></form>
+      </ModalContent></Dialog>
     </CardContent>
   </Card>;
 }

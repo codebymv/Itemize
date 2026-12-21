@@ -980,10 +980,18 @@ Use `ModalContent`, `ModalHeader`, `ModalBody`, and `ModalFooter` for task and
 detail dialogs. This anatomy is a behavioral contract, not optional styling.
 
 - The shell is bounded to the viewport and never owns task scrolling.
+- Pick the width with `size`, never with a `max-w-*` class: `sm` (448px) for
+  confirmations and one-field tasks, `md` (512px) for short forms, `lg` (672px)
+  for forms with paired fields, `xl` (896px) for previews beside a form, and
+  `studio` for editors that need the whole screen.
 - The header and footer remain visible; only `ModalBody` scrolls.
 - Every modal has a concise sentence-case title and a description in the
   accessibility tree. Use `descriptionVisuallyHidden` when visible supporting
   copy would merely repeat context already present in the interface.
+- Titles wrap. They are never truncated, because a clipped name cannot be
+  checked before the action.
+- On phones header actions move below the title and footer buttons stack with
+  the primary action on top.
 - The header reserves the automatic close-button lane. Put header actions in
   the `actions` slot instead of absolutely positioning controls near Close.
 - Use one primary footer action. Put Cancel or a secondary action before it.
@@ -996,9 +1004,9 @@ detail dialogs. This anatomy is a behavioral contract, not optional styling.
 - Use `DeleteDialog` for destructive confirmation and `AlertDialog` for a
   decision that must block the underlying workflow.
 
-The base `DialogContent` remains viewport-bounded as a safety fallback for
-legacy and specialized studio dialogs. New task dialogs must use the modal
-anatomy rather than relying on whole-shell scrolling.
+Only the command palette and global search compose `DialogContent` directly.
+`modal-contract.test.ts` lists them and fails when another file does, or when a
+modal sets its own width.
 
 ---
 
