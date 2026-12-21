@@ -1,443 +1,105 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, Menu } from 'lucide-react';
+
+import { PUBLIC_SHELL_WIDTH } from '@/components/layout/PageContainer';
 import { Button } from '@/components/ui/button';
-import { Sheet, SheetContent, SheetTrigger, SheetClose } from '@/components/ui/sheet';
-import {
-  NavigationMenu,
-  NavigationMenuContent,
-  NavigationMenuItem,
-  NavigationMenuLink,
-  NavigationMenuList,
-  NavigationMenuTrigger,
-} from '@/components/ui/navigation-menu';
-import { useScrollSpy, scrollToSection } from '@/hooks/useScrollSpy';
-import { 
-  Menu, 
-  ArrowRight,
-  Users,
-  TrendingUp,
-  Calendar,
-  Zap,
-  Layers,
-  CheckSquare,
-  StickyNote,
-  Palette,
-} from 'lucide-react';
+import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { useScrollSpy } from '@/hooks/useScrollSpy';
 import { cn } from '@/lib/utils';
 
-// Section configuration for navigation
-const SECTIONS = [
-  { id: 'hero', label: 'Home' },
-  { id: 'problem', label: 'Why Itemize' },
-  { id: 'how-it-works', label: 'How It Works' },
-  { id: 'workspaces', label: 'Workspaces' },
+const LINKS = [
+  { id: 'how-it-works', label: 'How it works' },
   { id: 'features', label: 'Features' },
-  { id: 'integrations', label: 'Integrations' },
-  { id: 'security', label: 'Security' },
   { id: 'pricing', label: 'Pricing' },
+  { id: 'questions', label: 'Questions' },
 ] as const;
 
-// Feature items for the mega menu
-const FEATURE_ITEMS = [
-  {
-    title: 'Contact Management',
-    description: 'Customer details and recorded activity',
-    icon: Users,
-    sectionId: 'features',
-  },
-  {
-    title: 'Sales Pipelines',
-    description: 'Visual deal tracking with custom stages',
-    icon: TrendingUp,
-    sectionId: 'features',
-  },
-  {
-    title: 'Calendars & Booking',
-    description: 'Booking pages and availability',
-    icon: Calendar,
-    sectionId: 'features',
-  },
-  {
-    title: 'Automations',
-    description: 'Workflow options by plan',
-    icon: Zap,
-    sectionId: 'features',
-  },
-];
+const SECTION_IDS = ['hero', ...LINKS.map(link => link.id)];
 
-const WORKSPACE_ITEMS = [
-  {
-    title: 'Smart Lists',
-    description: 'Task lists for your projects',
-    icon: CheckSquare,
-  },
-  {
-    title: 'Rich Notes',
-    description: 'Formatting, media, and more',
-    icon: StickyNote,
-  },
-  {
-    title: 'Whiteboards',
-    description: 'Whiteboards for brainstorming',
-    icon: Palette,
-  },
-];
+function Logo({ className }: { className?: string }) {
+  return (
+    <>
+      <img src="/cover-nav.webp" alt="Itemize" className={cn('w-auto dark:hidden', className)} width={240} height={96} decoding="async" />
+      <img src="/cover_whitetext-nav.webp" alt="" aria-hidden="true" className={cn('hidden w-auto dark:block', className)} width={240} height={96} decoding="async" />
+    </>
+  );
+}
 
-export const LandingNav: React.FC = () => {
-  const navigate = useNavigate();
+export function LandingNav() {
   const [isScrolled, setIsScrolled] = useState(false);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const activeSection = useScrollSpy({ sectionIds: SECTION_IDS, offset: 100 });
 
-  // Section IDs for scroll spy
-  const sectionIds = SECTIONS.map(s => s.id);
-  const activeSection = useScrollSpy({ sectionIds, offset: 100 });
-
-  // Track scroll for sticky header styling
   useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 20);
-    };
-
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    const onScroll = () => setIsScrolled(window.scrollY > 20);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const handleNavClick = (sectionId: string) => {
-    scrollToSection(sectionId, 80);
-    setIsMobileMenuOpen(false);
-  };
-
-  const handleGetStarted = () => {
-    navigate('/register?mode=free');
-  };
-
-  const handleSignIn = () => {
-    navigate('/login');
-  };
-
-  // Theme-aware colors
-  const navBg = isScrolled
-    ? 'bg-background/90 backdrop-blur-xl shadow-sm border-b border-border/50'
-    : 'bg-background/0';
-
-  const textColor = 'text-muted-foreground';
-  const textColorHover = 'hover:text-foreground';
-  const activeTextColor = 'text-blue-600 dark:text-blue-400';
+  const sectionLinks = (className: string, activeClassName: string) => LINKS.map(({ id, label }) => (
+    <a
+      key={id}
+      href={`#${id}`}
+      onClick={() => setIsMenuOpen(false)}
+      aria-current={activeSection === id ? 'location' : undefined}
+      className={cn('rounded-md font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', className, activeSection === id && activeClassName)}
+    >
+      {label}
+    </a>
+  ));
 
   return (
-    <header className={cn('fixed top-0 left-0 right-0 z-50 transition-colors duration-300', navBg)}>
-      <nav className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-4">
-        <div className="flex items-center justify-between h-16 md:h-20">
-          {/* Logo */}
-          <div className="flex-shrink-0">
-            <button 
-              onClick={() => handleNavClick('hero')}
-              className="flex items-center"
-              aria-label="Itemize home"
-            >
-              <img
-                src="/cover-nav.webp"
-                alt="Itemize"
-                className="h-10 md:h-12 w-auto dark:hidden"
-                width={240}
-                height={96}
-                decoding="async"
-              />
-              <img
-                src="/cover_whitetext-nav.webp"
-                alt=""
-                aria-hidden="true"
-                className="hidden h-10 md:h-12 w-auto dark:block"
-                width={240}
-                height={96}
-                decoding="async"
-              />
-            </button>
-          </div>
+    <header className={cn(
+      'fixed inset-x-0 top-0 z-50 border-b transition-colors',
+      isScrolled ? 'border-border bg-background/95 backdrop-blur' : 'border-transparent bg-background/0',
+    )}>
+      <div className={cn(PUBLIC_SHELL_WIDTH, 'flex h-16 items-center justify-between gap-4')}>
+        <a href="#hero" aria-label="Itemize home" className="shrink-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <Logo className="h-10 md:h-11" />
+        </a>
 
-          {/* Desktop Navigation */}
-          <div className="hidden lg:flex items-center">
-            <NavigationMenu>
-              <NavigationMenuList className="gap-0">
-                {/* Features Dropdown */}
-                <NavigationMenuItem>
-                  <NavigationMenuTrigger 
-                    className={cn(
-                      'bg-transparent hover:bg-transparent focus:bg-transparent data-[state=open]:bg-transparent px-3 py-2 text-sm font-medium transition-colors',
-                      textColor,
-                      textColorHover,
-                      activeSection === 'features' && activeTextColor
-                    )}
-                  >
-                    Features
-                  </NavigationMenuTrigger>
-                  <NavigationMenuContent>
-                    <div className={cn(
-                      'w-[480px] p-4 bg-popover'
-                    )}>
-                      <div className="flex items-center gap-2 mb-3 pb-3 border-b border-gray-200 dark:border-slate-700">
-                        <Users className={cn(
-                          'h-5 w-5 text-blue-600 dark:text-blue-400'
-                        )} />
-                        <span className={cn(
-                          'font-semibold text-foreground'
-                        )}>
-                          Core CRM Features
-                        </span>
-                      </div>
-                      <div className="grid gap-3 grid-cols-2">
-                        {FEATURE_ITEMS.map((item) => (
-                          <button
-                            key={item.title}
-                            onClick={() => handleNavClick(item.sectionId)}
-                            className={cn(
-                              'flex items-start gap-3 p-3 rounded-lg transition-colors text-left hover:bg-accent'
-                            )}
-                          >
-                            <div className={cn(
-                              'flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center bg-blue-50 dark:bg-blue-900/30'
-                            )}>
-                              <item.icon className={cn(
-                                'h-5 w-5 text-blue-600 dark:text-blue-400'
-                              )} />
-                            </div>
-                            <div>
-                              <div className={cn(
-                                'font-medium text-sm text-foreground'
-                              )}>
-                                {item.title}
-                              </div>
-                              <div className={cn(
-                                'text-xs mt-0.5 text-muted-foreground'
-                              )}>
-                                {item.description}
-                              </div>
-                            </div>
-                          </button>
-                        ))}
-                      </div>
-                      <button
-                        onClick={() => handleNavClick('features')}
-                        className={cn(
-                          'flex items-center gap-1 mt-4 pt-4 border-t w-full text-sm font-medium transition-colors border-border text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300'
-                        )}
-                      >
-                        Explore all features
-                        <ArrowRight className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </NavigationMenuContent>
-                </NavigationMenuItem>
+        <nav aria-label="Sections" className="hidden items-center gap-1 lg:flex">
+          {sectionLinks('px-3 py-2 text-sm', 'text-blue-700 dark:text-blue-300')}
+        </nav>
 
-                {/* Workspaces Dropdown */}
-                <NavigationMenuItem>
-                  <NavigationMenuTrigger 
-                    className={cn(
-                      'bg-transparent hover:bg-transparent focus:bg-transparent data-[state=open]:bg-transparent px-3 py-2 text-sm font-medium transition-colors',
-                      textColor,
-                      textColorHover,
-                      activeSection === 'workspaces' && activeTextColor
-                    )}
-                  >
-                    Workspaces
-                  </NavigationMenuTrigger>
-                  <NavigationMenuContent>
-                    <div className="w-[320px] p-4 bg-popover">
-                      <div className="flex items-center gap-2 mb-3 pb-3 border-b border-border">
-                        <Layers className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
-                        <span className={cn(
-                          'font-semibold text-foreground'
-                        )}>
-                          Built-in Productivity
-                        </span>
-                      </div>
-                      <div className="space-y-2">
-                        {WORKSPACE_ITEMS.map((item) => (
-                          <button
-                            key={item.title}
-                            onClick={() => handleNavClick('workspaces')}
-                            className="flex items-start gap-3 w-full p-3 rounded-lg transition-colors text-left hover:bg-accent"
-                          >
-                            <div className="flex-shrink-0 w-10 h-10 rounded-lg flex items-center justify-center bg-indigo-50 dark:bg-indigo-900/30">
-                              <item.icon className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
-                            </div>
-                            <div>
-                              <div className={cn(
-                                'font-medium text-sm text-foreground'
-                              )}>
-                                {item.title}
-                              </div>
-                              <div className={cn(
-                                'text-xs mt-0.5 text-muted-foreground'
-                              )}>
-                                {item.description}
-                              </div>
-                            </div>
-                          </button>
-                        ))}
-                      </div>
-                      <button
-                        onClick={() => handleNavClick('workspaces')}
-                        className="flex items-center gap-1 mt-4 pt-4 border-t w-full text-sm font-medium transition-colors border-border text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300"
-                      >
-                        Explore workspaces
-                        <ArrowRight className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </NavigationMenuContent>
-                </NavigationMenuItem>
-
-                {/* Simple nav items */}
-                <NavigationMenuItem>
-                  <button
-                    onClick={() => handleNavClick('integrations')}
-                    className={cn(
-                      'px-3 py-2 text-sm font-medium transition-colors rounded-md',
-                      textColor,
-                      textColorHover,
-                      activeSection === 'integrations' && activeTextColor
-                    )}
-                  >
-                    Integrations
-                  </button>
-                </NavigationMenuItem>
-
-                <NavigationMenuItem>
-                  <button
-                    onClick={() => handleNavClick('pricing')}
-                    className={cn(
-                      'px-3 py-2 text-sm font-medium transition-colors rounded-md',
-                      textColor,
-                      textColorHover,
-                      activeSection === 'pricing' && activeTextColor
-                    )}
-                  >
-                    Pricing
-                  </button>
-                </NavigationMenuItem>
-              </NavigationMenuList>
-            </NavigationMenu>
-          </div>
-
-          {/* Desktop CTAs */}
-          <div className="hidden lg:flex items-center gap-3">
-            <Button 
-              variant="ghost" 
-              onClick={handleSignIn}
-              className={cn(
-                'font-medium',
-                textColor,
-                textColorHover
-              )}
-            >
-              Sign In
-            </Button>
-            <Button 
-              onClick={handleGetStarted}
-              variant="brand"
-              className="shadow-lg shadow-blue-500/25"
-            >
-              Get Started Free
-              <ArrowRight />
-            </Button>
-          </div>
-
-          {/* Mobile Menu Trigger */}
-          <div className="lg:hidden">
-            <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
-              <SheetTrigger asChild>
-                <Button 
-                  variant="ghost" 
-                  size="icon"
-                  className={textColor}
-                >
-                  <Menu className="h-6 w-6" />
-                  <span className="sr-only">Open menu</span>
-                </Button>
-              </SheetTrigger>
-              <SheetContent 
-                side="right" 
-                className="w-[300px] sm:w-[350px] flex flex-col bg-background"
-              >
-                {/* Mobile Header */}
-                <div className="flex items-center justify-between pb-4 border-b border-gray-200 dark:border-slate-700">
-                  <div className="flex items-center">
-                    <img
-                      src="/cover-nav.webp"
-                      alt="Itemize"
-                      className="h-8 w-auto dark:hidden"
-                      width={240}
-                      height={96}
-                      loading="lazy"
-                      decoding="async"
-                    />
-                    <img
-                      src="/cover_whitetext-nav.webp"
-                      alt=""
-                      aria-hidden="true"
-                      className="hidden h-8 w-auto dark:block"
-                      width={240}
-                      height={96}
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  </div>
-                </div>
-
-                {/* Mobile Nav Links */}
-                <nav className="flex-1 py-4 space-y-1 overflow-y-auto min-h-0">
-                  {[
-                    { id: 'features', label: 'Features' },
-                    { id: 'workspaces', label: 'Workspaces' },
-                    { id: 'integrations', label: 'Integrations' },
-                    { id: 'pricing', label: 'Pricing' },
-                  ].map((item) => (
-                    <button
-                      key={item.id}
-                      onClick={() => handleNavClick(item.id)}
-                      className={cn(
-                        'w-full flex items-center px-3 py-3 rounded-lg text-left font-medium transition-colors',
-                        activeSection === item.id
-                          ? 'bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400'
-                          : 'text-muted-foreground hover:bg-accent'
-                      )}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </nav>
-
-                {/* Mobile CTAs - Fixed at bottom */}
-                <div className="pt-4 pb-2 border-t border-gray-200 dark:border-slate-700 space-y-3 mt-auto">
-                  <Button 
-                    variant="outline" 
-                    onClick={() => {
-                      setIsMobileMenuOpen(false);
-                      handleSignIn();
-                    }}
-                    className="w-full border-border"
-                  >
-                    Sign In
+        <div className="flex items-center gap-1 sm:gap-2">
+          <Button asChild variant="ghost" size="sm" className="hidden font-semibold lg:inline-flex">
+            <Link to="/login">Sign in</Link>
+          </Button>
+          <Button asChild variant="brand" size="sm" className="font-semibold">
+            <Link to="/register?mode=trial">Start Solo Trial</Link>
+          </Button>
+          <Sheet open={isMenuOpen} onOpenChange={setIsMenuOpen}>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Open menu">
+                <Menu className="size-6" />
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="right" className="flex w-72 flex-col bg-background sm:w-80">
+              <SheetTitle className="sr-only">Menu</SheetTitle>
+              <SheetDescription className="sr-only">Homepage sections and account links</SheetDescription>
+              <Logo className="h-9 self-start" />
+              <nav aria-label="Sections" className="flex flex-1 flex-col gap-1 overflow-y-auto py-4">
+                {sectionLinks('px-3 py-3 text-base hover:bg-accent', 'bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300')}
+              </nav>
+              <div className="space-y-3 border-t border-border pt-4">
+                <SheetClose asChild>
+                  <Button asChild variant="outline" className="w-full">
+                    <Link to="/login">Sign in</Link>
                   </Button>
-                  <Button
-                    onClick={() => {
-                      setIsMobileMenuOpen(false);
-                      handleGetStarted();
-                    }}
-                    variant="brand"
-                    className="w-full"
-                  >
-                    Get Started Free
-                    <ArrowRight />
+                </SheetClose>
+                <SheetClose asChild>
+                  <Button asChild variant="brand" className="w-full">
+                    <Link to="/register?mode=trial">Start Solo Trial<ArrowRight aria-hidden="true" /></Link>
                   </Button>
-                </div>
-              </SheetContent>
-            </Sheet>
-          </div>
+                </SheetClose>
+              </div>
+            </SheetContent>
+          </Sheet>
         </div>
-      </nav>
+      </div>
     </header>
   );
-};
-
-export default LandingNav;
+}

@@ -36,7 +36,7 @@ describe('workspace share public shell', () => {
     expect(screen.getByText('Live')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Bring your work together' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Try Itemize' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Start Free Trial' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Start Solo Trial' })).toHaveAttribute(
       'href',
       '/register?mode=trial',
     );

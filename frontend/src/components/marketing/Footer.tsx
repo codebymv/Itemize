@@ -2,7 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Home, Book, Twitter, Github, Mail, ArrowUp, Palette, Activity, Globe } from 'lucide-react';
+import { Book, Twitter, Github, Mail, ArrowUp, Palette, Activity, Globe } from 'lucide-react';
 import { useAuthState } from '@/contexts/AuthContext';
 import { PUBLIC_SHELL_WIDTH } from '@/components/layout/PageContainer';
 import { cn } from '@/lib/utils';
@@ -55,7 +55,7 @@ const Footer: React.FC = () => {
               />
             </div>
             <p className="text-sm text-muted-foreground max-w-md">
-              Organize projects with AI-assisted tools.
+              Estimates, invoices and balances in one place.
             </p>
           </div>
 
@@ -63,16 +63,6 @@ const Footer: React.FC = () => {
           <div>
             <h3 className="text-sm font-medium mb-4">Quick Links</h3>
             <ul className="space-y-2">
-              <li>
-                {/* <Button 
-                  variant="ghost" 
-                  className="w-full justify-start pl-0 text-muted-foreground hover:text-foreground"
-                  onClick={() => handleNavigate('/')}
-                >
-                  <Home className="mr-2 h-4 w-4" />
-                  Home
-                </Button> */}
-              </li>
               {currentUser && (
                 <li>
                   <Button

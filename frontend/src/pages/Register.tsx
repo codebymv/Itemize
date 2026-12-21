@@ -122,6 +122,13 @@ function RegisterForm() {
     }
   };
 
+  // The Google window can close without telling us, so the button frees itself after a second.
+  useEffect(() => {
+    if (!googleLoading) return;
+    const timer = setTimeout(() => setGoogleLoading(false), 1000);
+    return () => clearTimeout(timer);
+  }, [googleLoading]);
+
   const handleGoogleLogin = () => {
     if (!acceptedTerms) {
       toast({
@@ -133,7 +140,6 @@ function RegisterForm() {
     }
     setGoogleLoading(true);
     googleSignIn(redirectTo, signupMode);
-    setTimeout(() => setGoogleLoading(false), 1000);
   };
 
   return (

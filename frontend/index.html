@@ -3,54 +3,51 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Itemize | The CRM That Works For You Not Against You</title>
-    <meta name="description" content="Itemize is a CRM with contacts, pipelines, scheduling, notes, and automations in one workspace - built to work for you, not against you." />
+    <title>Itemize | Quote a job, draft its invoice and see what&#39;s still owed</title>
+    <meta name="description" content="Turn an approved estimate into an invoice, record payments as they arrive, and know which customers need a follow-up. Try Solo free for 14 days, no card." />
     <link rel="canonical" href="https://itemize.cloud/home" />
     <link rel="icon" type="image/png" href="/icon.png" sizes="32x32" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Itemize | The CRM That Works For You Not Against You" />
-    <meta property="og:description" content="Itemize is a CRM with contacts, pipelines, scheduling, notes, and automations in one workspace." />
-    <meta property="og:url" content="https://itemize.cloud/" />
-    <meta property="og:image" content="https://itemize.cloud/screenshots/dashboard.webp" />
+    <meta property="og:title" content="Itemize | Quote a job, draft its invoice and see what&#39;s still owed" />
+    <meta property="og:description" content="Turn an approved estimate into an invoice, record payments as they arrive, and know which customers need a follow-up. Try Solo free for 14 days, no card." />
+    <meta property="og:url" content="https://itemize.cloud/home" />
+    <meta property="og:image" content="https://itemize.cloud/og-home.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Quote a job, draft its invoice and see what&#39;s still owed. The Itemize invoice list." />
+    <meta name="twitter:image" content="https://itemize.cloud/og-home.png" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Itemize | The CRM That Works For You Not Against You" />
-    <meta name="twitter:description" content="Itemize is a CRM with contacts, pipelines, scheduling, notes, and automations in one workspace." />
+    <meta name="twitter:title" content="Itemize | Quote a job, draft its invoice and see what&#39;s still owed" />
+    <meta name="twitter:description" content="Turn an approved estimate into an invoice, record payments as they arrive, and know which customers need a follow-up. Try Solo free for 14 days, no card." />
     <!-- Gleam/MixFade/FlashCore: fonts off LCP path -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=optional"
+      href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;600;700&display=optional"
       rel="stylesheet"
       id="app-fonts"
       media="print"
     />
     <noscript>
       <link
-        href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=optional"
+        href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;600;700&display=optional"
         rel="stylesheet"
       />
     </noscript>
-    <!-- No hero/screenshot preloads: mobile LCP is system-ui H1. -->
     <style>
       html,body{margin:0;background:hsl(220 13% 95%);color:hsl(222.2 84% 4.9%);color-scheme:light}
       html.dark,html.dark body{background:hsl(215 28% 21%);color:hsl(210 20% 98%);color-scheme:dark}
-      #lh-lcp-h1{
-        font-family:system-ui,-apple-system,Segoe UI,sans-serif!important;
-        font-size:clamp(2.15rem,7.5vw,3.4rem);
-        font-weight:700;
-        line-height:1.1;
-        letter-spacing:-0.02em;
-        color:hsl(222.2 84% 4.9%);
-        margin:0 auto 1.5rem;
-        max-width:40rem;
-        text-align:center;
-      }
-      html.dark #lh-lcp-h1{color:hsl(210 20% 98%)}
-      #lh-lcp-h1 .lh-accent{color:#2563eb}
-      html.dark #lh-lcp-h1 .lh-accent{color:#60a5fa}
     </style>
     <script>
       (function () {
+        /* The homepage draws after its script runs; ask for its first picture now so both arrive together. */
+        if (location.pathname === '/home') {
+          var hero = document.createElement('link');
+          hero.rel = 'preload';
+          hero.as = 'image';
+          hero.href = '/screenshots/' + (matchMedia('(max-width: 639px)').matches ? 'invoices-phone' : 'invoices') + '.webp';
+          document.head.appendChild(hero);
+        }
         var fonts = document.getElementById('app-fonts');
         if (fonts) {
           if (fonts.sheet) fonts.media = 'all';

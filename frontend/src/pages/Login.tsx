@@ -93,11 +93,16 @@ function LoginForm() {
     }
   };
 
+  // The Google window can close without telling us, so the button frees itself after a second.
+  useEffect(() => {
+    if (!googleLoading) return;
+    const timer = setTimeout(() => setGoogleLoading(false), 1000);
+    return () => clearTimeout(timer);
+  }, [googleLoading]);
+
   const handleGoogleLogin = () => {
     setGoogleLoading(true);
     googleSignIn(from);
-    // Reset loading state after a short delay if popup was closed without completing
-    setTimeout(() => setGoogleLoading(false), 1000);
   };
 
   return (

@@ -1,564 +1,242 @@
-import React, { useEffect, useState, lazy, Suspense } from 'react';
-import { Button } from "@/components/ui/button";
-import { useAuthState } from '@/contexts/AuthContext';
-import { LandingNav } from '@/components/marketing/LandingNav';
-import { useNavigate } from 'react-router-dom';
-import {
-  ArrowRight,
-  CheckCircle,
-  Users,
-  TrendingUp,
-  Calendar,
-  Zap,
-  Layers,
-  Shield,
-  Lock,
-  Cloud,
-  Key,
-  Sparkles,
-  CheckSquare,
-  StickyNote,
-  Archive,
-  Map,
-} from 'lucide-react';
-import Footer from '@/components/marketing/Footer';
-import FeatureShowcase from './home/components/FeatureShowcase';
-import { IntegrationGrid } from './home/components/IntegrationLogos';
-import PublicPricing from './home/components/PublicPricing';
-import AppScreenshot from './home/components/AppScreenshot';
-import { useRevealClass } from '@/hooks/useScrollReveal';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowRight, Check, CheckSquare, ChevronDown, Mail, StickyNote, Users } from 'lucide-react';
 
-const BackgroundClouds = lazy(() => import('@/components/ui/BackgroundClouds'));
-/* ═══════════════════════════════════════════════════════════════ */
-/* Reusable reveal wrapper for sections                           */
-/* ═══════════════════════════════════════════════════════════════ */
-const RevealSection = React.memo(function RevealSection({
-  children,
-  variant = 'fade-up' as const,
-  delay = 0,
-  className = '',
-}: {
-  children: React.ReactNode;
-  variant?: 'fade-up' | 'fade' | 'scale';
-  delay?: number;
-  className?: string;
-}) {
-  const reveal = useRevealClass(variant, { delay });
+import Footer from '@/components/marketing/Footer';
+import { LandingNav } from '@/components/marketing/LandingNav';
+import { PUBLIC_SHELL_WIDTH as SHELL } from '@/components/layout/PageContainer';
+import { Button } from '@/components/ui/button';
+import { useAuthState } from '@/contexts/AuthContext';
+import { cn } from '@/lib/utils';
+import ProductPicture from './home/components/ProductPicture';
+import PublicPricing from './home/components/PublicPricing';
+
+/** One sample job, followed through the real screens. The amounts agree across every picture on the page. */
+const STEPS = [
+  {
+    title: 'Get the estimate approved',
+    text: 'Price the job line by line, then record the customer’s approval.',
+    src: '/screenshots/estimate.webp',
+    alt: 'An accepted estimate for $1,840 with a Convert button',
+  },
+  {
+    title: 'Turn it into an invoice',
+    text: 'The customer, line items and total come with it. Nothing to retype.',
+    src: '/screenshots/invoice.webp',
+    alt: 'The invoice made from that estimate, with the same three line items',
+  },
+  {
+    title: 'Record what they paid',
+    text: 'Enter each payment as it arrives. Itemize works out what is left.',
+    src: '/screenshots/payment.webp',
+    alt: 'Recording a $900 payment, with $940 still due',
+  },
+];
+
+const JOB_RECORDS = [
+  { icon: Users, title: 'Contacts', text: 'Each customer’s details and recorded activity in one view.' },
+  { icon: StickyNote, title: 'Notes', text: 'Measurements, photos and decisions, with formatting that stays readable.' },
+  { icon: CheckSquare, title: 'Lists', text: 'What is left to do on each job. Archive it when you finish.' },
+];
+
+const QUESTIONS = [
+  {
+    question: 'Do I need a card to start?',
+    answer: 'No. The Solo trial runs for 14 days without a card and ends without a charge.',
+  },
+  {
+    question: 'What happens after 14 days?',
+    answer: 'Contacts, estimates and invoices pause, and your data stays in your account. You keep the free lists, notes and contact export.',
+  },
+  {
+    question: 'How do my customers pay me?',
+    answer: 'The way they do now. When a payment arrives by cash, check, bank transfer or card, record it and the balance updates. Itemize does not move the money.',
+  },
+  {
+    question: 'Can I send invoices from Itemize?',
+    answer: 'During the trial you prepare the invoice and download a PDF to send yourself. Sending from Itemize needs separate approval and a verified card.',
+  },
+  {
+    question: 'How do I get a paid plan?',
+    answer: <>Paid checkout is by invitation. Email <a href="mailto:support@itemize.cloud?subject=Paid%20plan%20request" className="font-semibold text-blue-700 underline underline-offset-4 dark:text-blue-300">support@itemize.cloud</a> and tell us about your work.</>,
+  },
+];
+
+function TrialButton({ className }: { className?: string }) {
   return (
-    <div ref={reveal.ref} className={`${reveal.className} ${className}`} style={reveal.style}>
-      {children}
+    <Button asChild variant="brand" size="lg" className={cn('text-base font-semibold', className)}>
+      <Link to="/register?mode=trial">Start Solo Trial<ArrowRight aria-hidden="true" /></Link>
+    </Button>
+  );
+}
+
+function SectionTitle({ id, title, children }: { id: string; title: string; children?: ReactNode }) {
+  return (
+    <div className="max-w-2xl">
+      <h2 id={id} className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">{title}</h2>
+      {children && <p className="mt-3 text-base leading-7 text-muted-foreground sm:text-lg">{children}</p>}
     </div>
   );
-});
+}
 
-const Home: React.FC = () => {
-  const { isAuthenticated, token, currentUser } = useAuthState();
+export default function Home() {
+  const { isAuthenticated } = useAuthState();
   const navigate = useNavigate();
-  const navigatedRef = React.useRef(false);
-  const [showClouds, setShowClouds] = useState(false);
-  const textColor = 'text-foreground';
-  const secondaryTextColor = 'text-muted-foreground';
-  const mutedTextColor = 'text-muted-foreground';
-  const cardBgColor = 'bg-card';
-  const cardBorderColor = 'border-border';
-  const accentGradient = 'bg-gradient-to-r from-blue-600 to-indigo-600';
-  const accentGradientHover = 'hover:from-blue-700 hover:to-indigo-700';
+  const navigatedRef = useRef(false);
 
-  // Auth redirect
   useEffect(() => {
     if (isAuthenticated && !navigatedRef.current) {
       navigatedRef.current = true;
       setTimeout(() => navigate('/', { replace: true }), 0);
     }
-  }, [currentUser, navigate, isAuthenticated, token]);
+  }, [navigate, isAuthenticated]);
 
-  // Defer the decoration, but keep section geometry stable for navigation links.
+  // The browser looks for the section before the page exists, so links like /home#pricing need a second try.
   useEffect(() => {
-    let done = false;
-    const enable = () => {
-      if (done) return;
-      done = true;
-      setShowClouds(true);
-      window.removeEventListener('scroll', onScroll);
-    };
-    const onScroll = () => {
-      if (window.scrollY > 24) enable();
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    const t = window.setTimeout(enable, 6000);
-    return () => {
-      window.clearTimeout(t);
-      window.removeEventListener('scroll', onScroll);
-    };
-  }, []);
-
-  const handleGetStarted = () => navigate('/register?mode=trial');
-
-  useEffect(() => {
-    if (window.location.hash !== '#pricing') return;
-    const frame = window.requestAnimationFrame(() => document.getElementById('pricing')?.scrollIntoView());
+    const id = window.location.hash.slice(1);
+    if (!id) return;
+    const frame = window.requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView());
     return () => window.cancelAnimationFrame(frame);
   }, []);
 
   return (
-    <div className="min-h-screen bg-background overflow-hidden relative">
-      {showClouds ? (
-        <Suspense fallback={null}>
-          <BackgroundClouds cloudCount={4} />
-        </Suspense>
-      ) : null}
-
-      {/* Ambient gradient orbs - fixed positions, no Math.random */}
-      <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden">
-        <div className="absolute -top-40 -right-40 w-[600px] h-[600px] rounded-full bg-blue-400 dark:bg-blue-600 opacity-[0.04] blur-[100px]" />
-        <div className="absolute top-[40%] -left-40 w-[500px] h-[500px] rounded-full bg-indigo-400 dark:bg-indigo-600 opacity-[0.04] blur-[100px]" />
-        <div className="absolute bottom-20 right-[20%] w-[400px] h-[400px] rounded-full bg-violet-300 dark:bg-violet-600 opacity-[0.03] blur-[100px]" />
-      </div>
-
-      {/* Noise texture */}
-      <div className="noise-overlay absolute inset-0 pointer-events-none z-0" />
-
+    <div className="min-h-screen overflow-x-clip bg-background">
       <LandingNav />
 
-      <div className="relative z-10">
+      <main>
+        <section id="hero" className={cn(SHELL, 'grid items-center gap-8 pb-12 pt-24 md:pb-20 md:pt-32 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.18fr)] lg:gap-10')}>
+          <div>
+            <h1 className="text-[2rem] font-bold leading-[1.1] tracking-tight text-foreground sm:text-5xl sm:leading-[1.1] lg:text-4xl lg:leading-[1.15] xl:text-5xl xl:leading-[1.1]">
+              Quote a job,{' '}
+              <span className="block text-blue-600 dark:text-blue-400">draft its invoice</span>{' '}
+              and see what’s still owed.
+            </h1>
+            <p className="mt-4 max-w-xl text-base leading-7 text-muted-foreground sm:mt-5 sm:text-lg sm:leading-8">
+              Turn an approved estimate into an invoice, record payments as they arrive, and know
+              which customers need a follow-up.
+            </p>
+            <div className="mt-6 flex flex-col gap-3 sm:mt-8 sm:flex-row">
+              <TrialButton />
+              <Button asChild variant="outline" size="lg" className="text-base font-semibold">
+                <a href="#how-it-works">See how it works</a>
+              </Button>
+            </div>
+            <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
+              {['14 days free', 'No credit card required', 'No automatic charge'].map(text => (
+                <li key={text} className="flex items-center gap-1.5">
+                  <Check aria-hidden="true" className="size-4 text-emerald-600 dark:text-emerald-400" />
+                  {text}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <ProductPicture
+            src="/screenshots/invoices.webp" width={1280} height={948}
+            phone={{ src: '/screenshots/invoices-phone.webp', width: 780, height: 1188 }}
+            alt="The Itemize invoice list. Dana Reyes owes $940 and Marcus Hill owes $620, both overdue."
+            caption="The Itemize invoice list, with sample customers"
+            priority
+          />
+        </section>
 
-        {/* SECTION 1: HERO - H1 owns mobile LCP (no opacity-0 entrance, screenshot desktop-only) */}
-        <section id="hero" className="pt-28 md:pt-40 pb-8 md:pb-8 min-h-[70vh] md:min-h-0 contain-layout" style={{ contain: 'layout' }}>
-          <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="text-center max-w-3xl mx-auto mb-12 md:mb-16">
-              <h1
-                id="lh-lcp-h1"
-                className={`font-bold tracking-tight ${textColor} mb-6`}
-                style={{
-                  fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
-                  fontSize: 'clamp(2.15rem, 7.5vw, 3.4rem)',
-                  fontWeight: 700,
-                  lineHeight: 1.1,
-                  maxWidth: '40rem',
-                  marginLeft: 'auto',
-                  marginRight: 'auto',
-                }}
-              >
-                Quote a job,{' '}
-                <span className="lh-accent inline-block whitespace-nowrap text-blue-600 dark:text-blue-400">
-                  draft its invoice
-                </span>
-                <br />
-                and see what&apos;s still owed.
-              </h1>
+        <section id="how-it-works" aria-labelledby="how-title" className="scroll-mt-16 border-y border-border bg-card py-14 md:py-20">
+          <div className={SHELL}>
+            <SectionTitle id="how-title" title="From quote to payment in three steps">
+              One sample job, shown in the real app.
+            </SectionTitle>
+            <ol className="mt-8 grid gap-10 md:mt-10 md:grid-cols-3 md:gap-6">
+              {STEPS.map((step, index) => (
+                <li key={step.title}>
+                  <ProductPicture src={step.src} width={960} height={720} alt={step.alt} />
+                  <h3 className="mt-4 flex items-center gap-2.5 text-lg font-semibold text-foreground">
+                    <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-full bg-blue-600 text-sm font-semibold text-white">{index + 1}</span>
+                    {step.title}
+                  </h3>
+                  <p className="mt-2 leading-7 text-muted-foreground">{step.text}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
 
-              <p className={`text-lg md:text-xl leading-relaxed ${secondaryTextColor} mb-10 max-w-2xl mx-auto`}>
-                Turn an approved estimate into an invoice. Record payments you receive elsewhere
-                and see which customers need a follow-up.
+        <section aria-labelledby="owed-title" className={cn(SHELL, 'grid items-center gap-8 py-14 md:py-20 lg:grid-cols-2 lg:gap-16')}>
+          <div>
+            <SectionTitle id="owed-title" title="Know who still owes you">
+              Every open invoice shows its balance and how late it is, so you know who to call first.
+            </SectionTitle>
+            <ul className="mt-6 space-y-3 text-foreground">
+              {['Overdue invoices show how many days late they are', 'Part payments leave the remaining balance', 'One filter shows only unpaid invoices'].map(text => (
+                <li key={text} className="flex items-start gap-2.5">
+                  <Check aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-blue-600 dark:text-blue-400" />
+                  {text}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <ProductPicture
+            src="/screenshots/balances.webp" width={1120} height={840}
+            alt="Three open invoices with their balances. Two are marked overdue by 6 and 10 days."
+          />
+        </section>
+
+        <section id="features" aria-labelledby="features-title" className="scroll-mt-16 border-t border-border bg-card py-14 md:py-20">
+          <div className={SHELL}>
+            <SectionTitle id="features-title" title="Everything about the job in one place">
+              Lists and notes are part of the free plan.
+            </SectionTitle>
+            <ul className="mt-8 grid gap-4 md:grid-cols-3">
+              {JOB_RECORDS.map(({ icon: Icon, title, text }) => (
+                <li key={title} className="rounded-xl border border-border bg-background p-5">
+                  <h3 className="flex items-center gap-2 text-base font-semibold text-foreground">
+                    <Icon aria-hidden="true" className="size-5 text-blue-600 dark:text-blue-400" />
+                    {title}
+                  </h3>
+                  <p className="mt-2 leading-7 text-muted-foreground">{text}</p>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <p className="text-muted-foreground">
+                <span className="font-semibold text-foreground">Also available:</span> booking pages, automations and connected accounts. Each needs separate access.
               </p>
-
-              <div className="flex flex-col sm:flex-row gap-4 justify-center mb-8">
-                <Button
-                  onClick={handleGetStarted}
-                  className={`rounded-xl px-8 py-6 ${accentGradient} ${accentGradientHover} text-white text-lg font-semibold shadow-xl shadow-blue-500/20 transition-all duration-300 hover:shadow-2xl hover:shadow-blue-500/30 hover:-translate-y-0.5`}
-                  size="lg"
-                >
-                  Start Solo Trial
-                  <ArrowRight className="h-5 w-5" />
-                </Button>
-              </div>
-
-              <div className="flex flex-wrap gap-6 justify-center">
-                {['14-day Solo trial', 'No credit card required', 'No automatic charge'].map((text) => (
-                  <span key={text} className={`flex items-center gap-2 text-sm font-medium ${mutedTextColor}`}>
-                    <CheckCircle className="h-4 w-4 text-emerald-500" />
-                    {text}
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            {/* Desktop-only product shot - hidden on mobile so it cannot steal LCP. */}
-            <div className="hidden md:block screenshot-perspective max-w-5xl mx-auto">
-              <AppScreenshot
-                label="Dashboard"
-                sublabel="Dashboard view"
-                accentFrom="from-blue-500"
-                accentTo="to-indigo-600"
-                showChrome={true}
-                aspectRatio="aspect-[16/10]"
-                className="screenshot-tilt"
-                src="/screenshots/dashboard.webp"
-                priority={false}
-                alt="Itemize Dashboard Screenshot"
-              />
+              <Button asChild variant="outline" size="sm" className="self-start sm:self-auto">
+                <a href="mailto:support@itemize.cloud?subject=Access%20request"><Mail aria-hidden="true" />Ask about access</a>
+              </Button>
             </div>
           </div>
         </section>
 
-        {/* SECTION 2: PROBLEM STATEMENT */}
-        <section
-          id="problem"
-          className="py-20 md:py-32"
-          style={{ contain: 'layout style' }}
-        >
-          <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
-            <RevealSection>
-              <div className="text-center mb-16">
-                <p className="text-sm font-bold uppercase tracking-widest text-red-500 dark:text-red-400 mb-4">
-                  Sound familiar?
-                </p>
-                <h2 className={`landing-heading text-3xl md:text-4xl lg:text-5xl font-extrabold ${textColor}`}>
-                  Stop juggling disconnected tools
-                </h2>
-              </div>
-            </RevealSection>
-
-            {/* 
-              On mobile: horizontal scroll-snap carousel (single card visible at a time).
-              On md+: standard 3-column grid.
-            */}
-            <div className="relative mb-16">
-              {/* Scroll track */}
-              <div
-                id="pain-carousel"
-                className="flex md:grid md:grid-cols-3 gap-5 md:gap-8
-                           overflow-x-auto md:overflow-x-visible
-                           scroll-snap-x mandatory md:scroll-snap-type-none
-                           pb-4 md:pb-0
-                           -mx-4 px-4 md:mx-0 md:px-0"
-                style={{
-                  scrollSnapType: 'x mandatory',
-                  WebkitOverflowScrolling: 'touch',
-                  scrollbarWidth: 'none',
-                  msOverflowStyle: 'none',
-                }}
-              >
-                {[
-                  {
-                    title: 'Scattered Data',
-                    desc: 'Customer info spread across spreadsheets, emails, and sticky notes. Nothing connects.',
-                    gradient: 'from-red-500 to-orange-500',
-                    image: '/illustrations/scattered-data.png',
-                  },
-                  {
-                    title: 'Tool Overload',
-                    desc: 'Paying for CRM + calendar + forms + automation separately. Stitching them together is a nightmare.',
-                    gradient: 'from-orange-500 to-amber-500',
-                    image: '/illustrations/tool-overload.png',
-                  },
-                  {
-                    title: 'No Clear Picture',
-                    desc: "Can't see your pipeline, contacts, and tasks in one view. Decisions are based on gut, not data.",
-                    gradient: 'from-amber-500 to-yellow-500',
-                    image: '/illustrations/no-clear-picture.png',
-                  },
-                ].map((pain, i) => (
-                  <div
-                    key={i}
-                    className={`
-                      flex-shrink-0 w-[82vw] sm:w-[72vw] md:w-auto
-                      relative ${cardBgColor} rounded-3xl border ${cardBorderColor}
-                      overflow-hidden h-full group
-                      hover:shadow-xl hover:-translate-y-1 transition-[transform,box-shadow] duration-300
-                      flex flex-col
-                    `}
-                    style={{ scrollSnapAlign: 'center' }}
-                  >
-                    <div className="relative h-48 sm:h-56 w-full overflow-hidden bg-slate-900 border-b border-black/5 dark:border-white/5">
-                      <img
-                        src={pain.image}
-                        alt={pain.title}
-                        className="w-full h-full object-cover grayscale contrast-125 brightness-90 transition-transform duration-700 group-hover:scale-105 opacity-95 group-hover:opacity-100 mix-blend-luminosity"
-                        loading="lazy"
-                      />
-                      <div className="absolute inset-0 bg-slate-500/30 mix-blend-multiply pointer-events-none" />
-                      <div className="absolute inset-0 bg-gradient-to-t from-white via-white/40 to-transparent dark:from-slate-800 dark:via-slate-800/40" />
-                    </div>
-                    <div className="p-8 pt-6 flex-1 relative z-10 flex flex-col">
-                      <div className={`w-12 h-1 rounded-full bg-gradient-to-r ${pain.gradient} mb-6`} />
-                      <h3 className={`landing-heading text-xl font-bold ${textColor} mb-3`}>{pain.title}</h3>
-                      <p className={`${secondaryTextColor} leading-relaxed flex-1`}>{pain.desc}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Mobile-only dot indicators */}
-              <div className="flex justify-center gap-2 mt-4 md:hidden">
-                {[0, 1, 2].map((i) => (
-                  <button
-                    key={i}
-                    aria-label={`Go to slide ${i + 1}`}
-                    onClick={() => {
-                      const el = document.getElementById('pain-carousel');
-                      if (el) el.scrollTo({ left: i * el.offsetWidth * 0.82, behavior: 'smooth' });
-                    }}
-                    className={`min-h-6 min-w-6 p-2 flex items-center justify-center rounded-full transition-all duration-300 ${
-                      'hover:bg-blue-500/10 dark:hover:bg-blue-400/10'
-                    }`}
-                  >
-                    <span
-                      className={`block w-2 h-2 rounded-full ${
-                        'bg-gray-300 hover:bg-blue-500 dark:bg-slate-600 dark:hover:bg-blue-400'
-                      }`}
-                    />
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <RevealSection>
-              <div className="text-center">
-                <p className={`text-xl font-semibold ${textColor}`}>
-                  There's a better way <span className="landing-gradient-text font-bold">↓</span>
-                </p>
-              </div>
-            </RevealSection>
-          </div>
-        </section>
-
-
-
-        {/* ═══════════════════════════════════════════════════════════════ */}
-        {/* SECTION 4: WORKSPACES DIFFERENTIATOR                           */}
-        {/* ═══════════════════════════════════════════════════════════════ */}
-        <section id="workspaces" className="py-20 md:py-32 bg-gradient-to-br from-blue-50/80 to-indigo-50/80 dark:from-blue-950/30 dark:to-slate-900" style={{ contain: 'layout style' }}>
-          <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
-              {/* Screenshot */}
-              <RevealSection variant="fade-up" delay={0} className="order-2 lg:order-1">
-                <div className="screenshot-perspective">
-                  <AppScreenshot
-                    label="Workspaces"
-                    sublabel="Private lists and notes"
-                    accentFrom="from-blue-500"
-                    accentTo="to-indigo-600"
-                    showChrome={true}
-                    className="screenshot-tilt"
-                    src="/screenshots/workspaces.png"
-                    alt="Itemize Workspaces Screenshot"
-                  />
-                </div>
-              </RevealSection>
-
-              {/* Content */}
-              <RevealSection variant="fade-up" delay={150} className="order-1 lg:order-2">
-                <div>
-                  {/* Category Header */}
-                  <div className="flex items-center gap-4 mb-6">
-                    <div className="flex flex-shrink-0 items-center justify-center w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-500 shadow-lg shadow-blue-500/20">
-                      <Map className="h-6 w-6 text-white" />
-                    </div>
-                    <h2 className={`text-xl md:text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r ${accentGradient}`}>
-                      Workspaces
-                    </h2>
-                  </div>
-
-                  <h2 className={`landing-heading text-3xl md:text-4xl lg:text-5xl font-extrabold ${textColor} mb-6 leading-tight`}>
-                    Plan your next job on the{' '}
-                    <span className={`bg-clip-text text-transparent ${accentGradient}`}>Workspace Canvas</span>
-                  </h2>
-                  <p className={`text-lg leading-relaxed ${secondaryTextColor} mb-8`}>
-                    Start with private lists and notes. Keep the next step for each project in view.
-                  </p>
-                  <ul className="space-y-5 mb-10">
-                    {[
-                      { icon: CheckSquare, text: 'Lists for project tasks and follow-ups' },
-                      { icon: StickyNote, text: 'Rich notes with formatting and media' },
-                      { icon: Archive, text: 'Archive completed projects' },
-                      { icon: Sparkles, text: 'Search your workspace' },
-                    ].map((item, i) => (
-                      <li key={i} className="flex items-center gap-4">
-                        <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-900/30 flex items-center justify-center flex-shrink-0">
-                          <item.icon className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-                        </div>
-                        <span className={`${textColor} font-medium`}>{item.text}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <Button
-                    onClick={() => navigate('/register?mode=free')}
-                    className={`rounded-xl px-6 py-5 ${accentGradient} ${accentGradientHover} text-white font-semibold shadow-lg shadow-blue-500/25 transition-all duration-300 hover:shadow-xl hover:shadow-blue-500/30 hover:-translate-y-0.5`}
-                  >
-                    Try Workspaces Free
-                    <ArrowRight />
-                  </Button>
-                </div>
-              </RevealSection>
-            </div>
-          </div>
-        </section>
-
-        {/* ═══════════════════════════════════════════════════════════════ */}
-        {/* SECTION 5: FEATURE DEEP-DIVES                                  */}
-        {/* Screenshot-based showcases with scroll reveal                  */}
-        {/* ═══════════════════════════════════════════════════════════════ */}
-        <section id="features" className="py-20 md:py-32" style={{ contain: 'layout style' }}>
-          <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8">
-            <RevealSection>
-              <div className="text-center mb-20">
-                <p className="text-sm font-bold uppercase tracking-widest text-blue-600 dark:text-blue-400 mb-4">
-                  Features
-                </p>
-                <h2 className={`landing-heading text-3xl md:text-4xl lg:text-5xl font-extrabold ${textColor} mb-5`}>
-                  Keep track of each job
-                </h2>
-                <p className={`max-w-2xl mx-auto text-lg ${secondaryTextColor}`}>
-                  Try contacts, estimates and invoice drafts with Solo. Booking, automation and integrations require separate access.
-                </p>
-              </div>
-            </RevealSection>
-
-              <div className="space-y-28 md:space-y-36">
-                {/* Feature 1: Contact Management */}
-                <FeatureShowcase
-                  reverse={false}
-                  badge={{ icon: Users, label: 'Contact Management', color: 'from-blue-500 to-cyan-500' }}
-                  title="Customer details in one view"
-                  description="Review contact details and recorded activity together."
-                  features={['5,000 contacts on Solo or 25,000 on Studio', 'Activity timeline and interaction history', 'Smart tags and segmentation', 'CSV import and bulk operations']}
-                  screenshot={{ label: 'Contacts', sublabel: 'Full contact management with search and filters', accentFrom: 'from-blue-500', accentTo: 'to-cyan-500', src: '/screenshots/contacts.png' }}
-                />
-
-                {/* Feature 2: Sales Pipelines */}
-                <FeatureShowcase
-                  reverse={true}
-                  badge={{ icon: TrendingUp, label: 'Sales Pipelines', color: 'from-emerald-500 to-teal-500' }}
-                  title="Visual deal tracking that makes sense"
-                  description="Move deals through stages and spot what needs attention."
-                  features={['Drag-and-drop Kanban boards', 'Custom pipeline stages and deal values', 'Deal values and probabilities', 'Won and lost deals']}
-                  screenshot={{ label: 'Pipelines', sublabel: 'Kanban board with drag-and-drop deal management', accentFrom: 'from-emerald-500', accentTo: 'to-teal-500', src: '/screenshots/pipelines.png' }}
-                />
-
-                {/* Feature 3: Calendars & Booking */}
-                <FeatureShowcase
-                  reverse={false}
-                  badge={{ icon: Calendar, label: 'Calendars & Booking', color: 'from-orange-500 to-amber-500' }}
-                  title="Let clients book, you stay focused"
-                  description="Share available times and review incoming bookings."
-                  features={['Online booking pages with custom slugs', 'Availability windows', 'Booking details', 'Buffer times and daily limits']}
-                  screenshot={{ label: 'Calendars', sublabel: 'Booking calendar management and scheduling', accentFrom: 'from-orange-500', accentTo: 'to-amber-500', src: '/screenshots/calendars.png' }}
-                />
-
-                {/* Feature 4: Automations */}
-                <FeatureShowcase
-                  reverse={true}
-                  badge={{ icon: Zap, label: 'Automations', color: 'from-pink-500 to-rose-500' }}
-                  title="Plan your follow-up"
-                  description="Workflow options depend on your plan and connected services."
-                  features={['Visual drag-and-drop workflow builder', 'Contact updates', 'Task creation']}
-                  screenshot={{ label: 'Automations', sublabel: 'Visual workflow builder with drag-and-drop nodes', accentFrom: 'from-pink-500', accentTo: 'to-rose-500', src: '/screenshots/automations.png' }}
-                />
-              </div>
-          </div>
-        </section>
-
-        {/* ═══════════════════════════════════════════════════════════════ */}
-        {/* SECTION 6: INTEGRATIONS                                        */}
-        {/* Real brand logos in a grid                                     */}
-        {/* ═══════════════════════════════════════════════════════════════ */}
-        <section id="integrations" className="pt-20 md:pt-32 pb-10 md:pb-16 bg-card/60" style={{ contain: 'layout style' }}>
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-            <RevealSection>
-              <div className="text-center mb-16">
-                <p className="text-sm font-bold uppercase tracking-widest text-blue-600 dark:text-blue-400 mb-4">
-                  Integrations
-                </p>
-                <h2 className={`landing-heading text-3xl md:text-4xl font-extrabold ${textColor} mb-5`}>
-                  Optional connections
-                </h2>
-                <p className={`max-w-xl mx-auto text-lg ${secondaryTextColor}`}>
-                  Availability depends on workspace setup and provider access. Stripe handles Itemize subscriptions. Record customer payments manually.
-                </p>
-              </div>
-            </RevealSection>
-
-            <RevealSection variant="fade-up" delay={150}>
-              <IntegrationGrid />
-            </RevealSection>
-          </div>
-        </section>
-
-        {/* ═══════════════════════════════════════════════════════════════ */}
-        {/* SECTION 7: TRUST & SECURITY                                    */}
-        {/* ═══════════════════════════════════════════════════════════════ */}
-        {/*
-          <section id="security" className="py-20 md:py-28" style={{ contain: 'layout style' }}>
-            <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-              <RevealSection>
-                <div className="text-center mb-14">
-                  <h2 className={`landing-heading text-3xl md:text-4xl font-extrabold ${textColor} mb-4`}>
-                    Your data, protected
-                  </h2>
-                  <p className={`max-w-xl mx-auto text-lg ${secondaryTextColor}`}>
-                    Security isn't an afterthought -- it's built into everything we do.
-                  </p>
-                </div>
-              </RevealSection>
-
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-                {[
-                  { icon: Lock, label: '256-bit Encryption', desc: 'End-to-end data protection' },
-                  { icon: Shield, label: 'GDPR Ready', desc: 'Full compliance built in' },
-                  { icon: Cloud, label: '99.9% Uptime', desc: 'Reliable infrastructure' },
-                  { icon: Key, label: 'Secure Auth', desc: 'OAuth2 and 2FA support' },
-                ].map((item, i) => (
-                  <RevealSection key={i} variant="fade-up" delay={i * 80}>
-                    <div className={`text-center p-6 rounded-2xl ${cardBgColor} border ${cardBorderColor} transition-shadow duration-300 hover:shadow-md`}>
-                      <div className="w-14 h-14 rounded-2xl bg-emerald-50 dark:bg-emerald-900/20 flex items-center justify-center mx-auto mb-4">
-                        <item.icon className="h-7 w-7 text-emerald-600 dark:text-emerald-400" />
-                      </div>
-                      <h3 className={`font-bold ${textColor} mb-1`}>{item.label}</h3>
-                      <p className={`text-sm ${mutedTextColor}`}>{item.desc}</p>
-                    </div>
-                  </RevealSection>
-                ))}
-              </div>
-            </div>
-          </section>
-        */}
-
-        {/* ═══════════════════════════════════════════════════════════════ */}
-        {/* SECTION 8: PRICING                                             */}
-        {/* ═══════════════════════════════════════════════════════════════ */}
         <PublicPricing />
 
-        {/* ═══════════════════════════════════════════════════════════════ */}
-        {/* SECTION 9: FINAL CTA                                           */}
-        {/* Full-bleed gradient with strong presence                       */}
-        {/* ═══════════════════════════════════════════════════════════════ */}
-        <section id="cta" className="py-24 md:py-36 relative overflow-hidden" style={{ contain: 'layout style' }}>
-          {/* Gradient background accent */}
-          <div className="absolute inset-0 bg-gradient-to-br from-blue-50 via-indigo-50 to-violet-50 dark:from-blue-950/50 dark:via-indigo-950/50 dark:to-violet-950/50" />
-
-          <div className="relative max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-            <RevealSection>
-              <h2 className={`landing-heading text-3xl md:text-4xl lg:text-5xl font-extrabold ${textColor} mb-6 leading-tight md:whitespace-nowrap`}>
-                Ready to simplify <br className="block md:hidden" /><span className="text-blue-600 dark:text-blue-400">your business?</span>
-              </h2>
-              <p className={`text-lg md:text-xl ${secondaryTextColor} mb-10 max-w-2xl mx-auto leading-relaxed`}>
-                Keep estimates, invoices and balances together.
-                Try Solo for 14 days.
-              </p>
-              <Button
-                onClick={handleGetStarted}
-                className={`rounded-xl px-10 py-7 ${accentGradient} ${accentGradientHover} text-white text-lg font-semibold shadow-xl shadow-blue-500/25 transition-all duration-300 hover:shadow-2xl hover:shadow-blue-500/35 hover:-translate-y-0.5`}
-                size="lg"
-              >
-                Start Solo Trial
-                <ArrowRight className="h-5 w-5" />
-              </Button>
-              <p className={`mt-6 text-sm ${mutedTextColor}`}>
-                No card required. Your trial ends without a charge.
-              </p>
-            </RevealSection>
+        <section id="questions" aria-labelledby="questions-title" className="scroll-mt-16 border-y border-border bg-card py-14 md:py-20">
+          <div className={cn(SHELL, 'grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-16')}>
+            <SectionTitle id="questions-title" title="Questions" />
+            <div className="divide-y divide-border border-y border-border">
+              {QUESTIONS.map(({ question, answer }) => (
+                <details key={question} className="group">
+                  <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 rounded-md py-4 font-semibold text-foreground hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:text-blue-300 [&::-webkit-details-marker]:hidden">
+                    {question}
+                    <ChevronDown aria-hidden="true" className="size-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+                  </summary>
+                  <p className="max-w-2xl pb-5 leading-7 text-muted-foreground">{answer}</p>
+                </details>
+              ))}
+            </div>
           </div>
         </section>
 
-        {/* ═══════════════════════════════════════════════════════════════ */}
-        {/* FOOTER                                                         */}
-        {/* ═══════════════════════════════════════════════════════════════ */}
-        <Footer />
+        <section aria-labelledby="start-title" className="py-14 text-center md:py-20">
+          <div className={SHELL}>
+            <h2 id="start-title" className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Try it on your next job</h2>
+            <p className="mx-auto mt-3 max-w-xl text-base leading-7 text-muted-foreground sm:text-lg">
+              Quote it, draft the invoice and see the balance. 14 days, no card.
+            </p>
+            <TrialButton className="mt-6 w-full sm:w-auto" />
+          </div>
+        </section>
+      </main>
 
-      </div>
+      <Footer />
     </div>
   );
-};
-
-export default React.memo(Home);
+}

@@ -183,7 +183,7 @@ export function PublicProductCTA() {
           </p>
         </div>
         <Button asChild className="sm:shrink-0">
-          <a href="/register?mode=trial">Start Free Trial</a>
+          <a href="/register?mode=trial">Start Solo Trial</a>
         </Button>
       </div>
     </BrandedPublicCard>

@@ -82,19 +82,3 @@ export function useScrollSpy({ sectionIds, offset = 100, throttleMs = 100 }: Use
 
   return activeSection;
 }
-
-/**
- * Smooth scroll to a section by ID
- */
-export function scrollToSection(id: string, offset: number = 80) {
-  const element = document.getElementById(id);
-  if (!element) return;
-
-  const elementPosition = element.getBoundingClientRect().top + window.pageYOffset;
-  const offsetPosition = elementPosition - offset;
-
-  window.scrollTo({
-    top: offsetPosition,
-    behavior: 'smooth'
-  });
-}
