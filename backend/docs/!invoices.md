@@ -12,13 +12,27 @@ You can prepare invoices during the trial and on a paid plan. Emailing them to c
 
 On a paid plan, check the recipient and total before choosing **Send**. Saving the draft alone leaves it private.
 
+New invoices start with the currency, payment terms, notes and footer saved under **Payments** in **Settings**. You can change them on each invoice.
+
 After a trial or plan ends, your invoices stay open to read and download.
+
+## Follow up on what’s owed
+
+On a paid plan, open the menu beside an unpaid invoice and choose **Send Reminder**. The message already names the balance and due date, and the invoice is attached. Read it, change it if you like, then send. Reminders go out only when you send them.
+
+**Resend** sends the same invoice again. **Duplicate** starts a new draft from it, dated today. A paid or overdue invoice can no longer be changed, so duplicate it when you need a new version.
+
+Estimates have the same **Resend**, **Duplicate** and **Download PDF** choices.
 
 ## Tax and payment
 
 Use **Add tax** to set a rate for the invoice. For example, 11% of $5,000 is $550. The editor keeps the rate when you reopen the invoice.
 
 Record payments you’ve already received to update the balance. Recording a manual payment does not move money. Review the paid, outstanding and overdue amounts before following up.
+
+## Export your records
+
+Choose **Export CSV** on Invoices or Payments. The file holds every row that matches your search and filters, ready for a spreadsheet or your accountant.
 
 ## Next
 

@@ -97,6 +97,17 @@ describe('PdfLibInvoiceRenderer', () => {
     }
   });
 
+  it('sets amounts in figures that sit on the line', async () => {
+    const embed = jest.spyOn(PDFDocument.prototype, 'embedFont');
+    try {
+      await renderer.render(snapshot());
+      expect(embed.mock.calls.length).toBeGreaterThanOrEqual(3);
+      for (const [, options] of embed.mock.calls) expect(options?.features).toMatchObject({ lnum: true });
+    } finally {
+      embed.mockRestore();
+    }
+  });
+
   it('titles an estimate as an estimate and leaves invoice wording off it', async () => {
     const drawn: string[] = [];
     const drawText = PDFPage.prototype.drawText;

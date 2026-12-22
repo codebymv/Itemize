@@ -161,9 +161,11 @@ export class PdfLibInvoiceRenderer implements InvoicePdfRenderer {
       this.assets.itemize(),
       this.assets.businessLogo(business.logo_url || settings.logo_url),
     ]);
-    const regular = await document.embedFont(fontAssets.regular, { subset: true });
-    const semibold = await document.embedFont(fontAssets.semibold, { subset: true });
-    const bold = await document.embedFont(fontAssets.bold, { subset: true });
+    // Raleway's default figures hang below the line; its lining set keeps amounts level.
+    const face = { subset: true, features: { lnum: true } };
+    const regular = await document.embedFont(fontAssets.regular, face);
+    const semibold = await document.embedFont(fontAssets.semibold, face);
+    const bold = await document.embedFont(fontAssets.bold, face);
     const itemizeIcon = await this.embedImage(document, itemizeAssets.icon);
     const itemizeWordmark = await this.embedImage(document, itemizeAssets.wordmark);
     const businessLogo = await this.embedImage(document, businessLogoAsset);
