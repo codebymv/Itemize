@@ -881,6 +881,10 @@ import { PageLoading } from '@/components/ui/page-loading'
 Use these only for initial source acquisition. A background refresh preserves
 the current content and exposes busy state on its owning region and action.
 
+What stands in for content is the size of that content. A card that will appear
+above another keeps its place with a `Skeleton` from the first frame, so nothing a
+person is about to press moves. Keep a page's total layout shift under 0.1.
+
 ---
 
 ## Usage Guidelines
@@ -969,6 +973,11 @@ Or use the built-in shadcn/ui component that handles theme automatically:
 All text uses Raleway, set once in `src/index.css`. Never set the font on a page
 or component. Only weights 400, 600 and 700 load. Text is 12px or larger; smaller
 sizes are only for count badges, keyboard hints and canvas marks.
+
+The files ship with the app, never from a font host. Until they arrive the page is
+drawn in `Raleway Fallback`, which is Arial at Raleway's width and line height, so
+nothing moves when they do. Numbers use Raleway's lining figures everywhere; do not
+turn `lnum` off, because its default figures hang below the line and blur amounts.
 
 ```tsx
 // Body text

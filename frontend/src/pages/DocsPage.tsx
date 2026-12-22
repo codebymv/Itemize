@@ -35,6 +35,9 @@ import { cn } from '@/lib/utils';
 import { useAuthState } from '@/contexts/AuthContext';
 import { useLaunch } from '@/contexts/launch-access';
 
+/** The page already has its h1, so an article's own headings each sit one level below. */
+const ARTICLE_HEADINGS = { h1: 'h2', h2: 'h3', h3: 'h4', h4: 'h5' } as const;
+
 const DocsPage: React.FC = () => {
   const { '*': docPath } = useParams<{ '*': string }>();
   const { currentUser } = useAuthState();
@@ -319,9 +322,9 @@ const DocsPage: React.FC = () => {
     <div
       className="prose prose-lg max-w-none dark:prose-invert px-4 sm:px-6 py-4
         prose-headings:text-foreground prose-headings:font-bold
-        prose-h1:text-4xl prose-h1:mb-4
-        prose-h2:text-2xl prose-h2:mt-8 prose-h2:mb-4
-        prose-h3:text-xl prose-h3:mt-6 prose-h3:mb-3
+        prose-h2:text-4xl prose-h2:mt-0 prose-h2:mb-4
+        prose-h3:text-2xl prose-h3:mt-8 prose-h3:mb-4
+        prose-h4:text-xl prose-h4:mt-6 prose-h4:mb-3
         prose-p:text-muted-foreground prose-p:leading-relaxed prose-p:my-4
         prose-a:text-icon-accent prose-a:no-underline hover:prose-a:underline
         prose-strong:text-foreground prose-strong:font-semibold
@@ -336,7 +339,7 @@ const DocsPage: React.FC = () => {
         prose-td:border-border
         prose-hr:border-border prose-hr:my-8"
     >
-      <ReactMarkdown remarkPlugins={[remarkGfm]}>
+      <ReactMarkdown remarkPlugins={[remarkGfm]} components={ARTICLE_HEADINGS}>
         {scoped ? trimHelpContent(markdownContent, access.has) : markdownContent}
       </ReactMarkdown>
     </div>

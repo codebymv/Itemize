@@ -1,4 +1,4 @@
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import { visualizer } from "rollup-plugin-visualizer"
 import path from 'path'
@@ -21,9 +21,25 @@ const devProxy = (target: string) => ({
   },
 });
 
+/** The two weights every first screen draws with, asked for before the stylesheet names them. */
+const preloadFonts = (): Plugin => ({
+  name: 'preload-fonts',
+  transformIndexHtml: {
+    order: 'post',
+    handler: (_html, { bundle }) => Object.keys(bundle ?? {})
+      .filter((file) => /raleway-latin-(400|700)-normal-[\w-]+\.woff2$/.test(file))
+      .map((file) => ({
+        tag: 'link',
+        attrs: { rel: 'preload', as: 'font', type: 'font/woff2', href: `/${file}`, crossorigin: true },
+        injectTo: 'head-prepend' as const,
+      })),
+  },
+});
+
 export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
+    preloadFonts(),
     mode === 'production' && process.env.ANALYZE === 'true'
       ? visualizer({ open: true, filename: 'dist/stats.html' })
       : null

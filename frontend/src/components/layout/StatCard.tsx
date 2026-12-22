@@ -38,8 +38,9 @@ export const StatCard = memo(({
           <div className="flex items-center gap-3" data-stat-card-row>
             <Skeleton className="w-10 h-10 rounded-full" data-stat-card-icon />
             <div className="min-w-0 flex-1" data-stat-card-content>
-              <Skeleton className="h-4 w-24 mb-2" />
+              <Skeleton className="mb-1 h-4 w-24" />
               <Skeleton className="h-8 w-16" />
+              {description && <Skeleton className="mt-1 h-4 w-20" />}
             </div>
           </div>
         </CardContent>

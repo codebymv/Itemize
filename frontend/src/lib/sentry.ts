@@ -1,6 +1,8 @@
 import * as Sentry from '@sentry/react';
 import { safeEvent } from './safe-event';
 
+export const captureError = (error: unknown) => { Sentry.captureException(error); };
+
 export const initSentry = () => {
   const sentryDsn = import.meta.env.VITE_SENTRY_DSN;
   const environment = import.meta.env.MODE || 'production';

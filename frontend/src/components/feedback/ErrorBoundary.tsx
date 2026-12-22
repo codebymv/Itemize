@@ -1,7 +1,7 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FatalErrorState } from '@/components/feedback/FatalErrorState';
-import { importOptional } from '@/lib/optionalImport';
+import { reportError } from '@/lib/monitoring';
 
 interface Props {
   children: ReactNode;
@@ -35,14 +35,7 @@ class ErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
-    // Keep Sentry off the marketing critical path (dynamic import only on error).
-    void importOptional(() => import('@sentry/react')).then((Sentry) => {
-      Sentry?.captureException(error, {
-        captureContext: {
-          extra: { componentStack: errorInfo.componentStack },
-        },
-      });
-    }).catch(() => {});
+    void reportError(error);
 
     // Log the error to console (always, even in production)
     console.error('ErrorBoundary caught an error:', error, errorInfo);

@@ -223,7 +223,7 @@ function AccountInfo({
   const { pending: isLoading, run: runUpgrade } = useSingleFlightAction();
   const [plansOpen, setPlansOpen] = useState(plansRequested);
   const plansContentRef = useRef<HTMLDivElement>(null);
-  const { data: usageStats } = useUsageStats();
+  const { data: usageStats, isLoading: usageLoading } = useUsageStats();
   // Export and delete fit in a column. A live paid plan adds a third action, which takes the full row,
   // unless the column beside it is short: a workspace that only counts emails has room to stack all three.
   const manageNeedsRow = useManageSubscription().available && access.legacy;
@@ -319,6 +319,14 @@ function AccountInfo({
 
       <SettingsStack fill={manageNeedsRow}>
         {/* Usage Statistics */}
+        {usageLoading && (
+          <Card aria-busy="true">
+            <CardHeader>
+              <SettingsSectionTitle icon={Gauge}>Current Usage</SettingsSectionTitle>
+            </CardHeader>
+            <CardContent surface="inset"><Skeleton className="h-28" /></CardContent>
+          </Card>
+        )}
         {usageStats && (
           <Card>
             <CardHeader>

@@ -26,4 +26,18 @@ describe('PageTitle', () => {
     fireEvent.click(screen.getByText('Home link'));
     expect(document.title).toBe('Itemize | Home title');
   });
+
+  it('returns to the home title when the server had already named the first page', () => {
+    document.title = 'Help | Itemize';
+    document.documentElement.dataset.homeTitle = 'Itemize | Home title';
+    render(
+      <MemoryRouter initialEntries={['/help']}>
+        <PageTitle />
+        <Link to="/home">Home link</Link>
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByText('Home link'));
+    expect(document.title).toBe('Itemize | Home title');
+    delete document.documentElement.dataset.homeTitle;
+  });
 });

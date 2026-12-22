@@ -53,7 +53,7 @@ export function SubscriptionStatus() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-32">
+      <div className="flex h-36 items-center justify-center">
         <Spinner size="md" variant="brand" />
       </div>
     );

@@ -10,8 +10,8 @@ export function securityHeaders(html, production = process.env.NODE_ENV === 'pro
     "default-src 'self'",
     `script-src 'self' ${hashes.join(' ')} https://accounts.google.com/gsi/client https://js.stripe.com`,
     "script-src-attr 'none'",
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style",
-    "font-src 'self' https://fonts.gstatic.com data:",
+    "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style",
+    "font-src 'self' data:",
     "img-src 'self' data: blob: https:",
     "connect-src 'self' https://api.itemize.cloud wss://api.itemize.cloud https://accounts.google.com https://api.stripe.com https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io",
     // Editors can preview user-provided HTTPS embeds and generated PDF blobs.

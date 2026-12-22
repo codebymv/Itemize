@@ -19,21 +19,6 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Itemize | Quote a job, draft its invoice and see what&#39;s still owed" />
     <meta name="twitter:description" content="Turn an approved estimate into an invoice, record payments as they arrive, and know which customers need a follow-up. Try Solo free for 14 days, no card." />
-    <!-- Gleam/MixFade/FlashCore: fonts off LCP path -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;600;700&display=optional"
-      rel="stylesheet"
-      id="app-fonts"
-      media="print"
-    />
-    <noscript>
-      <link
-        href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;600;700&display=optional"
-        rel="stylesheet"
-      />
-    </noscript>
     <style>
       html,body{margin:0;background:hsl(220 13% 95%);color:hsl(222.2 84% 4.9%);color-scheme:light}
       html.dark,html.dark body{background:hsl(215 28% 21%);color:hsl(210 20% 98%);color-scheme:dark}
@@ -47,11 +32,6 @@
           hero.as = 'image';
           hero.href = '/screenshots/' + (matchMedia('(max-width: 639px)').matches ? 'invoices-phone' : 'invoices') + '.webp';
           document.head.appendChild(hero);
-        }
-        var fonts = document.getElementById('app-fonts');
-        if (fonts) {
-          if (fonts.sheet) fonts.media = 'all';
-          else fonts.addEventListener('load', function () { fonts.media = 'all'; }, { once: true });
         }
         try {
           var stored = localStorage.getItem('theme');

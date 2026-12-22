@@ -1,3 +1,6 @@
+@import '@fontsource/raleway/400.css';
+@import '@fontsource/raleway/600.css';
+@import '@fontsource/raleway/700.css';
 @tailwind base;
 @tailwind components;
 
@@ -1102,9 +1105,6 @@
     --sidebar-primary: 335.1 77.6% 42%;
   }
 
-  body {
-    font-family: "Raleway", sans-serif;
-  }
 }
 
 @layer utilities {
@@ -1138,18 +1138,12 @@
 @layer base {
   * {
     @apply border-border;
-    font-family: 'Raleway', sans-serif !important;
     scrollbar-color: hsl(var(--icon-accent)) transparent;
     scrollbar-width: thin;
   }
 
   body {
     @apply bg-background text-foreground overflow-x-clip;
-    font-family: 'Raleway', sans-serif !important;
-  }
-  
-  button, input, select, textarea, label, span, div, p, h1, h2, h3, h4, h5, h6, a {
-    font-family: 'Raleway', sans-serif !important;
   }
 }
 
@@ -1182,13 +1176,23 @@ input, select, textarea {
   }
 }
 
-/* GLOBAL FONT OVERRIDE - Applied after all other styles */
-* {
-  font-family: 'Raleway', sans-serif !important;
+/* Holds the page still while Raleway arrives: Arial drawn to Raleway's width and line box. */
+@font-face {
+  font-family: 'Raleway Fallback';
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('Roboto');
+  size-adjust: 102%;
+  ascent-override: 92.2%;
+  descent-override: 22.9%;
+  line-gap-override: 0%;
 }
 
-html, body, button, input, select, textarea, label, span, div, p, h1, h2, h3, h4, h5, h6, a, li, td, th {
-  font-family: 'Raleway', sans-serif !important;
+/*
+ * One typeface everywhere, after all other styles. Raleway's own figures hang
+ * below the line, which makes amounts hard to read, so numbers use its lining set.
+ */
+* {
+  font-family: 'Raleway', 'Raleway Fallback', sans-serif !important;
+  font-feature-settings: 'lnum';
 }
 
 /* Smooth scroll behavior */

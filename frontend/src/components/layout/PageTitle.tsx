@@ -10,7 +10,8 @@ import { pageTitle } from '@/lib/pageTitle';
  */
 export function PageTitle() {
   const { pathname } = useLocation();
-  const homeTitle = useRef(document.title);
+  // The server names a public page in the HTML it sends and leaves the home page's title beside it.
+  const homeTitle = useRef(document.documentElement.dataset.homeTitle ?? document.title);
   const shownTitle = useRef<string | null>(null);
   const [announcement, setAnnouncement] = useState('');
 

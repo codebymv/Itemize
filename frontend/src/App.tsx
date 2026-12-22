@@ -404,6 +404,7 @@ const AppContent = () => {
 
       {/* Public routes with navbar/footer layout */}
       <Route path="/home" element={<Home />} />
+      <Route path="/pricing" element={<Navigate to="/home#pricing" replace />} />
       <Route path="/status" element={<AppOrPublicLayout><StatusPage /></AppOrPublicLayout>} />
       <Route path="/legal/terms" element={<PublicLayout><TermsOfServicePage /></PublicLayout>} />
       <Route path="/legal/privacy" element={<PublicLayout><PrivacyPolicyPage /></PublicLayout>} />

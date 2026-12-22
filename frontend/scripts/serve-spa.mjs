@@ -7,15 +7,20 @@ import { createReadStream } from 'node:fs';
 import { stat, readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { createBrotliCompress, createGzip } from 'node:zlib';
+import { Readable } from 'node:stream';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { describePage } from './public-pages.mjs';
 import { securityHeaders } from './security-headers.mjs';
 
 const dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../dist');
 const port = Number(process.env.PORT) || 3000;
 const HTML_CACHE = 'no-cache, no-store, must-revalidate';
 const ASSET_CACHE = 'public, max-age=31536000, immutable';
-const responseSecurityHeaders = securityHeaders(await readFile(path.join(dist, 'index.html'), 'utf8'));
+// Pictures and icons keep their name when they change, so a browser checks again within the hour.
+const PUBLIC_CACHE = 'public, max-age=3600';
+const shell = await readFile(path.join(dist, 'index.html'), 'utf8');
+const responseSecurityHeaders = securityHeaders(shell);
 
 const MIME = {
   '.css': 'text/css; charset=utf-8',
@@ -31,6 +36,7 @@ const MIME = {
   '.webp': 'image/webp',
   '.woff': 'font/woff',
   '.woff2': 'font/woff2',
+  '.xml': 'application/xml',
 };
 
 function resolveSafe(urlPath) {
@@ -46,16 +52,15 @@ function send(res, status, headers, body) {
   res.end(body);
 }
 
-async function sendFile(req, res, filePath, cacheControl) {
-  const type = MIME[path.extname(filePath)] || 'application/octet-stream';
+/** `source` is a stream: a file on disk, or the page written for this address. */
+async function sendContent(req, res, source, type, cacheControl) {
   const headers = {
     'Content-Type': type,
     'Cache-Control': cacheControl,
     'Vary': 'Accept-Encoding',
   };
   const accepted = req.headers['accept-encoding'] || '';
-  const compressible = /^(text\/|application\/(javascript|json))/.test(type);
-  const source = createReadStream(filePath);
+  const compressible = /^(text\/|application\/(javascript|json|xml))/.test(type);
   if (compressible && /\bbr\b/.test(accepted)) {
     res.writeHead(200, { ...headers, 'Content-Encoding': 'br' });
     source.pipe(createBrotliCompress()).pipe(res);
@@ -67,6 +72,10 @@ async function sendFile(req, res, filePath, cacheControl) {
     source.pipe(res);
   }
 }
+
+const sendFile = (req, res, filePath, cacheControl) => sendContent(
+  req, res, createReadStream(filePath), MIME[path.extname(filePath)] || 'application/octet-stream', cacheControl,
+);
 
 const server = createServer(async (req, res) => {
   for (const [name, value] of Object.entries(responseSecurityHeaders)) res.setHeader(name, value);
@@ -88,7 +97,8 @@ const server = createServer(async (req, res) => {
   try {
     const fileStat = await stat(filePath);
     if (fileStat.isFile()) {
-      const cacheControl = pathname.startsWith('/assets/') ? ASSET_CACHE : HTML_CACHE;
+      const cacheControl = pathname.startsWith('/assets/') ? ASSET_CACHE
+        : /\.(png|webp|svg|ico)$/.test(pathname) ? PUBLIC_CACHE : HTML_CACHE;
       await sendFile(req, res, filePath, cacheControl);
       return;
     }
@@ -104,7 +114,7 @@ const server = createServer(async (req, res) => {
     return;
   }
 
-  await sendFile(req, res, path.join(dist, 'index.html'), HTML_CACHE);
+  await sendContent(req, res, Readable.from([describePage(shell, pathname)]), MIME['.html'], HTML_CACHE);
 });
 
 server.listen(port, '0.0.0.0', () => {

@@ -14,7 +14,7 @@ export default {
 	prefix: "",
 	theme: {
 		fontFamily: {
-			sans: ['Raleway', 'sans-serif'],
+			sans: ['Raleway', 'Raleway Fallback', 'sans-serif'],
 		},
 		container: {
 			center: true,
