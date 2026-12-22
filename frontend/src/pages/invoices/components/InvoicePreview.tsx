@@ -122,7 +122,8 @@ export function InvoicePreview({
 
                 {/* Invoice Preview Content - matches PDF exactly */}
                 {/* Note: Raleway font should be loaded in index.html for full parity */}
-                <ModalBody>
+                {/* Nothing inside takes focus, so the page itself does and arrow keys scroll it. */}
+                <ModalBody tabIndex={0} role="region" aria-label="Invoice" className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
                     <div ref={setViewport} className="flex justify-center overflow-hidden">
                     <div style={{
                         width: baseWidth * previewScale,
