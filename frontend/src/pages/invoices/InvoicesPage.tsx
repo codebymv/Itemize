@@ -5,6 +5,7 @@ import { emailLimitMessage } from '@/lib/clientEmailError';
 import { formatCalendarDate } from '@/lib/calendar-date';
 import { useNavigate } from 'react-router-dom';
 import {
+    CalendarClock,
     Plus,
     Receipt,
     MoreHorizontal,
@@ -68,6 +69,7 @@ import { SendInvoiceModal, type SendMode, type SendOptions } from './components/
 import { MakeRecurringModal, RecurringOptions } from './components/MakeRecurringModal';
 import { RecordPaymentModal, PaymentData } from './components/RecordPaymentModal';
 import { InvoicePreviewCard } from './components/InvoicePreviewCard';
+import { OverdueInvoiceDialog, type OverdueInvoice } from './components/OverdueInvoiceDialog';
 import { PaymentLinkModal } from '@/components/payments/PaymentLinkModal';
 import { RefreshCw } from 'lucide-react';
 import { ExpandedRowHeader, ExpandedRowToggle } from '@/components/ui/expanded-row-header';
@@ -90,7 +92,7 @@ import { FramedSection } from '@/components/ui/framed-section';
 import { useOnboardingTrigger } from '@/hooks/useOnboardingTrigger';
 import { OnboardingModal } from '@/components/onboarding/OnboardingModal';
 import { ONBOARDING_CONTENT } from '@/config/onboardingContent';
-import { awaitsPayment, canEditInvoice, getInvoiceStatusVisual } from './constants/invoiceConstants';
+import { awaitsPayment, canEditInvoice, canMoveDueDate, getInvoiceStatusVisual } from './constants/invoiceConstants';
 import { copyPath } from './utils/documentCopy';
 import { exportInvoicesCsv } from './utils/exportLedger';
 import { getPaidAgeLabel } from './invoiceRowMetadata';
@@ -177,6 +179,7 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
         release: releasePaymentLink,
         reset: resetPaymentLink,
     } = useStableMutationKey('invoice-payment-link');
+    const [overdueInvoice, setOverdueInvoice] = useState<OverdueInvoice | null>(null);
     const [sendMode, setSendMode] = useState<SendMode>('send');
     const isResend = sendMode !== 'send';
     
@@ -220,6 +223,16 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
     };
 
     // Open send modal for an invoice
+    // The list leaves the notes out, and saving without them would clear them.
+    const handleOpenOverdue = async (invoice: Invoice) => {
+        if (!organizationId) return;
+        try {
+            setOverdueInvoice(await getInvoice(invoice.id, organizationId));
+        } catch {
+            toast({ title: 'Error', description: toastMessages.failedToLoad('invoice'), variant: 'destructive' });
+        }
+    };
+
     const handleOpenSendModal = async (invoice: Invoice, mode: SendMode = 'send') => {
         if (!organizationId) return;
         
@@ -733,6 +746,11 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                                                                 <DropdownMenuItem onClick={() => navigate(`/invoices/${invoice.id}`)} className="group/menu">
                                                                     {editable ? <Pencil className="h-4 w-4 mr-2" /> : <Eye className="h-4 w-4 mr-2" />}{editable ? 'Edit' : 'View'}
                                                                 </DropdownMenuItem>
+                                                                {canMoveDueDate(invoice.status, daysLate) && (
+                                                                    <DropdownMenuItem onClick={() => void handleOpenOverdue(invoice)} className="group/menu">
+                                                                        <CalendarClock className="h-4 w-4 mr-2" />Change due date or notes
+                                                                    </DropdownMenuItem>
+                                                                )}
                                                                 {sendOffered && invoice.status === 'draft' && (
                                                                     <DropdownMenuItem onClick={() => guardSend(() => void handleOpenSendModal(invoice, 'send'))} className="group/menu">
                                                                         <Send className="h-4 w-4 mr-2" />Send
@@ -1062,6 +1080,13 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                     senderName={organization.organization?.name}
                 />
             )}
+
+            <OverdueInvoiceDialog
+                invoice={overdueInvoice}
+                organizationId={organizationId ?? undefined}
+                onClose={() => setOverdueInvoice(null)}
+                onSaved={() => void fetchInvoices()}
+            />
 
             {/* Make Recurring Modal */}
             {selectedInvoiceForRecurring && (

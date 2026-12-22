@@ -1099,6 +1099,85 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
     expect(hidden.body.errors[0].extensions.code).toBe('NOT_FOUND');
   });
 
+  describe('an overdue invoice', () => {
+    const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+    const overdue = async (columns: Record<string, unknown> = {}) => {
+      const created = await graphql(memberToken, organizationId, createMutation, {
+        input: { ...input(), issueDate: day(-40), dueDate: day(-10) },
+      }).expect(200);
+      const id = Number(created.body.data.createInvoice.id);
+      const all: Record<string, unknown> = { status: 'overdue', ...columns };
+      const names = Object.keys(all);
+      await pool.query(
+        `UPDATE invoices SET ${names.map((name, index) => `${name} = $${index + 3}`).join(', ')}
+         WHERE id = $1 AND organization_id = $2`,
+        [id, organizationId, ...names.map((name) => all[name])],
+      );
+      return id;
+    };
+    const change = async (id: number, updates: Record<string, unknown>) => (await graphql(
+      memberToken, organizationId,
+      `mutation Update($id: Int!, $input: UpdateInvoiceInput!) {
+        updateInvoice(id: $id, input: $input) { id status dueDate notes total customerName }
+      }`,
+      { id, input: updates },
+    ).expect(200)).body;
+    const stored = async (id: number) => (await pool.query(
+      `SELECT to_jsonb(i) - 'updated_at' AS row FROM invoices i WHERE id = $1`, [id])).rows[0].row;
+
+    it.each([
+      [{}, 'sent'],
+      [{ viewed_at: new Date() }, 'viewed'],
+      [{ viewed_at: new Date(), amount_paid: 1 }, 'partial'],
+    ])('takes a later due date and new notes, and goes back to where it was: %j', async (columns, status) => {
+      const id = await overdue(columns);
+      const before = await stored(id);
+      const saved = await change(id, { dueDate: day(14), notes: 'Agreed by phone' });
+      expect(saved.errors).toBeUndefined();
+      expect(saved.data.updateInvoice).toMatchObject({ status, notes: 'Agreed by phone' });
+      // Nothing else on the record moves.
+      expect(await stored(id)).toEqual({ ...before, status, due_date: day(14), notes: 'Agreed by phone' });
+    });
+
+    it('stays overdue while the date is still past, or when only the notes change', async () => {
+      const id = await overdue();
+      expect((await change(id, { dueDate: day(-2) })).data.updateInvoice.status).toBe('overdue');
+      expect((await change(id, { notes: null })).data.updateInvoice).toMatchObject({ status: 'overdue', notes: null });
+    });
+
+    it.each([
+      { customerName: 'Someone else' }, { taxRate: '5', items: [{ name: 'X', quantity: '1', unitPrice: '1' }] },
+      { items: [{ name: 'X', quantity: '1', unitPrice: '1' }] }, { issueDate: day(-5) }, { currency: 'EUR' },
+      { termsAndConditions: 'New terms' }, { paymentTerms: '60' }, { businessId: null }, { contactId: null },
+      { customerEmail: 'new@example.test' }, { discountValue: '5', items: [{ name: 'X', quantity: '1', unitPrice: '1' }] },
+    ])('refuses anything else, even beside a new due date: %j', async (extra) => {
+      const id = await overdue();
+      const before = await stored(id);
+      const refused = await change(id, { dueDate: day(14), ...extra });
+      expect(refused.errors[0].extensions).toMatchObject({ code: 'CONFLICT', reason: 'OVERDUE_LOCKED' });
+      expect(await stored(id)).toEqual(before);
+    });
+
+    it('still refuses a due date before the issue date', async () => {
+      const id = await overdue();
+      expect((await change(id, { dueDate: day(-60) })).errors[0].extensions.code).toBe('BAD_USER_INPUT');
+    });
+
+    it('covers one that ran late today, and no other opened or part paid invoice', async () => {
+      const late = await overdue({ status: 'partial', amount_paid: 1 });
+      expect((await change(late, { dueDate: day(14) })).data.updateInvoice.status).toBe('partial');
+      expect((await change(late, { dueDate: day(20) })).errors[0].extensions.reason).toBe('NOT_EDITABLE');
+    });
+
+    it('is out of reach of another workspace', async () => {
+      const id = await overdue();
+      const hidden = await graphql(outsiderToken, outsiderOrganizationId,
+        `mutation Update($id: Int!, $input: UpdateInvoiceInput!) { updateInvoice(id: $id, input: $input) { id } }`,
+        { id, input: { dueDate: day(14) } }).expect(200);
+      expect(hidden.body.errors[0].extensions.code).toBe('NOT_FOUND');
+    });
+  });
+
   it('allocates unique invoice numbers for concurrent creates', async () => {
     const [first, second] = await Promise.all([
       graphql(memberToken, organizationId, createMutation, { input: input() }),
@@ -2285,10 +2364,10 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
       .toBe('Your estimate');
     expect(estimateEmailProvider.send.mock.calls[0][0].html)
       .not.toContain(created.body.data.createEstimate.estimateNumber);
-    expect(estimateEmailProvider.send.mock.calls[0][0].html)
-      .toContain('https://itemize.cloud/cover.png');
-    expect(estimateEmailProvider.send.mock.calls[0][0].html)
-      .not.toContain('http://localhost:5173/cover.png');
+    // The client hears from the business, so its name leads and Itemize signs off.
+    expect(estimateEmailProvider.send.mock.calls[0][0].fromName).toBe('Settings Studio');
+    expect(estimateEmailProvider.send.mock.calls[0][0].html).not.toContain('cover.png');
+    expect(estimateEmailProvider.send.mock.calls[0][0].html).toContain('Sent with Itemize');
     expect(estimateEmailProvider.send.mock.calls[0][0].html)
       .toContain('Ada &lt;script&gt;alert(1)&lt;/script&gt;');
     expect(estimateEmailProvider.send.mock.calls[0][0].html)

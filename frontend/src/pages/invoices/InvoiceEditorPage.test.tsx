@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -86,6 +86,31 @@ describe('InvoiceEditorPage', () => {
     expect(await screen.findByText('This invoice is paid, so it can no longer be changed.')).toBeInTheDocument();
     expect(screen.getAllByPlaceholderText('Item name')[0]).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Duplicate' })).toBeEnabled();
+  });
+
+  it('lets an overdue invoice change its due date and notes, and nothing else', async () => {
+    const overdue = { ...paid, status: 'overdue', amount_paid: 0, amount_due: 86.4 };
+    api.bootstrap.mockResolvedValue({ contacts: [], businesses: [], settings, invoice: overdue, referencedBy: [] });
+    api.updateInvoice.mockImplementation(async (_id: number, changes: object) => ({ ...overdue, ...changes, status: 'sent' }));
+    visit('/invoices/9');
+    fireEvent.click(await screen.findByRole('button', { name: 'Change due date or notes' }));
+    expect(screen.getAllByPlaceholderText('Item name')[0]).toBeDisabled();
+
+    const dialog = within(screen.getByRole('dialog'));
+    const save = dialog.getByRole('button', { name: 'Save changes' });
+    expect(save).toBeDisabled();
+    fireEvent.change(dialog.getByLabelText('Due date'), { target: { value: '2026-01-01' } });
+    expect(screen.getByText('Choose a date on or after the issue date.')).toBeInTheDocument();
+    expect(save).toBeDisabled();
+    fireEvent.change(dialog.getByLabelText('Due date'), { target: { value: '2099-02-01' } });
+    fireEvent.change(dialog.getByLabelText('Notes'), { target: { value: 'Agreed by phone' } });
+    fireEvent.click(save);
+
+    await waitFor(() => expect(api.updateInvoice).toHaveBeenCalledWith(9, { due_date: '2099-02-01', notes: 'Agreed by phone' }, 42));
+    // It is a sent invoice again, so the whole form opens and has nothing to save.
+    await waitFor(() => expect(screen.getAllByPlaceholderText('Item name')[0]).toBeEnabled());
+    expect(screen.getByDisplayValue('Agreed by phone')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
   });
 
   it('clears a note for good when it is emptied', async () => {

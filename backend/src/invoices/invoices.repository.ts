@@ -206,6 +206,9 @@ export type InvoiceUpdates = Partial<Omit<InvoiceValues, 'items'>> & {
   items?: InvoiceItemValues[];
 };
 
+/** All that may change once an invoice is overdue. */
+const OVERDUE_FIELDS: ReadonlyArray<keyof InvoiceUpdates> = ['dueDate', 'notes'];
+
 export type InvoiceCriteria = {
   organizationId: number;
   status?: string;
@@ -219,6 +222,7 @@ export type InvoiceWriteOutcome =
   | { kind: 'saved'; aggregate: InvoiceAggregate; replayed?: boolean }
   | { kind: 'not-found' }
   | { kind: 'not-editable' }
+  | { kind: 'overdue-locked' }
   | { kind: 'contact-not-found' }
   | { kind: 'business-not-found' }
   | { kind: 'product-not-found' }
@@ -532,17 +536,26 @@ export class InvoicesRepository {
         currency: string;
         issue_date: string;
         due_date: string;
+        late: boolean;
       }>(
         `SELECT status, tax_rate, discount_type, discount_value, amount_paid,
-                currency, issue_date::text, due_date::text
+                currency, issue_date::text, due_date::text,
+                due_date < CURRENT_DATE AND amount_due > 0 AS late
          FROM invoices
          WHERE id = $1 AND organization_id = $2
          FOR UPDATE`,
         [invoiceId, organizationId],
       );
       if (!locked.rows[0]) return { kind: 'not-found' };
-      if (!['draft', 'sent'].includes(locked.rows[0].status)) {
+      const { status, late } = locked.rows[0];
+      // The nightly job marks an invoice overdue, so one that has only just run late still has its old status.
+      const overdue = status === 'overdue' || (late && ['viewed', 'partial'].includes(status));
+      if (!overdue && !['draft', 'sent'].includes(status)) {
         return { kind: 'not-editable' };
+      }
+      if (overdue && Object.entries(values).some(([key, value]) =>
+        value !== undefined && !OVERDUE_FIELDS.includes(key as keyof InvoiceUpdates))) {
+        return { kind: 'overdue-locked' };
       }
       if (
         values.currency !== undefined &&
@@ -577,6 +590,15 @@ export class InvoicesRepository {
       ];
       for (const [key, column] of fields) {
         if (values[key] !== undefined) set(column, values[key]);
+      }
+      if (status === 'overdue' && values.dueDate) {
+        // With more time to pay it goes back to where it was before it ran late.
+        parameters.push(values.dueDate);
+        assignments.push(`status = CASE
+          WHEN $${parameters.length}::date < CURRENT_DATE THEN status
+          WHEN amount_paid > 0 THEN 'partial'
+          WHEN viewed_at IS NOT NULL THEN 'viewed'
+          ELSE 'sent' END`);
       }
       if (values.items !== undefined) {
         const totals = await this.totals(

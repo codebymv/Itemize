@@ -21,6 +21,7 @@ import {
     Repeat,
     Network,
     Bell,
+    CalendarClock,
     Copy,
     Download,
     RefreshCw,
@@ -70,7 +71,7 @@ import { toastMessages } from '@/constants/toastMessages';
 import { PageLayout } from '@/components/layout/PageLayout';
 import { EntityDetailHeader } from '@/components/layout/EntityDetailHeader';
 import { cn } from '@/lib/utils';
-import { awaitsPayment, canEditInvoice } from './constants/invoiceConstants';
+import { awaitsPayment, canEditInvoice, canMoveDueDate } from './constants/invoiceConstants';
 import {
     HeaderAction,
     HeaderActionLabel,
@@ -102,6 +103,7 @@ import {
     resumeRecurringInvoice,
 } from '@/services/recurringInvoicesApi';
 import { InvoicePreview } from './components/InvoicePreview';
+import { OverdueInvoiceDialog } from './components/OverdueInvoiceDialog';
 import { CurrencySelect } from './components/CurrencySelect';
 import { SendInvoiceModal, type SendMode } from './components/SendInvoiceModal';
 import { CustomerInfoSection } from './components/CustomerInfoSection';
@@ -152,6 +154,7 @@ export function InvoiceEditorPage() {
     const [showPreview, setShowPreview] = useState(false);
     const [showSendModal, setShowSendModal] = useState(false);
     const [sendMode, setSendMode] = useState<SendMode>('send');
+    const [overdueOpen, setOverdueOpen] = useState(false);
     const [downloading, setDownloading] = useState(false);
     const access = useLaunch();
     const { offered: sendOffered, guard: guardSend } = useClientEmail('invoiceDelivery');
@@ -287,7 +290,7 @@ export function InvoiceEditorPage() {
         taxRate,
         termsAndConditions,
     ]);
-    const { isDirty } = useDirtyState({
+    const { isDirty, markClean } = useDirtyState({
         value: invoiceDraft,
         ready: initialized,
         resetKey: id ?? 'new',
@@ -626,6 +629,7 @@ export function InvoiceEditorPage() {
     const InvoiceStatusIcon = invoiceStatusVisual.icon;
     // The server takes changes only while an invoice is a draft or newly sent.
     const locked = !isNew && !canEditInvoice(persistedStatus);
+    const dueDateOpen = locked && canMoveDueDate(persistedStatus, invoiceStatus === 'overdue' ? 1 : 0);
     const awaiting = !isNew && awaitsPayment({ status: persistedStatus, amount_due: amountDue });
     const primaryActionLabel = saving
         ? 'Saving...'
@@ -780,11 +784,23 @@ export function InvoiceEditorPage() {
                 />
                 {locked && (
                     <div className="flex w-fit max-w-full flex-wrap items-center gap-x-4 gap-y-3 rounded-lg border p-4 text-sm">
-                        <p>This invoice is {invoiceStatusVisual.label.toLowerCase()}, so it can no longer be changed.</p>
-                        <Button type="button" variant="outline" size="sm" onClick={handleDuplicate}>
-                            <Copy />
-                            Duplicate
-                        </Button>
+                        <p>
+                            {dueDateOpen
+                                ? 'This invoice is overdue, so only its due date and notes can change.'
+                                : `This invoice is ${invoiceStatusVisual.label.toLowerCase()}, so it can no longer be changed.`}
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                            {dueDateOpen && (
+                                <Button type="button" size="sm" onClick={() => setOverdueOpen(true)}>
+                                    <CalendarClock />
+                                    Change due date or notes
+                                </Button>
+                            )}
+                            <Button type="button" variant="outline" size="sm" onClick={handleDuplicate}>
+                                <Copy />
+                                Duplicate
+                            </Button>
+                        </div>
                     </div>
                 )}
                 <fieldset disabled={locked} className="min-w-0 space-y-6">
@@ -1373,6 +1389,20 @@ export function InvoiceEditorPage() {
                 business={businesses.find(b => b.id === selectedBusinessId)}
                 paymentLinksAvailable={Boolean(settings?.stripe_connected)}
                 senderName={organization?.name}
+            />
+
+            <OverdueInvoiceDialog
+                invoice={overdueOpen ? loadedInvoice : null}
+                organizationId={organizationId ?? undefined}
+                onClose={() => setOverdueOpen(false)}
+                onSaved={(updated) => {
+                    const next = { dueDate: updated.due_date, notes: updated.notes ?? '' };
+                    setLoadedInvoice((current) => current && { ...current, status: updated.status, due_date: next.dueDate, notes: next.notes });
+                    setDueDate(next.dueDate);
+                    setNotes(next.notes);
+                    markClean({ ...invoiceDraft, ...next });
+                    void bootstrapQuery.refetch();
+                }}
             />
 
             {loadedInvoice && (

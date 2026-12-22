@@ -50,8 +50,12 @@ export function getInvoiceStatusVisual(status: string): InvoiceStatusVisual {
   return getUnknownStatusVisual(status);
 }
 
-/** The server refuses changes once an invoice has been opened, paid, or run late. */
+/** The server refuses changes once an invoice has been opened, paid, or run late, apart from `canMoveDueDate`. */
 export const canEditInvoice = (status: string): boolean => status === 'draft' || status === 'sent';
+
+/** Overdue and locked: its due date and notes can still change. */
+export const canMoveDueDate = (status: string, daysLate: number): boolean =>
+  status === 'overdue' || (daysLate > 0 && ['viewed', 'partial'].includes(status));
 
 /** Out with the customer and still owed, so a reminder or a resend makes sense. */
 export const awaitsPayment = (invoice: { status: string; amount_due: number }): boolean =>

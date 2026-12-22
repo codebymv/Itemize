@@ -297,6 +297,7 @@ export class InvoicesService {
     > = {
       'not-found': ['Invoice not found', 'NOT_FOUND'],
       'not-editable': ['Invoice cannot be edited in its current status', 'CONFLICT'],
+      'overdue-locked': ['Only the due date and notes of an overdue invoice can change', 'CONFLICT'],
       'contact-not-found': ['Contact not found', 'NOT_FOUND'],
       'business-not-found': ['Business not found', 'NOT_FOUND'],
       'product-not-found': ['Product not found', 'NOT_FOUND'],
