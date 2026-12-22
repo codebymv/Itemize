@@ -253,6 +253,24 @@ const selection = `
   b.phone AS business_phone, b.address AS business_address,
   b.tax_id AS business_tax_id, b.logo_url AS business_logo_url`;
 
+/** Without a business profile or a saved business name, an invoice goes out under the workspace's own name. */
+const senderSettings = async (
+  client: PoolClient,
+  organizationId: number,
+): Promise<Record<string, any>> => {
+  const saved = await client.query<Record<string, any>>(
+    'SELECT * FROM payment_settings WHERE organization_id = $1',
+    [organizationId],
+  );
+  const settings = saved.rows[0] ?? {};
+  if (String(settings.business_name ?? '').trim()) return settings;
+  const organization = await client.query<{ name: string | null }>(
+    'SELECT name FROM organizations WHERE id = $1',
+    [organizationId],
+  );
+  return { ...settings, business_name: organization.rows[0]?.name?.trim() || null };
+};
+
 @Injectable()
 export class InvoicesRepository {
   constructor(@Inject(PG_POOL) private readonly pool: Pool) {}
@@ -356,10 +374,7 @@ export class InvoicesRepository {
     try {
       const aggregate = await this.load(client, organizationId, invoiceId);
       if (!aggregate) return null;
-      const settings = await client.query<Record<string, any>>(
-        'SELECT * FROM payment_settings WHERE organization_id = $1',
-        [organizationId],
-      );
+      const settings = await senderSettings(client, organizationId);
       const row = aggregate.invoice;
       return {
         invoice: {
@@ -375,7 +390,7 @@ export class InvoicesRepository {
             logo_url: row.business_logo_url,
           },
         },
-        settings: settings.rows[0] ?? {},
+        settings,
       };
     } finally {
       client.release();
@@ -794,10 +809,7 @@ export class InvoicesRepository {
       const copies = 1 + options.ccEmails.length;
       const allowance = await clientEmailAllowance(client, organizationId, copies);
       if (!allowance.allowed) return { kind: 'email-limit', limit: allowance.limit };
-      const settingsResult = await client.query<Record<string, unknown>>(
-        'SELECT * FROM payment_settings WHERE organization_id = $1',
-        [organizationId],
-      );
+      const settings = await senderSettings(client, organizationId);
       const row = aggregate.invoice;
       const payload: InvoiceEmailPayload = {
         ...options,
@@ -814,7 +826,7 @@ export class InvoicesRepository {
             logo_url: row.business_logo_url,
           },
         },
-        settings: settingsResult.rows[0] ?? {},
+        settings,
       };
       const inserted = await client.query<InvoiceEmailDeliveryRow>(
         `INSERT INTO invoice_email_deliveries (

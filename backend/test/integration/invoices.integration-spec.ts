@@ -756,6 +756,26 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
     expect(await repository.claimEmailDelivery(organizationId, deliveryId)).toBeNull();
   });
 
+  it('sends an invoice under the workspace name until a business name is saved', async () => {
+    const repository = app.get(InvoicesRepository);
+    const id = Number((await graphql(memberToken, organizationId, createMutation, { input: { ...input(), businessId: null } }).expect(200)).body.data.createInvoice.id);
+    const saved = (await pool.query('SELECT business_name FROM payment_settings WHERE organization_id=$1', [organizationId])).rows[0]?.business_name ?? null;
+    const save = (name: string | null) => pool.query(
+      `INSERT INTO payment_settings (organization_id, business_name) VALUES ($1, $2)
+       ON CONFLICT (organization_id) DO UPDATE SET business_name = EXCLUDED.business_name`, [organizationId, name]);
+    try {
+      await save('  ');
+      expect((await repository.findPdfSnapshot(organizationId, id))?.settings.business_name).toBe('Invoice Primary');
+      const prepared = await repository.prepareEmailDelivery(organizationId, memberId, id, 'sender-name', sendInput('sender-name'));
+      expect(prepared).toMatchObject({ kind: 'created', delivery: { payload: { settings: { business_name: 'Invoice Primary' } } } });
+      await save('Northside Plumbing');
+      expect((await repository.findPdfSnapshot(organizationId, id))?.settings.business_name).toBe('Northside Plumbing');
+    } finally {
+      await save(saved);
+      await pool.query(`UPDATE invoice_email_deliveries SET status='dead_letter' WHERE idempotency_key='sender-name'`);
+    }
+  });
+
   it('counts client emails toward the plan and stops at its monthly limit, except for a workspace that predates it', async () => {
     const invoices = app.get(InvoicesRepository);
     const estimates = app.get(EstimatesRepository);

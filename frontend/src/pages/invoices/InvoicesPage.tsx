@@ -1034,6 +1034,7 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                     currency={fullInvoiceDataForSend?.currency || 'USD'}
                     dueDate={selectedInvoiceForSend.due_date}
                     business={fullInvoiceDataForSend?.business}
+                    senderName={organization.organization?.name}
                 />
             )}
 

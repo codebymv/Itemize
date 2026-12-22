@@ -1,6 +1,7 @@
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, expect, it, vi } from 'vitest';
@@ -9,6 +10,7 @@ import { InvoicesPage } from './InvoicesPage';
 
 const fixture = vi.hoisted(() => ({
     org: 1,
+    has: false,
     toast: vi.fn(),
     overview: vi.fn(),
     page: vi.fn(),
@@ -16,9 +18,9 @@ const fixture = vi.hoisted(() => ({
 }));
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: fixture.toast }) }));
 vi.mock('@/hooks/useOrganization', () => ({
-    useOrganization: () => ({ organizationId: fixture.org, isLoading: false, error: null }),
+    useOrganization: () => ({ organizationId: fixture.org, organization: { name: 'Northside Plumbing' }, isLoading: false, error: null }),
 }));
-vi.mock('@/contexts/launch-access', () => ({ useLaunch: () => ({ has: () => false, waiting: () => false }) }));
+vi.mock('@/contexts/launch-access', () => ({ useLaunch: () => ({ has: () => fixture.has, waiting: () => false }) }));
 vi.mock('@/hooks/useOnboardingTrigger', () => ({
     useOnboardingTrigger: () => ({}),
     useRouteOnboarding: () => ({ featureKey: 'invoices' }),
@@ -27,12 +29,16 @@ vi.mock('@/components/layout/PageLayout', () => ({
     PageLayout: ({ children, headerTools }: { children: ReactNode; headerTools: { search: ReactNode } }) =>
         <main>{headerTools.search}{children}</main>,
 }));
+vi.mock('./components/SendInvoiceModal', () => ({
+    SendInvoiceModal: ({ senderName }: { senderName?: string }) => <p>Signed by {senderName}</p>,
+}));
 vi.mock('@/services/graphqlClient', () => ({ graphqlRequest: fixture.overview }));
 vi.mock('@/services/invoicesApi', () => ({ getInvoices: fixture.page, getInvoice: fixture.preview }));
 vi.mock('@/services/estimatesApi', () => ({ getEstimates: fixture.page, getEstimate: fixture.preview }));
 
 beforeEach(() => {
     fixture.org = 1;
+    fixture.has = false;
     fixture.toast.mockClear();
     fixture.preview.mockReset().mockRejectedValue(new Error('Preview unavailable'));
     fixture.overview.mockReset().mockResolvedValue({ summary: [
@@ -114,4 +120,15 @@ it('treats an invoice checkout return as a refresh without asserting settlement'
     } finally {
         window.history.replaceState({}, '', original);
     }
+});
+
+it('signs an invoice sent from the list with the workspace name', async () => {
+    fixture.has = true;
+    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter>
+        <TooltipProvider><InvoicesPage /></TooltipProvider>
+    </MemoryRouter></QueryClientProvider>);
+    await screen.findByText('DOC-1-1');
+    await userEvent.click(screen.getByRole('button', { name: 'Invoice actions' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Send' }));
+    expect(await screen.findByText('Signed by Northside Plumbing')).toBeInTheDocument();
 });
