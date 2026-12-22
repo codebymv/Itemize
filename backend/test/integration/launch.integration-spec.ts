@@ -19,7 +19,7 @@ import { AuthRepository } from '../../src/auth/auth.repository';
 import { SignupMode } from '../../src/auth/auth.inputs';
 import { configureApp } from '../../src/configure-app';
 import { PG_POOL } from '../../src/database/database.module';
-import { approvalOnly, capabilities, Capability, gated, launchSet, pilots } from '../../src/launch/capabilities';
+import { approvalOnly, capabilities, Capability, gated, launchSet, pilots, selfServable } from '../../src/launch/capabilities';
 import { graphqlRule, requires, Rule } from '../../src/launch/operations';
 import { enabled, loadPolicy, organizationEnabled } from '../../src/launch/policy';
 import { WorkflowSideEffectJobsRepository } from '../../src/workflow-jobs/workflow-side-effect-jobs.repository';
@@ -53,7 +53,12 @@ const billing = {
   stale: `plan='unlimited', subscription_status='active', stripe_subscription_id='sub_synthetic_' || id, launch_card_verified_at=NOW() - INTERVAL '25 hours'`,
   future: `plan='unlimited', subscription_status='active', stripe_subscription_id='sub_synthetic_' || id, launch_card_verified_at=NOW() + INTERVAL '1 day'`,
   /** A renewal that failed. */
-  lapsed: `plan='unlimited', subscription_status='past_due', trial_ends_at=NULL, stripe_subscription_id='sub_synthetic_' || id, emails_limit=1000`,
+  ended: `plan='starter', subscription_status='trialing', trial_ends_at=NOW() - INTERVAL '1 day', stripe_subscription_id=NULL, emails_limit=1000`,
+  cancelled: `plan='free', subscription_status='canceled', trial_ends_at=NULL, stripe_subscription_id=NULL, emails_limit=0`,
+  /** A renewal that failed today. */
+  grace: `plan='unlimited', subscription_status='past_due', subscription_grace_ends_at=NOW() + INTERVAL '7 days', trial_ends_at=NULL, stripe_subscription_id='sub_synthetic_' || id, stripe_customer_id='cus_synthetic_' || id, launch_card_verified_at=NOW(), emails_limit=1000`,
+  solo: `plan='starter', subscription_status='active', trial_ends_at=NULL, stripe_subscription_id='sub_synthetic_' || id, stripe_customer_id='cus_synthetic_' || id, launch_card_verified_at=NOW(), emails_limit=1000`,
+  lapsed: `plan='unlimited', subscription_status='past_due', subscription_grace_ends_at=NULL, trial_ends_at=NULL, stripe_subscription_id='sub_synthetic_' || id, emails_limit=1000`,
 } as const;
 
 /** One write per gated capability that, once allowed, fails on a missing record before it can reach a provider. */
@@ -425,6 +430,65 @@ describe('product boundary', () => {
       expect(refusedByBoundary(await run(operation('contacts'), fresh.viewer))).toBe(false);
       expect((await run(change, outsider)).errors?.[0]?.extensions?.code).toBe('FORBIDDEN');
     });
+  });
+
+  describe('buying a plan alone', () => {
+    const selfService = () => reset(launchValues, readiness, {
+      ITEMIZE_SELF_SERVE_CAPABILITIES: selfServable.join(','), ITEMIZE_OPERATOR_AVAILABLE: 'false',
+    });
+    const allowed = async (name: string, who: Person = fresh.owner) =>
+      !['FEATURE_UNAVAILABLE', 'SUBSCRIPTION_REQUIRED'].includes(reasonOf(await run(operation(name), who)) ?? '');
+    const worker = (capability: Capability) => organizationEnabled(pool, fresh.org, capability);
+
+    it('needs no enrollment and no operator', async () => {
+      selfService();
+      await enroll();
+      for (const state of ['free', 'trial', 'ended', 'cancelled'] as const) {
+        await setBilling(state);
+        expect([state, enabled(await ownerState(), 'checkout', { write: true })]).toEqual([state, true]);
+        expect([state, await allowed('sendEstimate'), await worker('estimateDelivery')]).toEqual([state, false, false]);
+      }
+      for (const state of ['solo', 'card', 'grace'] as const) {
+        await setBilling(state);
+        for (const capability of ['estimateDelivery', 'invoiceDelivery'] as const) {
+          expect([state, capability, await allowed(probes[capability]), await worker(capability)]).toEqual([state, capability, true, true]);
+        }
+        // Team tools come with Studio.
+        expect([state, await allowed(probes.team), await worker('team')]).toEqual([state, state !== 'solo', state !== 'solo']);
+        // Everything that is not sold yet stays closed, whatever is paid.
+        expect([state, await allowed(probes.signatures), await worker('signatures')]).toEqual([state, false, false]);
+      }
+      await setBilling('lapsed');
+      expect([await allowed('sendEstimate'), await worker('estimateDelivery')]).toEqual([false, false]);
+      reset(launchValues, readiness);
+      await setBilling('card');
+      expect([await allowed('sendEstimate'), await worker('estimateDelivery')]).toEqual([false, false]);
+    }, 120_000);
+
+    it('leaves records open to read after a trial or a plan ends, and refuses every change', async () => {
+      selfService();
+      await enroll();
+      const paidRules = operations.filter((candidate) => requires(candidate.rule)
+        && candidate.rule.some((capability) => ['crm', 'estimates', 'invoices', 'manualPayments'].includes(capability))
+        && candidate.rule.every((capability) => (launchSet as readonly string[]).includes(capability)));
+      const reads = paidRules.filter((candidate) => candidate.kind === 'query');
+      const writes = ['createContact', 'updateContact', 'createEstimate', 'updateEstimate', 'createInvoice', 'updateInvoice'].map(operation);
+      expect(reads.length).toBeGreaterThan(20);
+      for (const state of ['ended', 'cancelled', 'lapsed'] as const) {
+        await setBilling(state);
+        const refused: string[] = [];
+        for (const read of reads) {
+          if (['FEATURE_UNAVAILABLE', 'SUBSCRIPTION_REQUIRED'].includes(reasonOf(await run(read)) ?? '')) refused.push(read.name);
+        }
+        expect([state, refused]).toEqual([state, []]);
+        for (const write of writes) {
+          expect([state, write.name, reasonOf(await run(write))]).toEqual([state, write.name, 'SUBSCRIPTION_REQUIRED']);
+        }
+      }
+      // A workspace that never had a plan or a trial is asked for one, as before.
+      await setBilling('free');
+      expect(reasonOf(await run(operation('estimates')))).toBe('SUBSCRIPTION_REQUIRED');
+    }, 240_000);
   });
 
   describe('a capability that sends or spends', () => {

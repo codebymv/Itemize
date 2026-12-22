@@ -158,7 +158,7 @@ export class AccountDeletionService {
     }
     if (blocker.reason === 'ACTIVE_SUBSCRIPTION') {
       throw itemizeGraphqlError(
-        `Cancel the subscription for ${blocker.organizationName} before deleting your account.`,
+        `Cancel the subscription for ${blocker.organizationName} before deleting your account. If you already cancelled, you can delete the account once the paid period ends.`,
         'CONFLICT',
         { reason: blocker.reason, organizationId: blocker.organizationId },
       );

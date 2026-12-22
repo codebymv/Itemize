@@ -4,7 +4,7 @@ import { RequiredPlan } from '../common/metadata';
 import { itemizeGraphqlError } from '../common/graphql-error';
 import { PG_POOL } from '../database/database.module';
 import { RequestContextService } from '../request-context/request-context.service';
-import { hasPlanEntitlement, PaidEntitlementState } from './billing-entitlement';
+import { hasLapsed, hasPlanEntitlement, PaidEntitlementState } from './billing-entitlement';
 
 @Injectable()
 export class BillingEntitlementService {
@@ -13,12 +13,20 @@ export class BillingEntitlementService {
     private readonly requestContext: RequestContextService,
   ) {}
 
-  async assertPlan(organizationId: number, requiredPlan: RequiredPlan): Promise<void> {
+  /** `read` is for a request that changes nothing: a lapsed customer keeps their own records. */
+  async assertPlan(
+    organizationId: number,
+    requiredPlan: RequiredPlan,
+    { read = false }: { read?: boolean } = {},
+  ): Promise<void> {
     const state = await this.state(organizationId);
     if (hasPlanEntitlement(state, requiredPlan)) return;
+    if (read && requiredPlan === 'starter' && hasLapsed(state)) return;
 
     throw itemizeGraphqlError(
-      `This feature requires the ${this.displayName(requiredPlan)} plan or higher`,
+      requiredPlan === 'starter' && hasLapsed(state)
+        ? 'Your plan has ended. You can still open and export everything. Choose a plan in Settings to make changes.'
+        : `This feature requires the ${this.displayName(requiredPlan)} plan or higher`,
       'FORBIDDEN',
       {
         reason: 'SUBSCRIPTION_REQUIRED',
@@ -35,11 +43,12 @@ export class BillingEntitlementService {
         plan: context.entitlement.plan,
         subscription_status: context.entitlement.subscriptionStatus,
         trial_ends_at: context.entitlement.trialEndsAt,
+        subscription_grace_ends_at: context.entitlement.graceEndsAt,
       };
     }
 
     const result = await this.pool.query<PaidEntitlementState>(
-      `SELECT plan, subscription_status, trial_ends_at
+      `SELECT plan, subscription_status, trial_ends_at, subscription_grace_ends_at
        FROM organizations
        WHERE id = $1`,
       [organizationId],
@@ -54,6 +63,7 @@ export class BillingEntitlementService {
       plan: state.plan,
       subscriptionStatus: state.subscription_status,
       trialEndsAt: state.trial_ends_at,
+      graceEndsAt: state.subscription_grace_ends_at,
     };
     return state;
   }

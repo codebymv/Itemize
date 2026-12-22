@@ -32,7 +32,9 @@ export class LaunchPilot {
   @Field() open: boolean;
   /** Its provider is configured and the worker that owns its queue is running. */
   @Field() ready: boolean;
-  /** Needs a card on file as well as an enrollment. */
+  /** Any workspace can open it by buying a plan, with no enrollment. */
+  @Field() selfServe: boolean;
+  /** Needs a card on file as well. */
   @Field() needsCard: boolean;
 }
 

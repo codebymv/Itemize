@@ -1,4 +1,5 @@
 import { PoolClient } from 'pg';
+import { preserving } from '../launch/policy';
 
 export const emailMonthStartSql = "(date_trunc('month',CURRENT_TIMESTAMP AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')";
 export const emailUsageSql = (organization: string) => `(SELECT COALESCE(SUM(amount),0)::int
@@ -34,7 +35,26 @@ export async function emailCapacity(client: PoolClient, organizationId: number, 
   return { current, limit, allowed: limit === -1 || current + requested <= limit };
 }
 
-export async function recordEmailUsage(client: PoolClient, organizationId: number, source: 'message' | 'campaign' | 'workflow', sourceId: number, amount = 1): Promise<void> {
+export async function recordEmailUsage(client: PoolClient, organizationId: number, source: 'message' | 'campaign' | 'workflow' | 'estimate' | 'invoice', sourceId: number, amount = 1): Promise<void> {
   await client.query(`INSERT INTO email_usage_reservations (organization_id,source,source_id,amount)
     VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING`, [organizationId,source,sourceId,amount]);
 }
+
+export type ClientEmailAllowance = { allowed: boolean; metered: boolean; limit: number };
+
+/**
+ * An estimate or invoice email to a client counts toward the monthly emails of
+ * the plan. An organization that predates the launch policy sends them
+ * unmetered, as it always has. Record a metered send in the same transaction.
+ */
+export async function clientEmailAllowance(client: PoolClient, organizationId: number, requested: number): Promise<ClientEmailAllowance> {
+  const organization = await client.query<{ launch_legacy: boolean }>(
+    'SELECT launch_legacy FROM organizations WHERE id=$1', [organizationId]);
+  if (preserving() || organization.rows[0]?.launch_legacy) return { allowed: true, metered: false, limit: -1 };
+  await lockEmailUsage(client, organizationId);
+  const { allowed, limit } = await emailCapacity(client, organizationId, requested);
+  return { allowed, metered: true, limit };
+}
+
+export const emailLimitMessage = (limit: number): string =>
+  `This would go over your plan's ${limit.toLocaleString('en-US')} emails for this month. The count resets on the 1st, or you can move to a larger plan.`;

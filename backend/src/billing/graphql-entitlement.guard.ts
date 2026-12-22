@@ -1,5 +1,6 @@
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { GqlExecutionContext } from '@nestjs/graphql';
 import { REQUIRED_PLAN_KEY, RequiredPlan } from '../common/metadata';
 import { itemizeGraphqlError } from '../common/graphql-error';
 import { RequestContextService } from '../request-context/request-context.service';
@@ -33,6 +34,7 @@ export class GraphqlEntitlementGuard implements CanActivate {
     await this.entitlements.assertPlan(
       organization.organizationId,
       requiredPlan,
+      { read: GqlExecutionContext.create(context).getInfo()?.operation?.operation === 'query' },
     );
     return true;
   }

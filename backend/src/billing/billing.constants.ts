@@ -34,9 +34,9 @@ export const BILLING_PLANS: readonly PlanDefinition[] = [
     id: 'starter',
     name: 'Solo',
     displayName: 'Solo',
-    tagline: 'For freelancers needing signature, invoicing, and organization tools',
+    tagline: 'For freelancers who send estimates and invoices',
     description:
-      'Contacts, invoices, e-signatures, and a workspace — without stacking $20 tools.',
+      'Contacts, estimates, invoices, and the workspace.',
     icon: 'zap',
     color: 'text-blue-600',
     bgColor: 'bg-blue-50',
@@ -64,7 +64,7 @@ export const BILLING_PLANS: readonly PlanDefinition[] = [
     displayName: 'Studio',
     tagline: 'For small studios that need a team and higher limits',
     description:
-      'Unlimited signatures, more contacts, automations, and room for collaborators.',
+      'Everything in Solo, with a team and higher limits.',
     icon: 'crown',
     color: 'text-indigo-600',
     bgColor: 'bg-indigo-50',

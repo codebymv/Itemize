@@ -1212,6 +1212,19 @@ const initializeDatabase = async (pool) => {
         ADD COLUMN IF NOT EXISTS launch_card_verified_at TIMESTAMPTZ,
         ADD COLUMN IF NOT EXISTS launch_card_check_due TIMESTAMPTZ`);
     });
+    await runMigrationOnce(pool, 'subscription_grace_v1', async (database) => {
+      await database.query(`ALTER TABLE organizations
+        ADD COLUMN IF NOT EXISTS subscription_grace_ends_at TIMESTAMPTZ`);
+    });
+    // One notice before a trial ends and one after, each sent once per trial.
+    await runMigrationOnce(pool, 'trial_ended_notice_v1', async (database) => {
+      await database.query(`ALTER TABLE trial_reminder_deliveries
+        ADD COLUMN IF NOT EXISTS kind VARCHAR(16) NOT NULL DEFAULT 'ending' CHECK (kind IN ('ending', 'ended'))`);
+      await database.query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_trial_reminder_delivery_identity
+        ON trial_reminder_deliveries (organization_id, trial_ends_at, kind)`);
+      await database.query(`ALTER TABLE trial_reminder_deliveries
+        DROP CONSTRAINT IF EXISTS trial_reminder_delivery_identity`);
+    });
     await runMigrationOnce(pool, 'system_email_receipts_v1', runSystemEmailMigration);
 
     const elapsed = Date.now() - startTime;

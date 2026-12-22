@@ -1,23 +1,24 @@
 import { createHash } from 'node:crypto';
 import {
-  approvalOnly, capabilities, Capability, defaultable, gated, launchSet, managerOnly, ownerOnly, pilots,
+  approvalOnly, capabilities, Capability, defaultable, gated, launchSet, managerOnly, ownerOnly, pilots, selfServable,
 } from './capabilities';
 import { launchValues, policyKeys, readiness } from '../../test/launch-fixtures';
 import { publicOffer } from './offer';
 import {
   cardOnFile, cardOnFileSql, defaultSet, describeEnvironment, eligibleAccount, eligibleOrganization, enabled,
-  environmentEnabled, invited, PolicyState,
+  environmentEnabled, invited, plansOpen, PolicyState,
   projection, readable, signupMode, unrestricted, validateLaunchEnvironment,
 } from './policy';
 
 const organization = (overrides: Partial<PolicyState> = {}): PolicyState => ({
-  launch_legacy: false, plan: 'free', subscription_status: 'none', trial_ends_at: null, stripe_subscription_id: null,
+  launch_legacy: false, plan: 'free', subscription_status: 'none', trial_ends_at: null, subscription_grace_ends_at: null, stripe_subscription_id: null,
   launch_card_verified_at: null, stripe_customer_id: null, enrolled: [], history: [], role: 'owner', email: 'owner@example.invalid', ...overrides,
 });
 const future = () => new Date(Date.now() + 7 * 86_400_000);
 const trial = { plan: 'starter', subscription_status: 'trialing', trial_ends_at: future() };
 // Studio, because social is not sold on Solo.
 const card = { plan: 'unlimited', subscription_status: 'active', stripe_subscription_id: 'sub_synthetic', stripe_customer_id: 'cus_synthetic', launch_card_verified_at: new Date() };
+const grace = { ...card, subscription_status: 'past_due', subscription_grace_ends_at: future() };
 const enrolledIn = (...names: Capability[]) => ({ enrolled: names, history: names });
 
 describe('launch policy', () => {
@@ -92,6 +93,9 @@ describe('launch policy', () => {
       expect(launchSet.filter((capability) => enabled(free, capability))).toEqual(['private', 'settings', 'export']);
       const lapsed = organization({ plan: 'starter', subscription_status: 'past_due', stripe_subscription_id: 'sub_synthetic' });
       expect(enabled(lapsed, 'invoices')).toBe(false);
+      // What they made stays readable and exportable. The plan guard refuses a workspace that never had a plan.
+      for (const capability of launchSet) expect([capability, readable(lapsed, capability)]).toEqual([capability, true]);
+      expect(readable(lapsed, 'campaigns')).toBe(false);
       // The interface still lists the tool so it can show its own upgrade prompt.
       expect(projection(free)).toEqual([...launchSet, 'invited']);
     });
@@ -160,6 +164,13 @@ describe('launch policy', () => {
       expect(cardOnFile(organization(card))).toBe(true);
     });
 
+    it('keeps a card through the grace period of a failed renewal', () => {
+      expect(cardOnFile(organization(grace))).toBe(true);
+      expect(cardOnFile(organization({ ...grace, subscription_grace_ends_at: new Date(0) }))).toBe(false);
+      expect(cardOnFile(organization({ ...grace, launch_card_verified_at: null }))).toBe(false);
+      expect(enabled(organization({ ...enrolledIn('invoiceDelivery'), ...grace }), 'invoiceDelivery', { write: true })).toBe(true);
+    });
+
     it('tells the interface when the card is the one thing missing', () => {
       const waiting = organization({ ...enrolledIn('estimateDelivery'), ...trial });
       expect(projection(waiting)).toEqual([...launchSet, 'estimateDelivery:card', 'invited']);
@@ -198,6 +209,92 @@ describe('launch policy', () => {
     it('keeps the paid plan rule for the client work integration', () => {
       expect(enabled(organization(enrolledIn('gleam')), 'gleam')).toBe(false);
       expect(enabled(organization({ ...enrolledIn('gleam'), ...trial }), 'gleam', { write: true })).toBe(true);
+    });
+  });
+
+  describe('self-service', () => {
+    beforeEach(() => configure({
+      ...launchValues, ...readiness, ITEMIZE_SELF_SERVE_CAPABILITIES: selfServable.join(','), ITEMIZE_OPERATOR_AVAILABLE: 'false',
+    }));
+
+    it('lets the owner of any workspace buy, with no enrollment and no operator', () => {
+      for (const state of [organization(), organization(trial), organization({ plan: 'free', subscription_status: 'canceled' })]) {
+        expect(enabled(state, 'checkout', { write: true })).toBe(true);
+        expect(projection(state)).toContain('checkout');
+      }
+      const admin = organization({ role: 'admin' });
+      expect(enabled(admin, 'checkout', { write: true })).toBe(false);
+      expect(projection(admin)).toContain('checkout:owner');
+      expect(projection(admin)).not.toContain('checkout');
+    });
+
+    it('opens client emails once the plan is paid, and says what is missing before that', () => {
+      for (const feature of ['estimateDelivery', 'invoiceDelivery'] as const) {
+        for (const plan of ['starter', 'unlimited']) {
+          expect(enabled(organization({ ...card, plan }), feature, { write: true })).toBe(true);
+          expect(enabled(organization({ ...grace, plan }), feature, { write: true })).toBe(true);
+        }
+        expect(enabled(organization(trial), feature)).toBe(false);
+        expect(projection(organization(trial))).toContain(`${feature}:card`);
+        expect(enabled(organization({ ...card, role: 'member' }), feature)).toBe(false);
+      }
+    });
+
+    it('sells the team tools with Studio', () => {
+      expect(enabled(organization(card), 'team', { write: true })).toBe(true);
+      const solo = organization({ ...card, plan: 'starter' });
+      expect(enabled(solo, 'team')).toBe(false);
+      expect(projection(solo)).toContain('team:studio');
+      expect(projection(organization())).toContain('team:studio');
+      // A Studio workspace has the tool and still learns that a smaller plan would not.
+      expect(projection(organization(card))).toEqual(expect.arrayContaining(['team', 'team:studio']));
+      expect(projection(organization({ ...card, launch_legacy: true }))).not.toContain('team:studio');
+      expect(projection(organization({ ...card, launch_card_verified_at: null }))).toContain('team:card');
+      expect(eligibleOrganization('o.id', 'team')).toContain("launch_org.plan IN ('unlimited','pro')");
+    });
+
+    it('opens nothing else, whatever the setting says', () => {
+      configure({ ITEMIZE_SELF_SERVE_CAPABILITIES: pilots.join(',') });
+      for (const capability of pilots.filter((name) => !(selfServable as readonly string[]).includes(name))) {
+        expect([capability, enabled(organization(card), capability)]).toEqual([capability, false]);
+        expect(projection(organization(card)).filter((entry) => entry.split(':')[0] === capability)).toEqual([]);
+      }
+      expect(() => validateLaunchEnvironment(process.env)).toThrow('ITEMIZE_SELF_SERVE_CAPABILITIES');
+      configure({ ITEMIZE_SELF_SERVE_CAPABILITIES: selfServable.join(',') });
+      expect(() => validateLaunchEnvironment(process.env)).not.toThrow();
+    });
+
+    it('stays closed when it is not named, switched off or not ready', () => {
+      const paid = organization(card);
+      configure({ ITEMIZE_DISABLED_CAPABILITIES: 'invoiceDelivery' });
+      expect(enabled(paid, 'invoiceDelivery')).toBe(false);
+      expect(eligibleOrganization('o.id', 'invoiceDelivery')).toBe('FALSE');
+      configure({ ITEMIZE_DISABLED_CAPABILITIES: '', ITEMIZE_SELF_SERVE_CAPABILITIES: '' });
+      for (const capability of selfServable) expect(enabled(paid, capability)).toBe(false);
+      expect(projection(organization())).toEqual([...launchSet, 'invited']);
+      configure({ ITEMIZE_SELF_SERVE_CAPABILITIES: selfServable.join(',') });
+      delete process.env.INVOICE_EMAIL_RECOVERY_ENABLED;
+      expect(enabled(paid, 'invoiceDelivery')).toBe(false);
+    });
+
+    it('asks a worker for the card and the plan, not for an enrollment', () => {
+      const predicate = eligibleOrganization('o.id', 'invoiceDelivery');
+      expect(predicate).toContain(cardOnFileSql('launch_org'));
+      expect(predicate).not.toContain('launch_enrollments');
+      configure({ ITEMIZE_ENABLED_PILOTS: 'team', ITEMIZE_OPERATOR_AVAILABLE: 'true' });
+      expect(eligibleOrganization('o.id', 'team')).toMatch(/launch_enrollments[\s\S]+ OR launch_org\.plan IN/);
+    });
+
+    it('is what the assistant and the operator are told', () => {
+      expect(describeEnvironment().pilots.filter((pilot) => pilot.selfServe).map((pilot) => pilot.capability).sort())
+        .toEqual([...selfServable].sort());
+      expect(publicOffer()).toContain('Anyone can buy a plan');
+      expect(plansOpen()).toBe(true);
+      expect(publicOffer()).toContain('emailing invoices to clients');
+      expect(publicOffer()).not.toMatch(/campaign|workflow|booking|signature|opened by the Itemize team/i);
+      configure({ ITEMIZE_SELF_SERVE_CAPABILITIES: '' });
+      expect(publicOffer()).not.toContain('buy a plan');
+      expect(plansOpen()).toBe(false);
     });
   });
 
@@ -282,7 +379,7 @@ describe('launch policy', () => {
       expect(shown.defaultSet).toEqual(['private', 'settings', 'export', 'crm', 'estimates', 'invoices', 'manualPayments']);
       expect(shown.pilots.filter((pilot) => pilot.open).map((pilot) => pilot.capability)).toEqual(['estimateDelivery', 'checkout']);
       expect(shown.pilots.find((pilot) => pilot.capability === 'estimateDelivery')).toEqual({
-        capability: 'estimateDelivery', open: true, ready: true, needsCard: true,
+        capability: 'estimateDelivery', selfServe: false, open: true, ready: true, needsCard: true,
       });
       expect(shown.pilots.find((pilot) => pilot.capability === 'checkout')?.needsCard).toBe(false);
     });
@@ -316,7 +413,7 @@ describe('launch policy', () => {
       expect(predicate).toContain('launch_org.id = delivery.organization_id');
       expect(predicate).toContain('launch_org.launch_legacy OR');
       expect(predicate).toContain("launch_pilot.capability = 'estimateDelivery'");
-      expect(predicate).toContain("launch_org.subscription_status = 'active' AND launch_org.stripe_subscription_id IS NOT NULL");
+      expect(predicate).toContain("launch_org.subscription_status IN ('active','past_due') AND launch_org.stripe_subscription_id IS NOT NULL");
       expect(eligibleOrganization('o.id', 'social')).toContain("launch_org.plan <> 'starter'");
     });
 
@@ -346,7 +443,7 @@ describe('launch policy', () => {
 
     it('uses one definition of a card on file for the predicate and the operator view', () => {
       const card = cardOnFileSql('launch_org');
-      expect(card).toContain("launch_org.subscription_status = 'active' AND launch_org.stripe_subscription_id IS NOT NULL");
+      expect(card).toContain("launch_org.subscription_status IN ('active','past_due') AND launch_org.stripe_subscription_id IS NOT NULL");
       expect(eligibleOrganization('o.id', 'campaigns')).toContain(card);
       expect(eligibleOrganization('o.id', 'crm')).not.toContain('stripe_subscription_id');
       expect(() => cardOnFileSql('o; DROP TABLE users')).toThrow();

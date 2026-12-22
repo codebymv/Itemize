@@ -65,6 +65,26 @@ describe('BillingEntitlementService', () => {
     expect(pool.query).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ['a cancelled plan', 'free', 'canceled', null],
+    ['an ended trial', 'starter', 'trialing', '2020-01-01T00:00:00.000Z'],
+    ['an unpaid plan', 'unlimited', 'unpaid', null],
+  ])('lets a customer read their own records after %s, and change nothing', async (_, plan, subscription_status, trial_ends_at) => {
+    const rows = [{ plan, subscription_status, trial_ends_at, subscription_grace_ends_at: null }];
+    pool.query.mockResolvedValue({ rows });
+    await expect(inRequest(() => service.assertPlan(7, 'starter', { read: true }))).resolves.toBeUndefined();
+    await expect(inRequest(() => service.assertPlan(7, 'starter'))).rejects.toBeInstanceOf(Error);
+    // Tools of a larger plan were never theirs to keep.
+    await expect(inRequest(() => service.assertPlan(7, 'unlimited', { read: true }))).rejects.toBeInstanceOf(Error);
+  });
+
+  it('refuses a read from a workspace that never had a plan', async () => {
+    pool.query.mockResolvedValue({ rows: [{ plan: 'free', subscription_status: 'none', trial_ends_at: null, subscription_grace_ends_at: null }] });
+    await expect(inRequest(() => service.assertPlan(7, 'starter', { read: true }))).rejects.toMatchObject({
+      extensions: { reason: 'SUBSCRIPTION_REQUIRED' },
+    });
+  });
+
   it('fails closed when the organization no longer exists', async () => {
     pool.query.mockResolvedValueOnce({ rows: [] });
 

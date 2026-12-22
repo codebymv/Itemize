@@ -261,6 +261,47 @@ describe('Subscription webhook workers (legacy behavior pinned)', () => {
     );
   });
 
+  it('tells the owner about a failed payment and until when the plan keeps working', async () => {
+    const owner = await seedOrganization('failed-payment');
+    await pool.query(`UPDATE organizations SET subscription_status = 'past_due', subscription_grace_ends_at = '2027-01-08T12:00:00Z'
+      WHERE id = $1`, [owner.org.id]);
+    const eventId = await seedNotificationEvent('failed-payment', {
+      organizationId: owner.org.id, notificationType: 'subscription_payment_failed', newPlan: 'starter',
+    });
+    expect(await nestJobs.runNotifications()).toEqual({ claimed: 1, sent: 1, retry: 0, deadLetter: 0 });
+    const message = nestSent[nestSent.length - 1];
+    expect(message).toMatchObject({
+      to: owner.user.email, subject: 'Your Itemize payment did not go through', idempotencyKey: `subscription-payment-failed-${eventId}`,
+    });
+    expect(message.text).toContain("We couldn't charge your card for the Solo plan on Worker failed-payment.");
+    expect(message.text).toContain('Your paid tools keep working until January 8, 2027.');
+    expect(message.text).toContain('/settings?section=plans');
+  });
+
+  it('does not report a failed payment that has been made good since', async () => {
+    const owner = await seedOrganization('recovered-payment');
+    await pool.query(`UPDATE organizations SET subscription_status = 'active' WHERE id = $1`, [owner.org.id]);
+    const eventId = await seedNotificationEvent('recovered-payment', {
+      organizationId: owner.org.id, notificationType: 'subscription_payment_failed',
+    });
+    const before = nestSent.length;
+    expect(await nestJobs.runNotifications()).toMatchObject({ sent: 0, retry: 0, deadLetter: 0 });
+    expect(nestSent).toHaveLength(before);
+    expect((await notificationRow(eventId)).notification_status).toBe('not_required');
+  });
+
+  it('confirms the end of a plan and what stays open', async () => {
+    const owner = await seedOrganization('ended-plan');
+    await seedNotificationEvent('ended-plan', {
+      organizationId: owner.org.id, notificationType: 'subscription_ended', previousPlan: 'unlimited', newPlan: 'free',
+    });
+    await nestJobs.runNotifications();
+    const message = nestSent[nestSent.length - 1];
+    expect(message.subject).toBe('Your Itemize plan has ended');
+    expect(message.text).toContain("The Studio plan for Worker ended-plan has ended, and you won't be charged again.");
+    expect(message.text).toContain('Nothing was deleted.');
+  });
+
   it('defers notifications without an owner recipient identically', async () => {
     const outcomes: NotificationRow[] = [];
     for (const runner of ['nest']) {

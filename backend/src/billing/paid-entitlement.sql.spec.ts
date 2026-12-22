@@ -7,6 +7,8 @@ describe('paidEntitlementSql', () => {
     expect(sql).toContain("org.subscription_status='active'");
     expect(sql).toContain("org.subscription_status='trialing'");
     expect(sql).toContain('org.trial_ends_at>CURRENT_TIMESTAMP');
+    expect(sql).toContain("org.subscription_status='past_due'");
+    expect(sql).toContain('org.subscription_grace_ends_at>CURRENT_TIMESTAMP');
   });
 
   it('rejects an unsafe SQL alias', () => {

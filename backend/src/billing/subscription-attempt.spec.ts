@@ -1,7 +1,8 @@
 import type Stripe from 'stripe';
 import {
-  pendingSubscriptionUrl,
-  PendingCheckoutConflict,
+  CheckoutConflict,
+  closeOpenSessions,
+  resumableUrl,
   subscriptionAttempt,
 } from './subscription-attempt';
 
@@ -27,7 +28,7 @@ describe('one subscription checkout at a time', () => {
     expect((await subscriptionAttempt(stripe, 'cus_one')).key).toBe(first.key);
     expect((await subscriptionAttempt(stripe, 'cus_two')).key).not.toBe(first.key);
     expect(stripe.checkout.sessions.list).toHaveBeenCalledWith({ customer: 'cus_one', limit: 100 });
-    expect(pendingSubscriptionUrl(first, params)).toBeUndefined();
+    expect(resumableUrl(first, params)).toBeUndefined();
   });
 
   it.each(['expired', 'complete'])('advances the key only after a %s subscription session', async status => {
@@ -37,10 +38,10 @@ describe('one subscription checkout at a time', () => {
     const prior = { ...session, status };
     const next = await subscriptionAttempt(sessions(payment, prior), 'cus_one');
     expect(next.key).not.toBe(initial.key);
-    expect(next.pending).toBeNull();
+    expect(next.open).toEqual([]);
     const resumed = await subscriptionAttempt(sessions(payment, { ...session, id: 'cs_two' }, prior), 'cus_one');
     expect(resumed.key).toBe(next.key);
-    expect(pendingSubscriptionUrl(resumed, params)).toBe(session.url);
+    expect(resumableUrl(resumed, params)).toBe(session.url);
   });
 
   it.each([
@@ -48,14 +49,32 @@ describe('one subscription checkout at a time', () => {
     { metadata: { ...params.metadata, checkoutPriceId: 'price_other' } },
     { metadata: null }, { success_url: 'https://elsewhere.test' },
     { cancel_url: 'https://elsewhere.test' }, { url: null },
-  ])('refuses a pending link with different terms or incomplete context %#', async changes => {
+  ])('does not resume a page with different terms or incomplete context %#', async changes => {
     const attempt = await subscriptionAttempt(sessions({ ...session, ...changes }), 'cus_one');
-    expect(() => pendingSubscriptionUrl(attempt, params)).toThrow(PendingCheckoutConflict);
+    expect(attempt.open).toHaveLength(1);
+    expect(resumableUrl(attempt, params)).toBeUndefined();
   });
 
   it('does not choose between two open subscription sessions', async () => {
     const state = await subscriptionAttempt(sessions(session, { ...session, id: 'cs_old' }), 'cus_one');
-    expect(() => pendingSubscriptionUrl(state, params)).toThrow(PendingCheckoutConflict);
+    expect(resumableUrl(state, params)).toBeUndefined();
+  });
+
+  it('closes every open page before a new one, and sells nothing over a page that was just paid', async () => {
+    const attempt = await subscriptionAttempt(sessions(session, { ...session, id: 'cs_old' }), 'cus_one');
+    const expire = jest.fn().mockResolvedValue({});
+    const retrieve = jest.fn();
+    const stripe = { checkout: { sessions: { expire, retrieve } } } as unknown as Stripe;
+    await closeOpenSessions(stripe, attempt);
+    expect(expire.mock.calls).toEqual([['cs_pending'], ['cs_old']]);
+
+    expire.mockRejectedValue(new Error('not open'));
+    retrieve.mockResolvedValue({ status: 'expired' });
+    await expect(closeOpenSessions(stripe, attempt)).resolves.toBeUndefined();
+    retrieve.mockResolvedValue({ status: 'complete' });
+    await expect(closeOpenSessions(stripe, attempt)).rejects.toBeInstanceOf(CheckoutConflict);
+    retrieve.mockResolvedValue({ status: 'open' });
+    await expect(closeOpenSessions(stripe, attempt)).rejects.toThrow('not open');
   });
 
   it('stops on an unknown state or a mismatched customer', async () => {

@@ -20,7 +20,7 @@ describe('BillingService', () => {
   const provider = {
     isConfigured: jest.fn(() => true),
     createCustomer: jest.fn(),
-    subscriptionAttempt: jest.fn(async () => ({ key: 'attempt', pending: null, ambiguous: false, previous: false })),
+    subscriptionAttempt: jest.fn(async () => ({ key: 'attempt', open: [], previous: false })),
     activeSubscription: jest.fn(),
     createCheckoutSession: jest.fn(),
     createPortalSession: jest.fn(),
@@ -87,6 +87,7 @@ describe('BillingService', () => {
     trial_end_acknowledged_at: null,
     cancel_at_period_end: false,
     canceled_at: null,
+    subscription_grace_ends_at: null,
   } satisfies BillingStatusRow;
 
   it('publishes three complete purchasable plans', () => {
@@ -101,9 +102,20 @@ describe('BillingService', () => {
   it('waits for reconciliation before selling a replacement subscription to the same customer', async () => {
     repository.ensureCustomer.mockResolvedValue({ customerId: 'cus_pending', existed: true, boundSubscription: true });
     provider.activeSubscription.mockResolvedValue(null);
-    await expect(service.checkout(4, checkout)).rejects.toBeInstanceOf(Error);
+    await expect(service.checkout(4, checkout)).rejects.toMatchObject({
+      message: expect.stringContaining('still closing'), extensions: { code: 'CONFLICT', reason: 'SUBSCRIPTION_CLOSING' },
+    });
     expect(provider.activeSubscription).toHaveBeenCalledWith('cus_pending', true);
     expect(provider.createCheckoutSession).not.toHaveBeenCalled();
+  });
+
+  it('says when a failed payment stops paid tools, and only while it is failing', async () => {
+    const graceEndsAt = new Date(Date.now() + 86_400_000);
+    const failing = { ...freeStatus, plan: 'starter', subscription_status: 'past_due', subscription_grace_ends_at: graceEndsAt };
+    repository.status.mockResolvedValue(failing);
+    await expect(service.status(4)).resolves.toMatchObject({ graceEndsAt });
+    repository.status.mockResolvedValue({ ...failing, subscription_status: 'active' });
+    await expect(service.status(4)).resolves.toMatchObject({ graceEndsAt: null });
   });
 
   it('starts one Solo trial for an eligible Free organization without Stripe', async () => {
@@ -244,14 +256,14 @@ describe('BillingService', () => {
     });
     provider.createPortalSession.mockResolvedValue('https://stripe.test/portal');
 
-    await expect(service.checkout(4, checkout)).resolves.toEqual({
+    await expect(service.checkout(4, { ...checkout, successUrl: 'https://itemize.test/success?section=plans&checkout=success' })).resolves.toEqual({
       url: 'https://stripe.test/portal',
     });
     expect(provider.activeSubscription).toHaveBeenCalledWith('cus_existing', true);
     expect(provider.createCheckoutSession).not.toHaveBeenCalled();
     expect(provider.createPortalSession).toHaveBeenCalledWith(
       'cus_existing',
-      'https://itemize.test/success',
+      'https://itemize.test/success?section=plans',
       'billing-portal:4:checkout-unit-test-key-0001',
     );
     expect(activation.recordCheckoutStarted).not.toHaveBeenCalled();

@@ -29,10 +29,11 @@ describe('Stripe billing recovery boundary', () => {
     },
   );
 
-  it('shares the checkout key across independent starts, resumes the same plan and refuses a conflict', async () => {
+  it('shares the checkout key across independent starts, resumes the same plan and replaces another', async () => {
     const sessions = {
       list: jest.fn().mockReturnValue([]),
       create: jest.fn().mockResolvedValue({ url: 'https://checkout.stripe.test/new' }),
+      expire: jest.fn(),
     };
     (Stripe as unknown as jest.Mock).mockImplementation(() => ({ checkout: { sessions } }));
     const provider = new StripeBillingProvider();
@@ -45,12 +46,16 @@ describe('Stripe billing recovery boundary', () => {
     const first = sessions.create.mock.calls[0];
     expect(first[1].idempotencyKey).toBeTruthy();
     expect(first[1]).toEqual(sessions.create.mock.calls[1][1]);
-    sessions.list.mockReturnValue([{ ...first[0], status: 'open', url: 'https://checkout.stripe.test/open' }]);
+    const open = { ...first[0], id: 'cs_old', status: 'open', url: 'https://checkout.stripe.test/open' };
+    sessions.list.mockReturnValue([open]);
     await expect(start()).resolves.toBe('https://checkout.stripe.test/open');
-    await expect(start('price_another')).rejects.toThrow('Another checkout is pending');
+    expect(sessions.expire).not.toHaveBeenCalled();
     expect(sessions.create).toHaveBeenCalledTimes(2);
-    sessions.list.mockReturnValue([{ ...first[0], id: 'cs_old', status: 'expired' }]);
-    await start('price_another');
+    // A customer who picks another plan is not made to wait for the first page to expire.
+    sessions.expire.mockImplementation(async () => { sessions.list.mockReturnValue([{ ...open, status: 'expired' }]); });
+    await expect(start('price_another')).resolves.toBe('https://checkout.stripe.test/new');
+    expect(sessions.expire).toHaveBeenCalledWith('cs_old');
+    expect(sessions.create.mock.calls[2][0].line_items).toEqual([{ price: 'price_another', quantity: 1 }]);
     expect(sessions.create.mock.calls[2][1].idempotencyKey).not.toBe(first[1].idempotencyKey);
   });
 

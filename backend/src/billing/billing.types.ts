@@ -82,6 +82,10 @@ export class BillingStatus {
 
   @Field(() => GraphQLISODateTime, { nullable: true })
   canceledAt: Date | null;
+
+  /** A renewal payment failed. Paid tools keep working until this time. */
+  @Field(() => GraphQLISODateTime, { nullable: true })
+  graceEndsAt: Date | null;
 }
 
 @ObjectType()

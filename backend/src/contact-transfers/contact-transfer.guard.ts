@@ -51,7 +51,9 @@ export class ContactTransferGuard implements CanActivate {
       );
       this.requestContext.setIdentity(identity);
       this.requestContext.setOrganization(organization);
-      await this.entitlements.assertPlan(organization.organizationId, 'starter');
+      await this.entitlements.assertPlan(organization.organizationId, 'starter', {
+        read: ['GET', 'HEAD'].includes(request.method.toUpperCase()),
+      });
     } catch (error) {
       this.rethrowHttp(error);
     }

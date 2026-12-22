@@ -13,7 +13,7 @@ import {
 import { CreateBillingCheckoutInput } from './billing.inputs';
 import { BillingRepository, BillingStatusRow } from './billing.repository';
 import { StripeBillingProvider } from './stripe-billing.provider';
-import { PendingCheckoutConflict } from './subscription-attempt';
+import { CheckoutConflict } from './subscription-attempt';
 import {
   BillingPlan,
   BillingSession,
@@ -294,19 +294,22 @@ export class BillingService {
     idempotencyKey: string,
   ): Promise<{ session: BillingSession; checkoutCreated: boolean }> {
     const attempt = await this.stripe.subscriptionAttempt(customer.customerId);
-    if (customer.existed || attempt.previous || attempt.pending) {
+    if (customer.existed || attempt.previous || attempt.open.length) {
       const active = await this.stripe.activeSubscription(customer.customerId, true);
       if (active) {
         // Recoverable unpaid subscriptions also belong in the portal: starting
         // another checkout can create a second subscription for the same org.
         // Never change an existing subscription from an application CTA. The
         // Stripe portal presents the amount and proration before the customer
-        // explicitly confirms a plan change.
+        // explicitly confirms a plan change. Coming back from there is not a
+        // purchase, so the page must not announce one.
+        const returnUrl = new URL(successUrl);
+        returnUrl.searchParams.delete('checkout');
         return {
           session: {
             url: await this.stripe.createPortalSession(
               customer.customerId,
-              successUrl,
+              returnUrl.toString(),
               `billing-portal:${organizationId}:${idempotencyKey}`,
             ),
           },
@@ -316,7 +319,10 @@ export class BillingService {
       // A new subscription cannot reconcile until the terminal callback has
       // released the old binding. Never sell a plan we cannot attach.
       if (customer.boundSubscription) {
-        throw new Error('Subscription reconciliation pending');
+        throw new CheckoutConflict(
+          'Your previous subscription is still closing. Try again in a few minutes.',
+          'SUBSCRIPTION_CLOSING',
+        );
       }
     }
     return {
@@ -354,8 +360,8 @@ export class BillingService {
   }
 
   private providerFailure(error: unknown): never {
-    if (error instanceof PendingCheckoutConflict) {
-      throw itemizeGraphqlError(error.message, 'CONFLICT', { reason: 'CHECKOUT_PENDING' });
+    if (error instanceof CheckoutConflict) {
+      throw itemizeGraphqlError(error.message, 'CONFLICT', { reason: error.reason });
     }
     const message = this.safeProviderMessage(error);
     this.logger.warn(
@@ -567,6 +573,7 @@ export class BillingService {
       trialEndAcknowledgedAt: row.trial_end_acknowledged_at,
       cancelAtPeriodEnd: Boolean(row.cancel_at_period_end),
       canceledAt: row.canceled_at,
+      graceEndsAt: row.subscription_status === 'past_due' ? row.subscription_grace_ends_at : null,
     };
   }
 }

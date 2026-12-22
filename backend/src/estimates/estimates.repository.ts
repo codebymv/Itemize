@@ -3,6 +3,7 @@ import { eligibleOrganization } from '../launch/policy';
 import { approvalMethod, effectiveStatus } from './estimate-approval.sql';
 import { Inject, Injectable } from '@nestjs/common';
 import { Pool, PoolClient } from 'pg';
+import { clientEmailAllowance, recordEmailUsage } from '../billing/email-allowance';
 import { paidEntitlementSql } from '../billing/paid-entitlement.sql';
 import { PG_POOL } from '../database/database.module';
 import { estimateDeliveryTokenHash } from './estimate-public.token';
@@ -196,6 +197,7 @@ export type EstimateEmailPreparation =
   | { kind: 'replayed'; delivery: EstimateEmailDeliveryRow }
   | { kind: 'not-found' }
   | { kind: 'invalid-state' }
+  | { kind: 'email-limit'; limit: number }
   | { kind: 'missing-email' };
 
 export type EstimateCriteria = {
@@ -788,6 +790,8 @@ export class EstimatesRepository {
         return { kind: 'invalid-state' };
       }
       if (!estimate.customer_email?.trim()) return { kind: 'missing-email' };
+      const allowance = await clientEmailAllowance(client, organizationId, 1);
+      if (!allowance.allowed) return { kind: 'email-limit', limit: allowance.limit };
 
       const businessName = estimate.business_name || 'Itemize workspace';
       const subject = 'Your estimate';
@@ -842,6 +846,7 @@ export class EstimatesRepository {
           estimate.customer_email.trim(), subject, JSON.stringify(payload),
         ],
       );
+      if (allowance.metered) await recordEmailUsage(client, organizationId, 'estimate', Number(inserted.rows[0].id));
       await client.query(
         `INSERT INTO estimate_public_capabilities (
            organization_id, estimate_id, delivery_id, token_hash, expires_at

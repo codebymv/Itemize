@@ -65,7 +65,7 @@ export class SignatureFilesRepository {
 
   async hasFeatureAccess(organizationId: number): Promise<boolean> {
     const result = await this.pool.query<PaidEntitlementState>(
-      'SELECT plan, subscription_status, trial_ends_at FROM organizations WHERE id=$1',
+      'SELECT plan, subscription_status, trial_ends_at, subscription_grace_ends_at FROM organizations WHERE id=$1',
       [organizationId],
     );
     return hasPaidEntitlement(result.rows[0]);

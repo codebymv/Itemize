@@ -18,6 +18,11 @@ export const paidEntitlementSql = (organizationAlias = 'organization'): string =
         AND ${organizationAlias}.trial_ends_at IS NOT NULL
         AND ${organizationAlias}.trial_ends_at>CURRENT_TIMESTAMP
       )
+      OR (
+        ${organizationAlias}.subscription_status='past_due'
+        AND ${organizationAlias}.subscription_grace_ends_at IS NOT NULL
+        AND ${organizationAlias}.subscription_grace_ends_at>CURRENT_TIMESTAMP
+      )
     )
   )`;
 };

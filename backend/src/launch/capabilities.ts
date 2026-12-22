@@ -7,8 +7,10 @@
  * `pilots`     Off for every new organization. Switched on one organization
  *              at a time by an operator.
  * `gated`      The pilots that send to a real person or cost the platform
- *              money. They need an enrollment AND a card on file, and the
- *              default set can never grant them.
+ *              money. They need a card on file as well, and the default set
+ *              can never grant them.
+ * `selfServable`  The pilots a customer can open alone, by buying a plan, when
+ *              the environment names them. The rest need an enrollment.
  *
  * Organizations that existed before this policy keep what they had.
  */
@@ -73,7 +75,7 @@ export const isCapability = (value: string): value is Capability => names.has(va
 export const isPilot = (value: AnyCapability): value is PilotCapability =>
   (pilots as readonly string[]).includes(value);
 
-/** Enrollment and a card on file, both. Never granted by the default set. */
+/** A card on file, on top of self-service or an enrollment. Never granted by the default set. */
 export const gated: readonly Capability[] = [
   'estimateDelivery', 'invoiceDelivery', 'recurring', 'connect', 'team', 'booking', 'calendarSync', 'forms',
   'signatures', 'workflows', 'campaigns', 'messaging', 'sms', 'chat', 'social', 'reviews', 'ai',
@@ -81,6 +83,15 @@ export const gated: readonly Capability[] = [
 
 /** Enrollment without a card. Checkout is how a card gets on file. Never granted by the default set. */
 export const approvalOnly: readonly Capability[] = ['checkout', 'gleam'];
+
+/**
+ * What a customer can open without anyone's approval. Adding a name here is a
+ * decision that the tool is tested and supported for strangers.
+ */
+export const selfServable = ['checkout', 'estimateDelivery', 'invoiceDelivery', 'team'] as const satisfies readonly PilotCapability[];
+
+/** Self-service sells these with Studio only. */
+export const studioOnly: readonly Capability[] = ['team'];
 
 /** What the environment's default set may name. */
 export const defaultable: readonly Capability[] = capabilities.filter(

@@ -3,9 +3,14 @@ import { randomUUID } from 'node:crypto';
 import { Pool, PoolClient } from 'pg';
 import { PG_POOL } from '../database/database.module';
 
+/** `ending` is sent three days before a trial ends, `ended` once it has. */
+export type TrialNoticeKind = 'ending' | 'ended';
+export const trialEmailType = (kind: TrialNoticeKind) => (kind === 'ended' ? 'trial_ended' : 'trial_reminder');
+
 export type TrialReminderDeliveryClaim = {
   id: number;
   organization_id: number;
+  kind: TrialNoticeKind;
   organization_name: string | null;
   plan: string | null;
   trial_ends_at: Date;
@@ -33,13 +38,14 @@ export class TrialRemindersRepository {
 
   constructor(@Inject(PG_POOL) private readonly pool: Pool) {}
 
-  async enqueueEligible(windowStart: Date, windowEnd: Date): Promise<number> {
+  async enqueueEligible(kind: TrialNoticeKind, windowStart: Date, windowEnd: Date): Promise<number> {
     const result = await this.pool.query<{ id: number }>(
       `INSERT INTO trial_reminder_deliveries (
-         organization_id, trial_ends_at, organization_name, plan,
+         kind, organization_id, trial_ends_at, organization_name, plan,
          recipient_email, recipient_name
        )
        SELECT
+         $3::varchar,
          organization.id,
          organization.trial_ends_at,
          organization.name,
@@ -62,11 +68,11 @@ export class TrialRemindersRepository {
          AND NOT EXISTS (
            SELECT 1 FROM email_logs
            WHERE organization_id = organization.id
-             AND metadata->>'email_type' = 'trial_reminder'
+             AND metadata->>'email_type' = $4
          )
-       ON CONFLICT (organization_id, trial_ends_at) DO NOTHING
+       ON CONFLICT (organization_id, trial_ends_at, kind) DO NOTHING
        RETURNING id`,
-      [windowStart, windowEnd],
+      [windowStart, windowEnd, kind, trialEmailType(kind)],
     );
     return result.rows.length;
   }
@@ -82,7 +88,7 @@ export class TrialRemindersRepository {
            WHERE organization.id = delivery.organization_id
              AND organization.subscription_status = 'trialing'
              AND organization.trial_ends_at = delivery.trial_ends_at
-             AND organization.trial_ends_at > CURRENT_TIMESTAMP
+             AND (organization.trial_ends_at > CURRENT_TIMESTAMP) = (delivery.kind = 'ending')
          )`,
     );
     return result.rowCount ?? 0;
@@ -120,7 +126,7 @@ export class TrialRemindersRepository {
            WHERE organization.id = delivery.organization_id
              AND organization.subscription_status = 'trialing'
              AND organization.trial_ends_at = delivery.trial_ends_at
-             AND organization.trial_ends_at > CURRENT_TIMESTAMP
+             AND (organization.trial_ends_at > CURRENT_TIMESTAMP) = (delivery.kind = 'ending')
          )
        RETURNING *`,
       [id, leaseSeconds, this.workerId],
@@ -160,10 +166,10 @@ export class TrialRemindersRepository {
         [
           delivery.organization_id,
           delivery.recipient_email,
-          'Trial Email: trial_reminder',
+          `Trial Email: ${trialEmailType(claim.kind)}`,
           providerId,
           JSON.stringify({
-            email_type: 'trial_reminder',
+            email_type: trialEmailType(claim.kind),
             trial_reminder_delivery_id: delivery.id,
           }),
         ],

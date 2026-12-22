@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import Stripe from 'stripe';
-import { pendingSubscriptionUrl, subscriptionAttempt, SubscriptionAttempt } from './subscription-attempt';
+import { closeOpenSessions, resumableUrl, subscriptionAttempt, SubscriptionAttempt } from './subscription-attempt';
 
 export type BillingSubscription = {
   id: string;
@@ -112,10 +112,15 @@ export class StripeBillingProvider {
         checkoutPriceId: input.priceId,
       },
     };
-    const pending = pendingSubscriptionUrl(input.attempt, params);
-    if (pending) return pending;
+    const resumable = resumableUrl(input.attempt, params);
+    if (resumable) return resumable;
+    let attempt = input.attempt;
+    if (attempt.open.length) {
+      await closeOpenSessions(this.stripe, attempt);
+      attempt = await subscriptionAttempt(this.stripe, input.customerId);
+    }
     const session = await this.stripe.checkout.sessions.create(params, {
-      idempotencyKey: input.attempt.key,
+      idempotencyKey: attempt.key,
     });
     if (!session.url) throw new Error('Stripe did not return a checkout URL');
     return session.url;

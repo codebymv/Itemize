@@ -42,7 +42,7 @@ export class SignatureDeliveryRepository {
 
   async hasFeatureAccess(organizationId: number): Promise<boolean> {
     const result = await this.pool.query<PaidEntitlementState>(
-      'SELECT plan, subscription_status, trial_ends_at FROM organizations WHERE id=$1',
+      'SELECT plan, subscription_status, trial_ends_at, subscription_grace_ends_at FROM organizations WHERE id=$1',
       [organizationId],
     );
     return hasPaidEntitlement(result.rows[0]);
@@ -84,7 +84,7 @@ export class SignatureDeliveryRepository {
       // Hold this across validation, the quota check and the first-send commit.
       await client.query('SELECT pg_advisory_xact_lock($1)', [organizationId]);
       const organization = await client.query<PaidEntitlementState>(
-        'SELECT plan,subscription_status,trial_ends_at FROM organizations WHERE id=$1 FOR SHARE',
+        'SELECT plan,subscription_status,trial_ends_at,subscription_grace_ends_at FROM organizations WHERE id=$1 FOR SHARE',
         [organizationId],
       );
       if (!hasPaidEntitlement(organization.rows[0])) {

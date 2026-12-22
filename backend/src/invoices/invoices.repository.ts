@@ -2,6 +2,7 @@ import type { DocumentStatusSummary } from '../common/document-summary';
 import { eligibleOrganization } from '../launch/policy';
 import { Inject, Injectable } from '@nestjs/common';
 import { Pool, PoolClient } from 'pg';
+import { clientEmailAllowance, recordEmailUsage } from '../billing/email-allowance';
 import { paidEntitlementSql } from '../billing/paid-entitlement.sql';
 import { PG_POOL } from '../database/database.module';
 
@@ -141,6 +142,7 @@ export type InvoiceEmailPreparation =
   | { kind: 'delivery-in-progress' }
   | { kind: 'not-found' }
   | { kind: 'invalid-state' }
+  | { kind: 'email-limit'; limit: number }
   | { kind: 'missing-email' };
 
 export type InvoicePaymentLinkIntentRow = {
@@ -789,6 +791,9 @@ export class InvoicesRepository {
       if (!aggregate) return { kind: 'not-found' };
       const recipient = aggregate.invoice.customer_email?.trim();
       if (!recipient) return { kind: 'missing-email' };
+      const copies = 1 + options.ccEmails.length;
+      const allowance = await clientEmailAllowance(client, organizationId, copies);
+      if (!allowance.allowed) return { kind: 'email-limit', limit: allowance.limit };
       const settingsResult = await client.query<Record<string, unknown>>(
         'SELECT * FROM payment_settings WHERE organization_id = $1',
         [organizationId],
@@ -820,6 +825,7 @@ export class InvoicesRepository {
         [organizationId, invoiceId, userId, idempotencyKey, recipient,
           options.subject, JSON.stringify(payload)],
       );
+      if (allowance.metered) await recordEmailUsage(client, organizationId, 'invoice', Number(inserted.rows[0].id), copies);
       return { kind: 'created', delivery: inserted.rows[0] };
     });
   }

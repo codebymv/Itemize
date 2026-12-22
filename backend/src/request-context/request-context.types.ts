@@ -13,6 +13,7 @@ export type OrganizationEntitlementIdentity = {
   plan: string | null;
   subscriptionStatus: string | null;
   trialEndsAt: Date | string | null;
+  graceEndsAt: Date | string | null;
 };
 
 export type ItemizeRequestContext = {

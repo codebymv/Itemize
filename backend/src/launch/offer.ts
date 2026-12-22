@@ -1,5 +1,5 @@
 import { Capability } from './capabilities';
-import { defaultSet } from './policy';
+import { defaultSet, describeEnvironment } from './policy';
 
 const described: Partial<Record<Capability, string>> = {
   crm: 'client contacts and follow-up tasks',
@@ -15,8 +15,9 @@ const described: Partial<Record<Capability, string>> = {
 
 /**
  * The product facts the public assistant may state: only what anyone who
- * signs up can use. Pilots are opened one workspace at a time, so they are
- * never described. Undefined when nothing is fenced.
+ * signs up can use, and what buying a plan adds. Pilots are opened one
+ * workspace at a time, so they are never described. Undefined when nothing is
+ * fenced.
  */
 export function publicOffer(): string | undefined {
   const offered = defaultSet();
@@ -25,5 +26,14 @@ export function publicOffer(): string | undefined {
   const scope = tools.length
     ? `Anyone who signs up can use ${tools.join(', ')}.`
     : 'New workspaces are opened by the Itemize team.';
-  return `Itemize is a workspace for a service business. ${scope} Any other tool is opened one workspace at a time by the Itemize team, so do not describe or promise one.`;
+  const sold = new Set(describeEnvironment().pilots.filter((pilot) => pilot.selfServe && pilot.ready).map((pilot) => pilot.capability));
+  const extras = [
+    sold.has('estimateDelivery') && 'emailing estimates to clients',
+    sold.has('invoiceDelivery') && 'emailing invoices to clients',
+    sold.has('team') && 'team members on the Studio plan',
+  ].filter((phrase): phrase is string => Boolean(phrase));
+  const plans = sold.has('checkout')
+    ? ` Anyone can buy a plan in Settings without talking to anyone.${extras.length ? ` A paid plan adds ${extras.join(', ')}.` : ''}`
+    : '';
+  return `Itemize is a workspace for a service business. ${scope}${plans} Any other tool is not generally available, so do not describe or promise one.`;
 }

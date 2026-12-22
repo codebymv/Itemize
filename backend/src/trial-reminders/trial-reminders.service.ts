@@ -22,7 +22,10 @@ import {
   brandedTransactionalEmail,
   transactionalEmailAssetOrigin,
 } from '../common/branded-transactional-email';
+import { plansOpen } from '../launch/policy';
+import { planDisplayName } from '../subscription-webhooks/subscription-plan.constants';
 import {
+  TrialNoticeKind,
   TrialReminderDeliveryClaim,
   TrialRemindersRepository,
 } from './trial-reminders.repository';
@@ -130,13 +133,14 @@ export type TrialReminderRun = {
 };
 
 export function buildTrialReminderEmail(candidate: {
+  kind?: TrialNoticeKind;
   organization_name: string | null;
   owner_email: string;
   owner_name: string | null;
   trial_ends_at: Date;
   plan: string | null;
   daysRemaining: number;
-  addPaymentUrl: string;
+  plansUrl: string;
   idempotencyKey: string;
 }): TrialReminderEmail {
   const trialEndFormatted = new Date(candidate.trial_ends_at).toLocaleDateString(
@@ -145,11 +149,29 @@ export function buildTrialReminderEmail(candidate: {
       month: 'long',
       day: 'numeric',
       year: 'numeric',
-      hour: 'numeric',
-      minute: '2-digit',
     },
   );
-  const planName = candidate.plan || 'trial';
+  const trialName = candidate.plan ? `${planDisplayName(candidate.plan)} trial` : 'trial';
+  const greeting = `<p style="margin:0 0 16px">Hi ${escapeHtml(candidate.owner_name || 'there')},</p>`;
+  const workspace = escapeHtml(candidate.organization_name || 'your workspace');
+  if (candidate.kind === 'ended') {
+    return {
+      to: candidate.owner_email,
+      subject: 'Your Itemize trial has ended',
+      idempotencyKey: candidate.idempotencyKey,
+      html: brandedTransactionalEmail({
+        assetOrigin: transactionalEmailAssetOrigin(),
+        previewText: 'Nothing was deleted. You can still open and export your records.',
+        heading: 'Your trial has ended',
+        bodyHtml:
+          greeting +
+          `<p style="margin:0 0 16px">Your ${escapeHtml(trialName)} for ${workspace} ended on <strong>${escapeHtml(trialEndFormatted)}</strong>. You have not been charged.</p>` +
+          '<p style="margin:0">Nothing was deleted. You can still open, download and export your contacts, estimates and invoices. Choose a plan when you want to make changes again.</p>',
+        cta: { label: 'See plans', url: candidate.plansUrl },
+        footerText: 'Trial notification from Itemize.',
+      }),
+    };
+  }
   return {
     to: candidate.owner_email,
     subject: `Your Itemize trial ends in ${candidate.daysRemaining} days`,
@@ -159,14 +181,17 @@ export function buildTrialReminderEmail(candidate: {
       previewText: `Your Itemize trial ends in ${candidate.daysRemaining} days.`,
       heading: 'Your trial is ending soon',
       bodyHtml:
-        `<p style="margin:0 0 16px">Hi ${escapeHtml(candidate.owner_name || 'there')},</p>` +
-        `<p style="margin:0">Your ${escapeHtml(planName)} trial for ${escapeHtml(candidate.organization_name || 'your workspace')} ends in <strong>${escapeHtml(candidate.daysRemaining)} days</strong>.</p>` +
-        `<div style="margin-top:20px;padding:14px 16px;border:1px solid #fde68a;border-radius:8px;background:#fffbeb;color:#92400e">Trial access ends on <strong>${escapeHtml(trialEndFormatted)}</strong>.</div>`,
-      cta: { label: 'Add payment method', url: candidate.addPaymentUrl },
+        greeting +
+        `<p style="margin:0">Your ${escapeHtml(trialName)} for ${workspace} ends in <strong>${escapeHtml(candidate.daysRemaining)} days</strong>.</p>` +
+        `<div style="margin-top:20px;padding:14px 16px;border:1px solid #fde68a;border-radius:8px;background:#fffbeb;color:#92400e">Trial access ends on <strong>${escapeHtml(trialEndFormatted)}</strong>. You won't be charged unless you choose a plan, and your records stay yours to open and export.</div>`,
+      cta: { label: 'See plans', url: candidate.plansUrl },
       footerText: 'Trial notification from Itemize.',
     }),
   };
 }
+
+/** A trial that ended longer ago than this is left alone. Covers a day the job missed. */
+const ENDED_NOTICE_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
 
 @Injectable()
 export class TrialRemindersService {
@@ -189,7 +214,12 @@ export class TrialRemindersService {
 
   async sendTrialReminders(): Promise<TrialReminderRun> {
     const window = this.threeDayWindow();
-    await this.repository.enqueueEligible(window.start, window.end);
+    await this.repository.enqueueEligible('ending', window.start, window.end);
+    // This one asks people to choose a plan, so it waits until they can.
+    if (plansOpen()) {
+      const now = new Date();
+      await this.repository.enqueueEligible('ended', new Date(now.getTime() - ENDED_NOTICE_WINDOW_MS), now);
+    }
     await this.repository.cancelIneligible();
     const batchSize = integerEnvironmentValue(
       process.env,
@@ -268,14 +298,15 @@ export class TrialRemindersService {
 
   private message(claim: TrialReminderDeliveryClaim): TrialReminderEmail {
     return buildTrialReminderEmail({
+      kind: claim.kind,
       organization_name: claim.organization_name,
       owner_email: claim.recipient_email as string,
       owner_name: claim.recipient_name,
       trial_ends_at: claim.trial_ends_at,
       plan: claim.plan,
       daysRemaining: 3,
-      addPaymentUrl: `${process.env.FRONTEND_URL || 'https://itemize.cloud'}/settings?tab=billing`,
-      idempotencyKey: `trial-reminder:${claim.organization_id}:${new Date(
+      plansUrl: `${process.env.FRONTEND_URL || 'https://itemize.cloud'}/settings?section=plans`,
+      idempotencyKey: `${claim.kind === 'ended' ? 'trial-ended' : 'trial-reminder'}:${claim.organization_id}:${new Date(
         claim.trial_ends_at,
       ).toISOString()}`,
     });

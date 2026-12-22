@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto';
 import { Pool, PoolClient } from 'pg';
-import { hasPaidEntitlement, PaidEntitlementState } from '../billing/billing-entitlement';
+import { hasPaidEntitlement, inPaymentGrace, PaidEntitlementState } from '../billing/billing-entitlement';
 import { paidEntitlementSql } from '../billing/paid-entitlement.sql';
 import { itemizeGraphqlError } from '../common/graphql-error';
 import {
   AnyCapability, capabilities, Capability, defaultable, environmentOnly, everyCapability, freeTier, gated,
-  isCapability, isPilot, managerOnly, ownerOnly, pilots,
+  isCapability, isPilot, launchSet, managerOnly, ownerOnly, pilots, selfServable, studioOnly,
 } from './capabilities';
 
 /**
@@ -17,11 +17,13 @@ import {
  *                 ITEMIZE_DEFAULT_CAPABILITIES=legacy extends that to every organization.
  *   readiness     The provider is configured and the worker that owns the queue is running.
  *   default set   On when ITEMIZE_DEFAULT_CAPABILITIES names it. Gated capabilities cannot be named.
+ *   self-service  On when ITEMIZE_SELF_SERVE_CAPABILITIES names it. Buying a plan is all it takes.
  *   enrollment    On when ITEMIZE_ENABLED_PILOTS names it, the operator is available and the
  *                 organization holds an unexpired enrollment.
  *   role          Sends and money are for the owner, or the owner and admins.
  *   plan          A paid plan where one is needed today. A gated capability needs a card on
- *                 file as well, and a trial does not count as one.
+ *                 file as well, and a trial does not count as one. A failed renewal has a
+ *                 grace period, and after a plan ends its records stay readable.
  *
  * With nothing configured, registration needs an invitation and a new
  * organization has no capability at all.
@@ -43,8 +45,18 @@ export const canApprove = (id: number | undefined) => !!id && id > 0 &&
   process.env.ITEMIZE_LAUNCH_APPROVER_USER_ID?.trim() === String(id);
 const pilotSwitchedOn = (feature: AnyCapability) =>
   words(process.env.ITEMIZE_ENABLED_PILOTS).includes(feature) && operatorAvailable();
+const selfServed = (feature: AnyCapability) =>
+  (selfServable as readonly string[]).includes(feature)
+  && words(process.env.ITEMIZE_SELF_SERVE_CAPABILITIES).includes(feature);
+/** Sold with Studio, so a smaller plan does not open it. An enrollment still can. */
+const soldOn = (plan: string | null, feature: Capability) =>
+  !studioOnly.includes(feature) || plan === 'unlimited' || plan === 'pro';
 
 const emailDigest = (email: string) => createHash('sha256').update(email.trim().toLowerCase()).digest('hex');
+
+/** Anyone who signs up can buy a plan, so a message may tell them to. */
+export const plansOpen = () => preserving()
+  || (!switchedOff('checkout') && selfServed('checkout') && ready('checkout'));
 
 /** In invite mode an address must be on the hashed invitation list. */
 export function invited(email: string): boolean {
@@ -114,15 +126,16 @@ export type PolicyState = PaidEntitlementState & {
  * Evidence comes from a fresh provider read. Never infer an attached payment
  * method from subscription status. A stalled refresh worker closes access.
  */
-export const cardOnFile = (state: Pick<PolicyState, 'plan' | 'subscription_status' | 'trial_ends_at' | 'stripe_subscription_id' | 'stripe_customer_id' | 'launch_card_verified_at'>) =>
-  hasPaidEntitlement(state) && state.subscription_status === 'active' && Boolean(state.stripe_subscription_id)
+export const cardOnFile = (state: Pick<PolicyState, 'plan' | 'subscription_status' | 'trial_ends_at' | 'subscription_grace_ends_at' | 'stripe_subscription_id' | 'stripe_customer_id' | 'launch_card_verified_at'>) =>
+  hasPaidEntitlement(state) && (state.subscription_status === 'active' || inPaymentGrace(state))
+  && Boolean(state.stripe_subscription_id)
   && Boolean(state.stripe_customer_id)
   && (state.launch_card_verified_at?.getTime() ?? 0) > Date.now() - 86_400_000
   && (state.launch_card_verified_at?.getTime() ?? 0) <= Date.now();
 
-/** `cardOnFile`, for a query. */
+/** `cardOnFile`, for a query. The paid predicate has already checked the end of any grace period. */
 export const cardOnFileSql = (organization: string): string => `(${paidEntitlementSql(organization)}
-    AND ${organization}.subscription_status = 'active' AND ${organization}.stripe_subscription_id IS NOT NULL
+    AND ${organization}.subscription_status IN ('active','past_due') AND ${organization}.stripe_subscription_id IS NOT NULL
     AND NULLIF(${organization}.stripe_customer_id, '') IS NOT NULL AND ${organization}.stripe_subscription_id <> ''
     AND COALESCE(${organization}.launch_card_verified_at > CURRENT_TIMESTAMP - INTERVAL '24 hours'
       AND ${organization}.launch_card_verified_at <= CURRENT_TIMESTAMP, FALSE))`;
@@ -139,8 +152,9 @@ function granted(state: PolicyState, feature: Capability, write: boolean): boole
   if (state.launch_legacy || preserving()) return true;
   if (!ready(feature)) return false;
   const byDefault = defaultable.includes(feature) && words(process.env.ITEMIZE_DEFAULT_CAPABILITIES).includes(feature);
+  const bySelfService = selfServed(feature) && soldOn(state.plan, feature);
   const byEnrollment = isPilot(feature) && pilotSwitchedOn(feature) && state.enrolled.includes(feature);
-  if (!byDefault && !byEnrollment) return false;
+  if (!byDefault && !bySelfService && !byEnrollment) return false;
   if (ownerOnly.includes(feature) && state.role !== 'owner') return false;
   if (managerOnly.includes(feature) && state.role !== 'owner' && state.role !== 'admin') return false;
   return !(write && state.role === 'viewer' && feature !== 'private');
@@ -151,9 +165,14 @@ export function enabled(state: PolicyState, feature: Capability, { write = false
   return state.launch_legacy || preserving() || planAllows(state, feature);
 }
 
-/** A read of existing records. Allowed wherever the organization already has history. */
+/**
+ * A read of existing records. Allowed wherever the organization already has
+ * history, and for the launch set after its plan ends. The plan guard has
+ * already refused an organization that never had one.
+ */
 export const readable = (state: PolicyState, feature: Capability) =>
-  enabled(state, feature) || state.launch_legacy || preserving() || state.history.includes(feature);
+  enabled(state, feature) || state.launch_legacy || preserving() || state.history.includes(feature)
+  || ((launchSet as readonly string[]).includes(feature) && granted(state, feature, false));
 
 /** True when the policy changes nothing for this organization. */
 export const unrestricted = (state: PolicyState) =>
@@ -163,12 +182,24 @@ export const unrestricted = (state: PolicyState) =>
  * What the interface may show. A launch capability is listed whatever the plan,
  * because the interface shows its own upgrade prompt. A gated capability is
  * listed only once the card is on file, and `name:card` says that the card is
- * the one thing missing.
+ * the one thing missing. `name:studio` says it is sold with Studio and no
+ * smaller plan, whichever plan this is, and `checkout:owner` that the
+ * workspace owner can buy but this member cannot.
  */
 export function projection(state: PolicyState): string[] {
   const shown: string[] = [];
+  const existing = state.launch_legacy || preserving();
   for (const capability of capabilities) {
-    if (!granted(state, capability, false)) continue;
+    const enrolled = isPilot(capability) && pilotSwitchedOn(capability) && state.enrolled.includes(capability);
+    if (!existing && !enrolled && studioOnly.includes(capability) && granted({ ...state, plan: 'unlimited' }, capability, false)) {
+      shown.push(`${capability}:studio`);
+    }
+    if (!granted(state, capability, false)) {
+      if (capability === 'checkout' && granted({ ...state, role: 'owner' }, capability, false)) {
+        shown.push('checkout:owner');
+      }
+      continue;
+    }
     if (!gated.includes(capability) || enabled(state, capability)) shown.push(capability);
     else if (!cardOnFile(state)) shown.push(`${capability}:card`);
   }
@@ -203,6 +234,8 @@ export const describeEnvironment = () => ({
   visitorAssistant: environmentEnabled('visitorAssistant'),
   pilots: pilots.map((feature) => ({
     capability: feature as string,
+    /** Anyone can open it by buying a plan. No enrollment needed. */
+    selfServe: !switchedOff(feature) && selfServed(feature),
     /** Named for enrollment here, with the operator available, and not switched off. */
     open: !switchedOff(feature) && pilotSwitchedOn(feature),
     ready: ready(feature),
@@ -215,7 +248,8 @@ type Db = Pick<Pool | PoolClient, 'query'>;
 /** Reads the caller's standing in one organization, or in their default one. */
 export async function loadPolicy(db: Db, userId: number, organizationId?: number): Promise<PolicyState | undefined> {
   const { rows } = await db.query<PolicyState>(
-    `SELECT o.launch_legacy, o.plan, o.subscription_status, o.trial_ends_at, o.stripe_subscription_id,
+    `SELECT o.launch_legacy, o.plan, o.subscription_status, o.trial_ends_at, o.subscription_grace_ends_at,
+            o.stripe_subscription_id,
             o.launch_card_verified_at, o.stripe_customer_id, m.role, u.email,
             ARRAY(SELECT e.capability FROM launch_enrollments e
                    WHERE e.organization_id = o.id AND e.enabled
@@ -266,10 +300,16 @@ export function eligibleOrganization(organization: string, feature: Capability):
         AND (launch_pilot.expires_at IS NULL OR launch_pilot.expires_at > CURRENT_TIMESTAMP))`;
   const byDefault = defaultable.includes(feature) && words(process.env.ITEMIZE_DEFAULT_CAPABILITIES).includes(feature);
   const byEnrollment = isPilot(feature) && pilotSwitchedOn(feature);
-  if (!byDefault && !byEnrollment) return grandfathered;
+  const bySelfService = selfServed(feature);
+  if (!byDefault && !bySelfService && !byEnrollment) return grandfathered;
 
   const conditions: string[] = [];
-  if (!byDefault) conditions.push(enrollment);
+  if (!byDefault) {
+    const grants: string[] = [];
+    if (byEnrollment) grants.push(enrollment);
+    if (bySelfService) grants.push(studioOnly.includes(feature) ? `launch_org.plan IN ('unlimited','pro')` : 'TRUE');
+    if (!grants.includes('TRUE')) conditions.push(grants.length > 1 ? `(${grants.join(' OR ')})` : grants[0]);
+  }
   if (gated.includes(feature)) {
     conditions.push(cardOnFileSql('launch_org'));
     if (feature === 'social') conditions.push(`launch_org.plan <> 'starter'`);
@@ -326,6 +366,7 @@ export function validateLaunchEnvironment(environment: Environment = process.env
     check('ITEMIZE_DEFAULT_CAPABILITIES', defaultable,
       'name that the default set cannot grant. Capabilities that send or spend are enrolled per organization');
   }
+  check('ITEMIZE_SELF_SERVE_CAPABILITIES', selfServable, 'name that a customer cannot open by buying a plan');
   check('ITEMIZE_ENABLED_PILOTS', [...pilots, ...environmentOnly], 'unknown pilot name');
   check('ITEMIZE_DISABLED_CAPABILITIES', everyCapability, 'unknown capability name');
   if (words(environment.ITEMIZE_INVITE_EMAIL_SHA256).some((word) => !/^[0-9a-f]{64}$/i.test(word))) {

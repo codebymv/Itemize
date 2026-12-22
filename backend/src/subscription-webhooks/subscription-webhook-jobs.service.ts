@@ -81,6 +81,8 @@ export type NotificationRecipient = {
   organization_name: string | null;
   owner_email: string | null;
   owner_name: string | null;
+  subscription_status?: string | null;
+  subscription_grace_ends_at?: Date | null;
 };
 
 export function boundedInteger(
@@ -177,6 +179,49 @@ export function buildUpgradeNotificationEmail(
   };
 }
 
+/** A failed renewal, or a plan that has ended. Both say what still works and what to do next. */
+export function buildBillingAttentionEmail(
+  job: NotificationClaim & Partial<Omit<NotificationRecipient, 'organization_id'>>,
+): SubscriptionNotificationEmail {
+  if (!job.owner_email) {
+    throw new Error('Subscription notification has no owner recipient');
+  }
+  const failed = job.notification_type === 'subscription_payment_failed';
+  const workspace = job.organization_name || 'your workspace';
+  const plan = PLAN_DISPLAY_NAMES[(failed ? job.new_plan : job.previous_plan) || ''] || 'paid';
+  const until = job.subscription_grace_ends_at
+    ? new Date(job.subscription_grace_ends_at).toLocaleDateString('en-US', {
+      month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC',
+    })
+    : null;
+  const lines = failed
+    ? [
+      `We couldn't charge your card for the ${plan} plan on ${workspace}.`,
+      `${until ? `Your paid tools keep working until ${until}.` : 'Your paid tools keep working for a few days.'} Update your card before then to avoid an interruption.`,
+    ]
+    : [
+      `The ${plan} plan for ${workspace} has ended, and you won't be charged again.`,
+      'Nothing was deleted. You can still open, download and export your contacts, estimates and invoices. Choose a plan when you want to make changes again.',
+    ];
+  const url = `${process.env.FRONTEND_URL || 'https://itemize.cloud'}/settings?section=plans`;
+  return {
+    to: job.owner_email,
+    subject: failed ? 'Your Itemize payment did not go through' : 'Your Itemize plan has ended',
+    html: brandedTransactionalEmail({
+      assetOrigin: transactionalEmailAssetOrigin(),
+      previewText: lines[0],
+      heading: failed ? 'Your payment did not go through' : 'Your plan has ended',
+      bodyHtml: lines.map((line, index) =>
+        `<p style="margin:0${index < lines.length - 1 ? ' 0 16px' : ''}">${escapeHtml(line)}</p>`).join(''),
+      cta: { label: failed ? 'Update your card' : 'See plans', url },
+      footerText: 'Billing notification from Itemize.',
+    }),
+    text: `${lines.join('\n\n')}\n\n${url}`,
+    tags: [{ name: 'notification_type', value: job.notification_type }],
+    idempotencyKey: `${failed ? 'subscription-payment-failed' : 'subscription-ended'}-${job.stripe_event_id}`,
+  };
+}
+
 @Injectable()
 export class SubscriptionWebhookJobsService {
   private readonly logger = new Logger(SubscriptionWebhookJobsService.name);
@@ -210,10 +255,15 @@ export class SubscriptionWebhookJobsService {
         const recipient = await this.loadNotificationRecipient(
           claim.organization_id,
         );
-        const message = buildUpgradeNotificationEmail({
-          ...claim,
-          ...recipient,
-        });
+        // The card may have been fixed since. Never report a failure that is over.
+        if (claim.notification_type === 'subscription_payment_failed'
+          && recipient && recipient.subscription_status !== 'past_due') {
+          await this.dropNotification(claim);
+          continue;
+        }
+        const message = ['subscription_payment_failed', 'subscription_ended'].includes(claim.notification_type)
+          ? buildBillingAttentionEmail({ ...claim, ...recipient })
+          : buildUpgradeNotificationEmail({ ...claim, ...recipient });
         const result = await this.emailProvider.send(message);
         if (!result?.success) {
           throw new Error(
@@ -332,7 +382,8 @@ export class SubscriptionWebhookJobsService {
         `WITH candidate AS (
            SELECT stripe_event_id
            FROM stripe_subscription_webhook_events
-           WHERE notification_type IN ('subscription_upgraded', 'subscription_activated')
+           WHERE notification_type IN (
+             'subscription_upgraded', 'subscription_activated', 'subscription_payment_failed', 'subscription_ended')
              AND (
                (
                  notification_status IN ('pending', 'retry')
@@ -369,7 +420,9 @@ export class SubscriptionWebhookJobsService {
          organization.id AS organization_id,
          organization.name AS organization_name,
          owner_user.email AS owner_email,
-         owner_user.name AS owner_name
+         owner_user.name AS owner_name,
+         organization.subscription_status,
+         organization.subscription_grace_ends_at
        FROM organizations organization
        LEFT JOIN LATERAL (
          SELECT users.email, users.name
@@ -384,6 +437,18 @@ export class SubscriptionWebhookJobsService {
       [organizationId],
     );
     return result.rows[0] || null;
+  }
+
+  private async dropNotification(claim: NotificationClaim): Promise<void> {
+    await this.pool.query(
+      `UPDATE stripe_subscription_webhook_events SET
+         notification_status = 'not_required',
+         notification_next_attempt_at = NULL,
+         notification_lease_expires_at = NULL
+       WHERE stripe_event_id = $1
+         AND notification_status = 'processing'`,
+      [claim.stripe_event_id],
+    );
   }
 
   private async markNotificationSent(

@@ -6,6 +6,7 @@
  */
 import { Inject, Injectable } from '@nestjs/common';
 import { Pool, PoolClient } from 'pg';
+import { PAYMENT_GRACE_DAYS } from '../billing/billing-entitlement';
 import { PG_POOL } from '../database/database.module';
 import { NotificationsService } from '../notifications/notifications.service';
 import { StripeSubscriptionStateProvider } from './stripe-subscription-state.provider';
@@ -88,6 +89,7 @@ type NormalizedEvent = {
 
 type OrganizationRow = {
   id: number;
+  stripe_subscription_id: string | null;
   plan: string | null;
   subscription_status: string | null;
   billing_period_start: Date | null;
@@ -117,8 +119,12 @@ export function hasAttachedCard(subscription: StripeObject, customerId: string |
   const customer = subscription.customer as { invoice_settings?: { default_payment_method?: unknown } } | null;
   const method = (subscription.default_payment_method ?? customer?.invoice_settings?.default_payment_method) as
     { id?: string; type?: string; customer?: unknown; card?: unknown } | null;
-  return !!customerId && idFromReference(customer) === customerId && subscription.status === 'active'
-    && !!method?.id && method.type === 'card' && !!method.card && idFromReference(method.customer) === customerId;
+  // A failed renewal leaves the card attached. The grace period decides how long that counts.
+  return !!customerId && idFromReference(customer) === customerId
+    && (subscription.status === 'active' || subscription.status === 'past_due')
+    && !!method?.id && idFromReference(method.customer) === customerId
+    // Stripe's own wallet, Link, can stand in for the card on a card-only checkout page.
+    && ((method.type === 'card' && !!method.card) || method.type === 'link');
 }
 
 export function normalizeStripeSubscriptionEvent(
@@ -368,7 +374,7 @@ export class SubscriptionWebhooksService {
       id: number; stripe_customer_id: string; stripe_subscription_id: string; claim: string;
     }>(`UPDATE organizations SET launch_card_check_due = NOW() + INTERVAL '15 minutes'
         WHERE id IN (SELECT id FROM organizations
-          WHERE NOT launch_legacy AND subscription_status = 'active'
+          WHERE NOT launch_legacy AND subscription_status IN ('active', 'past_due')
             AND stripe_customer_id IS NOT NULL AND stripe_subscription_id IS NOT NULL
             AND (launch_card_check_due IS NULL OR launch_card_check_due <= NOW())
           ORDER BY launch_card_check_due NULLS FIRST, id LIMIT 5 FOR UPDATE SKIP LOCKED)
@@ -378,9 +384,9 @@ export class SubscriptionWebhooksService {
       const verified = current.id === row.stripe_subscription_id && hasAttachedCard(current, row.stripe_customer_id);
       await this.pool.query(`UPDATE organizations SET
         launch_card_verified_at = CASE WHEN $2 THEN NOW() END,
-        launch_card_check_due = NOW() + INTERVAL '6 hours'
+        launch_card_check_due = NOW() + CASE WHEN $2 THEN INTERVAL '6 hours' ELSE INTERVAL '15 minutes' END
         WHERE id=$1 AND stripe_customer_id=$3 AND stripe_subscription_id=$4
-          AND launch_card_check_due=$5::timestamptz AND subscription_status='active'`,
+          AND launch_card_check_due=$5::timestamptz AND subscription_status IN ('active', 'past_due')`,
         [row.id, verified, row.stripe_customer_id, row.stripe_subscription_id, row.claim]);
     }));
   }
@@ -408,6 +414,13 @@ export class SubscriptionWebhooksService {
     if (current.status === 'canceled') {
       return this.processTerminalEvent(client, normalized, org, 'canceled');
     }
+    // The first payment was never made, so nothing was bought. The workspace
+    // keeps its trial, and the unpaid subscription must not block another try.
+    if (current.status === 'incomplete' || current.status === 'incomplete_expired') {
+      return org.stripe_subscription_id === current.id && current.status === 'incomplete_expired'
+        ? this.processTerminalEvent(client, normalized, org, 'canceled')
+        : this.markEvent(client, normalized, 'ignored', { organizationId: org.id });
+    }
     return this.processSubscriptionUpdate(client, normalized, org);
   }
 
@@ -418,7 +431,7 @@ export class SubscriptionWebhooksService {
   ): Promise<OrganizationRow[]> {
     if (!customerId && !subscriptionId) return [];
     const result = await client.query<OrganizationRow>(
-      `SELECT id, plan, subscription_status, billing_period_start, subscription_provider_updated_at,
+      `SELECT id, stripe_subscription_id, plan, subscription_status, billing_period_start, subscription_provider_updated_at,
               subscription_provider_event_id
        FROM organizations
        WHERE (($1::varchar IS NOT NULL AND stripe_customer_id = $1)
@@ -634,7 +647,10 @@ export class SubscriptionWebhooksService {
          subscription_provider_updated_at = $19,
          subscription_provider_event_id = $20,
          launch_card_verified_at = CASE WHEN $22 THEN CURRENT_TIMESTAMP END,
-         launch_card_check_due = CURRENT_TIMESTAMP + INTERVAL '6 hours',
+         -- Right after a purchase the card can attach a moment later, so look again soon.
+         launch_card_check_due = CURRENT_TIMESTAMP + CASE WHEN $22 THEN INTERVAL '6 hours' ELSE INTERVAL '1 minute' END,
+         subscription_grace_ends_at = CASE WHEN $2::varchar = 'past_due'
+           THEN COALESCE(subscription_grace_ends_at, $19::timestamptz + INTERVAL '${PAYMENT_GRACE_DAYS} days') END,
          updated_at = CURRENT_TIMESTAMP
        WHERE id = $21`,
       [
@@ -683,13 +699,15 @@ export class SubscriptionWebhooksService {
         plan,
       );
     }
+    const paymentFailed = object.status === 'past_due' && org.subscription_status !== 'past_due';
+    if (paymentFailed) await this.enqueuePaymentFailedNotification(client, normalized, org.id);
     const isUpgrade =
       (PLAN_TIER_ORDER[plan] ?? -1) > (PLAN_TIER_ORDER[org.plan ?? ''] ?? -1);
     const isActivation =
       object.status === 'active' && org.subscription_status !== 'active';
     return this.markEvent(client, normalized, 'processed', {
       newPlan: plan,
-      notificationType: isUpgrade
+      notificationType: paymentFailed ? 'subscription_payment_failed' : isUpgrade
         ? 'subscription_upgraded'
         : isActivation
           ? 'subscription_activated'
@@ -716,7 +734,7 @@ export class SubscriptionWebhooksService {
          plan = $1,
          subscription_status = $3::varchar,
          stripe_subscription_id = CASE WHEN $2 THEN NULL ELSE stripe_subscription_id END,
-         launch_card_verified_at = NULL, launch_card_check_due = NULL,
+         launch_card_verified_at = NULL, launch_card_check_due = NULL, subscription_grace_ends_at = NULL,
          cancel_at_period_end = CASE WHEN $2 THEN FALSE ELSE cancel_at_period_end END,
          emails_limit = CASE WHEN $2 THEN $4 ELSE emails_limit END,
          sms_limit = CASE WHEN $2 THEN $5 ELSE sms_limit END,
@@ -777,8 +795,28 @@ export class SubscriptionWebhooksService {
     }
     return this.markEvent(client, normalized, 'processed', {
       newPlan: terminalPlan,
+      notificationType: canceled && org.plan !== terminalPlan ? 'subscription_ended' : null,
       organizationId: org.id,
       previousPlan: org.plan,
+    });
+  }
+
+  private async enqueuePaymentFailedNotification(
+    client: PoolClient,
+    normalized: NormalizedEvent,
+    organizationId: number,
+  ): Promise<void> {
+    await this.notifications.createForOrganizationOwnerWithClient(client, {
+      organizationId,
+      eventType: 'subscription.payment_failed',
+      dedupeKey: `stripe:${normalized.eventId}:payment-failed`,
+      payload: { stripeEventId: normalized.eventId },
+      category: 'billing',
+      priority: 'high',
+      title: 'Your payment did not go through',
+      body: `Update your card within ${PAYMENT_GRACE_DAYS} days to keep your paid tools.`,
+      href: '/settings?section=plans',
+      occurredAt: normalized.eventCreatedAt,
     });
   }
 

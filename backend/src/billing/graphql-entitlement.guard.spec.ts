@@ -13,11 +13,13 @@ describe('GraphqlEntitlementGuard', () => {
     entitlements as unknown as BillingEntitlementService,
     requestContext as unknown as RequestContextService,
   );
-  const context = {
+  const request = (operation: string) => ({
     getType: () => 'graphql',
     getHandler: () => function handler() {},
     getClass: () => class Resolver {},
-  } as unknown as ExecutionContext;
+    getArgs: () => [undefined, {}, {}, { operation: { operation } }],
+  } as unknown as ExecutionContext);
+  const context = request('mutation');
 
   beforeEach(() => jest.clearAllMocks());
 
@@ -36,7 +38,9 @@ describe('GraphqlEntitlementGuard', () => {
     entitlements.assertPlan.mockResolvedValue(undefined);
 
     await expect(guard.canActivate(context)).resolves.toBe(true);
-    expect(entitlements.assertPlan).toHaveBeenCalledWith(42, 'unlimited');
+    expect(entitlements.assertPlan).toHaveBeenCalledWith(42, 'unlimited', { read: false });
+    await expect(guard.canActivate(request('query'))).resolves.toBe(true);
+    expect(entitlements.assertPlan).toHaveBeenLastCalledWith(42, 'unlimited', { read: true });
   });
 
   it('fails closed when plan metadata is used without organization scope', async () => {

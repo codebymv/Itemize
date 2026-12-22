@@ -289,13 +289,15 @@ export class AccountDeletionRepository {
         `SELECT EXISTS (
            SELECT 1 FROM subscriptions
            WHERE organization_id = $1
-             AND status IN ('active', 'trialing', 'past_due', 'unpaid', 'incomplete')
+             AND (status IN ('active', 'past_due', 'unpaid', 'incomplete')
+               OR (status = 'trialing' AND stripe_subscription_id IS NOT NULL))
          ) AS active`,
         [organizationId],
       );
+      // A free trial has no subscription to cancel, so it never keeps an account open.
       const organizationHasLiveBilling =
         organization.stripe_subscription_id !== null ||
-        ['active', 'trialing', 'past_due', 'unpaid', 'incomplete'].includes(
+        ['active', 'past_due', 'unpaid', 'incomplete'].includes(
           organization.subscription_status ?? '',
         );
       if (organizationHasLiveBilling || subscription.rows[0]?.active === true) {

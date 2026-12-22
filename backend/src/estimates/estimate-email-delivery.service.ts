@@ -4,6 +4,7 @@ import {
   brandedTransactionalEmail,
   transactionalEmailAssetOrigin,
 } from '../common/branded-transactional-email';
+import { emailLimitMessage } from '../billing/email-allowance';
 import { itemizeGraphqlError } from '../common/graphql-error';
 import {
   ESTIMATE_EMAIL_PROVIDER,
@@ -132,6 +133,11 @@ export class EstimateEmailDeliveryService {
     if (outcome.kind === 'not-found') {
       throw itemizeGraphqlError('Estimate not found', 'NOT_FOUND', {
         reason: 'ESTIMATE_NOT_FOUND',
+      });
+    }
+    if (outcome.kind === 'email-limit') {
+      throw itemizeGraphqlError(emailLimitMessage(outcome.limit), 'FORBIDDEN', {
+        reason: 'EMAIL_USAGE_LIMIT_EXCEEDED', limit: outcome.limit,
       });
     }
     if (outcome.kind === 'missing-email') {

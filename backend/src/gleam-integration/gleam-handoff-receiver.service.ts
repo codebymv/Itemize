@@ -36,7 +36,7 @@ export class GleamHandoffReceiverService {
         return handoffAppliedReceiptSchema.parse(previous.rows[0].receipt);
       }
       const organization = await client.query<PaidEntitlementState>(
-        'SELECT plan,subscription_status,trial_ends_at FROM organizations WHERE id=$1 FOR SHARE', [connection.organization_id]);
+        'SELECT plan,subscription_status,trial_ends_at,subscription_grace_ends_at FROM organizations WHERE id=$1 FOR SHARE', [connection.organization_id]);
       if (!hasPlanEntitlement(organization.rows[0], 'starter')) gleamError(403, 'ENTITLEMENT_REQUIRED');
       const mapped = await client.query<Source>(
         'SELECT * FROM gleam_handoff_sources WHERE connection_id=$1 AND handoff_id=$2', [connection.id, event.data.handoffId]);

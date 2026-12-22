@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { Pool, PoolClient } from 'pg';
+import { hasPaidEntitlement } from '../billing/billing-entitlement';
 import { assertInvited } from '../launch/policy';
 import { PG_POOL } from '../database/database.module';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -1230,9 +1231,10 @@ export class OrganizationsRepository {
       plan: string | null;
       subscription_status: string | null;
       trial_ends_at: Date | string | null;
+      subscription_grace_ends_at: Date | string | null;
     }>(
       `SELECT DISTINCT
-         o.id, o.plan, o.subscription_status, o.trial_ends_at
+         o.id, o.plan, o.subscription_status, o.trial_ends_at, o.subscription_grace_ends_at
        FROM organizations o
        WHERE EXISTS (
          SELECT 1 FROM organization_members owner
@@ -1246,13 +1248,7 @@ export class OrganizationsRepository {
     let sourcePlan = 'free';
     let limit = 1;
     for (const organization of result.rows) {
-      const trialEnd = organization.trial_ends_at
-        ? new Date(organization.trial_ends_at).getTime()
-        : 0;
-      const live = organization.subscription_status === 'active' || (
-        organization.subscription_status === 'trialing' && trialEnd > Date.now()
-      );
-      if (!live) continue;
+      if (!hasPaidEntitlement(organization)) continue;
       if (organization.plan === 'unlimited' || organization.plan === 'pro') {
         sourcePlan = organization.plan;
         limit = -1;

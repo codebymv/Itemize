@@ -110,7 +110,7 @@ describe('Trial reminder job', () => {
     expect(message.html).toContain('Trial eligible');
     expect(message.html).toContain('ends in <strong>3 days</strong>');
     expect(message.html).toContain(
-      'https://app.parity.test/settings?tab=billing',
+      'https://app.parity.test/settings?section=plans',
     );
 
     const log = await pool.query<{ to_email: string; subject: string }>(
@@ -124,6 +124,33 @@ describe('Trial reminder job', () => {
         subject: 'Trial Email: trial_reminder',
       },
     ]);
+  });
+
+  it('says once that a trial has ended, only while anyone can buy a plan', async () => {
+    const { user } = await seedTrialOrganization('ended', 0);
+    await pool.query(`UPDATE organizations SET trial_ends_at = CURRENT_TIMESTAMP - INTERVAL '1 hour' WHERE id = $1`, [user.org.id]);
+    const old = await seedTrialOrganization('ended-long-ago', -10);
+
+    const capabilities = process.env.ITEMIZE_DEFAULT_CAPABILITIES;
+    process.env.ITEMIZE_DEFAULT_CAPABILITIES = 'private';
+    try {
+      expect(await service.sendTrialReminders()).toEqual({ found: 0, sent: 0, failed: 0 });
+    } finally { process.env.ITEMIZE_DEFAULT_CAPABILITIES = capabilities; }
+
+    expect(await service.sendTrialReminders()).toEqual({ found: 1, sent: 1, failed: 0 });
+    const message = sent[sent.length - 1];
+    expect(message.to).toBe(user.user.email);
+    expect(message.subject).toBe('Your Itemize trial has ended');
+    expect(message.html).toContain('You have not been charged.');
+    expect(message.html).toContain('Nothing was deleted.');
+    expect(message.idempotencyKey).toContain(`trial-ended:${user.org.id}:`);
+    expect(await service.sendTrialReminders()).toEqual({ found: 0, sent: 0, failed: 0 });
+
+    const log = await pool.query(
+      `SELECT organization_id FROM email_logs WHERE metadata->>'email_type' = 'trial_ended' AND organization_id = ANY($1::int[])`,
+      [[user.org.id, old.user.org.id]],
+    );
+    expect(log.rows).toEqual([{ organization_id: user.org.id }]);
   });
 
   it('never sends the reminder twice to the same organization', async () => {

@@ -30,6 +30,7 @@ export type BillingStatusRow = {
   trial_end_acknowledged_at: Date | null;
   cancel_at_period_end: boolean | null;
   canceled_at: Date | null;
+  subscription_grace_ends_at: Date | null;
 };
 
 export type BillingUsageRow = Pick<
@@ -55,14 +56,15 @@ const statusSelection = `
   ${emailUsageSql('organizations.id')} AS emails_used, emails_limit, sms_used, sms_limit, api_calls_used,
   api_calls_limit, contacts_limit, users_limit, workflows_limit,
   landing_pages_limit, forms_limit, calendars_limit, trial_ends_at,
-  trial_started_at, trial_end_acknowledged_at, cancel_at_period_end, canceled_at`;
+  trial_started_at, trial_end_acknowledged_at, cancel_at_period_end, canceled_at,
+  subscription_grace_ends_at`;
 
 // A card, subscription and paid entitlement belong to the former customer.
 // A local trial or independently granted plan has no provider subscription.
 // Keep it intact even if checkout is abandoned. Never delete the event ledgers.
 const assignCustomer = `UPDATE organizations SET stripe_customer_id = $1,
   launch_card_verified_at = NULL, launch_card_check_due = NULL,
-  stripe_subscription_id = NULL, cancel_at_period_end = FALSE,
+  stripe_subscription_id = NULL, cancel_at_period_end = FALSE, subscription_grace_ends_at = NULL,
   subscription_status = CASE WHEN stripe_subscription_id IS NOT NULL
     THEN 'none' ELSE subscription_status END,
   plan = CASE WHEN stripe_subscription_id IS NOT NULL
@@ -283,7 +285,7 @@ export class BillingRepository {
       `UPDATE organizations SET
          plan = $1, subscription_status = $2, stripe_subscription_id = $3,
          launch_card_verified_at = CASE WHEN stripe_subscription_id = $3 THEN launch_card_verified_at END,
-         launch_card_check_due = NULL,
+         launch_card_check_due = NULL, subscription_grace_ends_at = NULL,
          billing_period = $4, billing_period_start = $5,
          billing_period_end = $6, trial_ends_at = $7,
          cancel_at_period_end = $8, emails_limit = $9, sms_limit = $10,

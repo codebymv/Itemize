@@ -10,6 +10,7 @@ import { PG_POOL } from '../../src/database/database.module';
 import { StripeSubscriptionStateProvider } from '../../src/subscription-webhooks/stripe-subscription-state.provider';
 import { SubscriptionWebhooksService } from '../../src/subscription-webhooks/subscription-webhooks.service';
 import { BillingRepository } from '../../src/billing/billing.repository';
+import { paidEntitlementSql } from '../../src/billing/paid-entitlement.sql';
 import { enabled, loadPolicy, organizationEnabled } from '../../src/launch/policy';
 import { launchValues, readiness } from '../launch-fixtures';
 
@@ -108,6 +109,7 @@ describe('Stripe subscription webhook retained HTTP parity (NestJS vs legacy ori
     for (const [payment, expected] of [
       [null, false], [{ ...method, customer: null }, false], [{ ...method, customer: 'cus_other' }, false],
       [{ ...method, type: 'us_bank_account' }, false], [method, true],
+      [{ ...method, type: 'link', card: undefined }, true],
     ] as const) {
       publish(payment);
       await pool.query('UPDATE organizations SET launch_legacy=false, launch_card_check_due=NULL WHERE id=$1', [owner.org.id]);
@@ -506,6 +508,7 @@ describe('Stripe subscription webhook retained HTTP parity (NestJS vs legacy ori
       status: 'processed',
       previousPlan: 'starter',
       newPlan: 'free',
+      notificationType: 'subscription_ended',
     });
     const deletedOrg = await pool.query(
       `SELECT plan, subscription_status, stripe_subscription_id, emails_limit, users_limit
@@ -553,6 +556,57 @@ describe('Stripe subscription webhook retained HTTP parity (NestJS vs legacy ori
       plan: 'starter',
       subscription_status: 'past_due',
     });
+  });
+
+  it('gives a failed renewal one week, keeps the first deadline, and clears it on recovery', async () => {
+    const suffix = `grace${Date.now()}`;
+    const customerId = `cus_${suffix}`;
+    const subscriptionId = `sub_${suffix}`;
+    const owner = await createBillingOrganization('grace', customerId, subscriptionId);
+    const start = Math.floor(Date.now() / 1000);
+    const deliver = async (key: string, status: string, offset: number) => (await signedPost(app.getHttpServer(), subscriptionEvent({
+      customerId, subscriptionId, status, priceId: 'price_starter_monthly', eventId: `evt_${key}_${suffix}`, created: start + offset,
+    })).expect(200)).body;
+    const read = async () => (await pool.query(
+      `SELECT subscription_status, subscription_grace_ends_at FROM organizations WHERE id=$1`, [owner.org.id])).rows[0];
+    const paid = async () => (await pool.query(
+      `SELECT ${paidEntitlementSql('organizations')} AS paid FROM organizations WHERE id=$1`, [owner.org.id])).rows[0].paid;
+
+    await deliver('active', 'active', 0);
+    expect((await read()).subscription_grace_ends_at).toBeNull();
+
+    expect(await deliver('failed', 'past_due', 10)).toMatchObject({ notificationType: 'subscription_payment_failed' });
+    const deadline = (await read()).subscription_grace_ends_at as Date;
+    expect(deadline.getTime()).toBe((start + 10 + 7 * 86_400) * 1000);
+    expect(await paid()).toBe(true);
+    const notice = await pool.query(
+      `SELECT notification.title FROM notification_events event JOIN user_notifications notification ON notification.event_id = event.id
+       WHERE event.organization_id=$1 AND event.event_type='subscription.payment_failed'`, [owner.org.id]);
+    expect(notice.rows).toEqual([{ title: 'Your payment did not go through' }]);
+
+    // Stripe's next attempt fails as well. The customer is not told again and gets no extra time.
+    expect((await deliver('failed-again', 'past_due', 3 * 86_400)).notificationType).toBeNull();
+    expect((await read()).subscription_grace_ends_at).toEqual(deadline);
+    await pool.query(`UPDATE organizations SET subscription_grace_ends_at = NOW() - INTERVAL '1 minute' WHERE id=$1`, [owner.org.id]);
+    expect(await paid()).toBe(false);
+
+    await deliver('recovered', 'active', 4 * 86_400);
+    expect(await read()).toEqual({ subscription_status: 'active', subscription_grace_ends_at: null });
+    expect(await paid()).toBe(true);
+  });
+
+  it('leaves the workspace as it was when the first payment is never made', async () => {
+    const suffix = `incomplete${Date.now()}`;
+    const customerId = `cus_${suffix}`;
+    const owner = await createBillingOrganization('incomplete', customerId);
+    for (const status of ['incomplete', 'incomplete_expired']) {
+      const { body } = await signedPost(app.getHttpServer(), subscriptionEvent({
+        customerId, subscriptionId: `sub_${suffix}`, status, priceId: 'price_starter_monthly', eventId: `evt_${status}_${suffix}`,
+      })).expect(200);
+      expect(body.status).toBe('ignored');
+    }
+    expect((await pool.query('SELECT plan, subscription_status, stripe_subscription_id FROM organizations WHERE id=$1', [owner.org.id])).rows[0])
+      .toEqual({ plan: 'starter', subscription_status: 'trialing', stripe_subscription_id: null });
   });
 
   it('does not revoke current access for a one-off invoice or an older subscription', async () => {

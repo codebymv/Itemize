@@ -8,6 +8,8 @@ import request from 'supertest';
 import { PdfLibInvoiceRenderer } from '../../src/invoices/invoice-pdf.renderer';
 import { InvoicePdfBrandAssets } from '../../src/invoices/invoice-pdf-brand-assets';
 import { InvoicesRepository } from '../../src/invoices/invoices.repository';
+import { EstimatesRepository } from '../../src/estimates/estimates.repository';
+import { emailUsageSql } from '../../src/billing/email-allowance';
 import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/configure-app';
 import { PG_POOL } from '../../src/database/database.module';
@@ -752,6 +754,47 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
     const late = await repository.failEmailDelivery(organizationId, deliveryId, 'late timeout', true, first.attempt_count);
     expect(late).toMatchObject({status:'sent',provider_id:'current-provider',payment_session_id:'current-session'});
     expect(await repository.claimEmailDelivery(organizationId, deliveryId)).toBeNull();
+  });
+
+  it('counts client emails toward the plan and stops at its monthly limit, except for a workspace that predates it', async () => {
+    const invoices = app.get(InvoicesRepository);
+    const estimates = app.get(EstimatesRepository);
+    const newInvoice = async () => Number((await graphql(memberToken, organizationId, createMutation, { input: input() }).expect(200)).body.data.createInvoice.id);
+    const newEstimate = async () => Number((await graphql(memberToken, organizationId, estimateMutation, {
+      input: { ...estimateInput(), customerEmail: 'metered@example.com' } }).expect(200)).body.data.createEstimate.id);
+    const [firstInvoice, secondInvoice, legacyInvoice, estimate, secondEstimate] = [
+      await newInvoice(), await newInvoice(), await newInvoice(), await newEstimate(), await newEstimate()];
+    const reservations = async () => (await pool.query(
+      'SELECT source, amount FROM email_usage_reservations WHERE organization_id=$1 ORDER BY reserved_at, source', [organizationId])).rows;
+    const before = (await pool.query('SELECT launch_legacy, emails_limit FROM organizations WHERE id=$1', [organizationId])).rows[0];
+    const capabilities = process.env.ITEMIZE_DEFAULT_CAPABILITIES;
+    try {
+      process.env.ITEMIZE_DEFAULT_CAPABILITIES = 'estimates,invoices';
+      const used = Number((await pool.query(`SELECT ${emailUsageSql('$1::int')} AS used`, [organizationId])).rows[0].used);
+      await pool.query('UPDATE organizations SET launch_legacy=false, emails_limit=$2 WHERE id=$1', [organizationId, used + 3]);
+      const counted = (await reservations()).length;
+
+      // One recipient and one CC.
+      expect((await invoices.prepareEmailDelivery(organizationId, memberId, firstInvoice, 'meter-1', sendInput('meter-1'))).kind).toBe('created');
+      expect((await invoices.prepareEmailDelivery(organizationId, memberId, firstInvoice, 'meter-1', sendInput('meter-1'))).kind).toBe('replayed');
+      expect((await estimates.prepareEmailDelivery(organizationId, memberId, estimate, 'meter-2')).kind).toBe('created');
+      expect((await reservations()).slice(counted)).toEqual([{ source: 'invoice', amount: 2 }, { source: 'estimate', amount: 1 }]);
+
+      expect(await invoices.prepareEmailDelivery(organizationId, memberId, secondInvoice, 'meter-3', sendInput('meter-3')))
+        .toEqual({ kind: 'email-limit', limit: used + 3 });
+      expect(await estimates.prepareEmailDelivery(organizationId, memberId, secondEstimate, 'meter-4'))
+        .toEqual({ kind: 'email-limit', limit: used + 3 });
+      expect((await pool.query('SELECT 1 FROM invoice_email_deliveries WHERE invoice_id=$1', [secondInvoice])).rowCount).toBe(0);
+
+      await pool.query('UPDATE organizations SET launch_legacy=true WHERE id=$1', [organizationId]);
+      expect((await invoices.prepareEmailDelivery(organizationId, memberId, legacyInvoice, 'meter-5', sendInput('meter-5'))).kind).toBe('created');
+      expect(await reservations()).toHaveLength(counted + 2);
+    } finally {
+      process.env.ITEMIZE_DEFAULT_CAPABILITIES = capabilities;
+      await pool.query('UPDATE organizations SET launch_legacy=$2, emails_limit=$3 WHERE id=$1', [organizationId, before.launch_legacy, before.emails_limit]);
+      await pool.query(`UPDATE invoice_email_deliveries SET status='dead_letter' WHERE idempotency_key LIKE 'meter-%'`);
+      await pool.query(`UPDATE estimate_email_deliveries SET status='dead_letter' WHERE idempotency_key LIKE 'meter-%'`);
+    }
   });
 
   it('retains encrypted immutable provider requests, expires retries, and reconciles verified evidence', async () => {
