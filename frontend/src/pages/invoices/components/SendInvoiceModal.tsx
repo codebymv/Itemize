@@ -183,7 +183,7 @@ export function SendInvoiceModal({
                 />
 
                 <ModalBody className={showPreview ? 'grid grid-cols-1 content-start gap-6 lg:grid-cols-2' : 'space-y-4'}>
-                    {open && invoiceId && organizationId && <div className="lg:col-span-2"><InvoiceDeliveryStatus invoiceId={invoiceId} organizationId={organizationId} onBlocked={setDeliveryBlocked} sending={sending} /></div>}
+                    {open && invoiceId && organizationId && <div className="empty:hidden lg:col-span-2"><InvoiceDeliveryStatus invoiceId={invoiceId} organizationId={organizationId} onBlocked={setDeliveryBlocked} sending={sending} /></div>}
                     {/* Left Column - Form */}
                     <div className="space-y-4">
                         {/* Recipient Info */}
