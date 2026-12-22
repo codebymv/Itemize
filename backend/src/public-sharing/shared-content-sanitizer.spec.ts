@@ -40,4 +40,9 @@ describe('sanitizeSharedContent', () => {
     expect(sanitizeSharedContent(true)).toBe(true);
     expect(sanitizeSharedContent(null)).toBeNull();
   });
+
+  it('survives text with broken surrogate pairs (GHSA-wp8c-jm64-5g84)', () => {
+    const broken = String.fromCharCode(0xdc00, 0xdc00);
+    expect(sanitizeSharedContent(`<p onclick="x">${broken}ok</p>`)).toBe(`<p>${broken}ok</p>`);
+  });
 });

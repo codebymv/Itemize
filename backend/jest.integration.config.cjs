@@ -6,7 +6,7 @@ module.exports = {
     '^.+\\.(t|j)s$': ['ts-jest', { tsconfig: { ...require('./tsconfig.json').compilerOptions, allowJs: true } }],
   },
   globalSetup: '<rootDir>/test/integration/global-setup.cjs',
-  transformIgnorePatterns: ['/node_modules/(?!(@scure|@noble|@otplib)/)'],
+  transformIgnorePatterns: ['/node_modules/(?!(@scure|@noble|@otplib|parse5|entities|jsdom/node_modules/(parse5|entities))/)'],
   testEnvironment: 'node',
   testTimeout: 30000,
 };

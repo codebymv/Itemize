@@ -8,6 +8,6 @@ module.exports = {
   },
   collectCoverageFrom: ['src/**/*.(t|j)s'],
   coverageDirectory: 'coverage',
-  transformIgnorePatterns: ['/node_modules/(?!(@scure|@noble|@otplib)/)'],
+  transformIgnorePatterns: ['/node_modules/(?!(@scure|@noble|@otplib|parse5|entities|jsdom/node_modules/(parse5|entities))/)'],
   testEnvironment: 'node',
 };
