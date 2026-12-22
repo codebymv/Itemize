@@ -4,7 +4,7 @@ import { Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Label, LabelText } from '@/components/ui/label';
 import { SignatureField, SignatureTemplateField } from '@/services/signaturesApi';
 import { getAssetUrl, getApiUrl } from '@/lib/api';
 
@@ -147,9 +147,9 @@ export default function FieldPlacementCanvas<TField extends FieldPlacementField>
       {!readOnly && (
         <div className="flex flex-wrap gap-4 items-end">
           <div className="space-y-1">
-            <Label>Field Type</Label>
+            <Label htmlFor="field-placement-canvas-field-type">Field Type</Label>
             <Select value={fieldType} onValueChange={(value) => setFieldType(value as SignatureField['field_type'])}>
-              <SelectTrigger aria-label="Field type" className="w-[180px]">
+              <SelectTrigger id="field-placement-canvas-field-type" aria-label="Field type" className="w-[180px]">
                 <SelectValue placeholder="Field type" />
               </SelectTrigger>
               <SelectContent>
@@ -163,9 +163,9 @@ export default function FieldPlacementCanvas<TField extends FieldPlacementField>
           </div>
           {roles.length > 0 && (
             <div className="space-y-1">
-              <Label>Role</Label>
+              <Label htmlFor="field-placement-canvas-role">Role</Label>
               <Select value={roleName} onValueChange={setRoleName}>
-                <SelectTrigger aria-label="Role" className="w-[180px]">
+                <SelectTrigger id="field-placement-canvas-role" aria-label="Role" className="w-[180px]">
                   <SelectValue placeholder="Role" />
                 </SelectTrigger>
                 <SelectContent>
@@ -179,9 +179,9 @@ export default function FieldPlacementCanvas<TField extends FieldPlacementField>
             </div>
           )}
           <div className="space-y-1">
-            <Label>Page</Label>
+            <Label htmlFor="field-placement-canvas-page">Page</Label>
             <div className="flex items-center gap-2">
-              <Input
+              <Input id="field-placement-canvas-page"
                 type="number"
                 min={1}
                 max={numPages}
@@ -291,7 +291,7 @@ export default function FieldPlacementCanvas<TField extends FieldPlacementField>
 
       {fields.length > 0 && !readOnly && (
         <div className="space-y-2">
-          <Label>Placed Fields</Label>
+          <LabelText>Placed Fields</LabelText>
           <div className="space-y-2">
             {fields.map((field) => (
               <div key={field.id} className="flex items-center justify-between border rounded-md p-2">

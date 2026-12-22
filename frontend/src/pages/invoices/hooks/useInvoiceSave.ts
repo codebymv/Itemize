@@ -22,7 +22,7 @@ interface UseInvoiceSaveParams {
 }
 
 interface InvoiceData {
-  contact_id?: number;
+  contact_id?: number | null;
   business_id?: number;
   customer_name?: string;
   customer_email?: string;
@@ -52,6 +52,7 @@ interface SendOptions {
   message: string;
   ccEmails?: string[];
   includePaymentLink?: boolean;
+  resend?: boolean;
 }
 
 interface UseInvoiceSaveReturn {
@@ -155,6 +156,7 @@ export function useInvoiceSave({
       message: options.message,
       ccEmails: options.ccEmails,
       includePaymentLink: options.includePaymentLink,
+      resend: options.resend ?? false,
     };
     await run(async () => {
       const idempotencyKey = beginInvoiceSend(JSON.stringify({

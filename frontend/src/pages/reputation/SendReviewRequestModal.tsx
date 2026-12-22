@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Send, User, Users, Mail, MessageSquare, Phone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Label, LabelText } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -336,10 +336,10 @@ export function SendReviewRequestModal({
 
               {singleForm.useExistingContact ? (
                 <div className="space-y-2">
-                  <Label>
+                  <Label htmlFor="send-review-request-select-contact">
                     Select Contact <span className="text-destructive">*</span>
                   </Label>
-                  <Input
+                  <Input id="send-review-request-select-contact"
                     placeholder="Search contacts..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
@@ -436,9 +436,9 @@ export function SendReviewRequestModal({
 
               {/* Channel Selection */}
               <div className="space-y-2">
-                <Label>
+                <LabelText>
                   Send Via <span className="text-destructive">*</span>
-                </Label>
+                </LabelText>
                 <RadioGroup
                   value={singleForm.channel}
                   onValueChange={(v) => setSingleForm(prev => ({ ...prev, channel: v as 'email' | 'sms' | 'both' }))}
@@ -501,9 +501,9 @@ export function SendReviewRequestModal({
               {/* Contact Multi-Select */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <Label>
+                  <LabelText>
                     Select Contacts <span className="text-destructive">*</span>
-                  </Label>
+                  </LabelText>
                   <Badge variant="secondary">
                     {bulkForm.selectedContactIds.length} selected
                   </Badge>
@@ -572,9 +572,9 @@ export function SendReviewRequestModal({
 
               {/* Channel Selection */}
               <div className="space-y-2">
-                <Label>
+                <LabelText>
                   Send Via <span className="text-destructive">*</span>
-                </Label>
+                </LabelText>
                 <RadioGroup
                   value={bulkForm.channel}
                   onValueChange={(v) => setBulkForm(prev => ({ ...prev, channel: v as 'email' | 'sms' | 'both' }))}

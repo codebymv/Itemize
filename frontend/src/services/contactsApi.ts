@@ -2,6 +2,7 @@
  * Contacts API Service
  * Handles all contact-related API calls
  */
+import { saveFile } from '@/lib/saveFile';
 import api from '@/lib/api';
 import { Contact, ContactActivity, ContactsResponse, JsonRecord, Organization, OrganizationInvitation, OrganizationMember } from '@/types';
 import {
@@ -334,16 +335,10 @@ export const exportContactsCSV = async (
     responseType: 'blob',
   });
 
-  // Create download
-  const blob = new Blob([response.data], { type: 'text/csv' });
-  const url = window.URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `contacts-export-${new Date().toISOString().split('T')[0]}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  window.URL.revokeObjectURL(url);
+  saveFile(
+    new Blob([response.data], { type: 'text/csv' }),
+    `contacts-export-${new Date().toISOString().split('T')[0]}.csv`,
+  );
 };
 
 export const importContactsCSV = async (

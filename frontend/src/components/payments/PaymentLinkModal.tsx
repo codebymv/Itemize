@@ -5,7 +5,7 @@ import { ModalBody, ModalContent, ModalFooter, ModalHeader } from '../ui/modal';
 import { formatDateOnly } from '@/pages/invoices/utils/invoiceFormatters';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
-import { Label } from '../ui/label';
+import { Label, LabelText } from '../ui/label';
 import { useToast } from '@/hooks/use-toast';
 
 interface PaymentLinkModalProps {
@@ -118,7 +118,7 @@ export const PaymentLinkModal: React.FC<PaymentLinkModalProps> = ({
                 <ModalBody className="space-y-4">
                     {/* Invoice info display */}
                     <div className="space-y-2">
-                        <Label>Invoice</Label>
+                        <LabelText>Invoice</LabelText>
                         <div className="p-3 bg-muted rounded-md">
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-2">
@@ -139,9 +139,9 @@ export const PaymentLinkModal: React.FC<PaymentLinkModalProps> = ({
 
                     {/* Payment link section */}
                     <div className="space-y-2">
-                        <Label>Payment Link</Label>
+                        <Label htmlFor="payment-link-payment-link">Payment Link</Label>
                         <div className="flex space-x-2">
-                            <Input
+                            <Input id="payment-link-payment-link"
                                 value={isLoading ? 'Generating payment link...' : (error ? 'Failed to generate link' : (paymentUrl || ''))}
                                 readOnly
                                 className="flex-1"

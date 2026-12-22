@@ -17,7 +17,7 @@ import { Dialog } from '../ui/dialog';
 import { ModalBody, ModalContent, ModalFooter, ModalHeader } from '../ui/modal';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
-import { Label } from '../ui/label';
+import { LabelText } from '../ui/label';
 import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
 import { useToast } from '@/hooks/use-toast';
 import { useStableMutationKey } from '@/hooks/useStableMutationKey';
@@ -94,7 +94,7 @@ const shareConfig = {
 
 const ShareLinkLabel = ({ help, itemLabel }: { help?: string; itemLabel: string }) => (
   <div className="flex items-center gap-1.5">
-    <Label>Share Link</Label>
+    <LabelText>Share Link</LabelText>
     {help && (
       <TooltipProvider delayDuration={200}>
         <Tooltip>
@@ -255,7 +255,7 @@ export const ShareModal = <TId extends string | number>({
 
         <ModalBody className="space-y-4">
           <div className="space-y-2">
-            <Label>Sharing</Label>
+            <LabelText>Sharing</LabelText>
             <div className="p-3 bg-muted rounded-md">
               <p className="font-medium text-sm flex items-center gap-2">
                 <Icon className={`h-4 w-4 ${config.iconClassName}`} />

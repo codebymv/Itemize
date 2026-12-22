@@ -14,6 +14,7 @@ import {
     Download,
     Calendar,
     DollarSign,
+    Eye,
     Pencil,
     ChevronRight,
     Loader2,
@@ -22,6 +23,8 @@ import {
     Wallet,
     Link,
     PieChart,
+    Bell,
+    Copy,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -61,7 +64,8 @@ import {
     Business
 } from '@/services/invoicesApi';
 import { Separator } from '@/components/ui/separator';
-import { SendInvoiceModal, SendOptions } from './components/SendInvoiceModal';
+import { ExportCsvAction } from './components/ExportCsvAction';
+import { SendInvoiceModal, type SendMode, type SendOptions } from './components/SendInvoiceModal';
 import { MakeRecurringModal, RecurringOptions } from './components/MakeRecurringModal';
 import { RecordPaymentModal, PaymentData } from './components/RecordPaymentModal';
 import { InvoicePreviewCard } from './components/InvoicePreviewCard';
@@ -87,7 +91,9 @@ import { FramedSection } from '@/components/ui/framed-section';
 import { useOnboardingTrigger } from '@/hooks/useOnboardingTrigger';
 import { OnboardingModal } from '@/components/onboarding/OnboardingModal';
 import { ONBOARDING_CONTENT } from '@/config/onboardingContent';
-import { getInvoiceStatusVisual } from './constants/invoiceConstants';
+import { awaitsPayment, canEditInvoice, getInvoiceStatusVisual } from './constants/invoiceConstants';
+import { copyPath } from './utils/documentCopy';
+import { exportInvoicesCsv } from './utils/exportLedger';
 import { getPaidAgeLabel } from './invoiceRowMetadata';
 import { daysPastDeadline, formatCurrency, getContactName } from './utils/invoiceFormatters';
 import { InvoiceViewSelect, type InvoiceView } from './components/InvoiceViewSelect';
@@ -172,7 +178,8 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
         release: releasePaymentLink,
         reset: resetPaymentLink,
     } = useStableMutationKey('invoice-payment-link');
-    const [isResend, setIsResend] = useState(false);
+    const [sendMode, setSendMode] = useState<SendMode>('send');
+    const isResend = sendMode !== 'send';
     
     // Make recurring modal state
     const [showRecurringModal, setShowRecurringModal] = useState(false);
@@ -214,11 +221,11 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
     };
 
     // Open send modal for an invoice
-    const handleOpenSendModal = async (invoice: Invoice, resend: boolean = false) => {
+    const handleOpenSendModal = async (invoice: Invoice, mode: SendMode = 'send') => {
         if (!organizationId) return;
         
         setSelectedInvoiceForSend(invoice);
-        setIsResend(resend);
+        setSendMode(mode);
         
         // Fetch full invoice data for modal display
         try {
@@ -260,7 +267,9 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
             
             // Show appropriate toast based on email status
             if (result.emailSent) {
-                toast({ title: isResend ? 'Resent' : 'Sent', description: 'Invoice email accepted by the delivery provider' });
+                toast(sendMode === 'reminder'
+                    ? { title: 'Reminder sent', description: `Sent to ${fullInvoiceDataForSend?.customer_email || 'your customer'}.` }
+                    : { title: isResend ? 'Resent' : 'Sent', description: 'Invoice email accepted by the delivery provider' });
             } else if (result.emailError) {
                 toast({ 
                     title: 'Sent with warning', 
@@ -395,7 +404,7 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                 organizationId,
                 idempotencyKey,
             );
-            toast({ title: 'Payment Recorded', description: `Payment of $${paymentData.amount.toFixed(2)} has been recorded.` });
+            toast({ title: 'Payment Recorded', description: `Payment of ${formatCurrency(paymentData.amount, inv.currency)} has been recorded.` });
             manualPaymentAttempt.reset();
             setShowPaymentModal(false);
             setSelectedInvoiceForPayment(null);
@@ -571,6 +580,9 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                         {statusFilter(true)}
                     </HeaderCombinedQuery>
                 ),
+                secondaryAction: access.has('export') && organizationId ? (
+                    <ExportCsvAction onExport={() => exportInvoicesCsv(organizationId, { status: activeTab, search: searchQuery.trim() })} />
+                ) : undefined,
                 primaryAction: (
                     <HeaderAction
                         label="New invoice"
@@ -667,6 +679,7 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                         <div className="divide-y">
                             {invoices.map((invoice) => {
                                 const isExpanded = expandedId === invoice.id;
+                                const editable = canEditInvoice(invoice.status);
                                 const daysLate = daysPastDeadline(invoice.due_date, pagination?.asOfDate);
                                 const effectiveStatus = daysLate > 0 && ['sent', 'viewed', 'partial'].includes(invoice.status)
                                     ? 'overdue' : invoice.status;
@@ -719,18 +732,26 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                                                             </DropdownMenuTrigger>
                                                             <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
                                                                 <DropdownMenuItem onClick={() => navigate(`/invoices/${invoice.id}`)} className="group/menu">
-                                                                    <Pencil className="h-4 w-4 mr-2" />Edit
+                                                                    {editable ? <Pencil className="h-4 w-4 mr-2" /> : <Eye className="h-4 w-4 mr-2" />}{editable ? 'Edit' : 'View'}
                                                                 </DropdownMenuItem>
                                                                 {sendOffered && invoice.status === 'draft' && (
-                                                                    <DropdownMenuItem onClick={() => guardSend(() => void handleOpenSendModal(invoice, false))} className="group/menu">
+                                                                    <DropdownMenuItem onClick={() => guardSend(() => void handleOpenSendModal(invoice, 'send'))} className="group/menu">
                                                                         <Send className="h-4 w-4 mr-2" />Send
                                                                     </DropdownMenuItem>
                                                                 )}
-                                                                {sendOffered && ['sent', 'viewed', 'partial', 'overdue'].includes(invoice.status) && (
-                                                                    <DropdownMenuItem onClick={() => guardSend(() => void handleOpenSendModal(invoice, true))} className="group/menu">
-                                                                        <RefreshCw className="h-4 w-4 mr-2" />Resend
-                                                                    </DropdownMenuItem>
+                                                                {sendOffered && awaitsPayment(invoice) && (
+                                                                    <>
+                                                                        <DropdownMenuItem onClick={() => guardSend(() => void handleOpenSendModal(invoice, 'reminder'))} className="group/menu">
+                                                                            <Bell className="h-4 w-4 mr-2" />Send Reminder
+                                                                        </DropdownMenuItem>
+                                                                        <DropdownMenuItem onClick={() => guardSend(() => void handleOpenSendModal(invoice, 'resend'))} className="group/menu">
+                                                                            <RefreshCw className="h-4 w-4 mr-2" />Resend
+                                                                        </DropdownMenuItem>
+                                                                    </>
                                                                 )}
+                                                                <DropdownMenuItem onClick={() => navigate(copyPath('invoices', invoice.id))} className="group/menu">
+                                                                    <Copy className="h-4 w-4 mr-2" />Duplicate
+                                                                </DropdownMenuItem>
                                                                 <DropdownMenuItem
                                                                     onClick={(e) => handleDownloadPdf(invoice, e)}
                                                                     disabled={downloadingInvoiceId !== null}
@@ -850,8 +871,11 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                                                         }}
                                                         className="text-xs sm:text-sm"
                                                     >
-                                                        <Pencil className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                                                        <ExpandedRowActionLabel full="Edit invoice" compact="Edit" />
+                                                        {editable ? <Pencil className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> : <Eye className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}
+                                                        <ExpandedRowActionLabel
+                                                            full={editable ? 'Edit invoice' : 'View invoice'}
+                                                            compact={editable ? 'Edit' : 'View'}
+                                                        />
                                                     </Button>
                                                     {sendOffered && invoice.status === 'draft' && (
                                                         <Button
@@ -859,24 +883,24 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                                                             className="text-xs sm:text-sm"
                                                             onClick={(e) => {
                                                                 e.stopPropagation();
-                                                                guardSend(() => void handleOpenSendModal(invoice, false));
+                                                                guardSend(() => void handleOpenSendModal(invoice, 'send'));
                                                             }}
                                                         >
                                                             <Send className="h-3.5 w-3.5 md:h-4 md:w-4" />
                                                             <ExpandedRowActionLabel full="Send Invoice" compact="Send" />
                                                         </Button>
                                                     )}
-                                                    {sendOffered && ['sent', 'viewed', 'partial', 'overdue'].includes(invoice.status) && (
+                                                    {sendOffered && awaitsPayment(invoice) && (
                                                         <Button
                                                             size="sm"
                                                             className="text-xs sm:text-sm"
                                                             onClick={(e) => {
                                                                 e.stopPropagation();
-                                                                guardSend(() => void handleOpenSendModal(invoice, true));
+                                                                guardSend(() => void handleOpenSendModal(invoice, 'reminder'));
                                                             }}
                                                         >
-                                                            <RefreshCw className="h-3.5 w-3.5 md:h-4 md:w-4" />
-                                                            <ExpandedRowActionLabel full="Resend Invoice" compact="Resend" />
+                                                            <Bell className="h-3.5 w-3.5 md:h-4 md:w-4" />
+                                                            <ExpandedRowActionLabel full="Send Reminder" compact="Remind" />
                                                         </Button>
                                                     )}
                                                     <Button
@@ -1025,6 +1049,8 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                         }
                     }}
                     onSend={handleSendInvoice}
+                    mode={sendMode}
+                    amountDue={selectedInvoiceForSend.amount_due}
                     sending={sending}
                     invoice={fullInvoiceDataForSend || undefined}
                     invoiceNumber={selectedInvoiceForSend.invoice_number}

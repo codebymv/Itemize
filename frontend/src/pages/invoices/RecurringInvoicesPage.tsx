@@ -42,7 +42,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { Label } from '@/components/ui/label';
+import { Label, LabelText } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -1047,8 +1047,8 @@ export function RecurringInvoicesPage() {
                     />
                     <ModalBody className="grid gap-4">
                         <div className="space-y-2">
-                            <Label>Schedule name *</Label>
-                            <Input
+                            <Label htmlFor="recurring-invoices-schedule-name">Schedule name *</Label>
+                            <Input id="recurring-invoices-schedule-name"
                                 value={templateName}
                                 onChange={(e) => setTemplateName(e.target.value)}
                                 placeholder="e.g., Monthly Retainer - Client Name"
@@ -1056,7 +1056,7 @@ export function RecurringInvoicesPage() {
                         </div>
                         <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-2">
-                                <Label>Customer</Label>
+                                <LabelText>Customer</LabelText>
                                 <ContactCatalogPicker
                                     organizationId={organizationId}
                                     selectedContact={selectedContact}
@@ -1071,7 +1071,7 @@ export function RecurringInvoicesPage() {
                                 />
                             </div>
                             <div className="space-y-2">
-                                <Label>Frequency *</Label>
+                                <Label htmlFor="recurring-invoices-frequency">Frequency *</Label>
                                 <Select
                                     value={frequency}
                                     onValueChange={(v) => {
@@ -1080,7 +1080,7 @@ export function RecurringInvoicesPage() {
                                         }
                                     }}
                                 >
-                                    <SelectTrigger aria-label="Frequency">
+                                    <SelectTrigger id="recurring-invoices-frequency" aria-label="Frequency">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -1094,16 +1094,16 @@ export function RecurringInvoicesPage() {
                         </div>
                         <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-2">
-                                <Label>Start Date *</Label>
-                                <Input
+                                <Label htmlFor="recurring-invoices-start-date">Start Date *</Label>
+                                <Input id="recurring-invoices-start-date"
                                     type="date"
                                     value={startDate}
                                     onChange={(e) => setStartDate(e.target.value)}
                                 />
                             </div>
                             <div className="space-y-2">
-                                <Label>End Date (optional)</Label>
-                                <Input
+                                <Label htmlFor="recurring-invoices-end-date-optional">End Date (optional)</Label>
+                                <Input id="recurring-invoices-end-date-optional"
                                     type="date"
                                     value={endDate}
                                     onChange={(e) => setEndDate(e.target.value)}
@@ -1113,7 +1113,7 @@ export function RecurringInvoicesPage() {
 
                         <div className="border-t pt-4">
                             <div className="flex items-center justify-between mb-3">
-                                <Label>Line Items</Label>
+                                <LabelText>Line Items</LabelText>
                                 <Button variant="outline" size="sm" onClick={addLineItem}>
                                     <Plus />Add
                                 </Button>

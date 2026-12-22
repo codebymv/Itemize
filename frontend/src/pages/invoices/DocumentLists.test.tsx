@@ -1,9 +1,9 @@
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { EstimatesPage } from './EstimatesPage';
 import { InvoicesPage } from './InvoicesPage';
@@ -15,6 +15,7 @@ const fixture = vi.hoisted(() => ({
     overview: vi.fn(),
     page: vi.fn(),
     preview: vi.fn(),
+    send: vi.fn(),
 }));
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: fixture.toast }) }));
 vi.mock('@/hooks/useOrganization', () => ({
@@ -30,11 +31,11 @@ vi.mock('@/components/layout/PageLayout', () => ({
         <main>{headerTools.search}{children}</main>,
 }));
 vi.mock('./components/SendInvoiceModal', () => ({
-    SendInvoiceModal: ({ senderName }: { senderName?: string }) => <p>Signed by {senderName}</p>,
+    SendInvoiceModal: ({ senderName, mode }: { senderName?: string; mode?: string }) => <p data-mode={mode}>Signed by {senderName}</p>,
 }));
 vi.mock('@/services/graphqlClient', () => ({ graphqlRequest: fixture.overview }));
 vi.mock('@/services/invoicesApi', () => ({ getInvoices: fixture.page, getInvoice: fixture.preview }));
-vi.mock('@/services/estimatesApi', () => ({ getEstimates: fixture.page, getEstimate: fixture.preview }));
+vi.mock('@/services/estimatesApi', () => ({ getEstimates: fixture.page, getEstimate: fixture.preview, sendEstimate: fixture.send }));
 
 beforeEach(() => {
     fixture.org = 1;
@@ -131,4 +132,37 @@ it('signs an invoice sent from the list with the workspace name', async () => {
     await userEvent.click(screen.getByRole('button', { name: 'Invoice actions' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Send' }));
     expect(await screen.findByText('Signed by Northside Plumbing')).toBeInTheDocument();
+});
+
+const Address = () => { const { pathname, search } = useLocation(); return <output>{pathname + search}</output>; };
+const outstanding = {
+    id: 4, invoice_number: 'INV-4', estimate_number: 'EST-4', status: 'sent', currency: 'USD', updated_at: '2026-12-01',
+    total: 25, amount_due: 25, amount_paid: 0, due_date: '2031-01-31', valid_until: '2031-01-31',
+};
+const openMenu = async (Page: typeof InvoicesPage, name: string) => {
+    fixture.has = true;
+    fixture.page.mockResolvedValue({
+        invoices: [outstanding], estimates: [outstanding],
+        pagination: { page: 1, limit: 20, total: 1, totalPages: 1, asOfDate: '2031-01-01' },
+    });
+    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter>
+        <TooltipProvider><Page /><Address /></TooltipProvider>
+    </MemoryRouter></QueryClientProvider>);
+    await userEvent.click(await screen.findByRole('button', { name }));
+};
+
+it('offers a reminder for an invoice that is out and still owed', async () => {
+    await openMenu(InvoicesPage, 'Invoice actions');
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Send Reminder' }));
+    expect(await screen.findByText('Signed by Northside Plumbing')).toHaveAttribute('data-mode', 'reminder');
+});
+
+it('resends a sent estimate and duplicates it from its menu', async () => {
+    fixture.send.mockResolvedValue(undefined);
+    await openMenu(EstimatesPage, 'Estimate actions');
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Resend' }));
+    expect(fixture.send).toHaveBeenCalledWith(4, 1, expect.any(String));
+    await userEvent.click(screen.getByRole('button', { name: 'Estimate actions' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Duplicate' }));
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('/estimates/new?copy=4'));
 });

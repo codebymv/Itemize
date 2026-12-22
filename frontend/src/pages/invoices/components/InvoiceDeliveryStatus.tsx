@@ -20,9 +20,12 @@ export function InvoiceDeliveryStatus({invoiceId,organizationId,onBlocked,sendin
   const blocked=query.isFetching || query.isPending || query.isError || Boolean(receipt && receipt.status!=='SENT');
   useEffect(()=>onBlocked(blocked),[blocked,onBlocked]);
   const retry=()=>run(async()=>{setError('');try{await retryInvoiceDelivery(receipt!.deliveryId,organizationId);await query.refetch();}catch{setError('Could not retry this delivery. Refresh its status before trying again.');}});
-  return <div className="space-y-2 rounded-md border border-border bg-muted p-3 text-sm" aria-live="polite">
-    <p>{query.isPending?'Checking email delivery...':query.isError?'Email delivery status is unavailable. Refresh before sending.':receipt?(providerMessages[receipt.providerStatus ?? ""] ?? invoiceDeliveryMessage(receipt.status)):'No previous email delivery.'}</p>
-    {receipt && <p className="text-xs text-muted-foreground">Delivery #{receipt.deliveryId}</p>}
+  // A first send has no history to report, so the form opens without a notice.
+  if (query.isPending || (!receipt && !query.isError)) return null;
+  const outstanding = receipt && receipt.status !== 'SENT';
+  return <div className="flex w-fit max-w-full flex-wrap items-center gap-x-4 gap-y-2 rounded-md border border-border bg-muted p-3 text-sm" aria-live="polite">
+    <p>{query.isError?'Email delivery status is unavailable. Refresh before sending.':receipt && (providerMessages[receipt.providerStatus ?? ""] ?? invoiceDeliveryMessage(receipt.status))}</p>
+    {outstanding && <p className="text-xs text-muted-foreground">Delivery #{receipt.deliveryId}</p>}
     <div className="flex flex-wrap gap-2">
       <Button type="button" size="sm" variant="outline" disabled={query.isFetching||pending} onClick={()=>void query.refetch()}>Refresh status</Button>
       {receipt?.canRetry && <Button type="button" size="sm" variant="outline" disabled={pending} onClick={()=>void retry()}>{pending?'Queuing retry...':'Retry original email'}</Button>}

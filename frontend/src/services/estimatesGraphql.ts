@@ -170,6 +170,7 @@ const mapInput = (input: EstimateWriteInput) => ({
   ...(input.notes === undefined ? {} : { notes: input.notes }),
   ...(input.terms_and_conditions === undefined
     ? {} : { termsAndConditions: input.terms_and_conditions }),
+  ...(input.currency ? { currency: input.currency } : {}),
 });
 
 export const getEstimatesViaGraphql = async (

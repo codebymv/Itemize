@@ -9,7 +9,7 @@ import {
   ModalHeader,
 } from '@/components/ui/modal';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Label, LabelText } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { bulkUpdateContacts } from '@/services/contactsApi';
 import { useToast } from '@/hooks/use-toast';
@@ -110,8 +110,8 @@ export function BulkTagModal({
                 <ModalBody className="space-y-4">
                     {/* Mode selection */}
                     <div className="space-y-2">
-                        <Label>Action</Label>
-                        <RadioGroup value={mode} onValueChange={(v) => setMode(v as 'add' | 'remove')} className="flex gap-4">
+                        <LabelText>Action</LabelText>
+                        <RadioGroup aria-label="Action" value={mode} onValueChange={(v) => setMode(v as 'add' | 'remove')} className="flex gap-4">
                             <div className="flex items-center space-x-2">
                                 <RadioGroupItem value="add" id="add" />
                                 <Label htmlFor="add" className="flex items-center gap-1 cursor-pointer">
@@ -129,9 +129,9 @@ export function BulkTagModal({
 
                     {/* Tag input */}
                     <div className="space-y-2">
-                        <Label>Tags</Label>
+                        <Label htmlFor="bulk-tag-tags">Tags</Label>
                         <div className="flex gap-2">
-                            <Input
+                            <Input id="bulk-tag-tags"
                                 placeholder="Enter tag name..."
                                 value={tagInput}
                                 onChange={(e) => setTagInput(e.target.value)}

@@ -204,7 +204,9 @@ Control height is determined by context, not by page-local classes:
 | Embedded editors and small mode switches | compact, iconCompact | 32px |
 | Icon actions inside a dense row | iconMini | 28px |
 
-Labels use `Label` as it is, linked with `htmlFor`. Long answers use `Textarea`.
+`Label` names exactly one field and is always linked to it with `htmlFor`. A
+heading over a group of controls, or beside a value that is only read, is
+`LabelText`: it looks the same but promises no field. Long answers use `Textarea`.
 `NativeSelect` is the browser's own menu with the shared look: use it where the
 form needs `required`, a disabled `<fieldset>`, or the phone's native picker.
 
@@ -601,6 +603,8 @@ The shell header identifies the current section or task. It is not a toolbar.
 - When a page's labeled section navigation column is hidden, `compactNavigation` may replace the static shell identity with one icon-bearing destination selector until the same breakpoint. It must show the complete active label on one row, use the same icons and labels as the navigation column, and disappear when that column appears.
 - Search, filters, one secondary action, and, when applicable, one primary action use the named `headerTools` slots. Pages may not inject an untyped toolbar or declare a second mobile copy of those commands.
 - When exactly one secondary action is present and no primary action is declared, `ResponsiveHeaderTools` promotes it into the primary slot and applies the accented primary treatment. A page must not leave its sole actionable destination visually subordinate to filters or passive context. Multi-action secondary groups remain secondary and follow the normal overflow rules.
+- A record that can no longer be changed has no Save. Its primary action becomes the next useful step (send a reminder, convert, download the PDF), its fields sit in a disabled `<fieldset>`, and one short notice as wide as its text says why and offers Duplicate. Name the row action View with `Eye`, not Edit with `Pencil`.
+- A list that holds money offers `ExportCsvAction` in the secondary slot. It exports every row that matches the current filters, not only the page on screen.
 - A shell-level refresh command uses `HeaderRefreshAction` in the appropriate named action slot. Its text label follows the shell container query and yields to the accessible 44 by 44 pixel icon control when space is constrained.
 - Route-level administration sections use the same `compactNavigation` contract as Settings: one icon-bearing selector with the complete active label until the labeled navigation column appears.
 - Administration content modes such as Users and Email Logs remain page-surface tabs, but their active mode must be URL-addressable so reload, deep links, and browser history preserve it.

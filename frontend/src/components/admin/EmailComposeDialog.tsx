@@ -6,7 +6,7 @@ import { EmailStudioDialog } from '@/components/email/EmailStudioDialog';
 import { RichTextEditor } from '@/components/email/RichTextEditor';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Label, LabelText } from '@/components/ui/label';
 import { sendEmail } from '@/services/adminEmailApi';
 import { useToast } from '@/hooks/use-toast';
 import { useStableMutationKey } from '@/hooks/useStableMutationKey';
@@ -168,7 +168,7 @@ export function EmailComposeDialog({
     const editor = (
         <div className="mx-auto max-w-4xl space-y-5">
             <div className="flex min-h-0 flex-col space-y-2">
-                <Label>To</Label>
+                <Label htmlFor="email-compose-to">To</Label>
                 <div className="flex min-h-[44px] max-h-32 flex-wrap items-center gap-1.5 overflow-y-auto rounded-lg border bg-muted/40 p-2">
                     {recipients.slice(0, 20).map(recipient => (
                         <span key={recipient.id || recipient.email} className="inline-flex items-center rounded-full bg-muted px-2 py-1 text-xs">
@@ -190,7 +190,7 @@ export function EmailComposeDialog({
                             </button>
                         </span>
                     ))}
-                    <input
+                    <input id="email-compose-to"
                         type="email"
                         value={emailInput}
                         onChange={event => setEmailInput(event.target.value)}
@@ -217,7 +217,7 @@ export function EmailComposeDialog({
             </div>
 
             <div className="space-y-2">
-                <Label>Message</Label>
+                <LabelText>Message</LabelText>
                 <RichTextEditor
                     value={body}
                     onChange={setBody}

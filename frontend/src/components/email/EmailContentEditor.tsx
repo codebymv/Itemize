@@ -4,7 +4,7 @@ import { RichTextEditor } from '@/components/email/RichTextEditor';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Label, LabelText } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
@@ -94,7 +94,7 @@ export function EmailContentEditor({ value, onChange, disabled = false, header }
       </div>
 
       <div className="space-y-2" onFocus={() => setVariableTarget('bodyHtml')}>
-        <Label>Message</Label>
+        <LabelText>Message</LabelText>
         <RichTextEditor
           value={value.bodyHtml}
           onChange={bodyHtml => update({ bodyHtml })}

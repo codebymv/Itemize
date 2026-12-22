@@ -1,7 +1,7 @@
 import { Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Label, LabelText } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { FilterField, FilterOptions, SegmentFilter } from '@/services/segmentsApi';
 
@@ -81,9 +81,9 @@ export function SegmentFilterRow({ filter, index, fields, filterOptions, onChang
 
   return (
     <div className="grid items-end gap-3 rounded-lg border bg-muted/20 p-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)_2.75rem]">
-      <div className="space-y-2"><Label>Field</Label><Select value={filter.field} onValueChange={fieldId => { const next = fields.find(item => item.id === fieldId); onChange(index, { field: fieldId, operator: next?.operators[0] || 'equals', value: '' }); }}><SelectTrigger aria-label={`Field for condition ${index + 1}`} className="h-11 w-full"><SelectValue placeholder="Select field" /></SelectTrigger><SelectContent>{fields.map(item => <SelectItem key={item.id} value={item.id}>{item.label}</SelectItem>)}</SelectContent></Select></div>
-      <div className="space-y-2"><Label>Rule</Label><Select value={filter.operator} onValueChange={operator => onChange(index, { ...filter, operator, value: operator === 'is_empty' || operator === 'is_not_empty' ? true : filter.value })}><SelectTrigger aria-label={`Rule for condition ${index + 1}`} className="h-11 w-full"><SelectValue placeholder="Select rule" /></SelectTrigger><SelectContent>{field?.operators.map(operator => <SelectItem key={operator} value={operator}>{humanizeLabel(OPERATOR_LABELS[operator] || operator)}</SelectItem>)}</SelectContent></Select></div>
-      <div className="space-y-2"><Label>Value</Label>{valueControl()}</div>
+      <div className="space-y-2"><Label htmlFor={`segment-field-${index}`}>Field</Label><Select value={filter.field} onValueChange={fieldId => { const next = fields.find(item => item.id === fieldId); onChange(index, { field: fieldId, operator: next?.operators[0] || 'equals', value: '' }); }}><SelectTrigger id={`segment-field-${index}`} aria-label={`Field for condition ${index + 1}`} className="h-11 w-full"><SelectValue placeholder="Select field" /></SelectTrigger><SelectContent>{fields.map(item => <SelectItem key={item.id} value={item.id}>{item.label}</SelectItem>)}</SelectContent></Select></div>
+      <div className="space-y-2"><Label htmlFor={`segment-rule-${index}`}>Rule</Label><Select value={filter.operator} onValueChange={operator => onChange(index, { ...filter, operator, value: operator === 'is_empty' || operator === 'is_not_empty' ? true : filter.value })}><SelectTrigger id={`segment-rule-${index}`} aria-label={`Rule for condition ${index + 1}`} className="h-11 w-full"><SelectValue placeholder="Select rule" /></SelectTrigger><SelectContent>{field?.operators.map(operator => <SelectItem key={operator} value={operator}>{humanizeLabel(OPERATOR_LABELS[operator] || operator)}</SelectItem>)}</SelectContent></Select></div>
+      <div className="space-y-2"><LabelText>Value</LabelText>{valueControl()}</div>
       <Button type="button" variant="ghost" size="icon" className="text-muted-foreground hover:text-destructive sm:justify-self-end" onClick={() => onRemove(index)} aria-label={`Remove condition ${index + 1}`}><Trash2 className="h-4 w-4" /></Button>
     </div>
   );

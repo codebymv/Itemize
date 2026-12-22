@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { CalendarDays, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Label, LabelText } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import {
     Dialog,
@@ -256,7 +256,7 @@ export function CreateCalendarModal({
 
                         {/* Color picker */}
                         <div className="space-y-2">
-                            <Label>Calendar color</Label>
+                            <LabelText>Calendar color</LabelText>
                             <div className="flex flex-wrap gap-2" role="group" aria-label="Calendar color">
                                 {COLORS.map((color) => (
                                     <button

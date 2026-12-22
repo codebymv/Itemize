@@ -19,6 +19,7 @@ const contactsApi = vi.hoisted(() => ({
 
 const invoicesApi = vi.hoisted(() => ({
   getProducts: vi.fn(),
+  getPaymentSettings: vi.fn(),
 }));
 
 const estimatesApi = vi.hoisted(() => ({
@@ -126,6 +127,7 @@ describe('contact to estimate handoff', () => {
       frames: [],
     });
     invoicesApi.getProducts.mockResolvedValue([]);
+    invoicesApi.getPaymentSettings.mockResolvedValue({ default_currency: 'GBP' });
     editorApi.getEstimateEditorBootstrapViaGraphql.mockResolvedValue({
       contacts: [],
       estimate: null,
@@ -222,6 +224,46 @@ describe('contact to estimate handoff', () => {
     const names = Array.from(document.querySelectorAll<HTMLInputElement>('input[placeholder="Item name"]'))
       .map((input) => input.value);
     expect(names).toEqual(['Demo old cabinets', 'Tile per $INV-0012']);
+  });
+
+  it('duplicates an accepted estimate as a fresh draft in the same currency', async () => {
+    estimatesApi.getEstimate.mockResolvedValue({
+      id: 9, estimate_number: 'EST-00009', status: 'accepted', currency: 'EUR', contact_id: 17,
+      customer_name: 'Ada Lovelace', customer_email: 'ada@example.com', issue_date: '2026-01-05', valid_until: '2026-02-04',
+      discount_type: 'fixed', discount_value: 5, notes: 'Two visits', terms_and_conditions: 'Half up front',
+      items: [{ name: 'Tile the kitchen', description: '', quantity: 2, unit_price: 40, tax_rate: 0 }],
+    });
+    estimatesApi.createEstimate.mockResolvedValue({ id: 10 });
+    renderApp(
+      <MemoryRouter initialEntries={['/estimates/new?copy=9']}>
+        <Routes>
+          <Route path="/estimates/new" element={<EstimateEditorPage />} />
+          <Route path="*" element={<LocationProbe />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    const create = (await screen.findAllByRole('button', { name: 'Create estimate' }))[0];
+    expect(create).toBeEnabled();
+    expect(estimatesApi.getEstimate).toHaveBeenCalledWith(9, 42);
+    expect(screen.queryByText('EST-00009')).toBeNull();
+    fireEvent.click(create);
+    await waitFor(() => expect(estimatesApi.createEstimate).toHaveBeenCalledTimes(1));
+    const [input] = estimatesApi.createEstimate.mock.calls[0];
+    expect(input).toMatchObject({
+      currency: 'EUR', contact_id: 17, notes: 'Two visits', terms_and_conditions: 'Half up front', discount_value: 5,
+      items: [{ name: 'Tile the kitchen', quantity: 2, unit_price: 40 }],
+    });
+    expect(input.valid_until > new Date().toISOString().slice(0, 10)).toBe(true);
+  });
+
+  it('starts a new estimate in the workspace currency', async () => {
+    renderApp(
+      <MemoryRouter initialEntries={['/estimates/new']}>
+        <Routes><Route path="/estimates/new" element={<EstimateEditorPage />} /></Routes>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole('combobox', { name: 'Currency' })).toHaveTextContent('GBP');
   });
 
   it('ignores malformed contact identifiers', async () => {

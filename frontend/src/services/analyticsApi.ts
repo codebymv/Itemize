@@ -88,6 +88,7 @@ export interface DashboardAnalytics {
         pending: number;
         overdue: number;
         paidThisMonth: number;
+        paidThisMonthByCurrency?: Array<{ currency: string; amount: number }>;
         countThisMonth: number;
         recentInvoices: Array<{
             id: string;

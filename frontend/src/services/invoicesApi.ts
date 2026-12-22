@@ -2,6 +2,7 @@
  * Invoices API Service
  * Handles invoicing, payments, and Stripe integration
  */
+import { downloadDocumentPdf, getDocumentPdf } from './documentPdf';
 import api from '@/lib/api';
 import type { JsonRecord } from '@/types';
 import {
@@ -262,7 +263,7 @@ export const getInvoice = async (
 
 export const createInvoice = async (
     invoice: {
-        contact_id?: number;
+        contact_id?: number | null;
         business_id?: number;
         customer_name?: string;
         customer_email?: string;
@@ -277,6 +278,7 @@ export const createInvoice = async (
         notes?: string;
         terms_and_conditions?: string;
         payment_terms?: number | string;
+        currency?: string;
     },
     idempotencyKey: string,
     organizationId?: number
@@ -286,7 +288,7 @@ export const createInvoice = async (
 
 export const updateInvoice = async (
     invoiceId: number,
-    invoice: Partial<Omit<Invoice, 'payment_terms'>> & { payment_terms?: number | string; items?: InvoiceItem[] },
+    invoice: Partial<Omit<Invoice, 'payment_terms' | 'contact_id'>> & { contact_id?: number | null; payment_terms?: number | string; items?: InvoiceItem[] },
     organizationId?: number
 ): Promise<Invoice> => {
     return updateInvoiceViaGraphql(invoiceId, invoice, organizationId);
@@ -512,55 +514,11 @@ export const deleteBusinessLogo = async (
     return removeInvoiceBusinessLogoViaGraphql(businessId, organizationId);
 };
 
-const invoicePdfFilename = (contentDisposition: unknown, invoiceId: number): string => {
-    const match = typeof contentDisposition === 'string'
-        ? contentDisposition.match(/filename\s*=\s*"?([^";]+)"?/i)
-        : null;
-    const candidate = match?.[1]
-        ?.trim()
-        .replace(/[\\/]/g, '')
-        .replace(/^[.\s-]+/, '')
-        .slice(0, 124);
-    return candidate || `invoice-${invoiceId}.pdf`;
-};
+export const getInvoicePdf = (invoiceId: number, organizationId?: number) =>
+    getDocumentPdf('invoice', invoiceId, organizationId);
 
-export const getInvoicePdf = async (
-    invoiceId: number,
-    organizationId?: number
-): Promise<{ blob: Blob; filename: string }> => {
-    const response = await api.get(`/api/invoices/${invoiceId}/pdf`, {
-        headers: organizationId ? { 'x-organization-id': organizationId.toString() } : {},
-        responseType: 'blob'
-    });
-    const contentType = response.headers?.['content-type'];
-    const blob = response.data instanceof Blob
-        ? response.data
-        : new Blob([response.data], {
-            type: typeof contentType === 'string' && contentType ? contentType : 'application/pdf'
-        });
-    return {
-        blob,
-        filename: invoicePdfFilename(response.headers?.['content-disposition'], invoiceId),
-    };
-};
-
-export const downloadInvoicePdf = async (
-    invoiceId: number,
-    organizationId?: number
-): Promise<void> => {
-    const { blob, filename } = await getInvoicePdf(invoiceId, organizationId);
-    const objectUrl = window.URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = objectUrl;
-    anchor.download = filename;
-    try {
-        document.body.appendChild(anchor);
-        anchor.click();
-    } finally {
-        anchor.remove();
-        window.URL.revokeObjectURL(objectUrl);
-    }
-};
+export const downloadInvoicePdf = (invoiceId: number, organizationId?: number) =>
+    downloadDocumentPdf('invoice', invoiceId, organizationId);
 
 export default {
     // Products

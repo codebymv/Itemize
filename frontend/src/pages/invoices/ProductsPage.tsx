@@ -612,16 +612,16 @@ export function ProductsPage() {
                     />
                     <ModalBody className="grid gap-4">
                         <div className="space-y-2">
-                            <Label>Name *</Label>
-                            <Input
+                            <Label htmlFor="products-name">Name *</Label>
+                            <Input id="products-name"
                                 value={formData.name}
                                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                                 placeholder="Product or service name"
                             />
                         </div>
                         <div className="space-y-2">
-                            <Label>Description</Label>
-                            <Textarea
+                            <Label htmlFor="products-description">Description</Label>
+                            <Textarea id="products-description"
                                 value={formData.description}
                                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                                 placeholder="Optional description"
@@ -630,8 +630,8 @@ export function ProductsPage() {
                         </div>
                         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <div className="space-y-2">
-                                <Label>SKU</Label>
-                                <Input
+                                <Label htmlFor="products-sku">SKU</Label>
+                                <Input id="products-sku"
                                     value={formData.sku}
                                     onChange={(e) => setFormData({ ...formData, sku: e.target.value })}
                                     placeholder="SKU-001"
@@ -655,7 +655,7 @@ export function ProductsPage() {
                         </div>
                         {formData.product_type === 'recurring' && (
                             <div className="space-y-2">
-                                <Label>Billing period</Label>
+                                <Label htmlFor="products-billing-period">Billing period</Label>
                                 <Select
                                     value={formData.billing_period || 'monthly'}
                                     onValueChange={(v) => {
@@ -664,7 +664,7 @@ export function ProductsPage() {
                                         }
                                     }}
                                 >
-                                    <SelectTrigger aria-label="Billing period">
+                                    <SelectTrigger id="products-billing-period" aria-label="Billing period">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -678,8 +678,8 @@ export function ProductsPage() {
                         )}
                         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <div className="space-y-2">
-                                <Label>Price *</Label>
-                                <Input
+                                <Label htmlFor="products-price">Price *</Label>
+                                <Input id="products-price"
                                     type="number"
                                     min="0"
                                     step="0.01"
@@ -688,8 +688,8 @@ export function ProductsPage() {
                                 />
                             </div>
                             <div className="space-y-2">
-                                <Label>Tax rate (%)</Label>
-                                <Input
+                                <Label htmlFor="products-tax-rate">Tax rate (%)</Label>
+                                <Input id="products-tax-rate"
                                     type="number"
                                     min="0"
                                     max="100"

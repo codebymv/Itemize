@@ -1,3 +1,4 @@
+import { saveFile } from '@/lib/saveFile';
 import { useState } from 'react';
 import { Download, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -20,14 +21,7 @@ export function AccountDataExportAction() {
           ...accountExport.data,
         }, null, 2),
       ], { type: 'application/json' });
-      const href = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = href;
-      link.download = accountExport.filename;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      URL.revokeObjectURL(href);
+      saveFile(blob, accountExport.filename);
       toast({
         title: 'Account export downloaded',
         description: 'Keep this file somewhere private and secure.',

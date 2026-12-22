@@ -2,7 +2,7 @@ import React from 'react';
 import { Kanban, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { LabelText } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import {
@@ -216,7 +216,7 @@ export function CreatePipelineModal({
             {isEditing ? (
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-3">
-                  <Label>Stages</Label>
+                  <LabelText>Stages</LabelText>
                   <Button type="button" variant="outline" size="sm" onClick={addStage}>
                     <Plus className="h-4 w-4" />
                     Add stage

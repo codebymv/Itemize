@@ -19,7 +19,11 @@ import {
     MoreHorizontal,
     WalletCards,
     Repeat,
-  Network
+    Network,
+    Bell,
+    Copy,
+    Download,
+    RefreshCw,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -66,6 +70,7 @@ import { toastMessages } from '@/constants/toastMessages';
 import { PageLayout } from '@/components/layout/PageLayout';
 import { EntityDetailHeader } from '@/components/layout/EntityDetailHeader';
 import { cn } from '@/lib/utils';
+import { awaitsPayment, canEditInvoice } from './constants/invoiceConstants';
 import {
     HeaderAction,
     HeaderActionLabel,
@@ -85,6 +90,8 @@ import {
     Business,
     Invoice,
     createRecurringTemplateFromInvoice,
+    downloadInvoicePdf,
+    getInvoice,
 } from '@/services/invoicesApi';
 import { getInvoiceEditorBootstrapViaGraphql, type WorkspaceReferenceSource } from '@/services/salesDocumentEditorGraphql';
 import { buildCanvasFocusPath } from '@/lib/canvasFocus';
@@ -95,14 +102,17 @@ import {
     resumeRecurringInvoice,
 } from '@/services/recurringInvoicesApi';
 import { InvoicePreview } from './components/InvoicePreview';
-import { SendInvoiceModal, SendOptions } from './components/SendInvoiceModal';
+import { CurrencySelect } from './components/CurrencySelect';
+import { SendInvoiceModal, type SendMode } from './components/SendInvoiceModal';
 import { CustomerInfoSection } from './components/CustomerInfoSection';
 import { LineItemsTable } from './components/LineItemsTable';
 import { useLineItems } from './hooks/useLineItems';
+import { useCopySource } from './hooks/useCopySource';
 import { useInvoiceCalculations } from './hooks/useInvoiceCalculations';
 import { useContactSelection } from './hooks/useContactSelection';
 import { useInvoiceForm } from './hooks/useInvoiceForm';
 import { useInvoiceSave } from './hooks/useInvoiceSave';
+import { copyPath, readCopyId } from './utils/documentCopy';
 import { formatCurrency, getPaymentTermsLabel } from './utils/invoiceFormatters';
 import { getInvoiceStatusVisual } from './constants/invoiceConstants';
 import { getRecurringStatusVisual } from './constants/recurringConstants';
@@ -141,6 +151,8 @@ export function InvoiceEditorPage() {
     const [loadedInvoice, setLoadedInvoice] = useState<Invoice | null>(null);
     const [showPreview, setShowPreview] = useState(false);
     const [showSendModal, setShowSendModal] = useState(false);
+    const [sendMode, setSendMode] = useState<SendMode>('send');
+    const [downloading, setDownloading] = useState(false);
     const access = useLaunch();
     const { offered: sendOffered, guard: guardSend } = useClientEmail('invoiceDelivery');
     const signaturesOffered = access.has('signatures');
@@ -160,7 +172,8 @@ export function InvoiceEditorPage() {
         ? Number(id)
         : null;
     const hasInvalidInvoiceId = !isNew && invoiceId === null;
-    const bootstrapKey = `${organizationId ?? 'none'}:${invoiceId ?? 'new'}`;
+    const copyId = isNew ? readCopyId(searchParams) : null;
+    const bootstrapKey = `${organizationId ?? 'none'}:${invoiceId ?? 'new'}:${copyId ?? 'blank'}`;
     const [referencedBy, setReferencedBy] = useState<WorkspaceReferenceSource[]>([]);
     const bootstrapQuery = useQuery({
         queryKey: ['invoice-editor-bootstrap', organizationId, invoiceId],
@@ -172,7 +185,8 @@ export function InvoiceEditorPage() {
         enabled: Boolean(organizationId) && !hasInvalidInvoiceId,
         refetchOnWindowFocus: false,
     });
-    const loadError = bootstrapQuery.isError || hasInvalidInvoiceId;
+    const { source: copySource, failed: copyFailed, refetch: refetchCopy } = useCopySource('invoice', organizationId, copyId, getInvoice);
+    const loadError = bootstrapQuery.isError || copyFailed || hasInvalidInvoiceId;
     const loading = !loadError && (bootstrapQuery.isPending || !initialized);
 
     // Use extracted hooks
@@ -201,7 +215,6 @@ export function InvoiceEditorPage() {
 
     const {
         invoiceNumber,
-        invoiceSummary,
         issueDate,
         dueDate,
         paymentTerms,
@@ -212,11 +225,8 @@ export function InvoiceEditorPage() {
         discountValue,
         taxRate,
         selectedBusinessId,
-        setInvoiceNumber,
-        setInvoiceSummary,
         setIssueDate,
         setDueDate,
-        setPaymentTerms,
         setCurrency,
         setNotes,
         setTermsAndConditions,
@@ -226,13 +236,8 @@ export function InvoiceEditorPage() {
         setSelectedBusinessId,
         handlePaymentTermsChange,
         loadInvoiceData,
-    } = useInvoiceForm({
-        isNew,
-        defaultPaymentTerms: settings?.default_payment_terms,
-        defaultCurrency: settings?.default_currency,
-        defaultNotes: settings?.default_notes,
-        defaultTerms: settings?.default_terms,
-    });
+        startInvoice,
+    } = useInvoiceForm();
 
     const { subtotal, taxAmount, discountAmount, total } = useInvoiceCalculations({
         lineItems,
@@ -254,7 +259,6 @@ export function InvoiceEditorPage() {
         customerEmail,
         customerPhone,
         customerAddress,
-        invoiceSummary,
         issueDate,
         dueDate,
         paymentTerms,
@@ -275,7 +279,6 @@ export function InvoiceEditorPage() {
         discountType,
         discountValue,
         dueDate,
-        invoiceSummary,
         issueDate,
         lineItems,
         notes,
@@ -328,12 +331,13 @@ export function InvoiceEditorPage() {
     // Wrapper for handleSave to pass invoice data
     const handleSave = () => {
         handleSaveInvoice({
-            contact_id: contactId,
+            // Emptied fields are sent empty, so clearing one sticks.
+            contact_id: contactId ?? null,
             business_id: selectedBusinessId,
-            customer_name: customerName || undefined,
-            customer_email: customerEmail || undefined,
-            customer_phone: customerPhone || undefined,
-            customer_address: customerAddress || undefined,
+            customer_name: customerName,
+            customer_email: customerEmail,
+            customer_phone: customerPhone,
+            customer_address: customerAddress,
             issue_date: issueDate,
             due_date: dueDate,
             payment_terms: paymentTerms,
@@ -342,8 +346,8 @@ export function InvoiceEditorPage() {
             items: [], // Will be populated in hook
             discount_type: discountType,
             discount_value: discountValue,
-            notes: notes || undefined,
-            terms_and_conditions: termsAndConditions || undefined,
+            notes,
+            terms_and_conditions: termsAndConditions,
         }, lineItems);
     };
 
@@ -469,6 +473,7 @@ export function InvoiceEditorPage() {
     // Initialize once per route so a background refetch cannot overwrite edits.
     useEffect(() => {
         if (!bootstrapQuery.data
+            || copySource === undefined
             || initializedBootstrapRef.current === bootstrapKey) return;
         const data = bootstrapQuery.data;
         setReferencedBy(data.referencedBy ?? []);
@@ -476,11 +481,12 @@ export function InvoiceEditorPage() {
         setContacts(data.contacts);
         setBusinesses(data.businesses);
         setSettings(data.settings);
+        setLoadedInvoice(data.invoice);
 
-        if (data.invoice) {
-            const invoice = data.invoice;
-            setLoadedInvoice(invoice);
-            loadInvoiceData(invoice);
+        const invoice = data.invoice ?? copySource;
+        if (invoice) {
+            if (data.invoice) loadInvoiceData(invoice);
+            else startInvoice(invoice);
             loadContactData({
                 id: invoice.contact_id,
                 name: invoice.customer_name,
@@ -500,35 +506,42 @@ export function InvoiceEditorPage() {
                 })));
             }
         } else {
-            setLoadedInvoice(null);
             const contactIdParam = searchParams.get('contactId');
             const contactNameParam = searchParams.get('contactName');
             const contactEmailParam = searchParams.get('contactEmail');
             if (contactIdParam || contactNameParam || contactEmailParam) {
                 const numId = contactIdParam ? parseInt(contactIdParam, 10) : undefined;
-                if (numId) setContactId(numId);
+                const listed = data.contacts.find((contact) => contact.id === numId);
                 loadContactData({
                     id: numId,
                     name: contactNameParam || undefined,
                     email: contactEmailParam || undefined,
+                    phone: listed?.phone,
+                    address: listed?.address,
                 });
             }
             const preferred = data.businesses.find(b => b.id === defaultBusinessId)
                 || data.businesses.find(b => b.last_used_at)
                 || data.businesses[0];
-            if (preferred) setSelectedBusinessId(preferred.id);
+            startInvoice({
+                business_id: preferred?.id,
+                currency: data.settings.default_currency,
+                payment_terms: data.settings.default_payment_terms,
+                notes: data.settings.default_notes,
+                terms_and_conditions: data.settings.default_terms,
+            });
         }
         initializedBootstrapRef.current = bootstrapKey;
         setInitialized(true);
     }, [
         bootstrapKey,
         bootstrapQuery.data,
+        copySource,
         defaultBusinessId,
         loadInvoiceData,
         loadContactData,
         setLineItems,
-        setSelectedBusinessId,
-        setContactId,
+        startInvoice,
         searchParams,
     ]);
 
@@ -590,14 +603,14 @@ export function InvoiceEditorPage() {
                     description={hasInvalidInvoiceId
                         ? 'This invoice address is not valid.'
                         : 'We could not load this invoice. Your data has not been changed.'}
-                    onAction={hasInvalidInvoiceId ? undefined : () => bootstrapQuery.refetch()}
+                    onAction={hasInvalidInvoiceId ? undefined : () => copyFailed ? refetchCopy() : bootstrapQuery.refetch()}
                 />
             </PageLayout>
         );
     }
 
     const canSave = !saving
-        && isDirty
+        && (isDirty || copyId !== null)
         && lineItems.some((item) => item.name.trim().length > 0);
     const amountPaid = Number(loadedInvoice?.amount_paid || 0);
     const amountDue = Math.max(0, total - amountPaid);
@@ -611,11 +624,35 @@ export function InvoiceEditorPage() {
         : persistedStatus;
     const invoiceStatusVisual = getInvoiceStatusVisual(invoiceStatus);
     const InvoiceStatusIcon = invoiceStatusVisual.icon;
+    // The server takes changes only while an invoice is a draft or newly sent.
+    const locked = !isNew && !canEditInvoice(persistedStatus);
+    const awaiting = !isNew && awaitsPayment({ status: persistedStatus, amount_due: amountDue });
     const primaryActionLabel = saving
         ? 'Saving...'
         : isNew
             ? 'Create invoice'
             : 'Save changes';
+
+    const openSend = (mode: SendMode) => guardSend(() => {
+        setSendMode(mode);
+        setShowSendModal(true);
+    });
+
+    const handleDuplicate = () => {
+        if (invoiceId !== null && confirmLeave()) navigate(copyPath('invoices', invoiceId));
+    };
+
+    const handleDownloadPdf = async () => {
+        if (invoiceId === null || !organizationId) return;
+        setDownloading(true);
+        try {
+            await downloadInvoicePdf(invoiceId, organizationId);
+        } catch {
+            toast({ title: 'Error', description: 'Failed to download invoice PDF', variant: 'destructive' });
+        } finally {
+            setDownloading(false);
+        }
+    };
 
     const invoiceActions = (
         <DropdownMenu>
@@ -639,18 +676,42 @@ export function InvoiceEditorPage() {
                     <Eye className="mr-2 h-4 w-4" />
                     Preview Invoice
                 </DropdownMenuItem>
-                {!isNew && (sendOffered || signaturesOffered) && (
+                {!isNew && (
+                    <>
+                        <DropdownMenuItem onClick={() => void handleDownloadPdf()} disabled={downloading || isDirty} className="group/menu">
+                            <Download className="mr-2 h-4 w-4" />
+                            Download PDF
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={handleDuplicate} className="group/menu">
+                            <Copy className="mr-2 h-4 w-4" />
+                            Duplicate
+                        </DropdownMenuItem>
+                    </>
+                )}
+                {!isNew && ((sendOffered && (persistedStatus === 'draft' || awaiting)) || signaturesOffered) && (
                     <>
                         <DropdownMenuSeparator />
-                        {sendOffered && (
+                        {sendOffered && persistedStatus === 'draft' && (
                             <DropdownMenuItem
-                                onClick={() => guardSend(() => setShowSendModal(true))}
+                                onClick={() => openSend('send')}
                                 disabled={saving || isDirty}
                                 className="group/menu"
                             >
                                 <Send className="mr-2 h-4 w-4" />
                                 Send Invoice
                             </DropdownMenuItem>
+                        )}
+                        {sendOffered && awaiting && (
+                            <>
+                                <DropdownMenuItem onClick={() => openSend('reminder')} disabled={saving || isDirty} className="group/menu">
+                                    <Bell className="mr-2 h-4 w-4" />
+                                    Send Reminder
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => openSend('resend')} disabled={saving || isDirty} className="group/menu">
+                                    <RefreshCw className="mr-2 h-4 w-4" />
+                                    Resend Invoice
+                                </DropdownMenuItem>
+                            </>
                         )}
                         {signaturesOffered && (
                             <DropdownMenuItem
@@ -680,7 +741,13 @@ export function InvoiceEditorPage() {
             headerTools={{
                 status: <Badge className={cn('pointer-events-none whitespace-nowrap', invoiceStatusVisual.badgeClass)}>{invoiceStatusVisual.label}</Badge>,
                 secondaryAction: invoiceActions,
-                primaryAction: (
+                primaryAction: locked ? (
+                    sendOffered && awaiting ? (
+                        <HeaderAction label="Send reminder" onClick={() => openSend('reminder')} icon={<Bell className="h-4 w-4" />} />
+                    ) : (
+                        <HeaderAction label="Download PDF" onClick={() => void handleDownloadPdf()} icon={<Download className="h-4 w-4" />} busy={downloading} />
+                    )
+                ) : (
                     <HeaderAction
                         label={primaryActionLabel}
                         onClick={handleSave}
@@ -711,6 +778,16 @@ export function InvoiceEditorPage() {
                         </>
                     )}
                 />
+                {locked && (
+                    <div className="flex w-fit max-w-full flex-wrap items-center gap-x-4 gap-y-3 rounded-lg border p-4 text-sm">
+                        <p>This invoice is {invoiceStatusVisual.label.toLowerCase()}, so it can no longer be changed.</p>
+                        <Button type="button" variant="outline" size="sm" onClick={handleDuplicate}>
+                            <Copy />
+                            Duplicate
+                        </Button>
+                    </div>
+                )}
+                <fieldset disabled={locked} className="min-w-0 space-y-6">
                 {/* Business identity */}
                 <Collapsible open={businessSectionOpen} onOpenChange={setBusinessSectionOpen}>
                     <Card>
@@ -750,27 +827,8 @@ export function InvoiceEditorPage() {
                                         })()}
                                     </div>
 
-                                    {/* Right: Invoice Title + Summary + Business Selector */}
-                                    <div className="min-w-0 flex-1 space-y-4">
-                                        {/* Invoice Title and Summary */}
-                                        <div className="flex gap-4 items-start">
-                                            <div className="flex-1 space-y-2">
-                                                <Input
-                                                    value="Invoice"
-                                                    readOnly
-                                                    aria-label="Document type"
-                                                    className="touch-target-mobile h-auto border-none bg-transparent py-0 text-left text-xl font-medium shadow-none focus-visible:ring-0 sm:text-right"
-                                                />
-                                                <Input
-                                                    value={invoiceSummary}
-                                                    onChange={(e) => setInvoiceSummary(e.target.value)}
-                                                    placeholder="Summary (e.g. project name, description of invoice)"
-                                                    aria-label="Invoice summary"
-                                                    className="text-sm sm:text-right"
-                                                />
-                                            </div>
-                                        </div>
-
+                                    {/* Right: Business Selector */}
+                                    <div className="min-w-0 flex-1">
                                         {/* Business Selector */}
                                         <div className="space-y-2 text-left text-sm sm:text-right">
                                             {businesses.length > 0 ? (
@@ -1149,18 +1207,7 @@ export function InvoiceEditorPage() {
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
                                 <span className="font-semibold">Total</span>
-                                <Select value={currency} onValueChange={setCurrency}>
-                                    <SelectTrigger aria-label="Currency" className="w-36 h-8 text-xs">
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="USD">USD ($) - U.S. dollar</SelectItem>
-                                        <SelectItem value="EUR">EUR (€) - Euro</SelectItem>
-                                        <SelectItem value="GBP">GBP (£) - British pound</SelectItem>
-                                        <SelectItem value="CAD">CAD ($) - Canadian dollar</SelectItem>
-                                        <SelectItem value="AUD">AUD ($) - Australian dollar</SelectItem>
-                                    </SelectContent>
-                                </Select>
+                                <CurrencySelect value={currency} onChange={setCurrency} disabled={amountPaid > 0} />
                             </div>
                             <span className="text-lg font-bold">{formatCurrency(total, currency)}</span>
                         </div>
@@ -1181,7 +1228,7 @@ export function InvoiceEditorPage() {
                 </EditorSplit>
 
                 {/* Footer - Collapsible */}
-                <Collapsible open={footerOpen} onOpenChange={setFooterOpen}>
+                <Collapsible open={footerOpen || (locked && Boolean(termsAndConditions))} onOpenChange={setFooterOpen}>
                     <Card>
                         <CollapsibleCardHeader icon={FileText}>Footer</CollapsibleCardHeader>
                         <CollapsibleContent>
@@ -1228,8 +1275,9 @@ export function InvoiceEditorPage() {
                     </Card>
                 )}
 
+                </fieldset>
                 {/* Actions */}
-                <div className="flex justify-end gap-4">
+                <div className={cn('flex justify-end gap-4', locked && 'hidden')}>
                     <Button variant="outline" onClick={() => {
                         if (confirmLeave()) navigate('/invoices');
                     }}>
@@ -1273,7 +1321,9 @@ export function InvoiceEditorPage() {
                 invoiceId={invoiceId ?? undefined}
                 open={showSendModal}
                 onOpenChange={setShowSendModal}
-                onSend={handleSendInvoice}
+                onSend={(options) => handleSendInvoice({ ...options, resend: sendMode !== 'send' })}
+                mode={sendMode}
+                amountDue={amountDue}
                 sending={saving}
                 invoice={{
                     id: 0, // Temporary for preview

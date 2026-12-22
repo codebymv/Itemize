@@ -21,4 +21,9 @@ const Label = React.forwardRef<
 ))
 Label.displayName = LabelPrimitive.Root.displayName
 
-export { Label }
+/** Names a group of controls or a read-only value. A single field gets `Label` with `htmlFor`. */
+const LabelText = ({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) => (
+  <p className={cn(labelVariants(), className)} {...props} />
+)
+
+export { Label, LabelText }

@@ -7,7 +7,7 @@ import { ListChecks, Plus, Trash2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { LabelText } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { ProductCatalogPicker } from './ProductCatalogPicker';
 
@@ -86,7 +86,7 @@ export function LineItemsTable({
             <div key={item.id} className="grid grid-cols-1 items-start gap-3 py-4 lg:grid-cols-12">
               {/* Item Name & Description */}
               <div className={showTaxRate ? 'space-y-2 lg:col-span-4' : 'space-y-2 lg:col-span-5'}>
-                <Label className="text-xs text-muted-foreground lg:hidden">Item</Label>
+                <LabelText className="text-xs text-muted-foreground lg:hidden">Item</LabelText>
                 <ProductCatalogPicker
                   organizationId={organizationId}
                   selectedProductId={item.product_id}
@@ -116,7 +116,7 @@ export function LineItemsTable({
 
               {/* Quantity */}
               <div className="space-y-2 lg:col-span-2">
-                <Label className="text-xs text-muted-foreground lg:hidden">Quantity</Label>
+                <LabelText className="text-xs text-muted-foreground lg:hidden">Quantity</LabelText>
                 <Input
                   type="number"
                   min="1"
@@ -134,7 +134,7 @@ export function LineItemsTable({
 
               {/* Price */}
               <div className="space-y-2 lg:col-span-2">
-                <Label className="text-xs text-muted-foreground lg:hidden">Price</Label>
+                <LabelText className="text-xs text-muted-foreground lg:hidden">Price</LabelText>
                 <Input
                   type="number"
                   min="0"
@@ -153,7 +153,7 @@ export function LineItemsTable({
 
               {showTaxRate && (
                 <div className="space-y-2 lg:col-span-1">
-                  <Label className="text-xs text-muted-foreground lg:hidden">Tax %</Label>
+                  <LabelText className="text-xs text-muted-foreground lg:hidden">Tax %</LabelText>
                   <Input
                     type="number"
                     min="0"

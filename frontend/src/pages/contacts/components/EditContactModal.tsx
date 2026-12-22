@@ -193,8 +193,8 @@ export function EditContactModal({
 
             {/* Address */}
             <div className="space-y-2">
-              <Label>Address</Label>
-              <Input
+              <Label htmlFor="edit-contact-address">Address</Label>
+              <Input id="edit-contact-address"
                 placeholder="Street address"
                 value={formData.address.street}
                 onChange={(e) => handleChange('address.street', e.target.value)}

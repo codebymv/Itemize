@@ -28,6 +28,12 @@ describe('invoice delivery recovery',()=>{
   await screen.findByText(message);
   expect(screen.queryByRole('button',{name:'Retry original email'})).not.toBeInTheDocument();
  });
+ it('stays out of the way on a first send and lets it go ahead',async()=>{
+  mocks.get.mockResolvedValue(null);
+  const {blocked,container}=mount();
+  await waitFor(()=>expect(blocked).toHaveBeenLastCalledWith(false));
+  expect(container).toBeEmptyDOMElement();
+ });
  it('fails closed when status cannot be loaded',async()=>{
   mocks.get.mockRejectedValue(new Error('offline'));
   const {blocked}=mount();

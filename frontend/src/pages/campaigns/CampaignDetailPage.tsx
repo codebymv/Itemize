@@ -54,7 +54,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Label, LabelText } from "@/components/ui/label";
 import { PageLoading } from "@/components/ui/page-loading";
 import { Progress } from "@/components/ui/progress";
 import { SearchField } from "@/components/ui/search-field";
@@ -1138,7 +1138,7 @@ export function CampaignDetailPage() {
                 contentClassName="space-y-4"
               >
                 <div className="space-y-2">
-                  <Label>Content source</Label>
+                  <Label htmlFor="campaign-detail-content-source">Content source</Label>
                   <Select
                     value={form.contentSource}
                     onValueChange={(value) =>
@@ -1148,7 +1148,7 @@ export function CampaignDetailPage() {
                       )
                     }
                   >
-                    <SelectTrigger aria-label="Content source">
+                    <SelectTrigger id="campaign-detail-content-source" aria-label="Content source">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -1159,7 +1159,7 @@ export function CampaignDetailPage() {
                 </div>
                 {form.contentSource === "template" ? (
                   <div className="space-y-2">
-                    <Label>Email template</Label>
+                    <LabelText>Email template</LabelText>
                     <div className="flex min-w-0 items-center gap-3 rounded-lg border p-3">
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium">
@@ -1217,7 +1217,7 @@ export function CampaignDetailPage() {
                 contentClassName="space-y-4"
               >
                 <div className="space-y-2">
-                  <Label>Audience type</Label>
+                  <Label htmlFor="campaign-detail-audience-type">Audience type</Label>
                   <Select
                     value={form.segmentType}
                     onValueChange={(value) =>
@@ -1227,7 +1227,7 @@ export function CampaignDetailPage() {
                       )
                     }
                   >
-                    <SelectTrigger aria-label="Audience type">
+                    <SelectTrigger id="campaign-detail-audience-type" aria-label="Audience type">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -1240,14 +1240,14 @@ export function CampaignDetailPage() {
                 </div>
                 {form.segmentType === "segment" && (
                   <div className="space-y-2">
-                    <Label>Saved segment</Label>
+                    <Label htmlFor="campaign-detail-saved-segment">Saved segment</Label>
                     <Select
                       value={form.segmentId?.toString() || ""}
                       onValueChange={(value) =>
                         updateForm("segmentId", Number(value))
                       }
                     >
-                      <SelectTrigger aria-label="Saved segment">
+                      <SelectTrigger id="campaign-detail-saved-segment" aria-label="Saved segment">
                         <SelectValue placeholder="Select a segment" />
                       </SelectTrigger>
                       <SelectContent>
@@ -1271,14 +1271,14 @@ export function CampaignDetailPage() {
                 )}
                 {form.segmentType === "status" && (
                   <div className="space-y-2">
-                    <Label>Contact status</Label>
+                    <Label htmlFor="campaign-detail-contact-status">Contact status</Label>
                     <Select
                       value={form.contactStatus}
                       onValueChange={(value) =>
                         updateForm("contactStatus", value)
                       }
                     >
-                      <SelectTrigger aria-label="Contact status">
+                      <SelectTrigger id="campaign-detail-contact-status" aria-label="Contact status">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -1291,7 +1291,7 @@ export function CampaignDetailPage() {
                 )}
                 {form.segmentType === "tag" && (
                   <div className="space-y-2">
-                    <Label>Included tags</Label>
+                    <LabelText>Included tags</LabelText>
                     <div className="space-y-2 rounded-md border p-3">
                       {filterOptions?.tags.length ? (
                         filterOptions.tags.map((tag) => (
@@ -1318,7 +1318,7 @@ export function CampaignDetailPage() {
                 )}
                 {filterOptions?.tags.length ? (
                   <div className="space-y-2">
-                    <Label>Excluded tags</Label>
+                    <LabelText>Excluded tags</LabelText>
                     <div className="space-y-2 rounded-md border p-3">
                       {filterOptions.tags.map((tag) => (
                         <label
@@ -1384,12 +1384,12 @@ export function CampaignDetailPage() {
                       </div>
                     </div>
                     <div className="space-y-2">
-                      <Label>Timezone</Label>
+                      <Label htmlFor="campaign-detail-timezone">Timezone</Label>
                       <Select
                         value={scheduleTimezone}
                         onValueChange={setScheduleTimezone}
                       >
-                        <SelectTrigger aria-label="Timezone">
+                        <SelectTrigger id="campaign-detail-timezone" aria-label="Timezone">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>

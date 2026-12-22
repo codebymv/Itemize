@@ -509,16 +509,16 @@ export function PageEditorPage() {
                         </CardHeader>
                         <CardContent surface="inset" className="space-y-4">
                             <div className="space-y-2">
-                                <Label>Name</Label>
-                                <Input
+                                <Label htmlFor="page-editor-name">Name</Label>
+                                <Input id="page-editor-name"
                                     value={editedName}
                                     onChange={(e) => setEditedName(e.target.value)}
                                     placeholder="Page name"
                                 />
                             </div>
                             <div className="space-y-2">
-                                <Label>Slug</Label>
-                                <Input
+                                <Label htmlFor="page-editor-slug">Slug</Label>
+                                <Input id="page-editor-slug"
                                     value={editedSlug}
                                     onChange={(e) => setEditedSlug(e.target.value)}
                                     placeholder="page-slug"
@@ -526,8 +526,8 @@ export function PageEditorPage() {
                                 <p className="text-xs text-muted-foreground">URL: /p/{editedSlug}</p>
                             </div>
                             <div className="space-y-2">
-                                <Label>Description</Label>
-                                <Textarea
+                                <Label htmlFor="page-editor-description">Description</Label>
+                                <Textarea id="page-editor-description"
                                     value={editedDescription}
                                     onChange={(e) => setEditedDescription(e.target.value)}
                                     placeholder="Page description"
@@ -543,16 +543,16 @@ export function PageEditorPage() {
                         </CardHeader>
                         <CardContent surface="inset" className="space-y-4">
                             <div className="space-y-2">
-                                <Label>SEO title</Label>
-                                <Input
+                                <Label htmlFor="page-editor-seo-title">SEO title</Label>
+                                <Input id="page-editor-seo-title"
                                     value={editedSeoTitle}
                                     onChange={(e) => setEditedSeoTitle(e.target.value)}
                                     placeholder="Page title for search engines"
                                 />
                             </div>
                             <div className="space-y-2">
-                                <Label>SEO description</Label>
-                                <Textarea
+                                <Label htmlFor="page-editor-seo-description">SEO description</Label>
+                                <Textarea id="page-editor-seo-description"
                                     value={editedSeoDescription}
                                     onChange={(e) => setEditedSeoDescription(e.target.value)}
                                     placeholder="Description for search engines"
@@ -668,21 +668,21 @@ function SectionEditor({ section, onUpdate }: { section: PageSection; onUpdate: 
                 return (
                     <>
                         <div className="space-y-2">
-                            <Label>Heading</Label>
-                            <Input value={getTextValue('heading')} onChange={(e) => handleChange('heading', e.target.value)} />
+                            <Label htmlFor="page-editor-heading">Heading</Label>
+                            <Input id="page-editor-heading" value={getTextValue('heading')} onChange={(e) => handleChange('heading', e.target.value)} />
                         </div>
                         <div className="space-y-2">
-                            <Label>Subheading</Label>
-                            <Textarea value={getTextValue('subheading')} onChange={(e) => handleChange('subheading', e.target.value)} rows={2} />
+                            <Label htmlFor="page-editor-subheading">Subheading</Label>
+                            <Textarea id="page-editor-subheading" value={getTextValue('subheading')} onChange={(e) => handleChange('subheading', e.target.value)} rows={2} />
                         </div>
                         <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-2">
-                                <Label>CTA Text</Label>
-                                <Input value={getTextValue('cta_text')} onChange={(e) => handleChange('cta_text', e.target.value)} />
+                                <Label htmlFor="page-editor-cta-text">CTA Text</Label>
+                                <Input id="page-editor-cta-text" value={getTextValue('cta_text')} onChange={(e) => handleChange('cta_text', e.target.value)} />
                             </div>
                             <div className="space-y-2">
-                                <Label>CTA URL</Label>
-                                <Input value={getTextValue('cta_url')} onChange={(e) => handleChange('cta_url', e.target.value)} />
+                                <Label htmlFor="page-editor-cta-url">CTA URL</Label>
+                                <Input id="page-editor-cta-url" value={getTextValue('cta_url')} onChange={(e) => handleChange('cta_url', e.target.value)} />
                             </div>
                         </div>
                     </>
@@ -691,12 +691,12 @@ function SectionEditor({ section, onUpdate }: { section: PageSection; onUpdate: 
                 return (
                     <>
                         <div className="space-y-2">
-                            <Label>Heading</Label>
-                            <Input value={getTextValue('heading')} onChange={(e) => handleChange('heading', e.target.value)} />
+                            <Label htmlFor="page-editor-heading-2">Heading</Label>
+                            <Input id="page-editor-heading-2" value={getTextValue('heading')} onChange={(e) => handleChange('heading', e.target.value)} />
                         </div>
                         <div className="space-y-2">
-                            <Label>Body</Label>
-                            <Textarea value={getTextValue('body')} onChange={(e) => handleChange('body', e.target.value)} rows={5} />
+                            <Label htmlFor="page-editor-body">Body</Label>
+                            <Textarea id="page-editor-body" value={getTextValue('body')} onChange={(e) => handleChange('body', e.target.value)} rows={5} />
                         </div>
                     </>
                 );
@@ -704,21 +704,21 @@ function SectionEditor({ section, onUpdate }: { section: PageSection; onUpdate: 
                 return (
                     <>
                         <div className="space-y-2">
-                            <Label>Heading</Label>
-                            <Input value={getTextValue('heading')} onChange={(e) => handleChange('heading', e.target.value)} />
+                            <Label htmlFor="page-editor-heading-3">Heading</Label>
+                            <Input id="page-editor-heading-3" value={getTextValue('heading')} onChange={(e) => handleChange('heading', e.target.value)} />
                         </div>
                         <div className="space-y-2">
-                            <Label>Description</Label>
-                            <Textarea value={getTextValue('description')} onChange={(e) => handleChange('description', e.target.value)} rows={2} />
+                            <Label htmlFor="page-editor-description-2">Description</Label>
+                            <Textarea id="page-editor-description-2" value={getTextValue('description')} onChange={(e) => handleChange('description', e.target.value)} rows={2} />
                         </div>
                         <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-2">
-                                <Label>Button Text</Label>
-                                <Input value={getTextValue('button_text')} onChange={(e) => handleChange('button_text', e.target.value)} />
+                                <Label htmlFor="page-editor-button-text">Button Text</Label>
+                                <Input id="page-editor-button-text" value={getTextValue('button_text')} onChange={(e) => handleChange('button_text', e.target.value)} />
                             </div>
                             <div className="space-y-2">
-                                <Label>Button URL</Label>
-                                <Input value={getTextValue('button_url')} onChange={(e) => handleChange('button_url', e.target.value)} />
+                                <Label htmlFor="page-editor-button-url">Button URL</Label>
+                                <Input id="page-editor-button-url" value={getTextValue('button_url')} onChange={(e) => handleChange('button_url', e.target.value)} />
                             </div>
                         </div>
                     </>
@@ -727,16 +727,16 @@ function SectionEditor({ section, onUpdate }: { section: PageSection; onUpdate: 
                 return (
                     <>
                         <div className="space-y-2">
-                            <Label>Image URL</Label>
-                            <Input value={getTextValue('image_url')} onChange={(e) => handleChange('image_url', e.target.value)} placeholder="https://..." />
+                            <Label htmlFor="page-editor-image-url">Image URL</Label>
+                            <Input id="page-editor-image-url" value={getTextValue('image_url')} onChange={(e) => handleChange('image_url', e.target.value)} placeholder="https://..." />
                         </div>
                         <div className="space-y-2">
-                            <Label>Alt Text</Label>
-                            <Input value={getTextValue('alt_text')} onChange={(e) => handleChange('alt_text', e.target.value)} />
+                            <Label htmlFor="page-editor-alt-text">Alt Text</Label>
+                            <Input id="page-editor-alt-text" value={getTextValue('alt_text')} onChange={(e) => handleChange('alt_text', e.target.value)} />
                         </div>
                         <div className="space-y-2">
-                            <Label>Caption</Label>
-                            <Input value={getTextValue('caption')} onChange={(e) => handleChange('caption', e.target.value)} />
+                            <Label htmlFor="page-editor-caption">Caption</Label>
+                            <Input id="page-editor-caption" value={getTextValue('caption')} onChange={(e) => handleChange('caption', e.target.value)} />
                         </div>
                     </>
                 );
@@ -744,8 +744,8 @@ function SectionEditor({ section, onUpdate }: { section: PageSection; onUpdate: 
                 return (
                     <>
                         <div className="space-y-2">
-                            <Label>Video URL</Label>
-                            <Input value={getTextValue('video_url')} onChange={(e) => handleChange('video_url', e.target.value)} placeholder="https://..." />
+                            <Label htmlFor="page-editor-video-url">Video URL</Label>
+                            <Input id="page-editor-video-url" value={getTextValue('video_url')} onChange={(e) => handleChange('video_url', e.target.value)} placeholder="https://..." />
                         </div>
                         <div className="flex items-center gap-4">
                             <label className="flex items-center gap-2">
@@ -767,21 +767,21 @@ function SectionEditor({ section, onUpdate }: { section: PageSection; onUpdate: 
                 return (
                     <>
                         <div className="space-y-2">
-                            <Label>HTML Content</Label>
-                            <Textarea value={getTextValue('html_content')} onChange={(e) => handleChange('html_content', e.target.value)} rows={10} className="font-mono text-sm" />
+                            <Label htmlFor="page-editor-html-content">HTML Content</Label>
+                            <Textarea id="page-editor-html-content" value={getTextValue('html_content')} onChange={(e) => handleChange('html_content', e.target.value)} rows={10} className="font-mono text-sm" />
                         </div>
                         <div className="space-y-2">
-                            <Label>CSS (optional)</Label>
-                            <Textarea value={getTextValue('css_content')} onChange={(e) => handleChange('css_content', e.target.value)} rows={5} className="font-mono text-sm" />
+                            <Label htmlFor="page-editor-css-optional">CSS (optional)</Label>
+                            <Textarea id="page-editor-css-optional" value={getTextValue('css_content')} onChange={(e) => handleChange('css_content', e.target.value)} rows={5} className="font-mono text-sm" />
                         </div>
                     </>
                 );
             case 'divider':
                 return (
                     <div className="space-y-2">
-                        <Label>Style</Label>
+                        <Label htmlFor="page-editor-style">Style</Label>
                         <Select value={getTextValue('style') || 'line'} onValueChange={(v) => handleChange('style', v)}>
-                            <SelectTrigger aria-label="Divider style">
+                            <SelectTrigger id="page-editor-style" aria-label="Divider style">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -796,15 +796,15 @@ function SectionEditor({ section, onUpdate }: { section: PageSection; onUpdate: 
             case 'spacer':
                 return (
                     <div className="space-y-2">
-                        <Label>Height (px)</Label>
-                        <Input type="number" value={getNumberValue('height', 50)} onChange={(e) => handleChange('height', parseInt(e.target.value))} />
+                        <Label htmlFor="page-editor-height-px">Height (px)</Label>
+                        <Input id="page-editor-height-px" type="number" value={getNumberValue('height', 50)} onChange={(e) => handleChange('height', parseInt(e.target.value))} />
                     </div>
                 );
             default:
                 return (
                     <div className="space-y-2">
-                        <Label>Content (JSON)</Label>
-                        <Textarea
+                        <Label htmlFor="page-editor-content-json">Content (JSON)</Label>
+                        <Textarea id="page-editor-content-json"
                             value={JSON.stringify(content, null, 2)}
                             onChange={(e) => {
                                 try {

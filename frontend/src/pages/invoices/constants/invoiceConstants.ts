@@ -49,3 +49,10 @@ export function getInvoiceStatusVisual(status: string): InvoiceStatusVisual {
   if (visual) return visual;
   return getUnknownStatusVisual(status);
 }
+
+/** The server refuses changes once an invoice has been opened, paid, or run late. */
+export const canEditInvoice = (status: string): boolean => status === 'draft' || status === 'sent';
+
+/** Out with the customer and still owed, so a reminder or a resend makes sense. */
+export const awaitsPayment = (invoice: { status: string; amount_due: number }): boolean =>
+  ['sent', 'viewed', 'partial', 'overdue'].includes(invoice.status) && invoice.amount_due > 0;

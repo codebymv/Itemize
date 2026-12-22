@@ -3,7 +3,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { ModalBody, ModalContent, ModalFooter, ModalHeader } from '@/components/ui/modal';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Label, LabelText } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
@@ -131,13 +131,13 @@ export function SendSignatureModal({
             </div>
 
             <div className="space-y-2">
-              <Label>Subject</Label>
-              <Input value={subject} disabled />
+              <Label htmlFor="send-signature-subject">Subject</Label>
+              <Input id="send-signature-subject" value={subject} disabled />
             </div>
 
             <div className="space-y-2">
-              <Label>Message</Label>
-              <Textarea
+              <Label htmlFor="send-signature-message">Message</Label>
+              <Textarea id="send-signature-message"
                 value={message}
                 onChange={(e) => onMessageChange(e.target.value)}
                 placeholder="Add a note for the recipients"
@@ -171,7 +171,7 @@ export function SendSignatureModal({
 
           {showPreview && (
             <div className="space-y-2">
-              <Label className="text-slate-700 dark:text-slate-200">Preview</Label>
+              <LabelText className="text-slate-700 dark:text-slate-200">Preview</LabelText>
               <SignatureEmailPreview
                 message={message.trim() ? message : defaultMessage}
                 documentTitle={documentTitle}

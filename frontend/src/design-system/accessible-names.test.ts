@@ -56,7 +56,35 @@ function unnamed(path: string): string[] {
   return found;
 }
 
+/** A label that names no field: clicking it does nothing and a screen reader never reads it with the field. */
+function looseLabels(path: string): string[] {
+  const source = readFileSync(path, 'utf8');
+  if (!/<Label[\s>]/.test(source)) return [];
+  const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const found: string[] = [];
+  const visit = (node: ts.Node) => {
+    if (ts.isJsxElement(node) && node.openingElement.tagName.getText() === 'Label') {
+      const tied = node.openingElement.attributes.properties.some(property =>
+        ts.isJsxSpreadAttribute(property) || property.name?.getText() === 'htmlFor');
+      const wraps = /<(Input|Checkbox|Switch|Textarea|RadioGroupItem|input|textarea|select)\b/.test(node.getText());
+      if (!tied && !wraps) {
+        const { line } = file.getLineAndCharacterOfPosition(node.getStart());
+        found.push(`${relative(SRC, path).split(sep).join('/')}:${line + 1}`);
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return found;
+}
+
 describe('accessible names', () => {
+  it('ties every label to its field', () => {
+    // A heading over a group or a read-only value is `LabelText`.
+    expect(components(SRC).flatMap(looseLabels)).toEqual([]);
+  });
+
+
   it('names every icon button and select menu', () => {
     expect(components(SRC).flatMap(unnamed)).toEqual([]);
   });

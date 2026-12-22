@@ -8,16 +8,36 @@ import { Dialog } from '@/components/ui/dialog';
 import { ModalBody, ModalContent, ModalFooter, ModalHeader } from '@/components/ui/modal';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Label, LabelText } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Send, Mail, Plus, X, CreditCard, Eye, EyeOff, FileText, ChevronDown, ChevronUp } from 'lucide-react';
+import { Bell, Send, Mail, Plus, X, CreditCard, Eye, EyeOff, FileText, ChevronDown, ChevronUp } from 'lucide-react';
 import { Business, Invoice } from '@/services/invoicesApi';
 import { InvoiceEmailPreview } from './InvoiceEmailPreview';
 import { InlineInvoicePreview } from './InlineInvoicePreview';
 import { usePaymentLinkAvailability } from '../hooks/usePaymentLinkAvailability';
+
+export type SendMode = 'send' | 'resend' | 'reminder';
+
+const COPY: Record<SendMode, { title: string; description: string; action: string }> = {
+    send: {
+        title: 'Send invoice',
+        description: 'Customize the email before sending the invoice to your customer.',
+        action: 'Send invoice',
+    },
+    resend: {
+        title: 'Resend invoice',
+        description: 'Customize the email before sending the invoice again.',
+        action: 'Resend invoice',
+    },
+    reminder: {
+        title: 'Send reminder',
+        description: 'Customize the reminder. The invoice is attached.',
+        action: 'Send reminder',
+    },
+};
 
 interface SendInvoiceModalProps {
     open: boolean;
@@ -35,6 +55,9 @@ interface SendInvoiceModalProps {
     invoice?: Invoice;
     paymentLinksAvailable?: boolean;
     senderName?: string;
+    mode?: SendMode;
+    /** What is still owed, when that is less than the total. */
+    amountDue?: number;
 }
 
 export interface SendOptions {
@@ -74,6 +97,8 @@ export function SendInvoiceModal({
     invoice,
     paymentLinksAvailable: initialPaymentLinksAvailable,
     senderName,
+    mode = 'send',
+    amountDue = total,
 }: SendInvoiceModalProps) {
     const {organizationId}=useOrganization();
     const paymentLinksOffered = useLaunch().has('connect');
@@ -95,21 +120,34 @@ export function SendInvoiceModal({
     useEffect(() => {
         if (open) {
             const businessName = business?.name || senderName || 'Itemize';
-            setSubject('Your invoice');
-            setMessage(
-                `Hi ${customerName || 'there'},\n\n` +
-                `Please find your invoice for ${formatCurrency(total, currency)} attached.\n\n` +
-                `Payment is due by ${formatDate(dueDate)}.\n\n` +
-                `If you have any questions, please don't hesitate to reach out.\n\n` +
-                `Thank you for your business!\n\n` +
-                `Best regards,\n${businessName}`
-            );
+            const greeting = `Hi ${customerName || 'there'},\n\n`;
+            if (mode === 'reminder') {
+                const overdue = new Date(`${dueDate.slice(0, 10)}T23:59:59`).getTime() < Date.now();
+                setSubject(`Reminder: invoice ${invoiceNumber} ${overdue ? 'is overdue' : `is due ${formatDate(dueDate)}`}`);
+                setMessage(
+                    greeting +
+                    `This is a friendly reminder that ${formatCurrency(amountDue, currency)} is still owed on invoice ${invoiceNumber}. ` +
+                    `Payment ${overdue ? 'was' : 'is'} due by ${formatDate(dueDate)}.\n\n` +
+                    `The invoice is attached. If you have already paid, please ignore this message.\n\n` +
+                    `Thank you,\n${businessName}`
+                );
+            } else {
+                setSubject('Your invoice');
+                setMessage(
+                    greeting +
+                    `Please find your invoice for ${formatCurrency(total, currency)} attached.\n\n` +
+                    `Payment is due by ${formatDate(dueDate)}.\n\n` +
+                    `If you have any questions, please don't hesitate to reach out.\n\n` +
+                    `Thank you for your business!\n\n` +
+                    `Best regards,\n${businessName}`
+                );
+            }
             setCcEmails([]);
             setNewCc('');
             setIncludePaymentLink(false);
             setShowPreview(true); // Default to showing preview
         }
-    }, [open, invoiceNumber, customerName, total, currency, dueDate, business, senderName]);
+    }, [open, mode, invoiceNumber, customerName, total, amountDue, currency, dueDate, business, senderName]);
 
     const addCcEmail = () => {
         if (newCc && !ccEmails.includes(newCc) && newCc.includes('@')) {
@@ -139,9 +177,9 @@ export function SendInvoiceModal({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <ModalContent size={showPreview ? 'studio' : 'lg'}>
                 <ModalHeader
-                  icon={Send}
-                  title="Send invoice"
-                  description="Customize the email before sending the invoice to your customer."
+                  icon={mode === 'reminder' ? Bell : Send}
+                  title={COPY[mode].title}
+                  description={COPY[mode].description}
                 />
 
                 <ModalBody className={showPreview ? 'grid content-start gap-6 lg:grid-cols-2' : 'space-y-4'}>
@@ -164,9 +202,9 @@ export function SendInvoiceModal({
 
                         {/* CC Recipients */}
                         <div>
-                            <Label className="text-sm">CC (optional)</Label>
+                            <Label htmlFor="send-invoice-cc-optional" className="text-sm">CC (optional)</Label>
                             <div className="flex gap-2 mt-1">
-                                <Input
+                                <Input id="send-invoice-cc-optional"
                                     value={newCc}
                                     onChange={(e) => setNewCc(e.target.value)}
                                     placeholder="Add CC email"
@@ -202,8 +240,8 @@ export function SendInvoiceModal({
 
                         {/* Email Subject */}
                         <div className="space-y-2">
-                            <Label>Subject</Label>
-                            <Input
+                            <Label htmlFor="send-invoice-subject">Subject</Label>
+                            <Input id="send-invoice-subject"
                                 value={subject}
                                 onChange={(e) => setSubject(e.target.value)}
                                 placeholder="Email subject"
@@ -212,8 +250,8 @@ export function SendInvoiceModal({
 
                         {/* Email Message */}
                         <div className="space-y-2">
-                            <Label>Message</Label>
-                            <Textarea
+                            <Label htmlFor="send-invoice-message">Message</Label>
+                            <Textarea id="send-invoice-message"
                                 value={message}
                                 onChange={(e) => setMessage(e.target.value)}
                                 placeholder="Email message"
@@ -263,7 +301,7 @@ export function SendInvoiceModal({
                     {/* Right Column - Preview (only shown when showPreview is true) */}
                     {showPreview && (
                         <div className="space-y-2">
-                            <Label className="text-slate-700 dark:text-slate-200">Preview</Label>
+                            <LabelText className="text-slate-700 dark:text-slate-200">Preview</LabelText>
                             
                             {/* Email Preview */}
                             <InvoiceEmailPreview
@@ -365,7 +403,7 @@ export function SendInvoiceModal({
                             disabled={sending || !customerEmail || Boolean(invoiceId && deliveryBlocked)}
                         >
                             <Send />
-                            {sending ? 'Sending...' : 'Send invoice'}
+                            {sending ? 'Sending...' : COPY[mode].action}
                         </Button>
                     </div>
                 </ModalFooter>

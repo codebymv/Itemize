@@ -332,7 +332,7 @@ function mapItems(items: InvoiceItem[]) {
 }
 
 function mapMutationInput(invoice: {
-  contact_id?: number;
+  contact_id?: number | null;
   business_id?: number;
   customer_name?: string;
   customer_email?: string;
@@ -347,6 +347,7 @@ function mapMutationInput(invoice: {
   notes?: string;
   terms_and_conditions?: string;
   payment_terms?: number | string;
+  currency?: string;
 }) {
   return {
     ...(invoice.contact_id === undefined ? {} : { contactId: invoice.contact_id }),
@@ -382,6 +383,7 @@ function mapMutationInput(invoice: {
     ...(invoice.payment_terms === undefined
       ? {}
       : { paymentTerms: String(invoice.payment_terms) }),
+    ...(invoice.currency ? { currency: invoice.currency } : {}),
   };
 }
 

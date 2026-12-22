@@ -13,4 +13,10 @@ describe('invoice editor send',()=>{
     await act(()=>result.current.handleSendInvoice({subject:'Invoice',message:'Please review',includePaymentLink}));
     expect(sendInvoice).toHaveBeenCalledWith(41,7,expect.objectContaining({includePaymentLink}),expect.any(String));
   });
+  it('says when an invoice is being sent again, which the server requires',async()=>{
+    vi.mocked(sendInvoice).mockResolvedValue({emailSent:true} as Awaited<ReturnType<typeof sendInvoice>>);
+    const {result}=renderHook(()=>useInvoiceSave({organizationId:7,isNew:false,invoiceId:'41'}));
+    await act(()=>result.current.handleSendInvoice({subject:'Reminder',message:'Still owed',resend:true}));
+    expect(sendInvoice).toHaveBeenLastCalledWith(41,7,expect.objectContaining({resend:true}),expect.any(String));
+  });
 });

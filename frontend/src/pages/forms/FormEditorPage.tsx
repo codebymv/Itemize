@@ -21,7 +21,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Label, LabelText } from '@/components/ui/label';
 import {
     Select,
     SelectContent,
@@ -805,7 +805,7 @@ export default function FormEditorPage() {
                                                     />
                                                 </div>
                                                 <div className="space-y-2">
-                                                    <Label>Type</Label>
+                                                    <LabelText>Type</LabelText>
                                                     <Select
                                                         value={field.field_type}
                                                         onValueChange={(value: FormFieldType) =>
@@ -833,7 +833,7 @@ export default function FormEditorPage() {
                                                     />
                                                 </div>
                                                 <div className="space-y-2">
-                                                    <Label>Contact field</Label>
+                                                    <LabelText>Contact field</LabelText>
                                                     <Select
                                                         value={field.map_to_contact_field || 'none'}
                                                         onValueChange={value => updateField(index, {
@@ -853,7 +853,7 @@ export default function FormEditorPage() {
                                                     </Select>
                                                 </div>
                                                 <div className="space-y-2">
-                                                    <Label>Width</Label>
+                                                    <LabelText>Width</LabelText>
                                                     <Select
                                                         value={field.width}
                                                         onValueChange={(value: FormField['width']) =>

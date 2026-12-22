@@ -150,6 +150,12 @@ const periodLabel = (period: string | undefined) => {
   return PAYMENT_PERIOD_LABELS[period as PaymentPeriod] ?? period;
 };
 
+/** Amounts in different currencies are listed side by side, never added together. */
+const paidThisMonth = (metrics: DashboardAnalytics['invoiceMetrics']) =>
+  metrics?.paidThisMonthByCurrency?.length
+    ? metrics.paidThisMonthByCurrency
+    : [{ currency: 'USD', amount: metrics?.paidThisMonth ?? 0 }];
+
 const formatCurrency = (value: number, currency: string) => formatMoney(value, {
   locale: 'en-US',
   currency,
@@ -267,16 +273,17 @@ const definitions: SignalDefinition[] = [
   {
     id: 'invoices-overdue', title: 'Overdue invoices', source: 'Sales & Payments', route: '/invoices', icon: AlertCircle, theme: 'red',
     catalogDescription: 'Invoices past due and requiring intervention.',
-    resolve: ({ analytics, loading }) => { const value = analytics?.invoiceMetrics?.overdue ?? 0; return { value: number(value), supportingText: `$${(analytics?.invoiceMetrics?.paidThisMonth ?? 0).toLocaleString()} paid this month`, timeframe: 'Current', status: loading.analytics ? 'loading' : 'ready', numericValue: value, requiresAttention: value > 0 }; },
+    resolve: ({ analytics, loading }) => { const value = analytics?.invoiceMetrics?.overdue ?? 0; return { value: number(value), supportingText: `${paidThisMonth(analytics?.invoiceMetrics).map(({ amount, currency }) => formatCurrency(amount, currency)).join(' + ')} paid this month`, timeframe: 'Current', status: loading.analytics ? 'loading' : 'ready', numericValue: value, requiresAttention: value > 0 }; },
   },
   {
     id: 'invoices-paid-month', title: 'Invoice payments', source: 'Sales & Payments', route: '/invoices', icon: DollarSign, theme: 'green',
     catalogDescription: 'Invoice value paid during the current month.',
     resolve: ({ analytics, loading }) => {
       const value = analytics?.invoiceMetrics?.paidThisMonth ?? 0;
+      const paid = paidThisMonth(analytics?.invoiceMetrics);
       return {
-        value: formatCurrency(value, 'USD'),
-        compactValue: formatCompactMoney(value, { locale: 'en-US', currency: 'USD', maximumFractionDigits: 1 }),
+        value: paid.map(({ amount, currency }) => formatCurrency(amount, currency)).join(' + '),
+        compactValue: paid.map(({ amount, currency }) => formatCompactMoney(amount, { locale: 'en-US', currency, maximumFractionDigits: 1 })).join(' + '),
         supportingText: `${number(analytics?.invoiceMetrics?.countThisMonth)} invoices this month`,
         timeframe: 'This month',
         status: loading.analytics ? 'loading' : 'ready',

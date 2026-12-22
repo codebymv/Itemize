@@ -36,7 +36,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Label, LabelText } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { PageLoading } from '@/components/ui/page-loading';
 import { Badge } from '@/components/ui/badge';
@@ -665,8 +665,8 @@ export function WorkflowBuilderPage() {
   const workflowSettings = (
     <div className="space-y-4">
       <div>
-        <Label className="mb-1 block text-xs text-muted-foreground">Name</Label>
-        <Input
+        <Label htmlFor="workflow-builder-name" className="mb-1 block text-xs text-muted-foreground">Name</Label>
+        <Input id="workflow-builder-name"
           value={name}
           onChange={(event) => setName(event.target.value)}
           placeholder="Automation name"
@@ -674,8 +674,8 @@ export function WorkflowBuilderPage() {
         />
       </div>
       <div>
-        <Label className="mb-1 block text-xs text-muted-foreground">Description</Label>
-        <Textarea
+        <Label htmlFor="workflow-builder-description" className="mb-1 block text-xs text-muted-foreground">Description</Label>
+        <Textarea id="workflow-builder-description"
           value={description}
           onChange={(event) => setDescription(event.target.value)}
           placeholder="Optional description"
@@ -684,9 +684,9 @@ export function WorkflowBuilderPage() {
         />
       </div>
       <div>
-        <Label className="mb-1 block text-xs text-muted-foreground">Trigger</Label>
+        <Label htmlFor="workflow-builder-trigger" className="mb-1 block text-xs text-muted-foreground">Trigger</Label>
         <Select value={triggerType} onValueChange={handleTriggerTypeChange}>
-          <SelectTrigger aria-label="Trigger" className="h-11 bg-background shadow-none focus-visible:ring-2 focus-visible:ring-sidebar-ring lg:h-8">
+          <SelectTrigger id="workflow-builder-trigger" aria-label="Trigger" className="h-11 bg-background shadow-none focus-visible:ring-2 focus-visible:ring-sidebar-ring lg:h-8">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -699,8 +699,8 @@ export function WorkflowBuilderPage() {
       {triggerType === 'scheduled' && (
         <>
           <div>
-            <Label className="mb-1 block text-xs text-muted-foreground">Contact ID</Label>
-            <Input
+            <Label htmlFor="workflow-builder-contact-id" className="mb-1 block text-xs text-muted-foreground">Contact ID</Label>
+            <Input id="workflow-builder-contact-id"
               type="number"
               min={1}
               value={String(triggerConfig.contact_id || '')}
@@ -712,8 +712,8 @@ export function WorkflowBuilderPage() {
             />
           </div>
           <div>
-            <Label className="mb-1 block text-xs text-muted-foreground">Run at</Label>
-            <Input
+            <Label htmlFor="workflow-builder-run-at" className="mb-1 block text-xs text-muted-foreground">Run at</Label>
+            <Input id="workflow-builder-run-at"
               type="datetime-local"
               value={triggerConfig.scheduled_at
                 ? new Date(String(triggerConfig.scheduled_at)).toLocaleString('sv-SE').replace(' ', 'T').slice(0, 16)
@@ -920,7 +920,7 @@ export function WorkflowBuilderPage() {
               {/* Step-specific configuration */}
               {selectedNode.data.step_type === 'send_email' && (
                 <div className="space-y-2">
-                  <Label>Email template</Label>
+                  <LabelText>Email template</LabelText>
                   <div className="flex min-w-0 items-center gap-3 rounded-lg border p-3">
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">{selectedEmailTemplate?.name || selectedNode.data.step_config?.template_name || 'No template selected'}</p>
@@ -935,8 +935,8 @@ export function WorkflowBuilderPage() {
 
               {(selectedNode.data.step_type === 'add_tag' || selectedNode.data.step_type === 'remove_tag') && (
                 <div>
-                  <Label>Tag Name</Label>
-                  <Input
+                  <Label htmlFor="workflow-builder-tag-name">Tag Name</Label>
+                  <Input id="workflow-builder-tag-name"
                     value={selectedNode.data.step_config?.tag_name || ''}
                     onChange={(e) => handleUpdateNodeConfig({ ...selectedNode.data.step_config, tag_name: e.target.value })}
                     placeholder="Enter tag name"
@@ -947,8 +947,8 @@ export function WorkflowBuilderPage() {
               {selectedNode.data.step_type === 'wait' && (
                 <div className="space-y-3">
                   <div>
-                    <Label>Days</Label>
-                    <Input
+                    <Label htmlFor="workflow-builder-days">Days</Label>
+                    <Input id="workflow-builder-days"
                       type="number"
                       min="0"
                       value={selectedNode.data.step_config?.delay_days || 0}
@@ -956,8 +956,8 @@ export function WorkflowBuilderPage() {
                     />
                   </div>
                   <div>
-                    <Label>Hours</Label>
-                    <Input
+                    <Label htmlFor="workflow-builder-hours">Hours</Label>
+                    <Input id="workflow-builder-hours"
                       type="number"
                       min="0"
                       max="23"
@@ -966,8 +966,8 @@ export function WorkflowBuilderPage() {
                     />
                   </div>
                   <div>
-                    <Label>Minutes</Label>
-                    <Input
+                    <Label htmlFor="workflow-builder-minutes">Minutes</Label>
+                    <Input id="workflow-builder-minutes"
                       type="number"
                       min="0"
                       max="59"
@@ -981,16 +981,16 @@ export function WorkflowBuilderPage() {
               {selectedNode.data.step_type === 'create_task' && (
                 <div className="space-y-3">
                   <div>
-                    <Label>Task Title</Label>
-                    <Input
+                    <Label htmlFor="workflow-builder-task-title">Task Title</Label>
+                    <Input id="workflow-builder-task-title"
                       value={selectedNode.data.step_config?.title || ''}
                       onChange={(e) => handleUpdateNodeConfig({ ...selectedNode.data.step_config, title: e.target.value })}
                       placeholder="Follow up with {{first_name}}"
                     />
                   </div>
                   <div>
-                    <Label>Description</Label>
-                    <Textarea
+                    <Label htmlFor="workflow-builder-description-2">Description</Label>
+                    <Textarea id="workflow-builder-description-2"
                       value={selectedNode.data.step_config?.description || ''}
                       onChange={(e) => handleUpdateNodeConfig({ ...selectedNode.data.step_config, description: e.target.value })}
                       placeholder="Task description"
@@ -998,8 +998,8 @@ export function WorkflowBuilderPage() {
                     />
                   </div>
                   <div>
-                    <Label>Due in (days)</Label>
-                    <Input
+                    <Label htmlFor="workflow-builder-due-in-days">Due in (days)</Label>
+                    <Input id="workflow-builder-due-in-days"
                       type="number"
                       min="0"
                       value={selectedNode.data.step_config?.due_days || 1}
@@ -1012,20 +1012,20 @@ export function WorkflowBuilderPage() {
               {selectedNode.data.step_type === 'webhook' && (
                 <div className="space-y-3">
                   <div>
-                    <Label>Webhook URL</Label>
-                    <Input
+                    <Label htmlFor="workflow-builder-webhook-url">Webhook URL</Label>
+                    <Input id="workflow-builder-webhook-url"
                       value={selectedNode.data.step_config?.url || ''}
                       onChange={(e) => handleUpdateNodeConfig({ ...selectedNode.data.step_config, url: e.target.value })}
                       placeholder="https://..."
                     />
                   </div>
                   <div>
-                    <Label>Method</Label>
+                    <Label htmlFor="workflow-builder-method">Method</Label>
                     <Select
                       value={selectedNode.data.step_config?.method || 'POST'}
                       onValueChange={(v) => handleUpdateNodeConfig({ ...selectedNode.data.step_config, method: v })}
                     >
-                      <SelectTrigger aria-label="Method">
+                      <SelectTrigger id="workflow-builder-method" aria-label="Method">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -1042,8 +1042,8 @@ export function WorkflowBuilderPage() {
               {selectedNode.data.step_type === 'condition' && (
                 <div className="space-y-3">
                   <div>
-                    <Label>Contact field</Label>
-                    <Input
+                    <Label htmlFor="workflow-builder-contact-field">Contact field</Label>
+                    <Input id="workflow-builder-contact-field"
                       value={selectedNode.data.condition_config?.field || ''}
                       onChange={(event) => handleUpdateNodeData({
                         condition_config: {
@@ -1055,14 +1055,14 @@ export function WorkflowBuilderPage() {
                     />
                   </div>
                   <div>
-                    <Label>Operator</Label>
+                    <Label htmlFor="workflow-builder-operator">Operator</Label>
                     <Select
                       value={selectedNode.data.condition_config?.operator || ''}
                       onValueChange={(operator) => handleUpdateNodeData({
                         condition_config: { ...selectedNode.data.condition_config, operator },
                       })}
                     >
-                      <SelectTrigger aria-label="Operator"><SelectValue placeholder="Choose an operator" /></SelectTrigger>
+                      <SelectTrigger id="workflow-builder-operator" aria-label="Operator"><SelectValue placeholder="Choose an operator" /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="equals">Equals</SelectItem>
                         <SelectItem value="not_equals">Does not equal</SelectItem>
@@ -1077,8 +1077,8 @@ export function WorkflowBuilderPage() {
                   </div>
                   {!['is_empty', 'is_not_empty'].includes(selectedNode.data.condition_config?.operator) && (
                     <div>
-                      <Label>Value</Label>
-                      <Input
+                      <Label htmlFor="workflow-builder-value">Value</Label>
+                      <Input id="workflow-builder-value"
                         value={String(selectedNode.data.condition_config?.value ?? '')}
                         onChange={(event) => handleUpdateNodeData({
                           condition_config: {
@@ -1094,7 +1094,7 @@ export function WorkflowBuilderPage() {
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       {(['true_branch_step', 'false_branch_step'] as const).map((branchKey) => (
                         <div key={branchKey}>
-                          <Label>{branchKey === 'true_branch_step' ? 'If true' : 'If false'}</Label>
+                          <LabelText>{branchKey === 'true_branch_step' ? 'If true' : 'If false'}</LabelText>
                           <Select
                             value={selectedNode.data[branchKey]?.toString() || 'next'}
                             onValueChange={(value) => handleUpdateNodeData({
@@ -1124,7 +1124,7 @@ export function WorkflowBuilderPage() {
               {selectedNode.data.step_type === 'update_contact' && (
                 <div className="space-y-3">
                   <div>
-                    <Label>Contact status</Label>
+                    <Label htmlFor="workflow-builder-contact-status">Contact status</Label>
                     <Select
                       value={selectedNode.data.step_config?.status || 'unchanged'}
                       onValueChange={(status) => handleUpdateNodeConfig({
@@ -1132,7 +1132,7 @@ export function WorkflowBuilderPage() {
                         ...(status === 'unchanged' ? { status: undefined } : { status }),
                       })}
                     >
-                      <SelectTrigger aria-label="Status"><SelectValue /></SelectTrigger>
+                      <SelectTrigger id="workflow-builder-contact-status" aria-label="Status"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="unchanged">Leave unchanged</SelectItem>
                         <SelectItem value="active">Active</SelectItem>

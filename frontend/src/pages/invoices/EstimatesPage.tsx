@@ -11,9 +11,13 @@ import {
     Trash2,
     Send,
     ArrowRight,
+    Eye,
     Pencil,
     Loader2,
     PieChart,
+    Copy,
+    Download,
+    RefreshCw,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -44,6 +48,8 @@ import {
     getEstimates,
     sendEstimate,
 } from '@/services/estimatesApi';
+import { downloadDocumentPdf } from '@/services/documentPdf';
+import { copyPath } from './utils/documentCopy';
 import { PageLayout } from '@/components/layout/PageLayout';
 import {
     HeaderAction,
@@ -146,6 +152,19 @@ function WorkspaceEstimates({ organization }: { organization: ReturnType<typeof 
             });
         } finally {
             setSendingEstimateId(null);
+        }
+    };
+
+    const [downloadingId, setDownloadingId] = useState<number | null>(null);
+    const handleDownloadPdf = async (id: number) => {
+        if (!organizationId || downloadingId !== null) return;
+        setDownloadingId(id);
+        try {
+            await downloadDocumentPdf('estimate', id, organizationId);
+        } catch {
+            toast({ title: 'Error', description: 'Failed to download estimate PDF', variant: 'destructive' });
+        } finally {
+            setDownloadingId(null);
         }
     };
 
@@ -351,13 +370,24 @@ function WorkspaceEstimates({ organization }: { organization: ReturnType<typeof 
                                                             </DropdownMenuTrigger>
                                                             <DropdownMenuContent align="end" onClick={(event) => event.stopPropagation()}>
                                                                 <DropdownMenuItem onClick={() => navigate(`/estimates/${estimate.id}`)} className="group/menu">
-                                                                    <Pencil className="mr-2 h-4 w-4" />{locked ? 'View' : 'Edit'}
+                                                                    {locked ? <Eye className="mr-2 h-4 w-4" /> : <Pencil className="mr-2 h-4 w-4" />}{locked ? 'View' : 'Edit'}
                                                                 </DropdownMenuItem>
                                                                 {sendOffered && estimate.status === 'draft' && (
                                                                     <DropdownMenuItem disabled={sendingEstimateId !== null} onClick={() => guardSend(() => void handleSendEstimate(estimate.id))} className="group/menu">
                                                                         <Send className="mr-2 h-4 w-4" />Send
                                                                     </DropdownMenuItem>
                                                                 )}
+                                                                {sendOffered && effectiveStatus === 'sent' && (
+                                                                    <DropdownMenuItem disabled={sendingEstimateId !== null} onClick={() => guardSend(() => void handleSendEstimate(estimate.id))} className="group/menu">
+                                                                        <RefreshCw className="mr-2 h-4 w-4" />Resend
+                                                                    </DropdownMenuItem>
+                                                                )}
+                                                                <DropdownMenuItem onClick={() => navigate(copyPath('estimates', estimate.id))} className="group/menu">
+                                                                    <Copy className="mr-2 h-4 w-4" />Duplicate
+                                                                </DropdownMenuItem>
+                                                                <DropdownMenuItem disabled={downloadingId !== null} onClick={() => void handleDownloadPdf(estimate.id)} className="group/menu">
+                                                                    <Download className="mr-2 h-4 w-4" />Download PDF
+                                                                </DropdownMenuItem>
                                                                 {estimate.status === 'accepted' && !estimate.converted_invoice_id && (
                                                                     <DropdownMenuItem onClick={() => handleConvertToInvoice(estimate.id)} className="group/menu">
                                                                         <ArrowRight className="mr-2 h-4 w-4" />Convert to Invoice
@@ -422,7 +452,7 @@ function WorkspaceEstimates({ organization }: { organization: ReturnType<typeof 
                                             <div className="border-t bg-muted/30 px-6 py-6">
                                                 <ExpandedRowActions>
                                                     <Button variant="outline" size="sm" onClick={() => navigate(`/estimates/${estimate.id}`)}>
-                                                        <Pencil />
+                                                        {locked ? <Eye /> : <Pencil />}
                                                         <ExpandedRowActionLabel full={locked ? 'View estimate' : 'Edit estimate'} compact={locked ? 'View' : 'Edit'} />
                                                     </Button>
                                                     {sendOffered && estimate.status === 'draft' && (
@@ -431,6 +461,16 @@ function WorkspaceEstimates({ organization }: { organization: ReturnType<typeof 
                                                             <ExpandedRowActionLabel full="Send estimate" compact="Send" />
                                                         </Button>
                                                     )}
+                                                    {sendOffered && effectiveStatus === 'sent' && (
+                                                        <Button size="sm" disabled={sendingEstimateId !== null} aria-busy={sendingEstimateId === estimate.id} onClick={() => guardSend(() => void handleSendEstimate(estimate.id))}>
+                                                            <RefreshCw />
+                                                            <ExpandedRowActionLabel full="Resend estimate" compact="Resend" />
+                                                        </Button>
+                                                    )}
+                                                    <Button size="sm" disabled={downloadingId !== null} aria-busy={downloadingId === estimate.id} onClick={() => void handleDownloadPdf(estimate.id)}>
+                                                        <Download />
+                                                        <ExpandedRowActionLabel full="Download PDF" compact="Download" />
+                                                    </Button>
                                                     {estimate.status === 'accepted' && !estimate.converted_invoice_id && (
                                                         <Button size="sm" onClick={() => handleConvertToInvoice(estimate.id)}>
                                                             <ArrowRight />

@@ -2,18 +2,10 @@
  * Hook for managing invoice form field state
  */
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback } from 'react';
 import { calculateDueDate, getTodayDateString } from '../utils/invoiceFormatters';
 
-interface UseInvoiceFormParams {
-  isNew: boolean;
-  defaultPaymentTerms?: number;
-  defaultCurrency?: string;
-  defaultNotes?: string;
-  defaultTerms?: string;
-}
-
-interface InvoiceFormSource {
+export interface InvoiceFormSource {
   invoice_number?: string;
   business_id?: number;
   issue_date?: string;
@@ -30,7 +22,6 @@ interface InvoiceFormSource {
 
 interface UseInvoiceFormReturn {
   invoiceNumber: string;
-  invoiceSummary: string;
   issueDate: string;
   dueDate: string;
   paymentTerms: number;
@@ -42,7 +33,6 @@ interface UseInvoiceFormReturn {
   taxRate: number;
   selectedBusinessId: number | undefined;
   setInvoiceNumber: (value: string) => void;
-  setInvoiceSummary: (value: string) => void;
   setIssueDate: (value: string) => void;
   setDueDate: (value: string) => void;
   setPaymentTerms: (value: number) => void;
@@ -55,36 +45,27 @@ interface UseInvoiceFormReturn {
   setSelectedBusinessId: (value: number | undefined) => void;
   handlePaymentTermsChange: (newTerms: number) => void;
   loadInvoiceData: (invoice: InvoiceFormSource) => void;
+  startInvoice: (defaults: InvoiceFormSource) => void;
 }
 
-export function useInvoiceForm({
-  isNew,
-  defaultPaymentTerms = 30,
-  defaultCurrency = 'USD',
-  defaultNotes = '',
-  defaultTerms = '',
-}: UseInvoiceFormParams): UseInvoiceFormReturn {
+/** Zero days is a real term (due on receipt), so only a missing or unreadable one falls back. */
+const readTerms = (terms: number | string | undefined): number => {
+  const days = terms === undefined || terms === '' ? NaN : Number(terms);
+  return Number.isInteger(days) && days >= 0 ? days : 30;
+};
+
+export function useInvoiceForm(): UseInvoiceFormReturn {
   const [invoiceNumber, setInvoiceNumber] = useState('');
-  const [invoiceSummary, setInvoiceSummary] = useState('');
   const [issueDate, setIssueDate] = useState('');
   const [dueDate, setDueDate] = useState('');
-  const [paymentTerms, setPaymentTerms] = useState<number>(defaultPaymentTerms);
-  const [currency, setCurrency] = useState(defaultCurrency);
-  const [notes, setNotes] = useState(defaultNotes);
-  const [termsAndConditions, setTermsAndConditions] = useState(defaultTerms);
+  const [paymentTerms, setPaymentTerms] = useState<number>(30);
+  const [currency, setCurrency] = useState('USD');
+  const [notes, setNotes] = useState('');
+  const [termsAndConditions, setTermsAndConditions] = useState('');
   const [discountType, setDiscountType] = useState<'fixed' | 'percent'>('fixed');
   const [discountValue, setDiscountValue] = useState(0);
   const [taxRate, setTaxRate] = useState(0);
   const [selectedBusinessId, setSelectedBusinessId] = useState<number | undefined>();
-
-  // Set default dates for new invoices
-  useEffect(() => {
-    if (isNew && !issueDate) {
-      const todayStr = getTodayDateString();
-      setIssueDate(todayStr);
-      setDueDate(calculateDueDate(todayStr, paymentTerms));
-    }
-  }, [isNew, issueDate, paymentTerms]);
 
   // Handler for payment terms change - recalculate due date
   const handlePaymentTermsChange = useCallback(
@@ -103,7 +84,7 @@ export function useInvoiceForm({
     setSelectedBusinessId(invoice.business_id);
     setIssueDate(invoice.issue_date?.split('T')[0] || invoice.created_at?.split('T')[0] || '');
     setDueDate(invoice.due_date?.split('T')[0] || '');
-    setPaymentTerms(Number(invoice.payment_terms) || 30);
+    setPaymentTerms(readTerms(invoice.payment_terms));
     setCurrency(invoice.currency || 'USD');
     setNotes(invoice.notes || '');
     setTermsAndConditions(invoice.terms_and_conditions || '');
@@ -112,9 +93,19 @@ export function useInvoiceForm({
     setTaxRate(invoice.tax_rate || 0);
   }, []);
 
+  // A new invoice is dated today and carries whatever it starts from: the workspace defaults or a copy.
+  const startInvoice = useCallback((defaults: InvoiceFormSource) => {
+    const today = getTodayDateString();
+    loadInvoiceData({
+      ...defaults,
+      invoice_number: '',
+      issue_date: today,
+      due_date: calculateDueDate(today, readTerms(defaults.payment_terms)),
+    });
+  }, [loadInvoiceData]);
+
   return {
     invoiceNumber,
-    invoiceSummary,
     issueDate,
     dueDate,
     paymentTerms,
@@ -126,7 +117,6 @@ export function useInvoiceForm({
     taxRate,
     selectedBusinessId,
     setInvoiceNumber,
-    setInvoiceSummary,
     setIssueDate,
     setDueDate,
     setPaymentTerms,
@@ -139,5 +129,6 @@ export function useInvoiceForm({
     setSelectedBusinessId,
     handlePaymentTermsChange,
     loadInvoiceData,
+    startInvoice,
   };
 }

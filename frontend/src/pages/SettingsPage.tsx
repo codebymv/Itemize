@@ -13,7 +13,7 @@ import { PageLayout } from '@/components/layout/PageLayout';
 import { HeaderAction } from '@/components/layout/DesktopHeaderTools';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
-import { Label } from '@/components/ui/label';
+import { Label, LabelText } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -508,7 +508,7 @@ function PreferencesSettings() {
           </div>
           <div className="mt-6 flex items-center justify-between gap-4">
             <div>
-              <Label>Theme color</Label>
+              <LabelText>Theme color</LabelText>
               <p className="mt-1 text-sm text-muted-foreground">Buttons, icons, and highlights across the app.</p>
             </div>
             <ThemeColorPicker />

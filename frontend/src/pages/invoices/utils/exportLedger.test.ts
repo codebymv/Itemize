@@ -1,0 +1,40 @@
+import { beforeEach, expect, it, vi } from 'vitest';
+import { exportInvoicesCsv, exportPaymentsCsv } from './exportLedger';
+
+const api = vi.hoisted(() => ({ getInvoices: vi.fn(), ledger: vi.fn(), saveCsv: vi.fn() }));
+vi.mock('@/services/invoicesApi', () => ({ getInvoices: api.getInvoices }));
+vi.mock('@/services/invoicePaymentsApi', () => ({ getInvoicePaymentLedger: api.ledger }));
+vi.mock('@/lib/csv', () => ({ saveCsv: api.saveCsv }));
+
+beforeEach(() => vi.clearAllMocks());
+
+it('writes every page of invoices behind the current filters', async () => {
+  api.getInvoices.mockImplementation(async ({ page }: { page: number }) => ({
+    invoices: [{
+      invoice_number: `INV-${page}`, status: 'sent', customer_name: 'Dana Reyes', customer_email: 'dana@example.com',
+      issue_date: '2026-12-01T00:00:00.000Z', due_date: '2026-12-31', currency: 'EUR', subtotal: 100,
+      tax_amount: 8, discount_amount: 0, total: 108, amount_paid: 8, amount_due: 100,
+    }],
+    pagination: { totalPages: 3 },
+  }));
+  await exportInvoicesCsv(7, { status: 'unpaid', search: '' });
+  expect(api.getInvoices).toHaveBeenCalledTimes(3);
+  expect(api.getInvoices).toHaveBeenLastCalledWith({ page: 3, limit: 100, search: undefined, status: 'unpaid' }, 7);
+  const [name, rows] = api.saveCsv.mock.calls[0];
+  expect(name).toBe('invoices');
+  expect(rows).toHaveLength(4);
+  expect(rows[1]).toEqual(['INV-1', 'sent', 'Dana Reyes', 'dana@example.com', '2026-12-01', '2026-12-31', 'EUR', 100, 8, 0, 108, 8, 100]);
+});
+
+it('writes payments with what they were for, and saves nothing when a page fails', async () => {
+  api.ledger.mockResolvedValueOnce({ payments: {
+    nodes: [{ paid_at: '2026-12-02T10:00:00.000Z', created_at: '2026-12-01', status: 'succeeded', first_name: 'Dana', last_name: 'Reyes',
+      invoice_number: 'INV-1', payment_method: 'check', currency: 'USD', amount: 50, refunded_amount: 0, notes: 'Deposit' }],
+    pageInfo: { totalPages: 1 },
+  } });
+  await exportPaymentsCsv(7, { period: 'all' });
+  expect(api.saveCsv.mock.calls[0][1][1]).toEqual(['2026-12-02', 'succeeded', 'Dana Reyes', 'INV-1', 'check', 'USD', 50, 0, 'Deposit']);
+  api.ledger.mockRejectedValueOnce(new Error('offline'));
+  await expect(exportPaymentsCsv(7, { period: 'all' })).rejects.toThrow('offline');
+  expect(api.saveCsv).toHaveBeenCalledTimes(1);
+});

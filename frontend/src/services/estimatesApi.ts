@@ -82,6 +82,7 @@ export interface EstimateWriteInput {
   discount_value?: number;
   notes?: string | null;
   terms_and_conditions?: string | null;
+  currency?: string;
 }
 
 export interface EstimateListParams {

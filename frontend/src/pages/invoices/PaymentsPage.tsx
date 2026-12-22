@@ -84,6 +84,9 @@ import {
 import { CreatePaymentModal } from './components/CreatePaymentModal';
 import type { PaymentData } from './components/CreatePaymentModal';
 import { getPaymentStatusVisual } from './constants/paymentConstants';
+import { ExportCsvAction } from './components/ExportCsvAction';
+import { exportPaymentsCsv } from './utils/exportLedger';
+import { useLaunch } from '@/contexts/launch-access';
 import { ExpandedRowActionLabel, ExpandedRowActions } from '@/components/ui/expanded-row';
 import { useRevenueFlowPreferences } from '@/hooks/useRevenueFlowPreferences';
 import { useSingleFlightAction } from '@/hooks/useSingleFlightAction';
@@ -158,6 +161,7 @@ export function PaymentsPage() {
         userId: currentUser?.uid,
         context: 'payments',
     });
+    const exportOffered = useLaunch().has('export');
     const canRefund = organization?.role === 'owner' || organization?.role === 'admin';
     const [searchQuery, setSearchQuery] = useState('');
     const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -501,6 +505,14 @@ export function PaymentsPage() {
                         {paymentFilters(true)}
                     </HeaderCombinedQuery>
                 ),
+                secondaryAction: exportOffered && organizationId ? (
+                    <ExportCsvAction onExport={() => exportPaymentsCsv(organizationId, {
+                        period,
+                        status: statusFilter !== 'all' ? statusFilter : undefined,
+                        payment_method: methodFilter !== 'all' ? methodFilter : undefined,
+                        search: searchQuery.trim() || undefined,
+                    })} />
+                ) : undefined,
                 primaryAction: (
                     <HeaderAction
                         label="Add payment"

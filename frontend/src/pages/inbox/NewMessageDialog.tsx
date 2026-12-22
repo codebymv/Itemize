@@ -9,7 +9,7 @@ import {
   ModalHeader,
 } from '@/components/ui/modal';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Label, LabelText } from '@/components/ui/label';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
@@ -140,7 +140,7 @@ export function NewMessageDialog({
 
         <ModalBody className="space-y-5">
           <div className="space-y-2">
-            <Label>Contact</Label>
+            <LabelText>Contact</LabelText>
             <ContactCatalogPicker
               organizationId={organizationId}
               selectedContact={selectedContact}

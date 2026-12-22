@@ -25,7 +25,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Label, LabelText } from "@/components/ui/label";
 import { PageLoading } from "@/components/ui/page-loading";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { SectionCardTitle } from "@/components/ui/section-card-title";
@@ -442,7 +442,7 @@ export function SegmentEditorPage() {
               </div>
               {!isStatic && (
                 <div className="space-y-2">
-                  <Label>Match conditions</Label>
+                  <LabelText>Match conditions</LabelText>
                   <RadioGroup
                     value={form.filterType}
                     onValueChange={(value) =>

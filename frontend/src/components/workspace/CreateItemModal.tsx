@@ -37,7 +37,7 @@ import {
 import { ModalBody, ModalContent, ModalFooter, ModalHeader } from "../ui/modal";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
-import { Label } from "../ui/label";
+import { Label, LabelText } from "../ui/label";
 import {
   Select,
   SelectContent,
@@ -863,7 +863,7 @@ export const CreateItemModal: React.FC<CreateItemModalProps> = ({
                 )}
 
                 <div className="space-y-2">
-                  <Label>Color</Label>
+                  <LabelText>Color</LabelText>
                   <ColorPicker
                     color={color}
                     onChange={(newColor) =>
