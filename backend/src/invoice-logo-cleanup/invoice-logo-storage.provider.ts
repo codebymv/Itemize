@@ -1,13 +1,15 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import {
   DeleteObjectCommand,
+  GetObjectCommand,
   PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3';
 import { existsSync } from 'node:fs';
-import { mkdir, unlink, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { logoFile } from './invoice-logo-file';
 
 export type InvoiceLogoStorageResult =
   | { kind: 'deleted' }
@@ -20,26 +22,36 @@ export interface InvoiceLogoStorage {
     buffer: Buffer;
     mimetype: string;
     extension: string;
+    width?: number;
+    height?: number;
     organizationId: number;
     scope: 'business' | 'settings';
     resourceId: number | null;
   }): Promise<string>;
+  /** The bytes of a stored logo, or null when there is no such file. */
+  read(name: string): Promise<Buffer | null>;
   remove(logoUrl: string): Promise<InvoiceLogoStorageResult>;
 }
 
 @Injectable()
 export class LegacyInvoiceLogoStorage implements InvoiceLogoStorage {
+  private readonly logger = new Logger(LegacyInvoiceLogoStorage.name);
+
   async store(input: {
     buffer: Buffer;
     mimetype: string;
     extension: string;
+    width?: number;
+    height?: number;
     organizationId: number;
     scope: 'business' | 'settings';
     resourceId: number | null;
   }): Promise<string> {
     const identity = input.scope === 'business'
       ? `business-${input.resourceId}` : 'settings';
-    const filename = `logo-${input.organizationId}-${identity}-${randomUUID()}${input.extension}`;
+    // The size travels in the name, so an email can state it without opening the file.
+    const size = input.width && input.height ? `-${input.width}x${input.height}` : '';
+    const filename = `logo-${input.organizationId}-${identity}-${randomUUID()}${size}${input.extension}`;
     const service = this.s3Service();
     if (service?.isConfigured && service.uploadFile) {
       return service.uploadFile(input.buffer, `logos/${filename}`, input.mimetype);
@@ -51,6 +63,16 @@ export class LegacyInvoiceLogoStorage implements InvoiceLogoStorage {
     await mkdir(directory, { recursive: true });
     await writeFile(resolve(directory, filename), input.buffer, { flag: 'wx' });
     return `/uploads/logos/${filename}`;
+  }
+
+  async read(name: string): Promise<Buffer | null> {
+    if (!logoFile(name)) return null;
+    const service = this.s3Service();
+    if (service?.isConfigured && service.getFile) return service.getFile(`logos/${name}`);
+    if (process.env.NODE_ENV === 'production') return null;
+    const existing = this.localDirectories()
+      .map((directory) => resolve(directory, name)).find(existsSync);
+    return existing ? readFile(existing) : null;
   }
 
   async remove(logoUrl: string): Promise<InvoiceLogoStorageResult> {
@@ -99,6 +121,7 @@ export class LegacyInvoiceLogoStorage implements InvoiceLogoStorage {
     region: string;
     isConfigured?: boolean;
     uploadFile?(buffer: Buffer, key: string, contentType: string): Promise<string>;
+    getFile?(key: string): Promise<Buffer | null>;
     deleteFile(key: string): Promise<void>;
   } | null {
     const accessKeyId = process.env.AWS_ACCESS_KEY_ID;
@@ -130,6 +153,21 @@ export class LegacyInvoiceLogoStorage implements InvoiceLogoStorage {
           }),
         );
         return `https://${bucket}.s3.${region}.amazonaws.com/${key}`;
+      },
+      getFile: async (key) => {
+        try {
+          const object = await client.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
+          return object.Body ? Buffer.from(await object.Body.transformToByteArray()) : null;
+        } catch (error) {
+          const status = (error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode;
+          if (status === 404) return null;
+          // Also the answer for a missing file when the key may not list the bucket.
+          if (status === 403) {
+            this.logger.warn('Logo storage refused a read');
+            return null;
+          }
+          throw error;
+        }
       },
       deleteFile: async (key) => {
         await client.send(

@@ -13,6 +13,8 @@ interface InvoiceEmailPreviewProps {
     subject: string;
     message: string;
     includePaymentLink?: boolean;
+    /** Whose name and logo the client will see. */
+    businessId?: number;
     className?: string;
 }
 
@@ -25,6 +27,7 @@ export function InvoiceEmailPreview({
     subject,
     message,
     includePaymentLink = false,
+    businessId,
     className,
 }: InvoiceEmailPreviewProps) {
     const [previewHtml, setPreviewHtml] = useState<string | null>(null);
@@ -43,7 +46,7 @@ export function InvoiceEmailPreview({
         setError(null);
 
         try {
-            const response = await getInvoiceEmailPreview({ subject, message, includePaymentLink });
+            const response = await getInvoiceEmailPreview({ subject, message, includePaymentLink, businessId });
             setPreviewHtml(response.html || null);
         } catch (err) {
             console.error('Error generating preview:', err);
@@ -51,7 +54,7 @@ export function InvoiceEmailPreview({
         } finally {
             setLoading(false);
         }
-    }, [includePaymentLink, message, subject]);
+    }, [businessId, includePaymentLink, message, subject]);
 
     useEffect(() => {
         // Debounce preview generation

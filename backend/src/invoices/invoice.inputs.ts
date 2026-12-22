@@ -145,6 +145,10 @@ export class PreviewInvoiceEmailInput {
 
   @Field(() => Boolean, { defaultValue: false })
   includePaymentLink = false;
+
+  /** Whose name and logo to show. Without one, the workspace's own. */
+  @Field(() => Int, { nullable: true })
+  businessId?: number | null;
 }
 
 @InputType()

@@ -1,5 +1,6 @@
 import { Pool } from 'pg';
 import { PG_POOL } from '../database/database.module';
+import { clientEmailSender } from '../common/client-email-sender';
 import { DurableEmailError, sendDurableEmail } from '../common/durable-email';
 import { Inject, Injectable } from '@nestjs/common';
 import { existsSync } from 'node:fs';
@@ -8,6 +9,8 @@ import { resolve } from 'node:path';
 export type InvoiceEmailMessage = {
   organizationId: number;
   deliveryId: number;
+  /** The business the client knows. The address stays the app's own. */
+  fromName?: string | null;
   to: string;
   replyTo?: string;
   cc: string[];
@@ -38,7 +41,7 @@ export class ResendInvoiceEmailProvider implements InvoiceEmailProvider {
       const result = await sendDurableEmail(this.pool,
         {source:'invoice',organizationId:message.organizationId,deliveryId:message.deliveryId},
         message.idempotencyKey, {
-          from: process.env.EMAIL_FROM?.trim() || 'Itemize <noreply@itemize.cloud>',
+          from: clientEmailSender(message.fromName),
           to:[message.to], ...(message.cc.length ? {cc:message.cc} : {}),
           ...(message.replyTo ? {reply_to:message.replyTo} : {}),
           subject:message.subject,html:message.html,text:message.text,

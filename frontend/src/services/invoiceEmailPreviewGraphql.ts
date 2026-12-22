@@ -15,6 +15,7 @@ export const previewInvoiceEmailViaGraphql = async (
         message: string;
         subject?: string;
         includePaymentLink: boolean;
+        businessId?: number;
       };
     }
   >(
@@ -26,6 +27,7 @@ export const previewInvoiceEmailViaGraphql = async (
         message: request.message,
         ...(request.subject === undefined ? {} : { subject: request.subject }),
         includePaymentLink: request.includePaymentLink ?? false,
+        ...(request.businessId === undefined ? {} : { businessId: request.businessId }),
       },
     },
     organizationId,

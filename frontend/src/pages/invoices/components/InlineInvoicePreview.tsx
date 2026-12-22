@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { getAssetUrl } from '@/lib/api';
+import { BusinessLogo } from '@/components/BusinessLogo';
 import { Business } from '@/services/invoicesApi';
 import { getInvoiceFooterText } from '../utils/invoiceFormatters';
+import { PoweredByItemize } from './PoweredByItemize';
 import { BRAND_BLUE } from '@/lib/brand';
 
 export interface LineItem {
@@ -145,13 +146,10 @@ export function InlineInvoicePreview({
             {/* Header */}
             <div className="invoice-preview-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '32px' }}>
                 <div className="invoice-preview-business-info" style={{ fontSize: '14px' }}>
-                    {business?.logo_url && (
-                        <img
-                            src={getAssetUrl(business.logo_url)}
-                            alt="Logo"
-                            style={{ maxHeight: '48px', maxWidth: '180px', objectFit: 'contain', marginBottom: '8px', display: 'block' }}
-                        />
-                    )}
+                    <BusinessLogo
+                        src={business?.logo_url}
+                        style={{ maxHeight: '48px', maxWidth: '180px', objectFit: 'contain', marginBottom: '8px', display: 'block' }}
+                    />
                     {business?.name && (
                         <>
                             <div style={{ fontWeight: 600, marginBottom: '4px' }}>{business.name}</div>
@@ -274,70 +272,7 @@ export function InlineInvoicePreview({
             </div>
             {/* /.invoice-content */}
 
-            {/* Powered By Footer */}
-            <div className="invoice-preview-powered-footer" style={{
-                marginTop: 'auto',
-                marginLeft: '-40px',
-                marginRight: '-40px',
-                marginBottom: '0',
-                padding: '16px 24px',
-                backgroundColor: BRAND_BLUE,
-                borderRadius: '0',
-                textAlign: 'center',
-                color: '#ffffff',
-                fontSize: '14px',
-                width: 'calc(100% + 80px)'
-            }}>
-                <span style={{ marginRight: '8px' }}>Powered by</span>
-                <div
-                    style={{
-                        backgroundColor: '#ffffff',
-                        padding: '8px 12px',
-                        borderRadius: '6px',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)'
-                    }}
-                >
-                    <img
-                        src="/icon.png"
-                        alt="itemize"
-                        style={{
-                            height: '24px',
-                            width: 'auto',
-                            display: 'inline-block',
-                            verticalAlign: 'middle'
-                        }}
-                        onError={(e) => {
-                            e.currentTarget.style.display = 'none';
-                        }}
-                    />
-                    <img
-                        src="/textblack.png"
-                        alt="itemize.cloud"
-                        style={{
-                            height: '20px',
-                            width: 'auto',
-                            display: 'inline-block',
-                            verticalAlign: 'middle'
-                        }}
-                        onError={(e) => {
-                            const target = e.target as HTMLImageElement;
-                            target.style.display = 'none';
-                            // Only add fallback if both images fail
-                            if (!target.parentElement?.querySelector('span.fallback-text')) {
-                                const fallback = document.createElement('span');
-                                fallback.textContent = 'itemize.cloud';
-                                fallback.className = 'fallback-text';
-                                fallback.style.color = '#111827';
-                                fallback.style.fontWeight = '500';
-                                target.parentElement?.appendChild(fallback);
-                            }
-                        }}
-                    />
-                </div>
-            </div>
+            <PoweredByItemize inset={40} />
                         </div>
                     </div>
                 </div>

@@ -12,7 +12,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { getAssetUrl } from '@/lib/api';
+import { BusinessLogo } from '@/components/BusinessLogo';
+import { LOGO_ACCEPT } from '@/lib/logoImage';
 import { type Business } from '@/services/invoicesApi';
 
 interface BusinessFormData {
@@ -31,7 +32,6 @@ interface BusinessFormDialogProps {
   formData: BusinessFormData;
   saving: boolean;
   uploadingLogo: boolean;
-  pendingLogoFile: File | null;
   onSave: () => void;
   onLogoUpload: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onRemoveLogo: () => void;
@@ -46,7 +46,6 @@ export const BusinessFormDialog: React.FC<BusinessFormDialogProps> = ({
   formData,
   saving,
   uploadingLogo,
-  pendingLogoFile,
   onSave,
   onLogoUpload,
   onRemoveLogo,
@@ -125,14 +124,13 @@ export const BusinessFormDialog: React.FC<BusinessFormDialogProps> = ({
               <div className="mt-1">
                 {formData.logo_url ? (
                   <div className="flex items-center gap-4 p-3 border rounded-lg">
-                    <img
-                      src={formData.logo_url.startsWith('blob:') || formData.logo_url.startsWith('http')
-                        ? formData.logo_url
-                        : getAssetUrl(formData.logo_url)}
-                      alt="Business Logo"
-                      className="h-12 w-auto object-contain rounded border bg-white"
+                    <BusinessLogo
+                      src={formData.logo_url}
+                      alt="Business logo"
+                      className="h-12 w-auto min-w-0 max-w-[45%] object-contain rounded border bg-white p-1"
+                      fallback={<Building className="h-6 w-6 text-muted-foreground" aria-hidden="true" />}
                     />
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                       <Button
                         type="button"
                         variant="outline"
@@ -141,34 +139,19 @@ export const BusinessFormDialog: React.FC<BusinessFormDialogProps> = ({
                         disabled={uploadingLogo || saving}
                       >
                         <Upload className="h-3 w-3" />
-                        {editingBusiness ? 'Replace' : 'Change'}
+                        Replace
                       </Button>
-                      {editingBusiness && (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={onRemoveLogo}
-                          disabled={uploadingLogo}
-                          className="text-destructive hover:text-destructive"
-                        >
-                          <Trash2 className="h-3 w-3" />
-                          Remove
-                        </Button>
-                      )}
-                      {!editingBusiness && pendingLogoFile && (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={onRemoveLogo}
-                          disabled={uploadingLogo || saving}
-                          className="text-destructive hover:text-destructive"
-                        >
-                          <Trash2 className="h-3 w-3" />
-                          Remove
-                        </Button>
-                      )}
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={onRemoveLogo}
+                        disabled={uploadingLogo || saving}
+                        className="text-destructive hover:text-destructive"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                        Remove
+                      </Button>
                     </div>
                   </div>
                 ) : (
@@ -178,27 +161,20 @@ export const BusinessFormDialog: React.FC<BusinessFormDialogProps> = ({
                     onClick={() => businessFileInputRef.current?.click()}
                     disabled={uploadingLogo || saving}
                   >
-                    <Upload />
-                    {uploadingLogo ? (
-                      <>
-                        <Loader2 className="animate-spin" />
-                        Uploading...
-                      </>
-                    ) : (
-                      'Upload Logo'
-                    )}
+                    {uploadingLogo ? <Loader2 className="animate-spin" /> : <Upload />}
+                    Add logo
                   </Button>
                 )}
                 <input
                   id="business-logo"
                   ref={businessFileInputRef}
                   type="file"
-                  accept="image/jpeg,image/jpg,image/png,image/gif,image/webp"
+                  accept={LOGO_ACCEPT}
                   onChange={onLogoUpload}
                   className="hidden"
                 />
                 <p className="text-xs text-muted-foreground mt-2">
-                  PNG, JPG, GIF or WebP (max 2MB)
+                  PNG, JPG, GIF, WebP or SVG
                 </p>
               </div>
             </div>

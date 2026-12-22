@@ -4,8 +4,10 @@ import {
   transactionalEmailAssetOrigin,
 } from '../common/branded-transactional-email';
 import { itemizeGraphqlError } from '../common/graphql-error';
+import { clientEmailIdentity } from './client-email-identity';
 import { PreviewInvoiceEmailInput } from './invoice.inputs';
 import { InvoiceEmailPreview } from './invoice.types';
+import { InvoicesRepository } from './invoices.repository';
 
 const MAX_MESSAGE_LENGTH = 50_000;
 const MAX_SUBJECT_LENGTH = 255;
@@ -20,7 +22,9 @@ const escapeHtml = (value: string): string => value.replace(/[&<>"']/g, (char) =
 
 @Injectable()
 export class InvoiceEmailPreviewService {
-  preview(input: PreviewInvoiceEmailInput): InvoiceEmailPreview {
+  constructor(private readonly invoices: InvoicesRepository) {}
+
+  async preview(organizationId: number, input: PreviewInvoiceEmailInput): Promise<InvoiceEmailPreview> {
     const message = String(input.message ?? '').trim();
     if (!message) {
       throw itemizeGraphqlError(
@@ -45,9 +49,11 @@ export class InvoiceEmailPreviewService {
       );
     }
 
+    const sender = await this.invoices.emailSender(organizationId, input.businessId ?? null);
     return {
       html: brandedTransactionalEmail({
         assetOrigin: transactionalEmailAssetOrigin(),
+        sender: clientEmailIdentity(sender.name, sender.logoUrl),
         previewText: 'Preview of your invoice email.',
         heading: subject,
         bodyHtml: `<div style="white-space:pre-wrap">${escapeHtml(message)}</div>`,

@@ -1,5 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { readFile } from 'node:fs/promises';
+import { storedLogo } from '../invoice-logo-cleanup/invoice-logo-file';
+import {
+  INVOICE_LOGO_STORAGE, InvoiceLogoStorage, LegacyInvoiceLogoStorage,
+} from '../invoice-logo-cleanup/invoice-logo-storage.provider';
 
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 const ASSET_TIMEOUT_MS = 5_000;
@@ -23,6 +27,11 @@ export class InvoicePdfBrandAssets {
     wordmark: InvoicePdfImageAsset | null;
   }> | null = null;
 
+  constructor(
+    @Inject(INVOICE_LOGO_STORAGE)
+    private readonly storage: Pick<InvoiceLogoStorage, 'read'> = new LegacyInvoiceLogoStorage(),
+  ) {}
+
   fonts(): Promise<InvoicePdfFontAssets> {
     this.fontsPromise ??= Promise.all([
       readFile(require.resolve('@fontsource/raleway/files/raleway-latin-400-normal.woff')),
@@ -44,32 +53,20 @@ export class InvoicePdfBrandAssets {
   }
 
   async businessLogo(value: unknown): Promise<InvoicePdfImageAsset | null> {
-    if (typeof value !== 'string' || !value.trim()) return null;
-    const raw = value.trim();
-    if (/^\/uploads\/logos\/[A-Za-z0-9._-]+$/.test(raw)) {
-      if (process.env.NODE_ENV === 'production') return null;
-      const origin = process.env.API_URL?.trim() || 'http://localhost:3001';
-      return this.fetchImage(new URL(raw, origin));
-    }
-
-    let url: URL;
+    const logo = storedLogo(value);
+    if (!logo) return null;
+    let timer: NodeJS.Timeout | undefined;
     try {
-      url = new URL(raw);
+      const bytes = await Promise.race([
+        this.storage.read(logo.name),
+        new Promise<null>((done) => { timer = setTimeout(() => done(null), ASSET_TIMEOUT_MS); }),
+      ]);
+      return bytes && this.imageAsset(bytes);
     } catch {
       return null;
+    } finally {
+      clearTimeout(timer);
     }
-    const bucket = process.env.AWS_S3_BUCKET?.trim() || 'itemize-uploads';
-    const region = process.env.AWS_REGION?.trim() || 'us-west-2';
-    const expectedHost = `${bucket}.s3.${region}.amazonaws.com`;
-    if (
-      url.protocol !== 'https:' || url.hostname !== expectedHost ||
-      url.username || url.password || url.search || url.hash ||
-      !/^\/logos\/[A-Za-z0-9._/-]+$/.test(url.pathname) ||
-      url.pathname.split('/').some((part) => part === '..')
-    ) {
-      return null;
-    }
-    return this.fetchImage(url);
   }
 
   private async fetchFixedAsset(path: string): Promise<InvoicePdfImageAsset | null> {
@@ -96,13 +93,16 @@ export class InvoicePdfBrandAssets {
       if (!response.ok) return null;
       const declaredLength = Number(response.headers.get('content-length') || 0);
       if (declaredLength > MAX_IMAGE_BYTES) return null;
-      const bytes = Buffer.from(await response.arrayBuffer());
-      if (bytes.length === 0 || bytes.length > MAX_IMAGE_BYTES) return null;
-      const format = this.imageFormat(bytes);
-      return format ? { bytes, format } : null;
+      return this.imageAsset(Buffer.from(await response.arrayBuffer()));
     } catch {
       return null;
     }
+  }
+
+  private imageAsset(bytes: Buffer): InvoicePdfImageAsset | null {
+    if (bytes.length === 0 || bytes.length > MAX_IMAGE_BYTES) return null;
+    const format = this.imageFormat(bytes);
+    return format ? { bytes, format } : null;
   }
 
   private imageFormat(bytes: Buffer): 'png' | 'jpg' | null {

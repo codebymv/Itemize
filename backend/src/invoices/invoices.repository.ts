@@ -383,6 +383,27 @@ export class InvoicesRepository {
     }
   }
 
+  /** The name and logo an invoice email goes out under. */
+  async emailSender(
+    organizationId: number,
+    businessId: number | null,
+  ): Promise<{ name: string | null; logoUrl: string | null }> {
+    const client = await this.pool.connect();
+    try {
+      const settings = await senderSettings(client, organizationId);
+      const business = businessId === null ? undefined : (await client.query<{ name: string; logo_url: string | null }>(
+        'SELECT name, logo_url FROM businesses WHERE id = $1 AND organization_id = $2',
+        [businessId, organizationId],
+      )).rows[0];
+      return {
+        name: business?.name || settings.business_name,
+        logoUrl: business?.logo_url || settings.logo_url || null,
+      };
+    } finally {
+      client.release();
+    }
+  }
+
   async create(
     organizationId: number,
     userId: number,

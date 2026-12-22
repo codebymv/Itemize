@@ -9,6 +9,7 @@ import { AuthModule } from '../auth/auth.module';
 import { ActivationModule } from '../activation/activation.module';
 import { BillingModule } from '../billing/billing.module';
 import { GetStartedModule } from '../get-started/get-started.module';
+import { InvoiceLogoCleanupModule } from '../invoice-logo-cleanup/invoice-logo-cleanup.module';
 import { OrganizationsModule } from '../organizations/organizations.module';
 import { InvoicePdfController } from './invoice-pdf.controller';
 import { InvoicePdfGuard } from './invoice-pdf.guard';
@@ -27,7 +28,7 @@ import { InvoicePaymentResultRepository } from './invoice-payment-result.reposit
 import { InvoicePaymentResultService } from './invoice-payment-result.service';
 
 @Module({
-  imports: [ActivationModule, AuthModule, BillingModule, GetStartedModule, OrganizationsModule],
+  imports: [ActivationModule, AuthModule, BillingModule, GetStartedModule, InvoiceLogoCleanupModule, OrganizationsModule],
   controllers: [InvoicePdfController, InvoicePaymentResultController],
   providers: [
     InvoicesRepository,

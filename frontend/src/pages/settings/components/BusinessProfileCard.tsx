@@ -3,6 +3,7 @@ import { Plus, Building, Clock, Edit, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { BusinessLogo } from '@/components/BusinessLogo';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import type { Business } from '@/services/invoicesApi';
@@ -93,10 +94,10 @@ export const BusinessProfileCard: React.FC<BusinessProfileCardProps> = ({
                 <div className="flex-shrink-0">
                   {business.logo_url ? (
                     <div className="h-14 w-14 rounded border bg-white flex items-center justify-center overflow-hidden">
-                      <img
+                      <BusinessLogo
                         src={business.logo_url}
-                        alt={business.name}
                         className="h-12 w-12 object-contain"
+                        fallback={<Building className="h-6 w-6 text-slate-500" />}
                       />
                     </div>
                   ) : (

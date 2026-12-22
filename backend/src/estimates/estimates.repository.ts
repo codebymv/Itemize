@@ -144,6 +144,7 @@ export type EstimateEmailPayload = {
   validUntil: string;
   businessName: string | null;
   businessEmail: string | null;
+  businessLogoUrl?: string | null;
   notes: string | null;
   termsAndConditions: string | null;
   items: Array<{
@@ -786,6 +787,7 @@ export class EstimatesRepository {
         terms_and_conditions: string | null;
         business_name: string | null;
         business_email: string | null;
+        business_logo_url: string | null;
       }>(
         `SELECT e.estimate_number, e.customer_name, e.customer_email,
                 e.issue_date::text, e.valid_until::text, e.subtotal,
@@ -804,7 +806,13 @@ export class EstimatesRepository {
                   NULLIF(default_business.email, ''),
                   NULLIF(settings.business_email, '')
                 )
-                  AS business_email
+                  AS business_email,
+                -- One business's name never goes out under another's logo.
+                COALESCE(
+                  NULLIF(CASE WHEN b.id IS NOT NULL THEN b.logo_url ELSE default_business.logo_url END, ''),
+                  NULLIF(settings.logo_url, '')
+                )
+                  AS business_logo_url
          FROM estimates e
          JOIN organizations organization
            ON organization.id = e.organization_id
@@ -873,6 +881,7 @@ export class EstimatesRepository {
         validUntil: estimate.valid_until,
         businessName,
         businessEmail: estimate.business_email,
+        businessLogoUrl: estimate.business_logo_url,
         notes: estimate.notes,
         termsAndConditions: estimate.terms_and_conditions,
         items: items.rows.map((item) => ({

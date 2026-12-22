@@ -7,6 +7,7 @@ import {
 import { emailLimitMessage } from '../billing/email-allowance';
 import { itemizeGraphqlError } from '../common/graphql-error';
 import { replyToAddress } from '../common/reply-to-address';
+import { clientEmailIdentity } from './client-email-identity';
 import { SendInvoiceInput } from './invoice.inputs';
 import {
   INVOICE_EMAIL_PROVIDER,
@@ -154,15 +155,17 @@ export class InvoiceEmailDeliveryService {
     }
 
     const business = claimed.payload.invoice.business as { email?: unknown } | null | undefined;
+    const sender = this.sender(claimed);
     try {
       const provider = await this.email.send({
         organizationId,
         deliveryId,
+        fromName: sender?.name,
         to: claimed.recipient_email,
         replyTo: replyToAddress(business?.email, claimed.payload.settings?.business_email),
         cc: claimed.payload.ccEmails,
         subject: claimed.subject,
-        html: this.html(claimed, paymentUrl),
+        html: this.html(claimed, paymentUrl, sender),
         text: this.text(claimed, paymentUrl),
         filename: `${String(claimed.payload.invoice.invoice_number)}.pdf`,
         pdf: attachment,
@@ -271,10 +274,22 @@ export class InvoiceEmailDeliveryService {
     };
   }
 
-  private html(delivery: InvoiceEmailDeliveryRow, paymentUrl: string | null): string {
+  /** The business on the invoice, or the workspace when it has none. The same choice the PDF makes. */
+  private sender(delivery: InvoiceEmailDeliveryRow) {
+    const business = delivery.payload.invoice.business as { name?: unknown; logo_url?: unknown } | null | undefined;
+    const settings = delivery.payload.settings;
+    return clientEmailIdentity(business?.name || settings?.business_name, business?.logo_url || settings?.logo_url);
+  }
+
+  private html(
+    delivery: InvoiceEmailDeliveryRow,
+    paymentUrl: string | null,
+    sender: ReturnType<typeof clientEmailIdentity>,
+  ): string {
     const message = escapeHtml(delivery.payload.message);
     return brandedTransactionalEmail({
       assetOrigin: transactionalEmailAssetOrigin(),
+      sender,
       previewText: delivery.subject,
       heading: delivery.subject,
       bodyHtml: `<div style="white-space:pre-wrap">${message}</div>`,

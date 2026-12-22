@@ -30,7 +30,6 @@ import {
   CollapsibleTrigger,
 } from '@/components/ui/collapsible';
 import { useToast } from '@/hooks/use-toast';
-import { getAssetUrl } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import {
   AVAILABLE_PLANS_HASH,
@@ -625,7 +624,6 @@ function PaymentsSettings({ setSaveButton }: {
     businessDialogOpen,
     editingBusiness,
     businessFormData,
-    pendingLogoFile,
     deleteDialogOpen,
     businessToDelete,
     refetchData,
@@ -642,7 +640,6 @@ function PaymentsSettings({ setSaveButton }: {
     handleRemoveLogo,
     setBusinessDialogOpen,
     setBusinessFormData,
-    setPendingLogoFile,
     setDeleteDialogOpen,
   } = usePaymentsTab({ enabled: !subscriptionLoading && isSubscribed });
 
@@ -770,7 +767,6 @@ function PaymentsSettings({ setSaveButton }: {
         formData={businessFormData}
         saving={savingBusiness}
         uploadingLogo={uploadingLogo}
-        pendingLogoFile={pendingLogoFile}
         onSave={handleSaveBusiness}
         onLogoUpload={handleBusinessLogoUpload}
         onRemoveLogo={handleRemoveLogo}

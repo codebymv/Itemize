@@ -332,6 +332,7 @@ export interface InvoiceEmailPreviewRequest {
     message: string;
     subject: string;
     includePaymentLink?: boolean;
+    businessId?: number;
     baseUrl?: string;
 }
 
@@ -504,7 +505,7 @@ export const uploadBusinessLogo = async (
             ...(organizationId ? { 'x-organization-id': organizationId.toString() } : {})
         }
     });
-    return response.data;
+    return unwrapResponse<{ logo_url: string }>(response.data);
 };
 
 export const deleteBusinessLogo = async (

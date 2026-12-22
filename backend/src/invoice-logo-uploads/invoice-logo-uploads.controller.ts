@@ -13,9 +13,9 @@ const upload = FileInterceptor('logo', {
   storage: memoryStorage(),
   limits: { fileSize: 2 * 1024 * 1024, files: 1, fields: 1, parts: 2 },
   fileFilter: (_request, file, callback) => {
-    if (!['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'].includes(file.mimetype)) {
+    if (!['image/jpeg', 'image/jpg', 'image/png'].includes(file.mimetype)) {
       return callback(new BadRequestException({
-        error: 'Invalid file type. Only JPEG, PNG, GIF, and WebP are allowed.',
+        error: 'Choose a PNG or JPG picture.',
         code: 'BAD_REQUEST',
       }), false);
     }

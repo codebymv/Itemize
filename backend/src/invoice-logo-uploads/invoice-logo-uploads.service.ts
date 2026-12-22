@@ -1,4 +1,5 @@
 import { BadRequestException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { imageSize, MAX_LOGO_EDGE } from '../invoice-logo-cleanup/invoice-logo-file';
 import {
   INVOICE_LOGO_STORAGE, InvoiceLogoStorage,
 } from '../invoice-logo-cleanup/invoice-logo-storage.provider';
@@ -48,11 +49,18 @@ export class InvoiceLogoUploadsService {
       throw new BadRequestException({ error: 'No file uploaded', code: 'BAD_REQUEST' });
     }
     const type = this.detect(file.buffer);
-    if (!type) {
-      throw new BadRequestException({ error: 'Invalid image file content', code: 'BAD_REQUEST' });
+    const size = type && imageSize(file.buffer);
+    if (!type || !size?.width || !size.height) {
+      throw new BadRequestException({ error: 'Choose a PNG or JPG picture.', code: 'BAD_REQUEST' });
+    }
+    if (Math.max(size.width, size.height) > MAX_LOGO_EDGE) {
+      throw new BadRequestException({
+        error: `Choose a picture no larger than ${MAX_LOGO_EDGE} pixels on each side.`, code: 'BAD_REQUEST',
+      });
     }
     const url = await this.storage.store({
       buffer: file.buffer, mimetype: type.mimetype, extension: type.extension,
+      width: size.width, height: size.height,
       organizationId, scope, resourceId,
     });
     try {
@@ -82,6 +90,7 @@ export class InvoiceLogoUploadsService {
     return id;
   }
 
+  /** Only what a PDF can print. The browser turns other pictures into one of these first. */
   private detect(buffer: Buffer): LogoType | null {
     if (buffer.length >= 20 && buffer.subarray(0, 8).equals(
       Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
@@ -92,16 +101,6 @@ export class InvoiceLogoUploadsService {
     if (buffer.length >= 5 && buffer[0] === 0xff && buffer[1] === 0xd8 &&
         buffer[2] === 0xff && buffer.at(-2) === 0xff && buffer.at(-1) === 0xd9) {
       return { mimetype: 'image/jpeg', extension: '.jpg' };
-    }
-    const header = buffer.subarray(0, 6).toString('ascii');
-    if (buffer.length >= 14 && (header === 'GIF87a' || header === 'GIF89a') &&
-        buffer.at(-1) === 0x3b) {
-      return { mimetype: 'image/gif', extension: '.gif' };
-    }
-    if (buffer.length >= 12 && buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
-        buffer.subarray(8, 12).toString('ascii') === 'WEBP' &&
-        buffer.readUInt32LE(4) === buffer.length - 8) {
-      return { mimetype: 'image/webp', extension: '.webp' };
     }
     return null;
   }

@@ -110,9 +110,8 @@ export class InvoicesResolver {
   @Mutation(() => InvoiceEmailPreview)
   previewInvoiceEmail(
     @Args('input') input: PreviewInvoiceEmailInput,
-  ): InvoiceEmailPreview {
-    this.organizationId();
-    return this.emailPreview.preview(input);
+  ): Promise<InvoiceEmailPreview> {
+    return this.emailPreview.preview(this.organizationId(), input);
   }
 
   @CsrfProtected()

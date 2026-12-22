@@ -84,6 +84,9 @@ export function ready(feature: AnyCapability): boolean {
   switch (feature) {
     case 'estimateDelivery': return configured('RESEND_API_KEY') && flag('ESTIMATE_EMAIL_DELIVERY_SCHEDULER_ENABLED');
     case 'invoiceDelivery': return configured('RESEND_API_KEY') && flag('INVOICE_EMAIL_RECOVERY_ENABLED');
+    // Production keeps logos in shared storage, and an upload without it is refused.
+    case 'branding': return process.env.NODE_ENV !== 'production'
+      || configured('AWS_S3_BUCKET', 'AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY');
     case 'recurring': return flag('INVOICE_NEST_JOBS_ENABLED');
     case 'connect': return configured('STRIPE_SECRET_KEY')
       && (configured('STRIPE_INVOICE_WEBHOOK_SECRET') || configured('STRIPE_WEBHOOK_SECRET'));

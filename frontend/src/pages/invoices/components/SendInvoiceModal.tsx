@@ -308,6 +308,7 @@ export function SendInvoiceModal({
                                 subject={subject}
                                 message={message}
                                 includePaymentLink={includePaymentLink}
+                                businessId={(invoice?.business ?? business)?.id}
                             />
                             
                             {/* Invoice Attachment Preview - Collapsible */}

@@ -342,6 +342,12 @@ export function useSubscriptionState() {
   return context;
 }
 
+/** A plan that has been paid for. A trial does not count, and neither does a page outside the app. */
+export function useOnPaidPlan(): boolean {
+  const context = useContext(SubscriptionStateContext);
+  return Boolean(context?.isSubscribed && !context.isTrialing);
+}
+
 export function useSubscriptionFeatures() {
   const context = useContext(SubscriptionFeaturesContext);
   if (!context) {

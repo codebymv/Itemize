@@ -7,6 +7,7 @@ import {
 import { emailLimitMessage } from '../billing/email-allowance';
 import { itemizeGraphqlError } from '../common/graphql-error';
 import { replyToAddress } from '../common/reply-to-address';
+import { clientEmailIdentity } from '../invoices/client-email-identity';
 import {
   ESTIMATE_EMAIL_PROVIDER,
   EstimateEmailProvider,
@@ -91,14 +92,15 @@ export class EstimateEmailDeliveryService {
       if (!current) throw new Error('Estimate email delivery disappeared');
       return this.result(current, true);
     }
-    // The owner's own accepted or declined notice has no client to answer.
-    const businessEmail = claimed.delivery_type === 'estimate_sent'
-      ? (claimed.payload as EstimateEmailPayload | undefined)?.businessEmail : null;
+    // The owner's own accepted or declined notice comes from Itemize and has no client to answer.
+    const toClient = claimed.delivery_type === 'estimate_sent'
+      ? claimed.payload as EstimateEmailPayload | undefined : undefined;
     try {
       const providerResult = await this.provider.send({
         durableDelivery: { source: 'estimate', organizationId, deliveryId: Number(claimed.id), attemptCount: claimed.attempt_count },
+        fromName: toClient && this.businessName(toClient),
         to: claimed.recipient_email,
-        replyTo: replyToAddress(businessEmail),
+        replyTo: replyToAddress(toClient?.businessEmail),
         subject: claimed.subject,
         html: this.html(claimed),
         text: this.text(claimed),
@@ -192,6 +194,12 @@ export class EstimateEmailDeliveryService {
     return `${payload.customerName || 'Your customer'} ${response} your estimate for ${payload.total} ${payload.currency}.\n\nView estimate: ${estimateUrl}`;
   }
 
+  /** Null for the stand-in that was saved when a workspace had no name. */
+  private businessName(payload: EstimateEmailPayload): string | null {
+    const name = payload.businessName?.trim();
+    return name && !['Itemize workspace', 'Our Company'].includes(name) ? name : null;
+  }
+
   private estimateHtml(
     delivery: EstimateEmailDeliveryRow,
     payload: EstimateEmailPayload,
@@ -218,6 +226,7 @@ export class EstimateEmailDeliveryService {
       `</table>${businessEmail}`;
     return brandedTransactionalEmail({
       assetOrigin: transactionalEmailAssetOrigin(),
+      sender: clientEmailIdentity(this.businessName(payload), payload.businessLogoUrl),
       previewText: `${business} sent you an estimate for ${amount}.`,
       heading: `A new estimate from ${business}`,
       bodyHtml,

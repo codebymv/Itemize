@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ActivationService } from '../activation/activation.service';
+import { publicLogoUrl, storedLogo } from '../invoice-logo-cleanup/invoice-logo-file';
 import {
   EstimatePublicRepository,
   PublicEstimateCapability,
@@ -78,6 +79,7 @@ export class EstimatePublicService {
 
   private present(capability: PublicEstimateCapability) {
     const payload = capability.payload;
+    const logo = storedLogo(payload.businessLogoUrl);
     const capturedBusinessName = payload.businessName?.trim();
     const businessName = capturedBusinessName && capturedBusinessName !== 'Our Company'
       ? capturedBusinessName
@@ -104,6 +106,7 @@ export class EstimatePublicService {
       business: {
         name: businessName,
         email: payload.businessEmail ?? null,
+        logo_url: logo ? publicLogoUrl(logo) : null,
       },
       items: (payload.items ?? []).map((item) => ({
         name: item.name,

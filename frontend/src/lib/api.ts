@@ -406,10 +406,16 @@ export const getApiUrl = () => {
 /**
  * Resolve an asset URL (like logo_url) to a full URL.
  * Handles both relative paths (/uploads/...) and legacy absolute URLs.
+ * A business logo is read through the API, so its storage can stay private.
  */
+const STORED_LOGO = /^(?:https:\/\/[a-z0-9.-]+\.s3\.[a-z0-9-]+\.amazonaws\.com\/logos|\/uploads\/logos)\/(logo-[A-Za-z0-9_-]+\.(?:png|jpg|gif|webp))$/;
+
 export const getAssetUrl = (url: string | null | undefined): string => {
   if (!url) return '';
-  
+
+  const logo = STORED_LOGO.exec(url);
+  if (logo) return `${getApiUrl()}/api/invoices/logos/${logo[1]}`;
+
   // If it's already an absolute URL, check if it needs fixing for production
   if (url.startsWith('http://') || url.startsWith('https://')) {
     // If it's a localhost URL and we're in production, fix it

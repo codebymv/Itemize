@@ -21,7 +21,7 @@ export interface PublicEstimateData {
     declined_at: string | null;
   };
   customer: { name: string | null };
-  business: { name: string; email: string | null };
+  business: { name: string; email: string | null; logo_url?: string | null };
   items: Array<{
     name: string;
     description: string | null;

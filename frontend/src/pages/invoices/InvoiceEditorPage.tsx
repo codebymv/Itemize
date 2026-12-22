@@ -78,7 +78,7 @@ import {
 import { ShellBackButton } from '@/components/layout/ShellBackButton';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import { OrganizationErrorState } from '@/components/feedback/OrganizationErrorState';
-import { getAssetUrl } from '@/lib/api';
+import { BusinessLogo } from '@/components/BusinessLogo';
 import { useOrganization } from '@/hooks/useOrganization';
 import { useDirtyState } from '@/hooks/useDirtyState';
 import { useStableMutationKey } from '@/hooks/useStableMutationKey';
@@ -801,10 +801,10 @@ export function InvoiceEditorPage() {
                                             const selectedBusiness = businesses.find(b => b.id === selectedBusinessId);
                                             return selectedBusiness?.logo_url ? (
                                                 <div className="space-y-2">
-                                                    <img
-                                                        src={getAssetUrl(selectedBusiness.logo_url)}
-                                                        alt="Business Logo"
-                                                        className="h-24 w-auto object-contain rounded border bg-white p-2"
+                                                    <BusinessLogo
+                                                        src={selectedBusiness.logo_url}
+                                                        alt="Business logo"
+                                                        className="h-24 w-auto max-w-[240px] object-contain rounded border bg-white p-2"
                                                     />
                                                     {brandingOffered && (
                                                         <Link

@@ -4,6 +4,7 @@ import { useOrganization } from '@/hooks/useOrganization';
 import { useSingleFlightAction } from '@/hooks/useSingleFlightAction';
 import { useStableMutationKey } from '@/hooks/useStableMutationKey';
 import { GraphqlRequestError } from '@/services/graphqlClient';
+import { LogoImageError, prepareLogo } from '@/lib/logoImage';
 import {
   getPaymentSettings,
   updatePaymentSettings,
@@ -12,6 +13,7 @@ import {
   updateBusiness,
   deleteBusiness,
   uploadBusinessLogo,
+  deleteBusinessLogo,
   invoiceBusinessCreationSignature,
   type PaymentSettings,
   type Business,
@@ -52,7 +54,6 @@ interface UsePaymentsTabReturn {
   businessDialogOpen: boolean;
   editingBusiness: Business | null;
   businessFormData: BusinessFormData;
-  pendingLogoFile: File | null;
   deleteDialogOpen: boolean;
   businessToDelete: Business | null;
   
@@ -73,7 +74,6 @@ interface UsePaymentsTabReturn {
   // Dialog setters
   setBusinessDialogOpen: (open: boolean) => void;
   setBusinessFormData: React.Dispatch<React.SetStateAction<BusinessFormData>>;
-  setPendingLogoFile: React.Dispatch<React.SetStateAction<File | null>>;
   setDeleteDialogOpen: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
@@ -276,8 +276,8 @@ export const usePaymentsTab = ({
         tax_id: '',
         logo_url: '',
       });
-      setPendingLogoFile(null);
     }
+    setPendingLogoFile(null);
     setBusinessDialogOpenState(true);
   }, [businessFormData.logo_url]);
 
@@ -307,54 +307,47 @@ export const usePaymentsTab = ({
     await runBusinessAction(async () => {
       setBusinessAction('save');
       try {
+        let saved: Business;
         if (editingBusiness) {
-          const updated = await updateBusiness(editingBusiness.id, businessFormData, organizationId);
-          setBusinesses(prev => prev.map(b => b.id === updated.id ? updated : b));
-          toast({ title: 'Updated', description: 'Business updated successfully' });
+          saved = await updateBusiness(editingBusiness.id, businessFormData, organizationId);
+          setBusinesses(prev => prev.map(b => b.id === saved.id ? saved : b));
         } else {
           const idempotencyKey = beginBusinessCreate(
             invoiceBusinessCreationSignature(businessFormData),
           );
           if (!idempotencyKey) return;
-          let created: Business;
           try {
-            created = await createBusiness(
-              businessFormData,
-              organizationId,
-              idempotencyKey,
-            );
+            saved = await createBusiness(businessFormData, organizationId, idempotencyKey);
             resetBusinessCreate();
           } finally {
             releaseBusinessCreate();
           }
-          setBusinesses(prev => [created, ...prev.filter((business) =>
-            business.id !== created.id)]);
+          setBusinesses(prev => [saved, ...prev.filter(b => b.id !== saved.id)]);
+        }
 
-          if (pendingLogoFile) {
-            try {
-              const result = await uploadBusinessLogo(created.id, pendingLogoFile, organizationId);
-              const updated = await updateBusiness(created.id, { ...businessFormData, logo_url: result.logo_url }, organizationId);
-              setBusinesses(prev => prev.map(b => b.id === updated.id ? updated : b));
-              if (businessFormData.logo_url?.startsWith('blob:')) {
-                URL.revokeObjectURL(businessFormData.logo_url);
-              }
-              toast({ title: 'Created', description: 'Business created with logo successfully' });
-            } catch (logoError: unknown) {
-              if (businessFormData.logo_url?.startsWith('blob:')) {
-                URL.revokeObjectURL(businessFormData.logo_url);
-              }
-              toast({
-                title: 'Created',
-                description: 'Business saved. Add the failed logo upload later.',
-                variant: 'default'
-              });
-            } finally {
-              setPendingLogoFile(null);
-            }
-          } else {
-            toast({ title: 'Created', description: 'Business created successfully' });
+        // The logo is a separate request. If it fails the rest is saved, so
+        // the form stays open on that business and Save tries the logo again.
+        const removed = Boolean(saved.logo_url) && !businessFormData.logo_url;
+        if (pendingLogoFile || removed) {
+          try {
+            const logoUrl = pendingLogoFile
+              ? (await uploadBusinessLogo(saved.id, pendingLogoFile, organizationId)).logo_url
+              : undefined;
+            if (!pendingLogoFile) await deleteBusinessLogo(saved.id, organizationId);
+            setBusinesses(prev => prev.map(b => b.id === saved.id ? { ...saved, logo_url: logoUrl } : b));
+            setPendingLogoFile(null);
+            if (businessFormData.logo_url.startsWith('blob:')) URL.revokeObjectURL(businessFormData.logo_url);
+          } catch {
+            setEditingBusiness(saved);
+            toast({
+              title: removed ? 'Logo not removed' : 'Logo not saved',
+              description: 'The other details are saved. Try the logo again.',
+              variant: 'destructive',
+            });
+            return;
           }
         }
+        toast({ title: editingBusiness ? 'Business updated' : 'Business added' });
         setBusinessDialogOpenState(false);
       } catch (error) {
         toast({ title: 'Error', description: 'Failed to save business', variant: 'destructive' });
@@ -393,39 +386,29 @@ export const usePaymentsTab = ({
 
   const handleBusinessLogoUpload = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (!file || !organizationId) return;
+    // Without this, choosing the same file again would do nothing.
+    event.target.value = '';
+    if (!file) return;
 
-    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
-    if (!allowedTypes.includes(file.type)) {
-      toast({ title: 'Invalid file type', description: 'Please upload a JPEG, PNG, GIF, or WebP image.', variant: 'destructive' });
-      return;
-    }
-
-    if (file.size > 2 * 1024 * 1024) {
-      toast({ title: 'File too large', description: 'Maximum file size is 2MB.', variant: 'destructive' });
-      return;
-    }
-
-    if (editingBusiness) {
-      await runBusinessAction(async () => {
-        setBusinessAction('logo');
-        try {
-          const result = await uploadBusinessLogo(editingBusiness.id, file, organizationId);
-          const updated = await updateBusiness(editingBusiness.id, { ...businessFormData, logo_url: result.logo_url }, organizationId);
-          setBusinesses(prev => prev.map(b => b.id === updated.id ? updated : b));
-          toast({ title: 'Success', description: 'Logo uploaded successfully' });
-        } catch (error) {
-          toast({ title: 'Error', description: 'Failed to upload logo', variant: 'destructive' });
-        } finally {
-          setBusinessAction(null);
-        }
-      });
-    } else {
-      setPendingLogoFile(file);
-      const objectUrl = URL.createObjectURL(file);
-      setBusinessFormData(prev => ({ ...prev, logo_url: objectUrl }));
-    }
-  }, [organizationId, editingBusiness, businessFormData, runBusinessAction, toast]);
+    await runBusinessAction(async () => {
+      setBusinessAction('logo');
+      try {
+        const logo = await prepareLogo(file);
+        const preview = URL.createObjectURL(logo);
+        if (businessFormData.logo_url.startsWith('blob:')) URL.revokeObjectURL(businessFormData.logo_url);
+        setPendingLogoFile(logo);
+        setBusinessFormData(prev => ({ ...prev, logo_url: preview }));
+      } catch (error) {
+        toast({
+          title: 'Logo not added',
+          description: error instanceof LogoImageError ? error.message : "This picture can't be read. Try another one.",
+          variant: 'destructive',
+        });
+      } finally {
+        setBusinessAction(null);
+      }
+    });
+  }, [businessFormData.logo_url, runBusinessAction, toast]);
 
   const handleRemoveLogo = useCallback(() => {
     if (businessFormData?.logo_url?.startsWith('blob:')) {
@@ -433,10 +416,6 @@ export const usePaymentsTab = ({
     }
     setPendingLogoFile(null);
     setBusinessFormData((prev: BusinessFormData) => ({ ...prev, logo_url: '' }));
-    const inputRef = (document.querySelector('input[type="file"]') as HTMLInputElement);
-    if (inputRef) {
-      inputRef.value = '';
-    }
   }, [businessFormData.logo_url]);
 
   return {
@@ -460,7 +439,6 @@ export const usePaymentsTab = ({
     businessDialogOpen,
     editingBusiness,
     businessFormData,
-    pendingLogoFile,
     deleteDialogOpen,
     businessToDelete,
     
@@ -481,7 +459,6 @@ export const usePaymentsTab = ({
     // Dialog setters
     setBusinessDialogOpen,
     setBusinessFormData,
-    setPendingLogoFile,
     setDeleteDialogOpen,
   };
 };

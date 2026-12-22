@@ -48,7 +48,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { DeleteDialog } from '@/components/ui/delete-dialog';
 import { useToast } from '@/hooks/use-toast';
 import { toastMessages } from '@/constants/toastMessages';
-import { getAssetUrl } from '@/lib/api';
 import { useOrganization } from '@/hooks/useOrganization';
 import { useStableMutationKey } from '@/hooks/useStableMutationKey';
 import {

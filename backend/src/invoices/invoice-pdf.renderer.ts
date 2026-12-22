@@ -15,8 +15,9 @@ const PAGE_HEIGHT = 792;
 const MARGIN = 48;
 const CONTENT_WIDTH = PAGE_WIDTH - MARGIN * 2;
 const FOOTER_BOTTOM = 24;
-const FOOTER_HEIGHT = 48;
-const CONTENT_BOTTOM = 96;
+const BANNER_FOOTER = { height: 48, contentBottom: 96 };
+/** A paid plan carries one small line, and the page gets the room back. */
+const SMALL_FOOTER = { height: 9, contentBottom: 56 };
 
 const TOKENS = {
   primary: rgb(37 / 255, 99 / 255, 235 / 255),
@@ -146,19 +147,20 @@ export class PdfLibInvoiceRenderer implements InvoicePdfRenderer {
     document.registerFontkit(fontkit);
     document.setTitle(text(snapshot.invoice.invoice_number || labels.name), { showInWindowTitleBar: true });
     document.setLanguage('en-US');
-    document.setAuthor('Itemize');
     document.setCreator('Itemize');
 
     const invoice = snapshot.invoice;
     const settings = snapshot.settings || {};
     const business = (invoice.business || {}) as Record<string, unknown>;
     const businessName = text(business.name || settings.business_name || 'Itemize');
+    document.setAuthor(businessName);
+    const footer = settings.paid_plan === true ? SMALL_FOOTER : BANNER_FOOTER;
     const currency = invoice.currency || 'USD';
     const items = Array.isArray(invoice.items)
       ? invoice.items as Array<Record<string, unknown>> : [];
     const [fontAssets, itemizeAssets, businessLogoAsset] = await Promise.all([
       this.assets.fonts(),
-      this.assets.itemize(),
+      footer === BANNER_FOOTER ? this.assets.itemize() : { icon: null, wordmark: null },
       this.assets.businessLogo(business.logo_url || settings.logo_url),
     ]);
     // Raleway's default figures hang below the line; its lining set keeps amounts level.
@@ -175,8 +177,16 @@ export class PdfLibInvoiceRenderer implements InvoicePdfRenderer {
     let pageNumber = 0;
 
     const drawFooter = (target: PDFPage) => {
+      if (footer === SMALL_FOOTER) {
+        const line = 'Powered by Itemize';
+        target.drawText(line, {
+          x: (PAGE_WIDTH - regular.widthOfTextAtSize(line, 7.5)) / 2,
+          y: FOOTER_BOTTOM + 2, size: 7.5, font: regular, color: TOKENS.muted,
+        });
+        return;
+      }
       target.drawRectangle({
-        x: MARGIN, y: FOOTER_BOTTOM, width: CONTENT_WIDTH, height: FOOTER_HEIGHT,
+        x: MARGIN, y: FOOTER_BOTTOM, width: CONTENT_WIDTH, height: footer.height,
         color: TOKENS.primary,
       });
       const cardWidth = 112;
@@ -228,7 +238,7 @@ export class PdfLibInvoiceRenderer implements InvoicePdfRenderer {
         drawRight(page, `${heading} - CONTINUED`, PAGE_WIDTH - MARGIN, PAGE_HEIGHT - 44,
           semibold, 9, TOKENS.primary);
         page.drawText(`Page ${pageNumber}`, {
-          x: MARGIN, y: FOOTER_BOTTOM + FOOTER_HEIGHT + 8,
+          x: MARGIN, y: footer === SMALL_FOOTER ? FOOTER_BOTTOM + 2 : FOOTER_BOTTOM + footer.height + 8,
           size: 7, font: regular, color: TOKENS.muted,
         });
         y = PAGE_HEIGHT - 78;
@@ -238,7 +248,7 @@ export class PdfLibInvoiceRenderer implements InvoicePdfRenderer {
     };
 
     const ensure = (height: number) => {
-      if (y - height < CONTENT_BOTTOM) addPage(true);
+      if (y - height < footer.contentBottom) addPage(true);
     };
 
     const drawLines = (
@@ -352,7 +362,7 @@ export class PdfLibInvoiceRenderer implements InvoicePdfRenderer {
       const nameLines = wrap(semibold, item.name || 'Line item', 9.5, 278);
       const descriptionLines = wrap(regular, item.description, 8, 278);
       const rowHeight = Math.max(36, (nameLines.length + descriptionLines.length) * 12 + 14);
-      if (y - rowHeight < CONTENT_BOTTOM + 118) {
+      if (y - rowHeight < footer.contentBottom + 118) {
         addPage(true);
         tableHeader();
       }

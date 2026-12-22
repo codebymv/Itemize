@@ -7,12 +7,18 @@ describe('InvoiceLogoUploadsService', () => {
   const repository = {
     businessExists: jest.fn(), replaceBusiness: jest.fn(), replaceSettings: jest.fn(),
   } as unknown as jest.Mocked<InvoiceLogoUploadsRepository>;
-  const storage = { store: jest.fn(), remove: jest.fn() } as jest.Mocked<InvoiceLogoStorage>;
+  const storage = { store: jest.fn(), read: jest.fn(), remove: jest.fn() } as jest.Mocked<InvoiceLogoStorage>;
   const service = new InvoiceLogoUploadsService(repository, storage);
-  const png = Buffer.concat([
-    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-    Buffer.from([0, 0, 0, 0]), Buffer.from('IEND'), Buffer.from([0, 0, 0, 0]),
-  ]);
+  const sized = (width: number, height: number) => {
+    const header = Buffer.alloc(16);
+    header.writeUInt32BE(width, 8);
+    header.writeUInt32BE(height, 12);
+    return Buffer.concat([
+      Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), header,
+      Buffer.from([0, 0, 0, 0]), Buffer.from('IEND'), Buffer.from([0, 0, 0, 0]),
+    ]);
+  };
+  const png = sized(320, 90);
   const file = { buffer: png, mimetype: 'image/png', size: png.length };
 
   beforeEach(() => {
@@ -30,7 +36,7 @@ describe('InvoiceLogoUploadsService', () => {
     });
     expect(storage.store).toHaveBeenCalledWith(expect.objectContaining({
       buffer: png, mimetype: 'image/png', extension: '.png',
-      organizationId: 4, scope: 'business', resourceId: 7,
+      width: 320, height: 90, organizationId: 4, scope: 'business', resourceId: 7,
     }));
     expect(repository.replaceBusiness).toHaveBeenCalledWith(4, 7, '/uploads/logos/new.png');
   });
@@ -45,6 +51,17 @@ describe('InvoiceLogoUploadsService', () => {
     await expect(service.settings(4, {
       buffer: Buffer.from('not an image'), mimetype: 'image/png', size: 12,
     })).rejects.toBeInstanceOf(BadRequestException);
+    expect(storage.store).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a GIF, which a PDF cannot print', Buffer.concat([Buffer.from('GIF89a'), Buffer.alloc(20), Buffer.from([0x3b])])],
+    ['a WebP, which a PDF cannot print', Buffer.concat([Buffer.from('RIFF'), Buffer.from([4, 0, 0, 0]), Buffer.from('WEBP')])],
+    ['a picture with no size', sized(0, 90)],
+    ['a picture too large to open safely', sized(30_000, 30_000)],
+  ])('refuses %s', async (_reason, buffer) => {
+    await expect(service.settings(4, { buffer, mimetype: 'image/png', size: buffer.length }))
+      .rejects.toBeInstanceOf(BadRequestException);
     expect(storage.store).not.toHaveBeenCalled();
   });
 

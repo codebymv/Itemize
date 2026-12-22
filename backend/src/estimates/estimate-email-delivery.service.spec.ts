@@ -25,6 +25,54 @@ describe('estimate email replies', () => {
   });
 });
 
+describe('who an estimate email comes from', () => {
+  const NAME = 'logo-1-business-7-3f0c1a52-7b1e-4c57-9a35-0c9f3b0f7a11-640x200.png';
+  const original = { ...process.env };
+  beforeEach(() => {
+    process.env = {
+      ...original, PUBLIC_API_URL: 'https://api.example.test', AWS_S3_BUCKET: 'itemize-test', AWS_REGION: 'us-west-2',
+      ESTIMATE_PUBLIC_TOKEN_SECRET: 'x'.repeat(40), JWT_SECRET: 'y'.repeat(40),
+    };
+  });
+  afterAll(() => { process.env = original; });
+  const send = async (deliveryType: string, payload: object) => {
+    const claimed = { id: 7, organization_id: 1, estimate_id: 9, delivery_type: deliveryType, status: 'processing',
+      attempt_count: 1, recipient_email: 'qa@example.test', subject: 'Your estimate', idempotency_key: 'k',
+      payload: { total: '10', currency: 'USD', validUntil: '2027-01-01', respondedAt: '2026-12-22T00:00:00Z', ...payload } };
+    const repository = {
+      dueEmailDeliveryIds: jest.fn().mockResolvedValue([{ organizationId: 1, id: 7 }]),
+      claimEmailDelivery: jest.fn().mockResolvedValue(claimed),
+      completeEmailDelivery: jest.fn().mockResolvedValue({ ...claimed, status: 'sent' }),
+      failEmailDelivery: jest.fn().mockResolvedValue({ ...claimed, status: 'retry' }),
+    };
+    const provider = { send: jest.fn().mockResolvedValue({ kind: 'sent', providerId: 'accepted' }) };
+    await new EstimateEmailDeliveryService(repository as unknown as EstimatesRepository,
+      provider, { recordArtifactSent: jest.fn() } as unknown as ActivationService).runDue();
+    return provider.send.mock.calls[0][0];
+  };
+
+  it('shows the client the business and its logo', async () => {
+    const message = await send('estimate_sent', {
+      businessName: 'Alder Studio', businessLogoUrl: `https://itemize-test.s3.us-west-2.amazonaws.com/logos/${NAME}`,
+    });
+    expect(message.fromName).toBe('Alder Studio');
+    expect(message.html).toContain(`<img src="https://api.example.test/api/invoices/logos/${NAME}" width="192" alt="Alder Studio"`);
+    expect(message.html).not.toContain('cover.png');
+  });
+
+  it.each(['Itemize workspace', 'Our Company', '', null])('keeps the usual sender for the stand-in name %j', async (businessName) => {
+    const message = await send('estimate_sent', { businessName });
+    expect(message.fromName ?? null).toBeNull();
+    expect(message.html).toContain('cover.png');
+  });
+
+  it("keeps the owner's own notice from Itemize", async () => {
+    const message = await send('estimate_accepted', { businessName: 'Alder Studio' });
+    expect(message.fromName).toBeUndefined();
+    expect(message.html).toContain('cover.png');
+  });
+});
+
 describe('estimate delivery attempt ownership', () => {
   it.each([
     ['processing', 3, false], ['sent', 3, false],

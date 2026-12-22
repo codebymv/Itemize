@@ -222,6 +222,7 @@ export const httpRules: Record<string, Classified> = {
 
   // Links already issued to a recipient, and opt-out.
   EstimatePublic: { default: 'open' },
+  InvoiceLogoFiles: { default: 'open' },
   PublicSigning: { default: 'open' },
   InvoicePaymentResult: { default: 'open' },
   CampaignUnsubscribe: { default: 'open' },

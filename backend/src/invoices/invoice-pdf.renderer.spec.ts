@@ -76,7 +76,7 @@ describe('PdfLibInvoiceRenderer', () => {
     const document = await PDFDocument.load(buffer);
     expect(document.getPageCount()).toBe(1);
     expect(document.getTitle()).toBe('INV-00001');
-    expect(document.getAuthor()).toBe('Itemize');
+    expect(document.getAuthor()).toBe('Itemize Studio');
     expect(document.catalog.lookup(PDFName.of('Lang'), PDFString).asString()).toBe('en-US');
     const resources = document.getPage(0).node.Resources();
     expect(resources).toBeDefined();
@@ -105,6 +105,34 @@ describe('PdfLibInvoiceRenderer', () => {
       for (const [, options] of embed.mock.calls) expect(options?.features).toMatchObject({ lnum: true });
     } finally {
       embed.mockRestore();
+    }
+  });
+
+  it.each(['invoice', 'estimate'] as const)('swaps the banner for one small line on a paid %s', async (kind) => {
+    const drawn: Array<[string, number | undefined]> = [];
+    const images = jest.spyOn(PDFPage.prototype, 'drawImage');
+    const drawText = PDFPage.prototype.drawText;
+    const spy = jest.spyOn(PDFPage.prototype, 'drawText').mockImplementation(function draw(this: PDFPage, value, options) {
+      drawn.push([value, options?.size]);
+      return drawText.call(this, value, options);
+    });
+    try {
+      await renderer.render({ ...snapshot(36), kind, settings: { paid_plan: true } });
+      const pages = drawn.filter(([value]) => value === 'Powered by Itemize');
+      expect(pages.length).toBeGreaterThan(1);
+      expect(pages.every(([, size]) => size !== undefined && size < 8)).toBe(true);
+      expect(drawn.some(([value]) => value === 'Powered by')).toBe(false);
+      // The business logo is the only picture left.
+      expect(images).toHaveBeenCalledTimes(1);
+
+      drawn.length = 0;
+      images.mockClear();
+      await renderer.render({ ...snapshot(), kind, settings: { paid_plan: false } });
+      expect(drawn.some(([value]) => value === 'Powered by')).toBe(true);
+      expect(images).toHaveBeenCalledTimes(3);
+    } finally {
+      spy.mockRestore();
+      images.mockRestore();
     }
   });
 

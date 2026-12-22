@@ -24,6 +24,7 @@ import {
   BrandedPublicPage,
   PublicPrivateLinkNotice,
 } from '@/components/public/BrandedPublicPage';
+import { BusinessLogo } from '@/components/BusinessLogo';
 import { Button } from '@/components/ui/button';
 import { CardContent } from '@/components/ui/card';
 import {
@@ -198,6 +199,10 @@ export default function PublicEstimatePage() {
                 </div>
               </div>
               <div className="col-span-2 min-w-0 sm:col-span-1">
+                <BusinessLogo
+                  src={data.business.logo_url}
+                  className="mb-3 block max-h-14 w-auto max-w-[220px] object-contain dark:rounded-md dark:bg-white dark:p-2"
+                />
                 <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{data.business.name}</h1>
                 {data.business.email && (
                   <a

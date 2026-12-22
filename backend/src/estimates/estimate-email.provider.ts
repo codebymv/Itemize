@@ -1,11 +1,14 @@
 import { Pool } from 'pg';
 import { PG_POOL } from '../database/database.module';
 import { DeliveryIdentity, DurableEmailError, sendDurableEmail } from '../common/durable-email';
+import { clientEmailSender } from '../common/client-email-sender';
 import { verifyEmailProviderResponse } from '../common/email-provider-receipt';
 import { Inject, Injectable } from '@nestjs/common';
 
 export type EstimateEmailMessage = {
   durableDelivery?: DeliveryIdentity;
+  /** The business the client knows. The address stays the app's own. */
+  fromName?: string | null;
   to: string;
   replyTo?: string;
   subject: string;
@@ -35,7 +38,7 @@ export class ResendEstimateEmailProvider implements EstimateEmailProvider {
     if (message.durableDelivery) {
       try {
         const result = await sendDurableEmail(this.pool, message.durableDelivery, message.idempotencyKey, {
-          from: process.env.EMAIL_FROM?.trim() || 'Itemize <noreply@itemize.cloud>',
+          from: clientEmailSender(message.fromName),
           to: [message.to], ...(message.replyTo ? { reply_to: message.replyTo } : {}),
           subject: message.subject, html: message.html, text: message.text,
         }, apiKey);
@@ -53,7 +56,7 @@ export class ResendEstimateEmailProvider implements EstimateEmailProvider {
         'Idempotency-Key': message.idempotencyKey,
       },
       body: JSON.stringify({
-        from: process.env.EMAIL_FROM?.trim() || 'Itemize <noreply@itemize.cloud>',
+        from: clientEmailSender(message.fromName),
         to: [message.to],
         ...(message.replyTo ? { reply_to: message.replyTo } : {}),
         subject: message.subject,

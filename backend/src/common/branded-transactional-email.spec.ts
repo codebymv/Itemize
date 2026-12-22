@@ -24,6 +24,30 @@ describe('brandedTransactionalEmail', () => {
     expect(html).not.toContain('bg-blue-600');
   });
 
+  const toClient = (logo?: { url: string; width: number | null; height: number | null }) => brandedTransactionalEmail({
+    assetOrigin: 'https://itemize.cloud', previewText: 'Ready', heading: 'Invoice INV-9', bodyHtml: '<p>Hi</p>',
+    sender: { name: 'Alder <Studio>', logo },
+  });
+
+  it('heads mail to a client with the business, and leaves Itemize one small line', () => {
+    const html = toClient();
+    expect(html).toContain('>Alder &lt;Studio&gt;</div>');
+    expect(html).not.toContain('cover.png');
+    expect(html).not.toContain('href="https://itemize.cloud"');
+    expect(html.match(/Itemize/g)).toHaveLength(2); // The security footer and the credit.
+    expect(html).toContain('Sent with Itemize</div>');
+  });
+
+  it.each([
+    [{ width: 1000, height: 200 }, 'width="220"'],
+    [{ width: 600, height: 600 }, 'width="60"'],
+    [{ width: 90, height: 30 }, 'width="90"'],
+    [{ width: null, height: null }, 'height="60"'],
+  ])('fits a logo of %j without stretching it, and names it for when pictures are blocked', (size, attribute) => {
+    const html = toClient({ url: 'https://api.example.test/a.png?x="', ...size });
+    expect(html).toContain(`<img src="https://api.example.test/a.png?x=&quot;" ${attribute} alt="Alder &lt;Studio&gt;"`);
+  });
+
   it('renders one unbadged response heading with the Itemize CTA', () => {
     const accepted = brandedTransactionalEmail({
       assetOrigin: 'https://itemize.cloud',
