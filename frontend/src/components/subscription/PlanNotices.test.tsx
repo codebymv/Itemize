@@ -1,0 +1,125 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter, useLocation } from 'react-router-dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { LaunchContext, projectAccess } from '@/contexts/launch-access';
+import { useClientEmail } from '@/hooks/useClientEmail';
+import { requestPlanPrompt } from '@/services/planPrompt';
+import { PaymentFailedNotice, ReadOnlyNotice } from './BillingNotice';
+import { PlanPromptDialog } from './PlanPromptDialog';
+
+const state = vi.hoisted(() => ({
+  isSubscribed: false, isTrialing: false, isPastDue: false, isLapsed: false, canManageBilling: false,
+  subscription: null as { status: string; graceEndsAt?: string | null } | null,
+}));
+const openBillingPortal = vi.hoisted(() => vi.fn());
+vi.mock('@/contexts/SubscriptionContext', () => ({
+  useSubscriptionState: () => state,
+  useSubscriptionFeatures: () => ({ openBillingPortal }),
+}));
+
+const LAUNCH_SET = ['crm', 'estimates', 'invoices'];
+const Where = () => <output>{useLocation().pathname + useLocation().search}</output>;
+const show = (ui: React.ReactNode, keys: string[] = [...LAUNCH_SET, 'checkout']) => render(
+  <LaunchContext.Provider value={projectAccess(keys)}>
+    <MemoryRouter initialEntries={['/estimates']}>{ui}<Where /></MemoryRouter>
+  </LaunchContext.Provider>,
+);
+
+beforeEach(() => {
+  openBillingPortal.mockReset().mockResolvedValue(undefined);
+  Object.assign(state, {
+    isSubscribed: false, isTrialing: false, isPastDue: false, isLapsed: false, canManageBilling: false, subscription: null,
+  });
+});
+
+describe('PaymentFailedNotice', () => {
+  it('gives the owner the date and opens the card page directly', () => {
+    Object.assign(state, {
+      isSubscribed: true, isPastDue: true, canManageBilling: true,
+      subscription: { status: 'past_due', graceEndsAt: '2027-01-08T12:00:00Z' },
+    });
+    show(<PaymentFailedNotice />);
+    expect(screen.getByRole('status', { name: 'Payment status' })).toHaveTextContent('Update your card by Jan 8, 2027 to keep your plan.');
+    fireEvent.click(screen.getByRole('button', { name: 'Update card' }));
+    expect(openBillingPortal).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells anyone else who can fix it, without a button that would be refused', () => {
+    Object.assign(state, { isPastDue: true, isLapsed: true, subscription: { status: 'unpaid' } });
+    show(<PaymentFailedNotice />);
+    expect(screen.getByRole('status', { name: 'Payment status' })).toHaveTextContent('Ask the workspace owner to update the card to make changes again.');
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('stays away from a plan in good standing', () => {
+    Object.assign(state, { isSubscribed: true, subscription: { status: 'active' } });
+    show(<PaymentFailedNotice />);
+    expect(screen.queryByRole('status', { name: 'Payment status' })).not.toBeInTheDocument();
+  });
+});
+
+describe('ReadOnlyNotice', () => {
+  it('says what still works after a trial and leads to the plans', () => {
+    Object.assign(state, { isLapsed: true, subscription: { status: 'trialing' } });
+    show(<ReadOnlyNotice />);
+    expect(screen.getByRole('status', { name: 'Plan status' })).toHaveTextContent('Your trial has ended. You can open and export everything here.');
+    fireEvent.click(screen.getByRole('button', { name: 'See plans' }));
+    expect(screen.getByText('/settings?section=plans')).toBeInTheDocument();
+  });
+
+  it('leaves an unpaid plan to the payment notice', () => {
+    Object.assign(state, { isLapsed: true, isPastDue: true, subscription: { status: 'past_due' } });
+    show(<ReadOnlyNotice />);
+    expect(screen.queryByRole('status', { name: 'Plan status' })).not.toBeInTheDocument();
+  });
+});
+
+function SendButton({ send }: { send: () => void }) {
+  const { offered, guard } = useClientEmail('estimateDelivery');
+  return offered ? <button type="button" onClick={() => guard(send)}>Send</button> : null;
+}
+
+describe('PlanPromptDialog', () => {
+  it('explains the plan instead of sending while a card is the one thing missing', () => {
+    const send = vi.fn();
+    Object.assign(state, { isSubscribed: true, isTrialing: true, subscription: { status: 'trialing' } });
+    show(<><SendButton send={send} /><PlanPromptDialog /></>, [...LAUNCH_SET, 'checkout', 'estimateDelivery:card']);
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(send).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog', { name: 'Emailing clients starts with a paid plan' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'See plans' }));
+    expect(screen.getByText('/settings?section=plans')).toBeInTheDocument();
+  });
+
+  it('sends at once when the workspace can, and shows nothing when it is not sold', () => {
+    const send = vi.fn();
+    const { unmount } = show(<SendButton send={send} />, [...LAUNCH_SET, 'estimateDelivery']);
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(send).toHaveBeenCalledTimes(1);
+    unmount();
+    show(<SendButton send={send} />);
+    expect(screen.queryByRole('button', { name: 'Send' })).not.toBeInTheDocument();
+  });
+
+  it('does not sell a plan to someone who has just bought one', () => {
+    Object.assign(state, { isSubscribed: true, subscription: { status: 'active' } });
+    show(<PlanPromptDialog />);
+    act(() => requestPlanPrompt('email'));
+    expect(screen.getByRole('dialog', { name: 'Almost ready' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'See plans' })).not.toBeInTheDocument();
+  });
+
+  it('explains a refused change after a trial, and sends an unpaid plan to its card', () => {
+    Object.assign(state, { isLapsed: true, subscription: { status: 'trialing' } });
+    const { unmount } = show(<PlanPromptDialog />);
+    act(() => requestPlanPrompt('changes'));
+    expect(screen.getByRole('dialog', { name: 'Your trial has ended' })).toHaveTextContent('You can still open and export everything.');
+    unmount();
+
+    Object.assign(state, { isPastDue: true, canManageBilling: true, subscription: { status: 'past_due' } });
+    show(<PlanPromptDialog />);
+    act(() => requestPlanPrompt('changes'));
+    fireEvent.click(screen.getByRole('button', { name: 'Update card' }));
+    expect(openBillingPortal).toHaveBeenCalledTimes(1);
+  });
+});

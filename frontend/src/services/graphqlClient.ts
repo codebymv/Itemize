@@ -1,4 +1,5 @@
 import { fetchCsrfToken, getApiUrl, refreshAuthenticatedSession } from '@/lib/api';
+import { requestPlanPrompt } from './planPrompt';
 
 type GraphqlErrorPayload = {
   message?: string;
@@ -154,7 +155,13 @@ export const graphqlMutationRequest = async <TData, TVariables extends object>(
   organizationId?: number,
 ): Promise<TData> => {
   const csrfToken = await fetchCsrfToken();
-  return runGraphqlRequest(query, variables, organizationId, csrfToken);
+  try {
+    return await runGraphqlRequest<TData, TVariables>(query, variables, organizationId, csrfToken);
+  } catch (error) {
+    // Records stay readable after a plan ends, so a change can be tried and refused on any page.
+    if (error instanceof GraphqlRequestError && error.reason === 'SUBSCRIPTION_REQUIRED') requestPlanPrompt('changes');
+    throw error;
+  }
 };
 
 export const graphqlPublicRequest = async <TData, TVariables extends object>(

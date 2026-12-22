@@ -70,7 +70,7 @@ export function getNotificationIconKind(
   const { eventType, entityType } = notification;
 
   if (eventType === 'account.welcome') return 'itemize';
-  if (eventType === 'subscription.plan_changed') return 'subscription';
+  if (eventType.startsWith('subscription.')) return 'subscription';
   if (eventType === 'invoice.paid') return 'paid';
   if (eventType === 'payment.refunded') return 'refunded';
   if (eventType === 'communication.delivery_failed') return 'communication-failed';

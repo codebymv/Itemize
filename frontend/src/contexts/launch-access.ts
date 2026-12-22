@@ -12,6 +12,12 @@ export type LaunchAccess = {
   allows: (href: string) => boolean;
   /** True when the route's tool is switched on for this workspace and only a card on file is missing. */
   needsCard: (href: string) => boolean;
+  /** True when only a card on file is missing for the named tool. */
+  waiting: (name: string) => boolean;
+  /** True when a workspace that buys `plan` gets the named tool, whether or not it has it now. */
+  sold: (name: string, plan: 'starter' | 'unlimited') => boolean;
+  /** Plans can be bought here, but only by the workspace owner. */
+  ownerBuys: boolean;
   loading: boolean;
   error: boolean;
   /** The workspace is unrestricted and the app behaves as it always has. */
@@ -122,17 +128,28 @@ export function projectAccess(
     if (!rule) return false;
     return typeof rule === 'string' ? waiting(rule) : rule.some(waiting);
   };
+  // `name:studio` marks a tool that comes with Studio and no smaller plan.
+  const sold = (name: string, plan: 'starter' | 'unlimited') => {
+    const withStudio = offered.has(`${name}:studio`);
+    return withStudio ? plan === 'unlimited' : has(name) || waiting(name);
+  };
   // Until the projection is known the preferred page decides: its boundary shows the wait or the retry.
   const home = (preferred: string) => (loading || error || allows(preferred)
     ? preferred
     : LANDINGS.find(allows) ?? '/settings');
-  return { has, allows, needsCard, loading, error, legacy, invited: offered.has('invited'), home, retry };
+  return {
+    has, allows, needsCard, waiting, sold, ownerBuys: offered.has('checkout:owner'),
+    loading, error, legacy, invited: offered.has('invited'), home, retry,
+  };
 }
 
 const everything: LaunchAccess = {
   has: () => true,
   allows: () => true,
   needsCard: () => false,
+  waiting: () => false,
+  sold: () => true,
+  ownerBuys: false,
   loading: false,
   error: false,
   legacy: true,

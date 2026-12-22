@@ -22,7 +22,14 @@ export type LaunchOrganization = {
   enrollments: LaunchEnrollment[];
 };
 
-export type LaunchPilot = { capability: string; open: boolean; ready: boolean; needsCard: boolean };
+export type LaunchPilot = {
+  capability: string;
+  /** Anyone can open it by buying a plan. */
+  selfServe: boolean;
+  open: boolean;
+  ready: boolean;
+  needsCard: boolean;
+};
 
 export type LaunchEnvironment = {
   signupMode: string;
@@ -43,7 +50,7 @@ export const getLaunchEnvironment = async (): Promise<LaunchEnvironment> => {
     `query AdminLaunchEnvironment {
       adminLaunchEnvironment {
         signupMode preserving defaultSet disabled operatorAvailable visitorAssistant canApprove
-        pilots { capability open ready needsCard }
+        pilots { capability selfServe open ready needsCard }
       }
     }`, {},
   );

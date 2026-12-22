@@ -52,6 +52,7 @@ describe('billing GraphQL adapter', () => {
           trialEndAcknowledgedAt: null,
           cancelAtPeriodEnd: false,
           canceledAt: null,
+          graceEndsAt: null,
         },
       })
       .mockResolvedValueOnce({
@@ -162,6 +163,7 @@ describe('billing GraphQL adapter', () => {
           trialEndAcknowledgedAt: null,
           cancelAtPeriodEnd: false,
           canceledAt: null,
+          graceEndsAt: null,
         },
       });
 

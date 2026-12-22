@@ -7,7 +7,8 @@ import {
   Building2,
   User,
 } from "lucide-react";
-import { useSubscriptionState } from "@/contexts/SubscriptionContext";
+import { useSubscriptionState, type Subscription } from "@/contexts/SubscriptionContext";
+import { formatBillingDate } from "@/lib/billingDate";
 import { Plan, PLAN_METADATA, PLAN_PRICING } from "@/lib/subscription";
 import { Spinner } from "@/components/ui/Spinner";
 import { Button } from "@/components/ui/button";
@@ -20,8 +21,34 @@ const PLAN_ICONS = {
   pro: Building2,
 };
 
+/** One sentence on where the plan stands, and a badge when it needs attention. */
+function describeStanding(
+  subscription: Subscription | null,
+  { isTrialing, isLapsed, isPastDue }: { isTrialing: boolean; isLapsed: boolean; isPastDue: boolean },
+): { badge?: string; text: string } | null {
+  if (!subscription) return null;
+  if (isPastDue) {
+    const graceEnds = isLapsed ? null : formatBillingDate(subscription.graceEndsAt);
+    return {
+      badge: "Payment failed",
+      text: graceEnds
+        ? `Your last payment didn't go through. Update your card by ${graceEnds} to keep your plan.`
+        : "Your last payment didn't go through. Update your card to turn your plan back on.",
+    };
+  }
+  if (subscription.status === "trialing") {
+    const ends = formatBillingDate(subscription.trial?.endsAt);
+    if (isTrialing) return { badge: "Trial active", text: `Trial ends on ${ends}` };
+    return { badge: "Trial ended", text: ends ? `Your trial ended on ${ends}. Nothing was deleted.` : "Nothing was deleted." };
+  }
+  if (isLapsed) return { badge: "Plan ended", text: "Your plan has ended. Nothing was deleted." };
+  const periodEnd = formatBillingDate(subscription.currentPeriod?.end);
+  if (!periodEnd || subscription.status === "none") return null;
+  return { text: `${subscription.cancelAtPeriodEnd ? "Access ends on" : "Renews on"} ${periodEnd}` };
+}
+
 export function SubscriptionStatus() {
-  const { subscription, planName, isLoading } = useSubscriptionState();
+  const { subscription, planName, isLoading, isTrialing, isLapsed, isPastDue } = useSubscriptionState();
   const manage = useManageSubscription();
 
   if (isLoading) {
@@ -38,32 +65,7 @@ export function SubscriptionStatus() {
   const planPricing = PLAN_PRICING[currentPlan] || PLAN_PRICING.free;
   const PlanIcon = PLAN_ICONS[currentPlan] || User;
 
-  // Calculate renewal date
-  const getRenewalDate = () => {
-    if (
-      !subscription ||
-      subscription.status === "canceled" ||
-      subscription.status === "unpaid"
-    ) {
-      return null;
-    }
-
-    if (subscription.currentPeriod?.end) {
-      try {
-        const renewalDate = new Date(subscription.currentPeriod.end);
-        return renewalDate.toLocaleDateString("en-US", {
-          month: "short",
-          day: "numeric",
-          year: "numeric",
-        });
-      } catch {
-        return null;
-      }
-    }
-    return null;
-  };
-
-  const renewalDate = getRenewalDate();
+  const standing = describeStanding(subscription, { isTrialing, isLapsed, isPastDue });
 
   return (
     <div className="space-y-4">
@@ -96,31 +98,20 @@ export function SubscriptionStatus() {
               className="min-h-11 text-icon-accent"
             >
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-              {manage.opening ? "Opening billing…" : "Manage"}
+              {manage.opening ? "Opening billing…" : "Manage billing"}
             </Button>
           )}
         </div>
       </div>
 
-      {(renewalDate ||
-        subscription?.status === "trialing" ||
-        subscription?.status === "past_due") && (
-        <div className="space-y-1">
-          {renewalDate && (
-            <div className="text-xs text-muted-foreground">
-              {subscription?.cancelAtPeriodEnd ? "Access ends on" : subscription?.status === "trialing" ? "Trial ends on" : "Renews on"} {renewalDate}
-            </div>
-          )}
-          {subscription?.status === "trialing" && (
-            <Badge variant="outline" className="mt-2">
-              Trial Active
+      {standing && (
+        <div className="space-y-2">
+          {standing.badge && (
+            <Badge variant={isPastDue ? "destructive" : "outline"}>
+              {standing.badge}
             </Badge>
           )}
-          {subscription?.status === "past_due" && (
-            <Badge variant="destructive" className="mt-2">
-              Payment Required
-            </Badge>
-          )}
+          <p className="text-xs text-muted-foreground">{standing.text}</p>
         </div>
       )}
     </div>

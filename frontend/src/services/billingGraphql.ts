@@ -36,6 +36,7 @@ export type GraphqlBillingStatus = {
   trialEndAcknowledgedAt: string | null;
   cancelAtPeriodEnd: boolean;
   canceledAt: string | null;
+  graceEndsAt: string | null;
 };
 
 type GraphqlUsageStats = {
@@ -58,7 +59,7 @@ export const billingStatusFields = `
   stripeCustomerId stripeSubscriptionId emailsUsed emailsLimit smsUsed smsLimit
   apiCallsUsed apiCallsLimit contactsLimit usersLimit workflowsLimit
   landingPagesLimit formsLimit calendarsLimit trialStartedAt trialEligible trialEndsAt
-  trialEndAcknowledgedAt cancelAtPeriodEnd canceledAt
+  trialEndAcknowledgedAt cancelAtPeriodEnd canceledAt graceEndsAt
 `;
 
 const billingStatusQuery = `
@@ -145,6 +146,7 @@ export const mapBillingStatus = (status: GraphqlBillingStatus): BillingStatus =>
   trial_end_acknowledged_at: status.trialEndAcknowledgedAt,
   cancel_at_period_end: status.cancelAtPeriodEnd,
   canceled_at: status.canceledAt,
+  grace_ends_at: status.graceEndsAt,
 });
 
 const usageLimit = (limit: number): number | 'unlimited' =>

@@ -7,6 +7,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useStableMutationKey } from '@/hooks/useStableMutationKey';
 import { useSingleFlightAction } from '@/hooks/useSingleFlightAction';
 import { toastMessages } from '@/constants/toastMessages';
+import { emailLimitMessage } from '@/lib/clientEmailError';
 import {
   createInvoice,
   updateInvoice,
@@ -191,7 +192,7 @@ export function useInvoiceSave({
         navigate('/invoices');
       } catch (error: unknown) {
         releaseInvoiceSend();
-        const errorMessage = getApiErrorMessage(error, toastMessages.failedToSend('invoice'));
+        const errorMessage = emailLimitMessage(error) ?? getApiErrorMessage(error, toastMessages.failedToSend('invoice'));
         toast({ title: 'Error', description: errorMessage, variant: 'destructive' });
       }
     });

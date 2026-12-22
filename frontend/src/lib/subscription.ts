@@ -54,8 +54,8 @@ export const PLAN_METADATA: Record<Plan, {
     starter: {
         name: 'Solo',
         displayName: 'Solo',
-        tagline: 'For freelancers needing signature, invoicing, and organization tools',
-        description: 'Contacts, invoices, signatures, and the full workspace.',
+        tagline: 'For freelancers who send estimates and invoices',
+        description: 'Contacts, estimates, invoices, and the workspace.',
         icon: 'zap',
         color: 'text-icon-accent',
         bgColor: 'bg-theme-tint',
@@ -65,7 +65,7 @@ export const PLAN_METADATA: Record<Plan, {
         name: 'Studio',
         displayName: 'Studio',
         tagline: 'For small studios that need a team and higher limits',
-        description: 'Higher limits, automations, signatures, and collaborators.',
+        description: 'Everything in Solo, with a team and higher limits.',
         icon: 'crown',
         color: 'text-indigo-600',
         bgColor: 'bg-indigo-50',
@@ -423,3 +423,6 @@ export function getUsagePercentage(used: number, limit: number | 'unlimited'): n
 }
 
 export const EMAIL_ALLOWANCE_DESCRIPTION = 'Campaign and contact emails count once when queued; workflow emails count when delivery starts. The allowance resets each month at 00:00 UTC. System notifications are excluded; retries never consume additional allowance.';
+
+/** The same allowance for a workspace whose emails to clients are its estimates and invoices. */
+export const CLIENT_EMAIL_ALLOWANCE_DESCRIPTION = 'Each estimate or invoice you email counts once, plus one for every CC. The allowance resets each month at 00:00 UTC. Retries never count again.';

@@ -3,11 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const openBillingPortal = vi.fn();
 const toast = vi.fn();
-let subscription: { status: string } | null = { status: 'active' };
-let planName = 'Solo';
+let canManageBilling = true;
 
 vi.mock('@/contexts/SubscriptionContext', () => ({
-  useSubscriptionState: () => ({ subscription, planName }),
+  useSubscriptionState: () => ({ canManageBilling }),
   useSubscriptionFeatures: () => ({ openBillingPortal }),
 }));
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast }) }));
@@ -20,16 +19,12 @@ describe('ManageSubscriptionAction', () => {
   beforeEach(() => {
     openBillingPortal.mockReset();
     toast.mockReset();
-    subscription = { status: 'active' };
-    planName = 'Solo';
+    canManageBilling = true;
   });
 
-  it('is available only for a live paid plan', () => {
+  it('is available only to someone who can open the billing portal', () => {
     expect(renderHook(() => useManageSubscription()).result.current.available).toBe(true);
-    subscription = { status: 'trialing' };
-    expect(renderHook(() => useManageSubscription()).result.current.available).toBe(false);
-    subscription = { status: 'active' };
-    planName = 'Free';
+    canManageBilling = false;
     expect(renderHook(() => useManageSubscription()).result.current.available).toBe(false);
   });
 

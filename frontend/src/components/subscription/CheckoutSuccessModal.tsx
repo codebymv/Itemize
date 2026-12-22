@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CheckCircle, Clock, ArrowRight, Loader2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Dialog } from "@/components/ui/dialog";
@@ -6,6 +6,8 @@ import { ModalBody, ModalContent, ModalFooter, ModalHeader } from "@/components/
 import { Button } from "@/components/ui/button";
 import { billingApi, BillingStatus } from "@/services/billingApi";
 import { PLAN_METADATA, type Plan } from "@/lib/subscription";
+import { useLaunch } from "@/contexts/launch-access";
+import { offeredFeatures } from "./plan-features";
 
 interface CheckoutSuccessModalProps {
   open: boolean;
@@ -26,6 +28,9 @@ export function CheckoutSuccessModal({
   onConfirmed,
 }: CheckoutSuccessModalProps) {
   const navigate = useNavigate();
+  const access = useLaunch();
+  const refreshAccess = useRef(access.retry);
+  refreshAccess.current = access.retry;
   const [billing, setBilling] = useState<BillingStatus | null>(null);
   const [confirmationState, setConfirmationState] = useState<
     "checking" | "confirmed" | "delayed"
@@ -51,6 +56,8 @@ export function CheckoutSuccessModal({
       ) {
         setBilling(response.data);
         setConfirmationState("confirmed");
+        // The plan opens tools, such as emailing clients. Show them without a reload.
+        refreshAccess.current();
         await onConfirmed?.();
         return;
       }
@@ -84,24 +91,7 @@ export function CheckoutSuccessModal({
       })
     : null;
 
-  const PLAN_HIGHLIGHTS: Record<string, string[]> = {
-    starter: [
-      "Contacts and pipelines",
-      "Invoices and e-signatures",
-      "Inbox, forms, and landing pages",
-      "Full workspace included",
-    ],
-    unlimited: [
-      "Everything in Solo",
-      "Unlimited e-signatures",
-      "Automations",
-      "Room for a studio team",
-    ],
-    pro: ["Everything in Studio", "Legacy agency features"],
-    free: ["Basic access"],
-  };
-
-  const highlights = PLAN_HIGHLIGHTS[planId] || PLAN_HIGHLIGHTS.starter;
+  const highlights = offeredFeatures(planId, access);
 
   return (
     <Dialog

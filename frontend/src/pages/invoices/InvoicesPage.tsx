@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useLaunch } from '@/contexts/launch-access';
+import { useClientEmail } from '@/hooks/useClientEmail';
+import { emailLimitMessage } from '@/lib/clientEmailError';
 import { formatCalendarDate } from '@/lib/calendar-date';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -150,7 +152,7 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
     
     // What this workspace is offered decides which invoice actions are drawn.
     const access = useLaunch();
-    const sendOffered = access.has('invoiceDelivery');
+    const { offered: sendOffered, guard: guardSend } = useClientEmail('invoiceDelivery');
     const linkOffered = access.has('connect');
     const recurringOffered = access.has('recurring');
     const paymentsOffered = access.has('manualPayments');
@@ -274,7 +276,7 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
             fetchInvoices();
         } catch (error: unknown) {
             releaseInvoiceSend();
-            const errorMessage = getApiErrorMessage(error, 'Failed to send invoice');
+            const errorMessage = emailLimitMessage(error) ?? getApiErrorMessage(error, 'Failed to send invoice');
             toast({ title: 'Error', description: errorMessage, variant: 'destructive' });
         } finally {
             setSending(false);
@@ -720,12 +722,12 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                                                                     <Pencil className="h-4 w-4 mr-2" />Edit
                                                                 </DropdownMenuItem>
                                                                 {sendOffered && invoice.status === 'draft' && (
-                                                                    <DropdownMenuItem onClick={() => handleOpenSendModal(invoice, false)} className="group/menu">
+                                                                    <DropdownMenuItem onClick={() => guardSend(() => void handleOpenSendModal(invoice, false))} className="group/menu">
                                                                         <Send className="h-4 w-4 mr-2" />Send
                                                                     </DropdownMenuItem>
                                                                 )}
                                                                 {sendOffered && ['sent', 'viewed', 'partial', 'overdue'].includes(invoice.status) && (
-                                                                    <DropdownMenuItem onClick={() => handleOpenSendModal(invoice, true)} className="group/menu">
+                                                                    <DropdownMenuItem onClick={() => guardSend(() => void handleOpenSendModal(invoice, true))} className="group/menu">
                                                                         <RefreshCw className="h-4 w-4 mr-2" />Resend
                                                                     </DropdownMenuItem>
                                                                 )}
@@ -857,7 +859,7 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                                                             className="text-xs sm:text-sm"
                                                             onClick={(e) => {
                                                                 e.stopPropagation();
-                                                                handleOpenSendModal(invoice, false);
+                                                                guardSend(() => void handleOpenSendModal(invoice, false));
                                                             }}
                                                         >
                                                             <Send className="h-3.5 w-3.5 md:h-4 md:w-4" />
@@ -870,7 +872,7 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                                                             className="text-xs sm:text-sm"
                                                             onClick={(e) => {
                                                                 e.stopPropagation();
-                                                                handleOpenSendModal(invoice, true);
+                                                                guardSend(() => void handleOpenSendModal(invoice, true));
                                                             }}
                                                         >
                                                             <RefreshCw className="h-3.5 w-3.5 md:h-4 md:w-4" />

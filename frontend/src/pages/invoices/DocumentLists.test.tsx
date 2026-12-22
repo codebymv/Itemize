@@ -18,7 +18,7 @@ vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: fixture.toast })
 vi.mock('@/hooks/useOrganization', () => ({
     useOrganization: () => ({ organizationId: fixture.org, isLoading: false, error: null }),
 }));
-vi.mock('@/contexts/launch-access', () => ({ useLaunch: () => ({ has: () => false }) }));
+vi.mock('@/contexts/launch-access', () => ({ useLaunch: () => ({ has: () => false, waiting: () => false }) }));
 vi.mock('@/hooks/useOnboardingTrigger', () => ({
     useOnboardingTrigger: () => ({}),
     useRouteOnboarding: () => ({ featureKey: 'invoices' }),

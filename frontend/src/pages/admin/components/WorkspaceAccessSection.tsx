@@ -143,6 +143,7 @@ function WorkspaceAccessSection() {
     if (!environment) return <LoadingState kind="section" message="Loading workspace access" className="h-64" />;
 
     const openPilots = environment.pilots.filter((pilot) => pilot.open).map((pilot) => pilot.capability);
+    const sold = environment.pilots.filter((pilot) => pilot.selfServe).map((pilot) => pilot.capability);
     const reasonReady = Array.from(reason.trim()).length >= MIN_REASON;
 
     return (
@@ -162,6 +163,8 @@ function WorkspaceAccessSection() {
                         <dd>{environment.signupMode === 'open' ? 'Open to anyone' : 'By invitation'}</dd>
                         <dt className="text-muted-foreground">Every new workspace starts with</dt>
                         <dd>{environment.preserving ? 'Everything' : names(environment.defaultSet)}</dd>
+                        <dt className="text-muted-foreground">Sold with a plan, no approval</dt>
+                        <dd>{names(sold)}</dd>
                         <dt className="text-muted-foreground">Open for enrollment</dt>
                         <dd>{names(openPilots)}</dd>
                         <dt className="text-muted-foreground">Operator</dt>

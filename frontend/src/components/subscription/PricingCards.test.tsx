@@ -61,7 +61,7 @@ describe('PricingCards', () => {
     );
 
     expect(
-      screen.getByText('Subscriptions are managed securely through Stripe.'),
+      screen.getByText(/Payments are handled by Stripe\. Cancel anytime and keep your plan until the end of the period you paid for\./),
     ).toBeInTheDocument();
   });
 
@@ -137,6 +137,33 @@ describe('PricingCards', () => {
     expect(screen.getByText('3 seats per organization')).toBeInTheDocument();
     expect(screen.getByText('1,000 metered emails per month')).toBeInTheDocument();
     expect(screen.queryByText('5 workflows, 10 forms and 10 pages')).not.toBeInTheDocument();
+  });
+
+  it('promises what each plan adds before it is bought, and nothing a smaller plan leaves out', () => {
+    render(
+      <LaunchContext.Provider value={projectAccess([
+        ...LAUNCH_SET, 'invited', 'checkout', 'estimateDelivery:card', 'invoiceDelivery:card', 'team:studio',
+      ])}>
+        <PricingCards variant="dashboard" currentPlan="free" showYearlyToggle={false} />
+      </LaunchContext.Provider>,
+    );
+
+    expect(screen.getByText('Email estimates and invoices to clients')).toBeInTheDocument();
+    expect(screen.getByText('1,000 metered emails per month')).toBeInTheDocument();
+    expect(screen.getByText('25,000 contacts and 10 seats per organization')).toBeInTheDocument();
+    expect(screen.queryByText('3 seats per organization')).not.toBeInTheDocument();
+    expect(screen.queryByText(/signature/i)).not.toBeInTheDocument();
+  });
+
+  it('sends a member to the workspace owner', () => {
+    render(
+      <LaunchContext.Provider value={projectAccess([...LAUNCH_SET, 'invited', 'checkout:owner'])}>
+        <PricingCards variant="dashboard" currentPlan="free" starterTrialEligible showYearlyToggle={false} />
+      </LaunchContext.Provider>,
+    );
+
+    expect(screen.getAllByText('Ask the workspace owner to change the plan.')).toHaveLength(2);
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
   it('replaces the plan actions with a plain note for a user who has not been invited', () => {

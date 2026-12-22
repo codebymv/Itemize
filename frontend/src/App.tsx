@@ -15,8 +15,9 @@ import { AuthProvider, useAuthState } from "@/contexts/AuthContext";
 import { AISuggestProvider } from "@/contexts/AISuggestContext";
 import { SubscriptionProvider, useSubscriptionFeatures, useSubscriptionState } from "@/contexts/SubscriptionContext";
 import { UpgradePromptCard } from "@/components/subscription/UpgradeCTA";
+import { ReadOnlyNotice } from "@/components/subscription/BillingNotice";
 import { type Plan } from "@/lib/subscription";
-import { hasPlanAccess } from "@/lib/entitlements";
+import { planGate } from "@/lib/entitlements";
 import { initializeUserPreferences, preferredHomePath } from "@/lib/userPreferences";
 import { isAvailablePlansLocation } from "@/lib/settingsNavigation";
 import { OnboardingProvider } from "@/contexts/OnboardingContext";
@@ -232,9 +233,9 @@ const PublicLayout = ({ children }: { children: React.ReactNode }) => {
 };
 
 // App shell layout for authenticated users (with sidebar)
-const AuthenticatedLayout = ({ children }: { children: React.ReactNode }) => {
+const AuthenticatedLayout = ({ children, notice }: { children: React.ReactNode; notice?: React.ReactNode }) => {
   return (
-    <AppShell>
+    <AppShell notice={notice}>
       <WorkspaceBoundary>{children}</WorkspaceBoundary>
     </AppShell>
   );
@@ -247,7 +248,8 @@ const DashboardPage = () => {
 };
 
 const EntitledRoute = ({ requiredPlan = 'starter' }: { requiredPlan?: Plan }) => {
-  const { subscription, isLoading, isSubscribed, tierLevel, planName, error } = useSubscriptionState();
+  const { subscription, isLoading, isSubscribed, isLapsed, tierLevel, planName, error } = useSubscriptionState();
+  const { pathname } = useLocation();
   const { refreshSubscription } = useSubscriptionFeatures();
 
   if (isLoading) {
@@ -270,7 +272,9 @@ const EntitledRoute = ({ requiredPlan = 'starter' }: { requiredPlan?: Plan }) =>
     );
   }
 
-  if (!subscription || !hasPlanAccess(isSubscribed, tierLevel, requiredPlan)) {
+  const gate = planGate({ isSubscribed, isLapsed, tierLevel }, requiredPlan, pathname);
+
+  if (!subscription || gate === 'closed') {
     return (
       <AuthenticatedLayout>
         <PageLayout title="UPGRADE" icon={<Crown className="h-5 w-5 shrink-0 text-icon-accent" />} frame="flush">
@@ -278,8 +282,10 @@ const EntitledRoute = ({ requiredPlan = 'starter' }: { requiredPlan?: Plan }) =>
             <UpgradePromptCard
               requiredPlan={requiredPlan}
               currentPlan={(planName as Plan | null) ?? 'free'}
-              title="Unlock Itemize business tools"
-              description="Upgrade for clients, documents, billing, and delivery."
+              title={isLapsed ? 'Choose a plan to add something new' : 'Unlock Itemize business tools'}
+              description={isLapsed
+                ? 'Your existing clients, estimates and invoices stay open. Adding to them needs a plan.'
+                : 'Upgrade for clients, estimates, invoices, and payment records.'}
               className="w-full bg-background"
             />
           </div>
@@ -288,7 +294,7 @@ const EntitledRoute = ({ requiredPlan = 'starter' }: { requiredPlan?: Plan }) =>
     );
   }
 
-  return <AuthenticatedLayout><Outlet /></AuthenticatedLayout>;
+  return <AuthenticatedLayout notice={gate === 'readOnly' ? <ReadOnlyNotice /> : undefined}><Outlet /></AuthenticatedLayout>;
 };
 
 const AppOrPublicLayout = ({ children }: { children: React.ReactNode }) => {

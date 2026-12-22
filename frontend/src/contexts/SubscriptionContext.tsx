@@ -47,6 +47,10 @@ export interface Subscription {
     isActive: boolean;
   } | null;
   cancelAtPeriodEnd?: boolean;
+  /** Set after a failed payment: paid tools keep working until then. */
+  graceEndsAt?: string | null;
+  /** The organization has bought a plan before, so there is a billing portal to open. */
+  hasBillingAccount?: boolean;
   features?: Record<string, boolean>;
   limits?: Record<string, number>;
 }
@@ -83,6 +87,8 @@ const getErrorMessage = (error: unknown, fallback: string): string => {
   return error instanceof Error ? error.message : fallback;
 };
 
+const isFuture = (value: string | null | undefined): boolean => Boolean(value) && new Date(value!).getTime() > Date.now();
+
 const toLegacySubscription = (status: BillingStatus): Subscription => ({
   hasSubscription: !!status.stripe_subscription_id,
   status: toSubscriptionStatus(status.subscription_status),
@@ -99,9 +105,11 @@ const toLegacySubscription = (status: BillingStatus): Subscription => ({
   trial: status.trial_ends_at ? {
     startsAt: status.trial_started_at,
     endsAt: status.trial_ends_at,
-    isActive: status.subscription_status === 'trialing',
+    isActive: status.subscription_status === 'trialing' && isFuture(status.trial_ends_at),
   } : null,
   cancelAtPeriodEnd: status.cancel_at_period_end,
+  graceEndsAt: status.grace_ends_at,
+  hasBillingAccount: Boolean(status.stripe_customer_id),
   features: {},
   limits: {
     emails: status.emails_limit,
@@ -124,7 +132,12 @@ interface SubscriptionStateContextType {
   // Computed values
   isSubscribed: boolean;
   isTrialing: boolean;
+  /** The last payment failed and has not been made good. */
   isPastDue: boolean;
+  /** Had a trial or a plan and no longer does. Records stay readable, changes need a plan. */
+  isLapsed: boolean;
+  /** This member can open the Stripe billing portal. */
+  canManageBilling: boolean;
   tierLevel: number;
   planName: string | null;
 }
@@ -174,7 +187,7 @@ interface SubscriptionProviderProps {
 
 export function SubscriptionProvider({ children, isAuthenticated = false }: SubscriptionProviderProps) {
   const { pathname } = useLocation();
-  const { organizationId } = useOrganizationContext();
+  const { organization, organizationId } = useOrganizationContext();
   const queryClient = useQueryClient();
   const skipFetch = isPublicAuthSkipPath(pathname);
   const bootstrapEnabled = !skipFetch && isAuthenticated && organizationId !== null;
@@ -200,11 +213,14 @@ export function SubscriptionProvider({ children, isAuthenticated = false }: Subs
   }, [bootstrapEnabled, refetchBootstrap]);
 
   // Computed values
-  const isTrialing = subscription?.status === 'trialing'
-    && Boolean(subscription.trial?.endsAt)
-    && new Date(subscription.trial!.endsAt).getTime() > Date.now();
-  const isSubscribed = Boolean(subscription?.tierLevel && (subscription?.status === 'active' || isTrialing));
-  const isPastDue = subscription?.status === 'past_due';
+  const isTrialing = subscription?.status === 'trialing' && isFuture(subscription.trial?.endsAt);
+  const inPaymentGrace = subscription?.status === 'past_due' && isFuture(subscription.graceEndsAt);
+  const isSubscribed = Boolean(subscription?.tierLevel && (subscription?.status === 'active' || isTrialing || inPaymentGrace));
+  const isPastDue = subscription?.status === 'past_due' || subscription?.status === 'unpaid';
+  const isLapsed = Boolean(subscription) && !isSubscribed && subscription?.status !== 'none';
+  const canManageBilling = Boolean(subscription?.hasBillingAccount)
+    && subscription?.status !== 'none' && subscription?.status !== 'trialing'
+    && (!organization?.role || organization.role === 'owner');
   const tierLevel = subscription?.tierLevel || 0;
   const planName = subscription?.planName || null;
 
@@ -273,6 +289,8 @@ export function SubscriptionProvider({ children, isAuthenticated = false }: Subs
     isSubscribed,
     isTrialing,
     isPastDue,
+    isLapsed,
+    canManageBilling,
     tierLevel,
     planName,
   }), [
@@ -282,6 +300,8 @@ export function SubscriptionProvider({ children, isAuthenticated = false }: Subs
     isSubscribed,
     isTrialing,
     isPastDue,
+    isLapsed,
+    canManageBilling,
     tierLevel,
     planName,
   ]);

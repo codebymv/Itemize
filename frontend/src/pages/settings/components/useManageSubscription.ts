@@ -6,19 +6,17 @@ const getErrorMessage = (error: unknown, fallback: string): string =>
   error instanceof Error ? error.message : fallback;
 
 /**
- * The billing portal action, shared by the Manage account row and the quiet
- * link in the plan card. Available only for a live paid plan: trials keep
- * their own Subscribe call to action, and cancelled or free plans have no
- * portal to manage.
+ * The billing portal action, shared by the Manage account row, the quiet link
+ * in the plan card and the failed-payment notice. Available to the owner of an
+ * organization that has bought a plan, also after a failed payment or a
+ * cancellation, because that is where the card and the receipts are. A trial
+ * without a card keeps its own Subscribe call to action.
  */
 export function useManageSubscription() {
-  const { subscription, planName } = useSubscriptionState();
+  const { canManageBilling } = useSubscriptionState();
   const { openBillingPortal } = useSubscriptionFeatures();
   const { toast } = useToast();
   const [opening, setOpening] = useState(false);
-
-  const plan = planName?.toLowerCase() || 'free';
-  const available = plan !== 'free' && subscription?.status === 'active';
 
   const open = async () => {
     if (opening) return;
@@ -35,5 +33,5 @@ export function useManageSubscription() {
     }
   };
 
-  return { available, opening, open };
+  return { available: canManageBilling, opening, open };
 }

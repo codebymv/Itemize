@@ -173,7 +173,9 @@ export function TrialStatusCard({ className }: TrialStatusCardProps) {
       {/* CTA Button */}
       {!canSubscribe ? (
         <p className="text-xs text-gray-600 dark:text-gray-400">
-          Subscribing isn't open for this workspace yet. Your trial runs until the date above.
+          {access.ownerBuys
+            ? 'Ask the workspace owner to subscribe before the trial ends.'
+            : "Subscribing isn't open for this workspace yet. Your trial runs until the date above."}
         </p>
       ) : (
       <>
@@ -201,7 +203,9 @@ export function TrialStatusCard({ className }: TrialStatusCardProps) {
 
       {/* Info Text */}
       <p className="text-xs text-gray-600 dark:text-gray-400">
-        Subscribe before your trial ends to continue using all features without interruption.
+        {access.waiting('estimateDelivery') || access.waiting('invoiceDelivery')
+          ? 'Your first payment is taken when you subscribe, and emailing clients opens right away. Cancel anytime.'
+          : 'Your first payment is taken when you subscribe. Cancel anytime.'}
       </p>
       </>
       )}

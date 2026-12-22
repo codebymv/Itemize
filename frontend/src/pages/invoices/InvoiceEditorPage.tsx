@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useLaunch } from '@/contexts/launch-access';
+import { useClientEmail } from '@/hooks/useClientEmail';
 import { EditorSplit } from '@/components/layout/EditorSplit';
 import { useQuery } from '@tanstack/react-query';
 import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom';
@@ -143,7 +144,7 @@ export function InvoiceEditorPage() {
     const [showPreview, setShowPreview] = useState(false);
     const [showSendModal, setShowSendModal] = useState(false);
     const access = useLaunch();
-    const sendOffered = access.has('invoiceDelivery');
+    const { offered: sendOffered, guard: guardSend } = useClientEmail('invoiceDelivery');
     const signaturesOffered = access.has('signatures');
     const recurringOffered = access.has('recurring');
     const brandingOffered = access.has('branding');
@@ -645,7 +646,7 @@ export function InvoiceEditorPage() {
                         <DropdownMenuSeparator />
                         {sendOffered && (
                             <DropdownMenuItem
-                                onClick={() => setShowSendModal(true)}
+                                onClick={() => guardSend(() => setShowSendModal(true))}
                                 disabled={saving || isDirty}
                                 className="group/menu"
                             >

@@ -7,6 +7,10 @@ export function enrollmentStatus(
 ): { enrolled: boolean; note: string } {
     const enrollment = organization.enrollments.find((entry) => entry.capability === pilot.capability);
     const enrolled = Boolean(enrollment?.active);
+    if (pilot.selfServe) {
+        if (!pilot.ready) return { enrolled, note: 'Sold with a plan, but its provider or worker is not ready' };
+        return { enrolled, note: 'Sold with a plan. No enrollment needed' };
+    }
     if (!pilot.open) {
         return { enrolled, note: enrolled ? 'Enrolled, but not open in this environment' : 'Not open for enrollment in this environment' };
     }

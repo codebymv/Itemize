@@ -185,3 +185,27 @@ describe('projectAccess', () => {
     expect(projectAccess([], false, true).home('/canvas')).toBe('/canvas');
   });
 });
+
+describe('what a plan would add', () => {
+  const offered = projectAccess([...LAUNCH_SET, 'estimateDelivery:card', 'team:studio', 'checkout']);
+
+  it('knows a tool that waits only for a card', () => {
+    expect(offered.has('estimateDelivery')).toBe(false);
+    expect(offered.waiting('estimateDelivery')).toBe(true);
+    expect(offered.waiting('team')).toBe(false);
+  });
+
+  it('credits a Studio tool to Studio only, also once the workspace has it', () => {
+    for (const access of [offered, projectAccess([...LAUNCH_SET, 'team', 'team:studio'])]) {
+      expect(access.sold('team', 'starter')).toBe(false);
+      expect(access.sold('team', 'unlimited')).toBe(true);
+    }
+    expect(offered.sold('estimateDelivery', 'starter')).toBe(true);
+    expect(offered.sold('signatures', 'unlimited')).toBe(false);
+  });
+
+  it('knows when only the owner can buy', () => {
+    expect(offered.ownerBuys).toBe(false);
+    expect(projectAccess([...LAUNCH_SET, 'checkout:owner']).ownerBuys).toBe(true);
+  });
+});

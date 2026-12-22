@@ -53,6 +53,8 @@ export interface BillingStatus {
     trial_end_acknowledged_at: string | null;
     cancel_at_period_end: boolean;
     canceled_at: string | null;
+    /** Set after a failed payment: paid tools keep working until then. */
+    grace_ends_at: string | null;
 }
 
 export interface PlanInfo {

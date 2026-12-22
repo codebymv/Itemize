@@ -9,6 +9,7 @@ import { LaunchContext, projectAccess, type LaunchAccess } from '@/contexts/laun
 const subscriptionState = vi.hoisted(() => ({
   isLoading: false,
   isSubscribed: true,
+  isLapsed: false,
   isTrialing: false,
   tierLevel: 1,
 }));

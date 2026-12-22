@@ -25,9 +25,9 @@ const environment: launch.LaunchEnvironment = {
     canApprove: true,
     visitorAssistant: false,
     pilots: [
-        { capability: 'estimateDelivery', open: true, ready: true, needsCard: true },
-        { capability: 'checkout', open: true, ready: true, needsCard: false },
-        { capability: 'campaigns', open: false, ready: true, needsCard: true },
+        { capability: 'estimateDelivery', selfServe: false, open: true, ready: true, needsCard: true },
+        { capability: 'checkout', selfServe: false, open: true, ready: true, needsCard: false },
+        { capability: 'campaigns', selfServe: false, open: false, ready: true, needsCard: true },
     ],
 };
 
@@ -182,7 +182,7 @@ describe('WorkspaceAccessSection', () => {
 });
 
 describe('enrollmentStatus', () => {
-    const pilot = { capability: 'estimateDelivery', open: true, ready: true, needsCard: true };
+    const pilot = { capability: 'estimateDelivery', selfServe: false, open: true, ready: true, needsCard: true };
 
     it('names the one thing that is missing', () => {
         expect(enrollmentStatus(pilot, organization())).toEqual({ enrolled: false, note: 'Not enrolled' });
@@ -193,5 +193,11 @@ describe('enrollmentStatus', () => {
             .toBe('Enrolled and usable');
         expect(enrollmentStatus({ ...pilot, needsCard: false }, organization({ enrollments: [enrolled('estimateDelivery')] })).note)
             .toBe('Enrolled and usable');
+    });
+
+    it('says when a plan is all it takes', () => {
+        const sold = { ...pilot, selfServe: true, open: false };
+        expect(enrollmentStatus(sold, organization()).note).toBe('Sold with a plan. No enrollment needed');
+        expect(enrollmentStatus({ ...sold, ready: false }, organization()).note).toBe('Sold with a plan, but its provider or worker is not ready');
     });
 });

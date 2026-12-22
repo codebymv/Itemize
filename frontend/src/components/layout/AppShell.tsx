@@ -15,6 +15,8 @@ import { TrialBadge } from '@/components/trial/TrialBadge';
 import { useTrialStatus } from '@/hooks/useTrialStatus';
 import { TrialEndedBillingActiveModal } from '@/components/subscription/TrialEndedBillingActiveModal';
 import { TrialExpiredModal } from '@/components/subscription/TrialExpiredModal';
+import { PaymentFailedNotice } from '@/components/subscription/BillingNotice';
+import { PlanPromptDialog } from '@/components/subscription/PlanPromptDialog';
 import { useBillingStatus } from '@/hooks/useBillingStatus';
 import { billingApi } from '@/services/billingApi';
 import {
@@ -53,6 +55,8 @@ export const useSearch = () => useContext(SearchContext);
 
 interface AppShellProps {
     children: React.ReactNode;
+    /** One line above the page, for the state of the whole section. */
+    notice?: React.ReactNode;
 }
 
 // Admin navigation items for dropdown
@@ -63,7 +67,7 @@ const adminNavItems = [
 ];
 
 // Internal component that accesses the useHeader hook
-function AppShellContent({ children }: { children: React.ReactNode }) {
+function AppShellContent({ children, notice }: AppShellProps) {
     const { currentUser } = useAuthState();
     const { logout } = useAuthActions();
     useSessionWarning();
@@ -72,7 +76,7 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
     const { headerContent, desktopTools } = useHeader();
     const navigate = useNavigate();
     const location = useLocation();
-    const { subscription, isSubscribed } = useSubscriptionState();
+    const { subscription, isSubscribed, isLapsed } = useSubscriptionState();
     const [searchOpen, setSearchOpen] = useState(false);
     const [showTrialEndedBilling, setShowTrialEndedBilling] = useState(false);
     const [showTrialExpired, setShowTrialExpired] = useState(false);
@@ -370,6 +374,10 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
                     billing={billingStatus || null}
                 />
 
+                <PlanPromptDialog />
+                <PaymentFailedNotice />
+                {notice}
+
                 {/* Trial Banner - Shows only during active trial */}
                 <TrialBanner
                     trialEndsAt={billingStatus?.trial_ends_at || null}
@@ -388,7 +396,7 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
                     <GlobalSearch
                         open
                         onClose={() => setSearchOpen(false)}
-                        hasPaidAccess={isSubscribed}
+                        hasPaidAccess={isSubscribed || isLapsed}
                     />
                 </React.Suspense>
             )}
@@ -397,10 +405,10 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
     );
 }
 
-export function AppShell({ children }: AppShellProps) {
+export function AppShell({ children, notice }: AppShellProps) {
     return (
         <HeaderProvider>
-            <AppShellContent>{children}</AppShellContent>
+            <AppShellContent notice={notice}>{children}</AppShellContent>
         </HeaderProvider>
     );
 }

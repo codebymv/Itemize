@@ -27,14 +27,14 @@ export function TrialExpiredModal({ open, onClose, billing }: TrialExpiredModalP
           description={`Your ${trialPlanMeta.displayName} trial is over.`}
         />
         <ModalBody>
-          <p className="text-sm">Your account is now on the Free plan with limited access.</p>
+          <p className="text-sm">Nothing was deleted. You can still open and export your clients, estimates and invoices. Choose a plan to make changes again.</p>
         </ModalBody>
         <ModalFooter>
           <Button variant="outline" onClick={onClose}>
-            Continue on Free
+            Not now
           </Button>
           <Button onClick={() => { onClose(); navigate(AVAILABLE_PLANS_PATH); }}>
-            View plans
+            See plans
             <ArrowRight className="h-4 w-4" />
           </Button>
         </ModalFooter>

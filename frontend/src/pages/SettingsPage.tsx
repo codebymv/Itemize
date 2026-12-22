@@ -1,6 +1,6 @@
 import { UserAvatar } from '@/components/layout/UserAvatar';
 import { AvatarSelector } from '@/pages/settings/components/AvatarSelector';
-import { EMAIL_ALLOWANCE_DESCRIPTION } from '@/lib/subscription';
+import { CLIENT_EMAIL_ALLOWANCE_DESCRIPTION, EMAIL_ALLOWANCE_DESCRIPTION } from '@/lib/subscription';
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useTheme } from 'next-themes';
@@ -212,6 +212,7 @@ function AccountInfo({
   canSubscribeCurrentTrial: boolean;
 }) {
   const { currentUser } = useAuthState();
+  const access = useLaunch();
   const location = useLocation();
   const { startCheckout, startSoloTrial } = useSubscriptionFeatures();
   const { toast } = useToast();
@@ -319,7 +320,12 @@ function AccountInfo({
               <SettingsSectionTitle icon={Gauge}>
                 <span className="flex items-center gap-1.5">
                   Current Usage
-                  {(usageStats.usage.emails.limit === 0 || usageStats.usage.sms.limit === 0 || usageStats.usage.apiCalls.limit === 0) && (
+                  {!access.legacy && usageStats.usage.emails.limit === 0 && (
+                    <SettingsInfoTooltip label="Plan availability for email">
+                      <p>Emailing clients comes with a paid plan.</p>
+                    </SettingsInfoTooltip>
+                  )}
+                  {access.legacy && (usageStats.usage.emails.limit === 0 || usageStats.usage.sms.limit === 0 || usageStats.usage.apiCalls.limit === 0) && (
                     <SettingsInfoTooltip label="Plan availability for usage features">
                       <div className="space-y-1">
                         {(usageStats.usage.emails.limit === 0 || usageStats.usage.sms.limit === 0) && (
@@ -348,24 +354,24 @@ function AccountInfo({
                   icon={<Mail className="h-5 w-5" />}
                   showAvailabilityHint={false}
                 />
-                <UsageIndicator
+                {access.has('sms') && <UsageIndicator
                   resourceType="sms"
                   used={usageStats.usage.sms.used}
                   limit={typeof usageStats.usage.sms.limit === 'number' ? usageStats.usage.sms.limit : -1}
                   label="SMS"
                   icon={<MessageSquare className="h-5 w-5" />}
                   showAvailabilityHint={false}
-                />
-                <UsageIndicator
+                />}
+                {access.legacy && <UsageIndicator
                   resourceType="apiCalls"
                   used={usageStats.usage.apiCalls.used}
                   limit={typeof usageStats.usage.apiCalls.limit === 'number' ? usageStats.usage.apiCalls.limit : -1}
                   label="API Calls"
                   icon={<Code2 className="h-5 w-5" />}
                   showAvailabilityHint={false}
-                />
+                />}
               </UsageIndicatorGrid>
-              <p className="mt-3 text-xs text-muted-foreground">{EMAIL_ALLOWANCE_DESCRIPTION}</p>
+              <p className="mt-3 text-xs text-muted-foreground">{access.legacy ? EMAIL_ALLOWANCE_DESCRIPTION : CLIENT_EMAIL_ALLOWANCE_DESCRIPTION}</p>
             </CardContent>
           </Card>
         )}
@@ -791,7 +797,7 @@ export function SettingsPage() {
       refreshSubscription();
       navigate(AVAILABLE_PLANS_PATH, { replace: true });
     } else if (checkoutStatus === 'canceled') {
-      toast({ title: 'Checkout canceled', description: 'You can upgrade anytime from Account settings.' });
+      toast({ title: 'Checkout canceled', description: 'Nothing was charged. You can choose a plan anytime.' });
       navigate(AVAILABLE_PLANS_PATH, { replace: true });
     }
   }, [location.search, location.pathname, navigate, toast, refreshSubscription]);

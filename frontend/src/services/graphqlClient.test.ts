@@ -7,6 +7,8 @@ import {
   graphqlRequest,
 } from './graphqlClient';
 
+import { onPlanPrompt } from './planPrompt';
+
 vi.mock('@/lib/api', () => ({
   getApiUrl: vi.fn(() => 'https://api.test.itemize'),
   fetchCsrfToken: vi.fn(),
@@ -31,6 +33,19 @@ describe('GraphQL session recovery', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
+  });
+
+  it('asks the shell to explain a change that was refused because the plan ended, and stays quiet for a read', async () => {
+    const prompted = vi.fn();
+    const stop = onPlanPrompt(prompted);
+    const refusal = { data: null, errors: [{ message: 'Your plan has ended.', extensions: { code: 'FORBIDDEN', reason: 'SUBSCRIPTION_REQUIRED' } }] };
+    vi.mocked(fetch).mockImplementation(async () => response(refusal));
+
+    await expect(graphqlRequest('query { estimates }', {}, 42)).rejects.toBeInstanceOf(GraphqlRequestError);
+    expect(prompted).not.toHaveBeenCalled();
+    await expect(graphqlMutationRequest('mutation { save }', {}, 42)).rejects.toMatchObject({ reason: 'SUBSCRIPTION_REQUIRED' });
+    expect(prompted).toHaveBeenCalledExactlyOnceWith('changes');
+    stop();
   });
 
   it('refreshes once and retries an operation after UNAUTHENTICATED', async () => {

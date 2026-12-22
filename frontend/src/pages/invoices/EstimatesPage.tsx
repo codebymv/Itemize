@@ -1,5 +1,6 @@
 import { useEmailOutcomeRefresh } from '@/hooks/useEmailOutcomeRefresh';
-import { useLaunch } from '@/contexts/launch-access';
+import { useClientEmail } from '@/hooks/useClientEmail';
+import { emailLimitMessage } from '@/lib/clientEmailError';
 import { EmailDeliveryStatus } from '@/components/email/EmailDeliveryStatus';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -99,7 +100,7 @@ function WorkspaceEstimates({ organization }: { organization: ReturnType<typeof 
         featureKey: onboardingFeatureKey,
     } = useRouteOnboarding();
 
-    const sendOffered = useLaunch().has('estimateDelivery');
+    const { offered: sendOffered, guard: guardSend } = useClientEmail('estimateDelivery');
     const { organizationId, error: initError, isLoading: orgLoading } = organization;
     const {
         rows: estimates, loading: pageLoading, loadError: pageError, pagination, setPage,
@@ -139,8 +140,8 @@ function WorkspaceEstimates({ organization }: { organization: ReturnType<typeof 
             void fetchEstimates();
             toast({
                 title: 'Delivery failed',
-                description: rejected ? 'Delivery was rejected. Check the address before sending again.' :
-                    'Estimate delivery could not be confirmed. An unchanged retry is safe.',
+                description: emailLimitMessage(error) ?? (rejected ? 'Delivery was rejected. Check the address before sending again.' :
+                    'Estimate delivery could not be confirmed. An unchanged retry is safe.'),
                 variant: 'destructive',
             });
         } finally {
@@ -353,7 +354,7 @@ function WorkspaceEstimates({ organization }: { organization: ReturnType<typeof 
                                                                     <Pencil className="mr-2 h-4 w-4" />{locked ? 'View' : 'Edit'}
                                                                 </DropdownMenuItem>
                                                                 {sendOffered && estimate.status === 'draft' && (
-                                                                    <DropdownMenuItem disabled={sendingEstimateId !== null} onClick={() => handleSendEstimate(estimate.id)} className="group/menu">
+                                                                    <DropdownMenuItem disabled={sendingEstimateId !== null} onClick={() => guardSend(() => void handleSendEstimate(estimate.id))} className="group/menu">
                                                                         <Send className="mr-2 h-4 w-4" />Send
                                                                     </DropdownMenuItem>
                                                                 )}
@@ -425,7 +426,7 @@ function WorkspaceEstimates({ organization }: { organization: ReturnType<typeof 
                                                         <ExpandedRowActionLabel full={locked ? 'View estimate' : 'Edit estimate'} compact={locked ? 'View' : 'Edit'} />
                                                     </Button>
                                                     {sendOffered && estimate.status === 'draft' && (
-                                                        <Button size="sm" disabled={sendingEstimateId !== null} aria-busy={sendingEstimateId === estimate.id} onClick={() => handleSendEstimate(estimate.id)}>
+                                                        <Button size="sm" disabled={sendingEstimateId !== null} aria-busy={sendingEstimateId === estimate.id} onClick={() => guardSend(() => void handleSendEstimate(estimate.id))}>
                                                             <Send />
                                                             <ExpandedRowActionLabel full="Send estimate" compact="Send" />
                                                         </Button>

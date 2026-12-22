@@ -1,5 +1,6 @@
 import { EmailDeliveryStatus } from '@/components/email/EmailDeliveryStatus';
-import { useLaunch } from '@/contexts/launch-access';
+import { useClientEmail } from '@/hooks/useClientEmail';
+import { emailLimitMessage } from '@/lib/clientEmailError';
 import { EditorSplit } from '@/components/layout/EditorSplit';
 import { hasPendingEmailOutcome } from '@/lib/emailDelivery';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
@@ -168,7 +169,7 @@ export function EstimateEditorPage() {
     const [lineItems, setLineItems] = useState<LineItem[]>([
         { id: crypto.randomUUID(), name: '', description: '', quantity: 1, unit_price: 0, tax_rate: 0 }
     ]);
-    const sendOffered = useLaunch().has('estimateDelivery');
+    const { offered: sendOffered, guard: guardSend } = useClientEmail('estimateDelivery');
     const [approvalReason, setApprovalReason] = useState('');
     const reasonLength = Array.from(approvalReason.trim()).length;
     useEffect(() => setApprovalReason(''), [id, organizationId]);
@@ -512,8 +513,8 @@ export function EstimateEditorPage() {
                 void bootstrapQuery.refetch();
                 toast({
                     title: 'Delivery failed',
-                    description: rejected ? 'Delivery was rejected. Check the address before sending again.' :
-                        'Estimate delivery could not be confirmed. An unchanged retry is safe.',
+                    description: emailLimitMessage(error) ?? (rejected ? 'Delivery was rejected. Check the address before sending again.' :
+                        'Estimate delivery could not be confirmed. An unchanged retry is safe.'),
                     variant: 'destructive',
                 });
             }
@@ -624,7 +625,7 @@ export function EstimateEditorPage() {
             <DropdownMenuContent align="end">
                 {sendOffered && status === 'draft' && (
                     <DropdownMenuItem
-                        onClick={handleSendEstimate}
+                        onClick={() => guardSend(() => void handleSendEstimate())}
                         disabled={saving || isDirty}
                         className="group/menu"
                     >

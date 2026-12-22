@@ -301,6 +301,7 @@ export function AppSidebar() {
     const {
         isLoading: isSubscriptionLoading,
         isSubscribed,
+        isLapsed,
         isTrialing,
         tierLevel,
         subscription,
@@ -356,8 +357,9 @@ export function AppSidebar() {
         : isSubscribed
             ? focusedPaidItems
             : [
-                ...workspaceItems,
-                ...(access.invited ? [{ title: 'Unlock business tools', icon: Zap, path: AVAILABLE_PLANS_PATH }] : []),
+                // After a trial or plan ends the client work stays listed, because it can still be opened.
+                ...(isLapsed ? focusedPaidItems : workspaceItems),
+                ...(access.invited ? [{ title: isLapsed ? 'Choose a plan' : 'Unlock business tools', icon: Zap, path: AVAILABLE_PLANS_PATH }] : []),
             ]);
     const filteredSecondaryNavItems = offered(secondaryNavItems);
     const homePath = access.home(isSubscribed ? '/dashboard' : workspaceLanding.path);

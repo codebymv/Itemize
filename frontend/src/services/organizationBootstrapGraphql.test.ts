@@ -45,6 +45,7 @@ describe('organization bootstrap GraphQL adapter', () => {
         trialEndAcknowledgedAt: null,
         cancelAtPeriodEnd: false,
         canceledAt: null,
+        graceEndsAt: null,
       },
       onboardingProgress: [{
         featureKey: 'dashboard',
