@@ -28,6 +28,12 @@ export const configureApp = (app: NestExpressApplication): void => {
     app.use('/api', limiter);
     app.use('/graphql', limiter);
   }
+  // A list of 10,000 clients is several megabytes. Everything else stays at 1 MB.
+  app.useBodyParser('json', {
+    limit: '8mb',
+    type: (request) => /^\/api\/contacts\/import\/csv(\?|$)/.test(request.url ?? '')
+      && /^application\/json\b/i.test(request.headers['content-type'] ?? ''),
+  });
   app.useBodyParser('json', {
     limit: '1mb',
     verify: (request: Request, _response: Response, buffer: Buffer) => {

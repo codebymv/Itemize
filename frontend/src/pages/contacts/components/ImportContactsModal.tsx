@@ -1,33 +1,29 @@
-import React, { useState, useRef, useCallback } from 'react';
-import { Upload, FileSpreadsheet, AlertTriangle, CheckCircle2, X } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/Spinner';
-import { Dialog } from '@/components/ui/dialog';
-import {
-  ModalBody,
-  ModalContent,
-  ModalFooter,
-  ModalHeader,
-} from '@/components/ui/modal';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Label } from '@/components/ui/label';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
+import { useId, useMemo, useRef, useState, type DragEvent } from 'react';
+import { AlertTriangle, Columns3, Download, FileSpreadsheet, Upload } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { importContactsCSV, ImportContactData, ImportResult } from '@/services/contactsApi';
-import { useToast } from '@/hooks/use-toast';
-import {
-    MAX_CONTACT_CSV_BYTES,
-    parseContactCsv,
-} from '../contactCsv';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Dialog } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { ModalBody, ModalContent, ModalFooter, ModalHeader } from '@/components/ui/modal';
+import { NativeSelect } from '@/components/ui/native-select';
+import { Spinner } from '@/components/ui/Spinner';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useSingleFlightAction } from '@/hooks/useSingleFlightAction';
 import { useStableMutationKey } from '@/hooks/useStableMutationKey';
+import { saveCsv } from '@/lib/csv';
+import { formatNumber } from '@/lib/numberFormat';
+import { cn } from '@/lib/utils';
+import { importContactsCSV, type ImportResult } from '@/services/contactsApi';
+import {
+    COLUMN_USES,
+    decodeSheet,
+    planImport,
+    readSheet,
+    type ColumnUse,
+    type ContactSheet,
+    type RowNote,
+} from '../contactCsv';
 
 interface ImportContactsModalProps {
     organizationId: number;
@@ -36,275 +32,365 @@ interface ImportContactsModalProps {
 }
 
 type Step = 'upload' | 'preview' | 'importing' | 'complete';
+type Outcome = { added: number; there: number; leftOut: number; notAdded: RowNote[] };
+
+const PREVIEW_ROWS = 5;
+const LISTED_ROWS = 100;
+const DESCRIPTIONS: Record<Step, string> = {
+    upload: 'Choose a CSV file from Excel, Google Sheets or another app.',
+    preview: 'Check the list before it is added.',
+    importing: 'Adding your contacts.',
+    complete: 'Import finished.',
+};
+
+const contactCount = (count: number): string => `${formatNumber(count)} ${count === 1 ? 'contact' : 'contacts'}`;
+
+const importError = (error: unknown): string => {
+    const { response } = (error ?? {}) as { response?: { status?: number; data?: { error?: string } } };
+    if (response?.status === 413) return 'This list is too large to add in one go. Split it and import each part.';
+    if (response?.data?.error) return response.data.error;
+    return response
+        ? 'The import did not go through. Try again.'
+        // The same attempt is recognised, so trying again cannot add anyone twice.
+        : 'The connection dropped. Try again, and nobody is added twice.';
+};
+
+function Figures({ items }: { items: Array<{ label: string; value: number }> }) {
+    return (
+        <dl className="flex gap-3">
+            {items.map(({ label, value }) => (
+                <div
+                    key={label}
+                    className={cn(
+                        'flex min-w-0 flex-col-reverse justify-end rounded-lg bg-muted/50 p-3',
+                        items.length > 1 ? 'flex-1' : 'pr-8',
+                    )}
+                >
+                    <dt className="text-sm text-muted-foreground">{label}</dt>
+                    <dd className="text-2xl font-semibold tabular-nums">{formatNumber(value)}</dd>
+                </div>
+            ))}
+        </dl>
+    );
+}
+
+function RowNotes({ title, notes }: { title: string; notes: RowNote[] }) {
+    const titleId = useId();
+    if (notes.length === 0) return null;
+    return (
+        <section aria-labelledby={titleId} className="space-y-2">
+            <h3 id={titleId} className="text-sm font-medium">{title}</h3>
+            {/* Focusable, so the keyboard can scroll it. */}
+            <ul tabIndex={0} aria-labelledby={titleId} className="max-h-40 divide-y overflow-y-auto rounded-lg border text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                {notes.slice(0, LISTED_ROWS).map(({ row, who, text }) => (
+                    <li key={row} className="flex gap-3 px-3 py-2">
+                        <span className="w-16 shrink-0 tabular-nums text-muted-foreground">Row {row}</span>
+                        <span className="min-w-0 break-words">
+                            {who && <span className="font-medium">{who.slice(0, 80)}: </span>}{text}
+                        </span>
+                    </li>
+                ))}
+                {notes.length > LISTED_ROWS && (
+                    <li className="px-3 py-2 text-muted-foreground">And {formatNumber(notes.length - LISTED_ROWS)} more</li>
+                )}
+            </ul>
+        </section>
+    );
+}
 
 export function ImportContactsModal({ organizationId, onClose, onImported }: ImportContactsModalProps) {
-    const { toast } = useToast();
     const fileInputRef = useRef<HTMLInputElement>(null);
-
+    const fieldId = useId();
     const [step, setStep] = useState<Step>('upload');
-    const [fileName, setFileName] = useState<string>('');
-    const [parsedData, setParsedData] = useState<ImportContactData[]>([]);
-    const [skipDuplicates, setSkipDuplicates] = useState(true);
-    const [importResult, setImportResult] = useState<ImportResult | null>(null);
+    const [file, setFile] = useState({ name: '', text: '' });
+    const [sheet, setSheet] = useState<ContactSheet | null>(null);
+    const [uses, setUses] = useState<ContactSheet['uses']>([]);
+    const [matching, setMatching] = useState(false);
+    const [skipRepeats, setSkipRepeats] = useState(true);
+    const [outcome, setOutcome] = useState<Outcome | null>(null);
     const [error, setError] = useState<string | null>(null);
-    const { pending: importPending, run: runImport, dismissIfIdle } = useSingleFlightAction();
-    const { keyFor: importKeyFor, reset: resetImportKey } = useStableMutationKey('contact-import');
+    const { pending, run, dismissIfIdle } = useSingleFlightAction();
+    const { keyFor, reset } = useStableMutationKey('contact-import');
 
-    const getApiErrorMessage = (err: unknown): string => {
-        if (err && typeof err === 'object') {
-            const maybeApiError = err as { response?: { data?: { error?: string } }; message?: string };
-            return maybeApiError.response?.data?.error || maybeApiError.message || 'Failed to import contacts. Please try again.';
-        }
-        return 'Failed to import contacts. Please try again.';
+    const plan = useMemo(() => (sheet ? planImport(sheet, uses, skipRepeats) : null), [sheet, uses, skipRepeats]);
+    const ready = plan?.ready ?? [];
+    // Exports from other apps carry dozens of columns that nobody filled in.
+    const columns = useMemo(() => (sheet?.columns ?? []).flatMap((name, index) => {
+        const sample = sheet?.rows.find(({ values }) => values[index]?.trim())?.values[index].trim();
+        return sample ? [{ name, index, sample }] : [];
+    }), [sheet]);
+
+    const show = (text: string, hasHeadings?: boolean) => {
+        const next = readSheet(text, hasHeadings);
+        setSheet(next);
+        setUses(next.uses);
+        // Nothing says who these people are, so ask.
+        setMatching(open => open || !next.uses.some(use => use === 'full_name' || use === 'first_name' || use === 'last_name'));
+        setError(null);
     };
 
-    // Handle file selection
-    const handleFileSelect = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
-        const file = event.target.files?.[0];
-        if (!file) return;
-
+    const readFile = async (chosen: File | undefined) => {
+        if (!chosen) return;
+        reset();
         setError(null);
-        resetImportKey();
-        setFileName(file.name);
-        if (file.size > MAX_CONTACT_CSV_BYTES) {
-            setError('CSV files are limited to 1 MB.');
+        try {
+            const text = decodeSheet(await chosen.arrayBuffer());
+            setMatching(false);
+            show(text);
+            setFile({ name: chosen.name, text });
+            setStep('preview');
+        } catch (reason) {
+            setError(reason instanceof Error ? reason.message : 'That file could not be read.');
+        }
+    };
+
+    const handleDrop = (event: DragEvent) => {
+        event.preventDefault();
+        void readFile(event.dataTransfer.files[0]);
+    };
+
+    const handleImport = () => run(async () => {
+        if (!plan) return;
+        setStep('importing');
+        setError(null);
+        const contacts = plan.ready.map(({ contact }) => contact);
+        let result: ImportResult;
+        try {
+            result = await importContactsCSV(contacts, organizationId, {
+                idempotencyKey: keyFor(JSON.stringify({ organizationId, contacts, skipRepeats })),
+                skipDuplicates: skipRepeats,
+            });
+        } catch (reason) {
+            setError(importError(reason));
+            setStep('preview');
             return;
         }
-
-        const reader = new FileReader();
-        reader.onload = (e) => {
-            try {
-                const text = e.target?.result as string;
-                const data = parseContactCsv(text);
-
-                if (data.length === 0) {
-                    setError('No valid contacts found in CSV. Please ensure the file has headers and data rows.');
-                    return;
-                }
-
-                setParsedData(data);
-                setStep('preview');
-            } catch (err) {
-                setError(err instanceof Error
-                    ? err.message
-                    : 'Failed to parse CSV file. Please ensure it is a valid CSV format.');
-            }
+        reset();
+        // The answer counts places in the request. People look for the row in their own file.
+        const note = (place: number, text: string): RowNote => {
+            const { row, contact } = plan.ready[place - 1];
+            return { row, who: [contact.first_name, contact.last_name].filter(Boolean).join(' ') || contact.company || contact.email || '', text };
         };
-        reader.onerror = () => {
-            setError('Failed to read file. Please try again.');
-        };
-        reader.readAsText(file);
-    }, [resetImportKey]);
-
-    // Handle import
-    const handleImport = async () => {
-        await runImport(async () => {
-            setStep('importing');
-            setError(null);
-
-            try {
-                const signature = JSON.stringify({ organizationId, parsedData, skipDuplicates });
-                const result = await importContactsCSV(parsedData, organizationId, {
-                    idempotencyKey: importKeyFor(signature),
-                    skipDuplicates,
-                });
-                resetImportKey();
-                setImportResult(result);
-                setStep('complete');
-
-                if (result.imported > 0) {
-                    toast({
-                        title: 'Import Complete',
-                        description: `Successfully imported ${result.imported} contacts`,
-                    });
-                    onImported();
-                }
-            } catch (err: unknown) {
-                setError(getApiErrorMessage(err));
-                setStep('preview');
-            }
+        setOutcome({
+            added: result.imported,
+            there: result.skipped + plan.repeated.length,
+            leftOut: result.errorCount + plan.leftOut.length,
+            notAdded: [
+                ...plan.leftOut,
+                ...plan.repeated,
+                ...result.skippedRows.map(place => note(place, 'Already in your contacts')),
+                ...result.errors.map(({ row, error: text }) => note(row, text)),
+            ].sort((one, two) => one.row - two.row),
         });
+        setStep('complete');
+        if (result.imported > 0) onImported();
+    });
+
+    const saveNotAdded = () => {
+        if (!sheet || !outcome) return;
+        const source = new Map(sheet.rows.map(({ row, values }) => [row, values]));
+        saveCsv('contacts-not-added', [
+            [...sheet.columns, 'Why'],
+            ...outcome.notAdded.map(({ row, text }) => {
+                const values = source.get(row) ?? [];
+                return [...sheet.columns.map((_, index) => values[index] ?? ''), text];
+            }),
+        ]);
     };
 
-    // Drag and drop handlers
-    const handleDragOver = (e: React.DragEvent) => {
-        e.preventDefault();
-        e.stopPropagation();
-    };
-
-    const handleDrop = (e: React.DragEvent) => {
-        e.preventDefault();
-        e.stopPropagation();
-
-        const file = e.dataTransfer.files?.[0];
-        if (
-            file
-            && (
-                file.type === 'text/csv'
-                || file.type === 'application/vnd.ms-excel'
-                || file.name.toLowerCase().endsWith('.csv')
-            )
-        ) {
-            // Create a synthetic event to reuse handleFileSelect
-            const dataTransfer = new DataTransfer();
-            dataTransfer.items.add(file);
-            if (fileInputRef.current) {
-                fileInputRef.current.files = dataTransfer.files;
-                handleFileSelect({ target: { files: dataTransfer.files } } as React.ChangeEvent<HTMLInputElement>);
-            }
-        }
+    const startAgain = () => {
+        reset();
+        setError(null);
+        setSheet(null);
+        setStep('upload');
     };
 
     return (
-        <Dialog open onOpenChange={open => {
-            if (!open) dismissIfIdle(() => { resetImportKey(); onClose(); });
+        <Dialog open onOpenChange={(open) => {
+            if (!open) dismissIfIdle(() => { reset(); onClose(); });
         }}>
-            <ModalContent size="lg" aria-busy={importPending ? 'true' : undefined}>
-                <ModalHeader
-                  icon={FileSpreadsheet}
-                  title="Import contacts from CSV"
-                  description={<>{step === 'upload' && 'Upload a CSV file with contact information'}
-                        {step === 'preview' && 'Review the contacts before importing'}
-                        {step === 'importing' && 'Importing contacts...'}
-                        {step === 'complete' && 'Import completed'}</>}
-                />
-
-                <ModalBody>
-                    {/* Upload step */}
-                    {step === 'upload' && (
-                        <div
-                            className="border-2 border-dashed border-muted-foreground/25 rounded-lg p-8 text-center cursor-pointer hover:border-muted-foreground/50 transition-colors"
-                            onClick={() => fileInputRef.current?.click()}
-                            onDragOver={handleDragOver}
-                            onDrop={handleDrop}
-                        >
-                            <Upload className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                            <p className="text-lg font-medium mb-2">Drop your CSV file here</p>
-                            <p className="text-sm text-muted-foreground mb-4">or click to browse</p>
-                            <Button variant="outline" className="pointer-events-none">
-                                Select file
-                            </Button>
-                            <input
-                                ref={fileInputRef}
-                                type="file"
-                                accept=".csv,text/csv"
-                                onChange={handleFileSelect}
-                                className="hidden"
-                            />
-                        </div>
-                    )}
-
-                    {/* Preview step */}
-                    {step === 'preview' && parsedData.length > 0 && (
-                        <div className="space-y-4">
-                            <div className="flex items-center justify-between text-sm">
-                                <span className="text-muted-foreground">
-                                    File: <span className="font-medium text-foreground">{fileName}</span>
-                                </span>
-                                <span className="text-muted-foreground">
-                                    <span className="font-medium text-foreground">{parsedData.length}</span> contacts found
-                                </span>
-                            </div>
-
-                            <div className="border rounded-lg overflow-hidden">
-                                <Table>
-                                    <TableHeader>
-                                        <TableRow>
-                                            <TableHead>Name</TableHead>
-                                            <TableHead>Email</TableHead>
-                                            <TableHead>Phone</TableHead>
-                                            <TableHead>Company</TableHead>
-                                        </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                        {parsedData.slice(0, 5).map((contact, i) => (
-                                            <TableRow key={i}>
-                                                <TableCell>
-                                                    {[contact.first_name, contact.last_name].filter(Boolean).join(' ') || '—'}
-                                                </TableCell>
-                                                <TableCell>{contact.email || '—'}</TableCell>
-                                                <TableCell>{contact.phone || '—'}</TableCell>
-                                                <TableCell>{contact.company || '—'}</TableCell>
-                                            </TableRow>
-                                        ))}
-                                    </TableBody>
-                                </Table>
-                                {parsedData.length > 5 && (
-                                    <div className="px-4 py-2 text-sm text-muted-foreground bg-muted/50 border-t">
-                                        ... and {parsedData.length - 5} more contacts
-                                    </div>
-                                )}
-                            </div>
-
-                            <div className="flex items-center gap-2">
-                                <Checkbox
-                                    id="skipDuplicates"
-                                    checked={skipDuplicates}
-                                    onCheckedChange={(checked) => setSkipDuplicates(!!checked)}
-                                />
-                                <Label htmlFor="skipDuplicates" className="text-sm cursor-pointer">
-                                    Skip contacts with duplicate email addresses
-                                </Label>
-                            </div>
-                        </div>
-                    )}
-
-                    {/* Importing step */}
-                    {step === 'importing' && (
-                        <div className="py-8 text-center">
-                            <Spinner size="xl" variant="brand" className="mx-auto mb-4" />
-                            <p className="text-muted-foreground">Importing {parsedData.length} contacts...</p>
-                        </div>
-                    )}
-
-                    {/* Complete step */}
-                    {step === 'complete' && importResult && (
-                        <div className="space-y-4">
-                            <div className="flex items-center gap-3 p-4 bg-green-50 dark:bg-green-900/20 rounded-lg">
-                                <CheckCircle2 className="h-6 w-6 text-green-700 dark:text-green-300" />
-                                <div>
-                                    <p className="font-medium">Import Complete</p>
-                                    <p className="text-sm text-muted-foreground">
-                                        {importResult.imported} imported, {importResult.skipped} skipped
-                                    </p>
-                                </div>
-                            </div>
-
-                            {importResult.errors.length > 0 && (
-                                <Alert variant="destructive">
-                                    <AlertTriangle className="h-4 w-4" />
-                                    <AlertDescription>
-                                        {importResult.errors.length} row(s) had errors and were not imported.
-                                    </AlertDescription>
-                                </Alert>
-                            )}
-                        </div>
-                    )}
-
-                    {/* Error display */}
+            <ModalContent size="lg" aria-busy={pending ? 'true' : undefined}>
+                <ModalHeader icon={FileSpreadsheet} title="Import contacts" description={DESCRIPTIONS[step]} />
+                <ModalBody className="space-y-5">
                     {error && (
-                        <Alert variant="destructive" className="mt-4">
+                        <Alert variant="destructive">
                             <AlertTriangle className="h-4 w-4" />
                             <AlertDescription>{error}</AlertDescription>
                         </Alert>
                     )}
+
+                    {step === 'upload' && (
+                        <div
+                            className="flex flex-col items-center gap-4 rounded-lg border-2 border-dashed p-8 text-center"
+                            onDragOver={event => event.preventDefault()}
+                            onDrop={handleDrop}
+                        >
+                            <Upload className="h-10 w-10 text-muted-foreground" />
+                            <p className="font-medium">Drop your file here</p>
+                            <Button variant="outline" onClick={() => fileInputRef.current?.click()}>Choose file</Button>
+                            <input
+                                ref={fileInputRef}
+                                type="file"
+                                aria-label="Contact list file"
+                                // Workbooks are offered so that choosing one can say what to do instead.
+                                accept=".csv,.tsv,.txt,.xlsx,.xls,text/csv"
+                                className="hidden"
+                                onChange={(event) => {
+                                    const chosen = event.target.files?.[0];
+                                    void readFile(chosen);
+                                    // Lets the same file be chosen again after it has been corrected.
+                                    event.target.value = '';
+                                }}
+                            />
+                        </div>
+                    )}
+
+                    {step === 'preview' && sheet && plan && (
+                        <>
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <p className="min-w-0 break-all text-sm font-medium">{file.name}</p>
+                                <Button
+                                    variant="outline"
+                                    size="toolbar"
+                                    aria-expanded={matching}
+                                    aria-controls={`${fieldId}-columns`}
+                                    onClick={() => setMatching(open => !open)}
+                                >
+                                    <Columns3 className="h-4 w-4" />
+                                    Match columns
+                                </Button>
+                            </div>
+
+                            {matching && (
+                                <div id={`${fieldId}-columns`} className="space-y-4 rounded-lg border p-4">
+                                    <div className="grid gap-4 sm:grid-cols-2">
+                                        {columns.map(({ name, index, sample }) => (
+                                            <div key={index} className="min-w-0 space-y-1.5">
+                                                <Label htmlFor={`${fieldId}-${index}`} className="block truncate">{name}</Label>
+                                                <NativeSelect
+                                                    id={`${fieldId}-${index}`}
+                                                    aria-describedby={`${fieldId}-${index}-sample`}
+                                                    value={uses[index] ?? ''}
+                                                    onChange={event => setUses(current => current.map((use, at) =>
+                                                        (at === index ? (event.target.value || null) as ColumnUse | null : use)))}
+                                                >
+                                                    <option value="">Leave out</option>
+                                                    {COLUMN_USES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+                                                </NativeSelect>
+                                                <p id={`${fieldId}-${index}-sample`} className="truncate text-xs text-muted-foreground">{sample}</p>
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <Checkbox
+                                            id={`${fieldId}-headings`}
+                                            checked={sheet.hasHeadings}
+                                            onCheckedChange={(checked) => {
+                                                try {
+                                                    show(file.text, checked === true);
+                                                } catch (reason) {
+                                                    setError(reason instanceof Error ? reason.message : 'That file could not be read.');
+                                                }
+                                            }}
+                                        />
+                                        <Label htmlFor={`${fieldId}-headings`} className="cursor-pointer">The first row is column names</Label>
+                                    </div>
+                                </div>
+                            )}
+
+                            <Figures items={[
+                                { label: 'Ready to add', value: ready.length },
+                                ...(plan.repeated.length > 0 ? [{ label: 'Repeated', value: plan.repeated.length }] : []),
+                                ...(plan.leftOut.length > 0 ? [{ label: 'Left out', value: plan.leftOut.length }] : []),
+                            ]} />
+
+                            {ready.length > 0 && (
+                                <div className="overflow-hidden rounded-lg border">
+                                    {/* Four columns on a wide screen, two lines each on a phone. */}
+                                    <Table className="sm:table-fixed">
+                                        <TableHeader className="max-sm:sr-only">
+                                            <TableRow>
+                                                <TableHead>Name</TableHead>
+                                                <TableHead>Email</TableHead>
+                                                <TableHead>Phone</TableHead>
+                                                <TableHead>Company</TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                            {ready.slice(0, PREVIEW_ROWS).map(({ row, contact }) => (
+                                                <TableRow key={row} className="max-sm:grid max-sm:grid-cols-2 max-sm:py-2">
+                                                    {[
+                                                        [contact.first_name, contact.last_name].filter(Boolean).join(' '),
+                                                        contact.email,
+                                                        contact.phone,
+                                                        contact.company,
+                                                    ].map((value, index) => (
+                                                        <TableCell key={index} className="truncate max-sm:px-3 max-sm:py-1" title={value}>{value || '—'}</TableCell>
+                                                    ))}
+                                                </TableRow>
+                                            ))}
+                                        </TableBody>
+                                    </Table>
+                                    {ready.length > PREVIEW_ROWS && (
+                                        <p className="border-t bg-muted/50 px-4 py-2 text-sm text-muted-foreground">
+                                            And {formatNumber(ready.length - PREVIEW_ROWS)} more
+                                        </p>
+                                    )}
+                                </div>
+                            )}
+
+                            <RowNotes title="Not added" notes={[...plan.leftOut, ...plan.repeated].sort((one, two) => one.row - two.row)} />
+                            <RowNotes title="Added with a change" notes={plan.changed} />
+
+                            <div className="flex items-center gap-2">
+                                <Checkbox
+                                    id={`${fieldId}-repeats`}
+                                    checked={skipRepeats}
+                                    onCheckedChange={checked => setSkipRepeats(checked === true)}
+                                />
+                                <Label htmlFor={`${fieldId}-repeats`} className="cursor-pointer">Skip people who are already in your contacts</Label>
+                            </div>
+                        </>
+                    )}
+
+                    {step === 'importing' && (
+                        <div className="py-8 text-center" role="status">
+                            <Spinner size="xl" variant="brand" className="mx-auto mb-4" />
+                            <p className="text-muted-foreground">Adding {contactCount(ready.length)}</p>
+                        </div>
+                    )}
+
+                    {step === 'complete' && outcome && (
+                        <>
+                            <div role="status">
+                                <Figures items={[
+                                    { label: 'Added', value: outcome.added },
+                                    ...(outcome.there > 0 ? [{ label: 'Already there', value: outcome.there }] : []),
+                                    ...(outcome.leftOut > 0 ? [{ label: 'Left out', value: outcome.leftOut }] : []),
+                                ]} />
+                            </div>
+                            <RowNotes title="Not added" notes={outcome.notAdded} />
+                        </>
+                    )}
                 </ModalBody>
                 <ModalFooter>
-                    {step === 'upload' && (
-                        <Button variant="outline" onClick={onClose} aria-label="Cancel">Cancel</Button>
-                    )}
+                    {step === 'upload' && <Button variant="outline" onClick={onClose}>Cancel</Button>}
                     {step === 'preview' && (
                         <>
-                            <Button variant="outline" disabled={importPending} onClick={() => { resetImportKey(); setStep('upload'); setParsedData([]); }} aria-label="Back to upload">
-                                Back
-                            </Button>
-                            <Button onClick={handleImport} disabled={importPending} aria-busy={importPending ? 'true' : undefined} aria-label={`Import ${parsedData.length} contacts`}>
-                                Import {parsedData.length} contacts
-                            </Button>
+                            <Button variant="outline" onClick={startAgain}>Choose another file</Button>
+                            <Button onClick={handleImport} disabled={ready.length === 0}>Add {contactCount(ready.length)}</Button>
                         </>
                     )}
                     {step === 'complete' && (
-                        <Button onClick={onClose} aria-label="Close">Done</Button>
+                        <>
+                            {outcome && outcome.notAdded.length > 0 && (
+                                <Button variant="outline" onClick={saveNotAdded}>
+                                    <Download className="h-4 w-4" />
+                                    Save rows not added
+                                </Button>
+                            )}
+                            <Button onClick={onClose}>Done</Button>
+                        </>
                     )}
                 </ModalFooter>
             </ModalContent>

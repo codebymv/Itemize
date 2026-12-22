@@ -315,6 +315,8 @@ export interface ImportResult {
   message: string;
   imported: number;
   skipped: number;
+  /** The contacts already there, by their place in the request, counted from 1. */
+  skippedRows: number[];
   replayed: boolean;
   errors: Array<{ row: number; error: string }>;
   errorCount: number;
@@ -356,6 +358,8 @@ export const importContactsCSV = async (
         'x-organization-id': organizationId.toString(),
       },
       retryOnNetworkError: true,
+      // A list of 10,000 on a slow connection takes longer than other requests.
+      timeout: 120_000,
     },
   );
   return unwrapResponse<ImportResult>(response.data);

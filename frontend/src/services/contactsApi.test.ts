@@ -343,6 +343,7 @@ describe('contacts API GraphQL transport', () => {
       message: 'Import completed: 1 imported, 0 skipped',
       imported: 1,
       skipped: 0,
+      skippedRows: [],
       replayed: false,
       errors: [],
       errorCount: 0,
@@ -365,6 +366,7 @@ describe('contacts API GraphQL transport', () => {
           'x-organization-id': '42',
         },
         retryOnNetworkError: true,
+        timeout: 120_000,
       },
     );
   });

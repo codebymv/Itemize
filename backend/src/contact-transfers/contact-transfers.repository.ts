@@ -14,6 +14,7 @@ export type ContactImportDatabaseResult =
       kind: 'imported';
       imported: number;
       skipped: number;
+      skippedRows: number[];
       replayed: boolean;
     }
   | { kind: 'idempotency_conflict' }
@@ -23,6 +24,23 @@ export type ContactImportDatabaseResult =
       limit: number;
       attempted: number;
     };
+
+type PersonDetails = {
+  firstName: string | null;
+  lastName: string | null;
+  company: string | null;
+  phone: string | null;
+  street: string | null;
+};
+
+/**
+ * Without an email, two contacts are the same person only when their name,
+ * company, phone and street all match. Two people can share a name.
+ */
+const personKey = (person: PersonDetails): string => JSON.stringify([
+  person.firstName, person.lastName, person.company,
+  person.phone?.replace(/\D/g, ''), person.street,
+].map((value) => (value ?? '').trim().toLowerCase()));
 
 @Injectable()
 export class ContactTransfersRepository {
@@ -74,6 +92,10 @@ export class ContactTransfersRepository {
     const client = await this.pool.connect();
     try {
       await client.query('BEGIN');
+      // Each contact looks up its tags. A plan made while those tables were small
+      // reads them end to end, so every batch of a long list would take longer.
+      await client.query('DISCARD PLANS');
+      await client.query('SET LOCAL enable_seqscan = off');
       await lockContactCreation(client, organizationId);
       const receipt = await client.query<{
         request_fingerprint: string;
@@ -106,6 +128,7 @@ export class ContactTransfersRepository {
           kind: 'imported',
           imported: existingReceipt.imported,
           skipped: existingReceipt.skipped,
+          skippedRows: [],
           replayed: true,
         };
       }
@@ -188,14 +211,15 @@ export class ContactTransfersRepository {
           userId,
           idempotencyKey,
           insertedIds.length,
-          filtered.skipped,
+          filtered.skippedRows.length,
         ],
       );
       await client.query('COMMIT');
       return {
         kind: 'imported',
         imported: insertedIds.length,
-        skipped: filtered.skipped,
+        skipped: filtered.skippedRows.length,
+        skippedRows: filtered.skippedRows,
         replayed: false,
       };
     } catch (error) {
@@ -211,8 +235,8 @@ export class ContactTransfersRepository {
     organizationId: number,
     contacts: NormalizedImportContact[],
     skipDuplicates: boolean,
-  ): Promise<{ contacts: NormalizedImportContact[]; skipped: number }> {
-    if (!skipDuplicates) return { contacts, skipped: 0 };
+  ): Promise<{ contacts: NormalizedImportContact[]; skippedRows: number[] }> {
+    if (!skipDuplicates) return { contacts, skippedRows: [] };
     const emails = contacts
       .map((contact) => contact.email)
       .filter((email): email is string => email !== null);
@@ -224,18 +248,32 @@ export class ContactTransfersRepository {
           [organizationId, emails],
         )
       : { rows: [] };
-    const seen = new Set(existing.rows.map((row) => row.email));
+    const withoutEmail = contacts.some((contact) => contact.email === null)
+      ? await client.query<PersonDetails>(
+          `SELECT first_name AS "firstName", last_name AS "lastName", company,
+                  phone, address->>'street' AS street
+           FROM contacts
+           WHERE organization_id = $1 AND email IS NULL`,
+          [organizationId],
+        )
+      : { rows: [] };
+    const seen = new Set([
+      ...existing.rows.map((row) => row.email),
+      ...withoutEmail.rows.map(personKey),
+    ]);
     const accepted: NormalizedImportContact[] = [];
-    let skipped = 0;
+    const skippedRows: number[] = [];
     for (const contact of contacts) {
-      if (contact.email && seen.has(contact.email)) {
-        skipped += 1;
+      const key = contact.email
+        ?? personKey({ ...contact, street: contact.address.street ?? null });
+      if (seen.has(key)) {
+        skippedRows.push(contact.rowNumber);
         continue;
       }
       accepted.push(contact);
-      if (contact.email) seen.add(contact.email);
+      seen.add(key);
     }
-    return { contacts: accepted, skipped };
+    return { contacts: accepted, skippedRows };
   }
 
   private async recordDomainEffects(

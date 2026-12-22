@@ -50,6 +50,8 @@ export type ContactImportRequest = {
 export type ContactImportResult = {
   imported: number;
   skipped: number;
+  /** Which rows were skipped, counted from 1. Empty when an earlier answer is replayed. */
+  skippedRows: number[];
   replayed: boolean;
   errors: ImportRowError[];
   errorCount: number;

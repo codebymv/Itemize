@@ -1322,6 +1322,7 @@ describe('Contacts GraphQL PostgreSQL contract', () => {
         errorCount: 2,
         errorsTruncated: false,
       });
+      expect(response.body.skippedRows).toEqual([2]);
       expect(response.body.errors).toEqual([
         expect.objectContaining({ row: 4 }),
         expect.objectContaining({ row: 5, error: 'Unknown columns: unexpected' }),
@@ -1479,6 +1480,7 @@ describe('Contacts GraphQL PostgreSQL contract', () => {
           .expect(403);
         expect(response.body).toMatchObject({
           code: 'PLAN_LIMIT_REACHED',
+          error: `Your plan holds ${count.rows[0].total + 1} contacts. You have ${count.rows[0].total}, and this file adds 2.`,
           current: count.rows[0].total,
           limit: count.rows[0].total + 1,
           attempted: 2,
@@ -1528,10 +1530,69 @@ describe('Contacts GraphQL PostgreSQL contract', () => {
 
       await transferRequest('post', '/api/contacts/import/csv')
         .send({
-          contacts: [{ first_name: 'x'.repeat(1_100_000) }],
+          contacts: [{ first_name: 'x'.repeat(8_500_000) }],
           skipDuplicates: true,
         })
         .expect(413);
+    });
+
+    it('imports a messy list of 5,000 clients once and says which rows were already there', async () => {
+      await pool.query('UPDATE organizations SET contacts_limit = NULL WHERE id = $1', [organizationId]);
+      const suffix = `${Date.now()}-${process.pid}`;
+      const email = (index: number) => `messy-${index}-${suffix}@test.itemize`;
+      const contacts = Array.from({ length: 5_000 }, (_, index) => ({
+        first_name: `Zoë ${index}`,
+        last_name: 'O\u2019Brien-Łuk 李',
+        email: email(index),
+        phone: '+1 (555) 010-0100',
+        company: 'Smith, Jones & "Sons" GmbH',
+        street: '12 Long Street Name, Second Floor',
+        city: 'São Paulo',
+        country: 'Brazil',
+        tags: 'imported;autumn list',
+      }));
+      expect(Buffer.byteLength(JSON.stringify(contacts))).toBeGreaterThan(1024 * 1024);
+      const messy = [
+        { first_name: '=HYPERLINK("http://x.test","Pay")', email: email(9_001), company: "+cmd|' /C calc'!A0" },
+        { first_name: 'Zero\0 Byte', email: email(9_002) },
+        { first_name: 'No Email', phone: '555 0101', company: 'Plumbing' },
+        { first_name: 'no email', phone: '(555) 0101', company: 'PLUMBING' },
+        { first_name: 'No Email', phone: '555 0199', company: 'Plumbing' },
+        { first_name: 'Repeat', email: email(0).toUpperCase() },
+        { first_name: 'Bad Email', email: 'nobody@@nowhere' },
+      ];
+      const send = (rows: object[]) => transferRequest('post', '/api/contacts/import/csv')
+        .send({ contacts: rows, skipDuplicates: true });
+
+      const first = await send([...contacts, ...messy]).expect(201);
+      expect(first.body).toMatchObject({
+        imported: 5_004, skipped: 2, skippedRows: [5_004, 5_006], errorCount: 1,
+        errors: [{ row: 5_007, error: 'Invalid email format' }],
+      });
+      const kept = await pool.query(
+        `SELECT first_name, last_name, company, address FROM contacts
+         WHERE organization_id = $1 AND email = ANY($2::text[]) ORDER BY email`,
+        [organizationId, [email(1), email(9_001), email(9_002)]],
+      );
+      expect(kept.rows).toEqual([
+        {
+          first_name: 'Zoë 1', last_name: 'O\u2019Brien-Łuk 李', company: 'Smith, Jones & "Sons" GmbH',
+          address: { street: '12 Long Street Name, Second Floor', city: 'São Paulo', country: 'Brazil' },
+        },
+        { first_name: '=HYPERLINK("http://x.test","Pay")', last_name: null, company: "+cmd|' /C calc'!A0", address: {} },
+        { first_name: 'Zero Byte', last_name: null, company: null, address: {} },
+      ]);
+      const exported = await transferRequest('get', '/api/contacts/export/csv').expect(200);
+      expect(exported.text).toContain(`"'=HYPERLINK(""http://x.test"",""Pay"")"`);
+      expect(exported.text).toContain(`"'+cmd|' /C calc'!A0"`);
+
+      // The same file again, as a new import, adds nobody.
+      const again = await send([...contacts, ...messy]).expect(201);
+      expect(again.body).toMatchObject({ imported: 0, skipped: 5_006, errorCount: 1 });
+      await pool.query(
+        'DELETE FROM contacts WHERE organization_id = $1 AND (email LIKE $2 OR first_name ILIKE $3)',
+        [organizationId, `messy-%${suffix}@test.itemize`, 'no email'],
+      );
     });
   });
 });

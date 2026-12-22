@@ -29,6 +29,8 @@ const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const phonePattern = /^[+()\-.\s\d]+$/;
 const idempotencyKeyPattern = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 
+const count = (value: number): string => value.toLocaleString('en-US');
+
 const canonicalJson = (value: unknown): unknown => {
   if (Array.isArray(value)) return value.map(canonicalJson);
   if (value && typeof value === 'object') {
@@ -180,7 +182,7 @@ export class ContactTransfersService {
       }
       if (outcome.kind === 'limit') {
         throw new ForbiddenException({
-          error: 'Contact import would exceed the active organization limit',
+          error: `Your plan holds ${count(outcome.limit)} contacts. You have ${count(outcome.current)}, and this file adds ${count(outcome.attempted)}.`,
           code: 'PLAN_LIMIT_REACHED',
           current: outcome.current,
           limit: outcome.limit,
@@ -190,6 +192,7 @@ export class ContactTransfersService {
       const result = {
         imported: outcome.imported,
         skipped: outcome.skipped,
+        skippedRows: outcome.skippedRows,
         replayed: outcome.replayed,
         errors,
         errorCount,
@@ -371,7 +374,8 @@ export class ContactTransfersService {
     if (typeof value !== 'string') {
       throw new Error(`${field} must be a string`);
     }
-    const normalized = value.trim();
+    // The database cannot store a zero character, and one would fail the whole list.
+    const normalized = value.split('\0').join('').trim();
     if (normalized.length > max) {
       throw new Error(`${field} must not exceed ${max} characters`);
     }

@@ -454,6 +454,15 @@ function ContactListPage() {
                         setPagination((current) => ({ ...current, page: 1 }));
                       }
                     : () => setShowCreateModal(true)}
+                  action={headerQueryCount === 0 && bulkOffered ? (
+                    <div className="flex flex-wrap justify-center gap-2">
+                      <Button onClick={() => setShowCreateModal(true)}>Add contact</Button>
+                      <Button variant="outline" onClick={() => setShowImportModal(true)}>
+                        <Upload className="h-4 w-4" />
+                        Import CSV
+                      </Button>
+                    </div>
+                  ) : undefined}
                   className="p-12"
                 />
               ) : (
