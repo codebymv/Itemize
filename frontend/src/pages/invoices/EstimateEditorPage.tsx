@@ -841,7 +841,7 @@ export function EstimateEditorPage() {
                             </CardTitle>
                         </CardHeader>
                         <CardContent surface="inset" className="space-y-4">
-                            <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_10rem] sm:items-center">
+                            <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_11rem] sm:items-center">
                                 <Label htmlFor="estimate-number" className="text-muted-foreground">Estimate number</Label>
                                 <Input
                                     id="estimate-number"
@@ -850,7 +850,7 @@ export function EstimateEditorPage() {
                                     className="h-9 bg-muted/50 sm:text-right"
                                 />
                             </div>
-                            <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_10rem] sm:items-center">
+                            <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_11rem] sm:items-center">
                                 <Label htmlFor="estimate-date" className="text-muted-foreground">Estimate date</Label>
                                 <Input
                                     id="estimate-date"
@@ -860,7 +860,7 @@ export function EstimateEditorPage() {
                                     className="h-9 bg-muted/50"
                                 />
                             </div>
-                            <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_10rem] sm:items-center">
+                            <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_11rem] sm:items-center">
                                 <Label htmlFor="estimate-valid-until" className="text-muted-foreground">
                                     Valid until
                                 </Label>

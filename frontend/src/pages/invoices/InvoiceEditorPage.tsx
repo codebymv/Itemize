@@ -922,7 +922,7 @@ export function InvoiceEditorPage() {
                             </CardTitle>
                         </CardHeader>
                         <CardContent surface="inset" className="space-y-4">
-                            <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_10rem] sm:items-center">
+                            <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_11rem] sm:items-center">
                                 <Label htmlFor="invoice-number" className="text-muted-foreground">Invoice number</Label>
                                 <Input
                                     id="invoice-number"
@@ -931,7 +931,7 @@ export function InvoiceEditorPage() {
                                     className="h-9 bg-muted/50 sm:text-right"
                                 />
                             </div>
-                            <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_10rem] sm:items-center">
+                            <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_11rem] sm:items-center">
                                 <Label htmlFor="invoice-date" className="text-muted-foreground">Invoice date</Label>
                                 <Input
                                     id="invoice-date"
@@ -941,7 +941,7 @@ export function InvoiceEditorPage() {
                                     className="h-9"
                                 />
                             </div>
-                            <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_10rem] sm:items-start">
+                            <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_11rem] sm:items-start">
                                 <Label htmlFor="invoice-due-date" className="pt-2 text-muted-foreground">Due date</Label>
                                 <div className="sm:text-right">
                                     <Input
@@ -956,7 +956,7 @@ export function InvoiceEditorPage() {
                                     </p>
                                 </div>
                             </div>
-                            <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_10rem] sm:items-center">
+                            <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_11rem] sm:items-center">
                                 <Label htmlFor="invoice-payment-terms" className="text-muted-foreground">Payment terms</Label>
                                 <Select
                                     value={String(paymentTerms)}
