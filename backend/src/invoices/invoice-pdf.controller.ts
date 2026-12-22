@@ -3,6 +3,7 @@ import { Response } from 'express';
 import { RequestContextService } from '../request-context/request-context.service';
 import { InvoicePdfGuard } from './invoice-pdf.guard';
 import { HttpSessionScoped } from '../common/metadata';
+import { sendPdf } from './pdf-response';
 import { InvoicePdfService } from './invoice-pdf.service';
 
 @Controller('api/invoices')
@@ -23,15 +24,6 @@ export class InvoicePdfController {
     if (!organization) {
       throw new Error('Verified invoice PDF context is unavailable');
     }
-    const document = await this.pdf.render(organization.organizationId, id);
-    response.set({
-      'Cache-Control': 'private, no-store',
-      'Content-Disposition': `attachment; filename="${document.filename}"`,
-      'Content-Length': String(document.buffer.length),
-      'Content-Security-Policy': 'sandbox',
-      'Content-Type': 'application/pdf',
-      'X-Content-Type-Options': 'nosniff',
-    });
-    response.send(document.buffer);
+    sendPdf(response, await this.pdf.render(organization.organizationId, id));
   }
 }

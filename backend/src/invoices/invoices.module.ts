@@ -48,6 +48,8 @@ import { InvoicePaymentResultService } from './invoice-payment-result.service';
     { provide: INVOICE_PDF_RENDERER, useExisting: PdfLibInvoiceRenderer },
     InvoicesResolver,
   ],
-  exports: [InvoicesService, InvoiceEmailDeliveryService, InvoicePaymentLinkService],
+  exports: [
+    InvoicesService, InvoiceEmailDeliveryService, InvoicePaymentLinkService, InvoicePdfService,
+  ],
 })
 export class InvoicesModule {}

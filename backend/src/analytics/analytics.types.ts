@@ -159,6 +159,15 @@ export class DashboardRecentInvoice {
 }
 
 @ObjectType()
+export class DashboardInvoicesPaid {
+  @Field(() => String)
+  currency: string;
+
+  @Field(() => Float)
+  amount: number;
+}
+
+@ObjectType()
 export class DashboardInvoiceMetrics {
   @Field(() => Float)
   pending: number;
@@ -168,6 +177,10 @@ export class DashboardInvoiceMetrics {
 
   @Field(() => Float)
   paidThisMonth: number;
+
+  /** The same total kept apart by currency, largest first. */
+  @Field(() => [DashboardInvoicesPaid])
+  paidThisMonthByCurrency: DashboardInvoicesPaid[];
 
   @Field(() => Float)
   countThisMonth: number;

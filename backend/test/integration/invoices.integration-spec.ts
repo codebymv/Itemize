@@ -1690,6 +1690,77 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
     expect(hidden.body.errors[0].extensions.code).toBe('NOT_FOUND');
   });
 
+  it('keeps the chosen currency, falls back to the workspace default, and locks it once money arrives', async () => {
+    const invoiceCurrency = async (extra: Record<string, unknown>) => {
+      const id = Number((await graphql(memberToken, organizationId, createMutation, {
+        input: { ...input(), ...extra } }).expect(200)).body.data.createInvoice.id);
+      return { id, ...(await pool.query('SELECT currency FROM invoices WHERE id=$1', [id])).rows[0] };
+    };
+    const estimateCurrency = async (extra: Record<string, unknown>) => {
+      const id = Number((await graphql(memberToken, organizationId, estimateMutation, {
+        input: { ...estimateInput(), ...extra } }).expect(200)).body.data.createEstimate.id);
+      return { id, ...(await pool.query('SELECT currency FROM estimates WHERE id=$1', [id])).rows[0] };
+    };
+    const update = (kind: 'Invoice' | 'Estimate', id: number, currency: string) => graphql(
+      memberToken, organizationId,
+      `mutation Update($id: Int!, $input: Update${kind}Input!) { update${kind}(id: $id, input: $input) { currency } }`,
+      { id, input: { currency } },
+    ).expect(200);
+    const saved = (await pool.query('SELECT default_currency FROM payment_settings WHERE organization_id=$1', [organizationId])).rows[0];
+    await pool.query("UPDATE payment_settings SET default_currency='GBP' WHERE organization_id=$1", [organizationId]);
+    try {
+      expect((await invoiceCurrency({})).currency).toBe('GBP');
+      expect((await estimateCurrency({})).currency).toBe('GBP');
+      const estimate = await estimateCurrency({ currency: 'cad' });
+      expect(estimate.currency).toBe('CAD');
+      expect((await update('Estimate', estimate.id, 'AUD')).body.data.updateEstimate.currency).toBe('AUD');
+
+      const invoice = await invoiceCurrency({ currency: 'EUR' });
+      expect(invoice.currency).toBe('EUR');
+      expect((await update('Invoice', invoice.id, 'usd')).body.data.updateInvoice.currency).toBe('USD');
+      expect((await update('Invoice', invoice.id, 'euros')).body.errors[0].extensions)
+        .toMatchObject({ code: 'BAD_USER_INPUT', reason: 'INVALID_CURRENCY' });
+      await pool.query('UPDATE invoices SET amount_paid=5 WHERE id=$1', [invoice.id]);
+      expect((await update('Invoice', invoice.id, 'USD')).body.errors).toBeUndefined();
+      expect((await update('Invoice', invoice.id, 'EUR')).body.errors[0].extensions)
+        .toMatchObject({ code: 'CONFLICT', reason: 'CURRENCY_LOCKED' });
+    } finally {
+      await pool.query('UPDATE payment_settings SET default_currency=$2 WHERE organization_id=$1',
+        [organizationId, saved.default_currency]);
+    }
+  });
+
+  it('serves an estimate as a PDF to its own workspace only', async () => {
+    const created = (await graphql(memberToken, organizationId, estimateMutation, { input: estimateInput() })
+      .expect(200)).body.data.createEstimate;
+    const download = (id: unknown, token = memberToken, org = organizationId) => request(app.getHttpServer())
+      .get(`/api/estimates/${id}/pdf`)
+      .set('Cookie', `itemize_auth=${token}`)
+      .set('x-organization-id', String(org));
+    invoicePdfRenderer.render.mockReset().mockResolvedValue(Buffer.from('%PDF-1.7\nestimate'));
+    await request(app.getHttpServer()).get(`/api/estimates/${created.id}/pdf`).expect(401);
+    for (const id of ['nope', '99999999999']) {
+      expect((await download(id).expect(404)).body.code).toBe('NOT_FOUND');
+    }
+    await download(created.id, outsiderToken, outsiderOrganizationId).expect(404);
+    expect(invoicePdfRenderer.render).not.toHaveBeenCalled();
+
+    const response = await download(created.id).expect(200);
+    expect(response.headers).toMatchObject({
+      'content-type': 'application/pdf',
+      'content-disposition': `attachment; filename="${created.estimateNumber}.pdf"`,
+      'cache-control': 'private, no-store',
+    });
+    expect(invoicePdfRenderer.render).toHaveBeenCalledWith(expect.objectContaining({
+      kind: 'estimate',
+      invoice: expect.objectContaining({
+        invoice_number: created.estimateNumber,
+        due_date: created.validUntil,
+        items: [expect.objectContaining({ name: 'Consulting' })],
+      }),
+    }));
+  });
+
   it('allocates unique estimate numbers for concurrent creates', async () => {
     const [first, second] = await Promise.all([
       graphql(memberToken, organizationId, estimateMutation, { input: estimateInput() }),

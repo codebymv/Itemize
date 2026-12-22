@@ -16,6 +16,7 @@ export interface DashboardSnapshotRows {
   pipelines: Row;
   recentActivity: Row[];
   invoiceMetrics: Row;
+  invoicesPaid: Row[];
   recentInvoices: Row[];
   signatureMetrics: Row;
   recentSignatures: Row[];
@@ -144,6 +145,13 @@ export class AnalyticsRepository {
           COUNT(*) FILTER (WHERE DATE_TRUNC('month', created_at AT TIME ZONE 'UTC') =
             DATE_TRUNC('month', $2::timestamptz AT TIME ZONE 'UTC')) AS invoice_count_this_month
         FROM invoices WHERE organization_id = $1`, parameters);
+      const invoicesPaid = await this.many(client, `
+        SELECT COALESCE(NULLIF(UPPER(TRIM(currency)), ''), 'USD') AS currency, SUM(total) AS amount
+        FROM invoices
+        WHERE organization_id = $1 AND paid_at IS NOT NULL
+          AND DATE_TRUNC('month', paid_at AT TIME ZONE 'UTC') =
+              DATE_TRUNC('month', $2::timestamptz AT TIME ZONE 'UTC')
+        GROUP BY 1 ORDER BY SUM(total) DESC, 1`, parameters);
       const recentInvoices = await this.many(client, `
         SELECT id, invoice_number, total, status
         FROM invoices WHERE organization_id = $1
@@ -173,7 +181,7 @@ export class AnalyticsRepository {
       await client.query('COMMIT');
       return {
         asOf, contacts, recentContacts, contactGrowth, deals, dealsByStage, bookings, tasks,
-        pipelines, recentActivity, invoiceMetrics, recentInvoices,
+        pipelines, recentActivity, invoiceMetrics, invoicesPaid, recentInvoices,
         signatureMetrics, recentSignatures, workspaceMetrics, recentWorkspace,
       };
     } catch (error) {

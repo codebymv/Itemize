@@ -1,5 +1,11 @@
 import { Module } from '@nestjs/common';
 import { ActivationModule } from '../activation/activation.module';
+import { AuthModule } from '../auth/auth.module';
+import { BillingModule } from '../billing/billing.module';
+import { InvoicesModule } from '../invoices/invoices.module';
+import { OrganizationsModule } from '../organizations/organizations.module';
+import { EstimatePdfController } from './estimate-pdf.controller';
+import { EstimatePdfService } from './estimate-pdf.service';
 import { EstimatesRepository } from './estimates.repository';
 import { EstimatesResolver } from './estimates.resolver';
 import { EstimatesService } from './estimates.service';
@@ -15,9 +21,13 @@ import { EstimatePublicService } from './estimate-public.service';
 import { NotificationsModule } from '../notifications/notifications.module';
 
 @Module({
-  imports: [ActivationModule, NotificationsModule],
-  controllers: [EstimatePublicController],
+  imports: [
+    ActivationModule, AuthModule, BillingModule, InvoicesModule, NotificationsModule,
+    OrganizationsModule,
+  ],
+  controllers: [EstimatePdfController, EstimatePublicController],
   providers: [
+    EstimatePdfService,
     EstimatesRepository,
     EstimatePublicRepository,
     EstimatesService,

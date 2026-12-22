@@ -8,6 +8,7 @@ import {
 import {
   INVOICE_PDF_RENDERER,
   InvoicePdfRenderer,
+  InvoicePdfSnapshot,
   InvoicePdfUnavailableError,
 } from './invoice-delivery.providers';
 import { InvoicesRepository } from './invoices.repository';
@@ -39,6 +40,11 @@ export class InvoicePdfService {
         code: 'NOT_FOUND',
       });
     }
+    return this.renderSnapshot(snapshot);
+  }
+
+  /** Draws any sales document and checks that a PDF came back. */
+  async renderSnapshot(snapshot: InvoicePdfSnapshot): Promise<InvoicePdfDocument> {
     let buffer: Buffer;
     try {
       buffer = await this.renderer.render(snapshot);
@@ -66,7 +72,7 @@ export class InvoicePdfService {
     }
     return {
       buffer,
-      filename: `${this.safeName(snapshot.invoice.invoice_number)}.pdf`,
+      filename: `${this.safeName(snapshot.invoice.invoice_number, snapshot.kind ?? 'invoice')}.pdf`,
     };
   }
 
@@ -77,13 +83,13 @@ export class InvoicePdfService {
     return parsed;
   }
 
-  private safeName(value: unknown): string {
+  private safeName(value: unknown, fallback: string): string {
     const normalized = String(value ?? '')
       .trim()
       .replace(/[^A-Za-z0-9._-]+/g, '_')
       .replace(/^[._-]+/, '')
       .slice(0, 120);
-    return normalized || 'invoice';
+    return normalized || fallback;
   }
 
   private notFound(): never {

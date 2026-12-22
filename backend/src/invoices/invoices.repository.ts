@@ -5,6 +5,7 @@ import { Pool, PoolClient } from 'pg';
 import { clientEmailAllowance, recordEmailUsage } from '../billing/email-allowance';
 import { paidEntitlementSql } from '../billing/paid-entitlement.sql';
 import { PG_POOL } from '../database/database.module';
+import { senderSettings } from './sender-settings';
 
 export type InvoiceRow = {
   id: number;
@@ -197,6 +198,8 @@ export type InvoiceValues = {
   notes: string | null;
   termsAndConditions: string | null;
   paymentTerms: string | null;
+  /** Left out, the workspace's default currency applies. */
+  currency?: string;
 };
 
 export type InvoiceUpdates = Partial<Omit<InvoiceValues, 'items'>> & {
@@ -220,7 +223,8 @@ export type InvoiceWriteOutcome =
   | { kind: 'business-not-found' }
   | { kind: 'product-not-found' }
   | { kind: 'invalid-date-order' }
-  | { kind: 'negative-total' };
+  | { kind: 'negative-total' }
+  | { kind: 'currency-locked' };
 
 export type InvoiceCreationOutcome = InvoiceWriteOutcome
   | { kind: 'idempotency-conflict' }
@@ -252,24 +256,6 @@ const selection = `
   c.email AS contact_email, b.name AS business_name, b.email AS business_email,
   b.phone AS business_phone, b.address AS business_address,
   b.tax_id AS business_tax_id, b.logo_url AS business_logo_url`;
-
-/** Without a business profile or a saved business name, an invoice goes out under the workspace's own name. */
-const senderSettings = async (
-  client: PoolClient,
-  organizationId: number,
-): Promise<Record<string, any>> => {
-  const saved = await client.query<Record<string, any>>(
-    'SELECT * FROM payment_settings WHERE organization_id = $1',
-    [organizationId],
-  );
-  const settings = saved.rows[0] ?? {};
-  if (String(settings.business_name ?? '').trim()) return settings;
-  const organization = await client.query<{ name: string | null }>(
-    'SELECT name FROM organizations WHERE id = $1',
-    [organizationId],
-  );
-  return { ...settings, business_name: organization.rows[0]?.name?.trim() || null };
-};
 
 @Injectable()
 export class InvoicesRepository {
@@ -475,10 +461,12 @@ export class InvoicesRepository {
            customer_name, customer_email, customer_phone, customer_address,
            issue_date, due_date, subtotal, tax_rate, tax_amount,
            discount_amount, discount_type, discount_value, total, amount_due,
-           notes, terms_and_conditions, payment_terms, created_by
+           notes, terms_and_conditions, payment_terms, created_by, currency
          ) VALUES (
            $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14,
-           $15, $16, $17, $17, $18, $19, $20, $21
+           $15, $16, $17, $17, $18, $19, $20, $21,
+           COALESCE($22::varchar, (SELECT default_currency FROM payment_settings
+             WHERE organization_id = $1), 'USD')
          ) RETURNING id`,
         [
           organizationId, number, effectiveValues.contactId,
@@ -489,6 +477,7 @@ export class InvoicesRepository {
           totals.taxAmount, totals.discountAmount, values.discountType,
           values.discountValue, totals.total, values.notes,
           values.termsAndConditions, values.paymentTerms, userId,
+          values.currency ?? null,
         ],
       );
       const invoiceId = Number(inserted.rows[0].id);
@@ -519,11 +508,12 @@ export class InvoicesRepository {
         discount_type: string | null;
         discount_value: string;
         amount_paid: string;
+        currency: string;
         issue_date: string;
         due_date: string;
       }>(
         `SELECT status, tax_rate, discount_type, discount_value, amount_paid,
-                issue_date::text, due_date::text
+                currency, issue_date::text, due_date::text
          FROM invoices
          WHERE id = $1 AND organization_id = $2
          FOR UPDATE`,
@@ -532,6 +522,13 @@ export class InvoicesRepository {
       if (!locked.rows[0]) return { kind: 'not-found' };
       if (!['draft', 'sent'].includes(locked.rows[0].status)) {
         return { kind: 'not-editable' };
+      }
+      if (
+        values.currency !== undefined &&
+        values.currency !== locked.rows[0].currency &&
+        Number(locked.rows[0].amount_paid) > 0
+      ) {
+        return { kind: 'currency-locked' };
       }
       const effectiveIssueDate =
         values.issueDate ?? locked.rows[0].issue_date;
@@ -555,7 +552,7 @@ export class InvoicesRepository {
         ['dueDate', 'due_date'], ['discountType', 'discount_type'],
         ['discountValue', 'discount_value'], ['taxRate', 'tax_rate'],
         ['notes', 'notes'], ['termsAndConditions', 'terms_and_conditions'],
-        ['paymentTerms', 'payment_terms'],
+        ['paymentTerms', 'payment_terms'], ['currency', 'currency'],
       ];
       for (const [key, column] of fields) {
         if (values[key] !== undefined) set(column, values[key]);

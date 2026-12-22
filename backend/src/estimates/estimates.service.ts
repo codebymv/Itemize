@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { optionalCurrency } from '../common/currency';
 import { ItemizeGraphqlErrorCode, itemizeGraphqlError } from '../common/graphql-error';
 import { PageInput, pageInfo } from '../common/pagination';
 import {
@@ -87,6 +88,7 @@ export class EstimatesService {
       discountValue: this.decimal(input.discountValue, 'discountValue', MONEY),
       notes: this.text(input.notes, 'notes', 50_000),
       termsAndConditions: this.text(input.termsAndConditions, 'termsAndConditions', 50_000),
+      ...this.currency(input.currency),
     };
     const key = estimateCreationKey(idempotencyKey);
     const outcome: EstimateCreationOutcome = await this.estimates.create(
@@ -157,6 +159,7 @@ export class EstimatesService {
           input.termsAndConditions, 'termsAndConditions', 50_000,
         ),
       } : {}),
+      ...this.currency(input.currency),
     };
     return this.saved(await this.estimates.update(organizationId, estimateId, updates));
   }
@@ -243,6 +246,11 @@ export class EstimatesService {
     throw itemizeGraphqlError(message, code, {
       reason: outcome.kind.replaceAll('-', '_').toUpperCase(),
     });
+  }
+
+  private currency(value: string | null | undefined): { currency?: string } {
+    const currency = optionalCurrency(value);
+    return currency ? { currency } : {};
   }
 
   private items(inputs: EstimateItemInput[]): EstimateItemValues[] {

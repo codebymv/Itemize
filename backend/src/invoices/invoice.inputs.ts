@@ -79,6 +79,9 @@ export class CreateInvoiceInput {
 
   @Field(() => String, { nullable: true })
   paymentTerms?: string | null;
+
+  @Field(() => String, { nullable: true })
+  currency?: string | null;
 }
 
 @InputType()
@@ -127,6 +130,9 @@ export class UpdateInvoiceInput {
 
   @Field(() => String, { nullable: true })
   paymentTerms?: string | null;
+
+  @Field(() => String, { nullable: true })
+  currency?: string | null;
 }
 
 @InputType()

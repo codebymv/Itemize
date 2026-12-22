@@ -272,8 +272,8 @@ export class InvoiceEmailDeliveryService {
     const message = escapeHtml(delivery.payload.message);
     return brandedTransactionalEmail({
       assetOrigin: transactionalEmailAssetOrigin(),
-      previewText: 'Your invoice is ready.',
-      heading: 'Your invoice',
+      previewText: delivery.subject,
+      heading: delivery.subject,
       bodyHtml: `<div style="white-space:pre-wrap">${message}</div>`,
       cta: paymentUrl ? { label: 'Pay invoice', url: paymentUrl } : undefined,
       showFooter: false,

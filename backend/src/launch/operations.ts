@@ -200,6 +200,7 @@ export const httpRules: Record<string, Classified> = {
   ContactTransfers: { default: need('crm', 'bulk'), operations: { exportCsv: need('crm', 'export') } },
   InvoiceLogoUploads: { default: need('invoices', 'branding') },
   InvoicePdf: { default: need('invoices') },
+  EstimatePdf: { default: need('estimates') },
   SignatureFiles: {
     default: need('signatures'),
     // Evidence for documents already sent stays downloadable.

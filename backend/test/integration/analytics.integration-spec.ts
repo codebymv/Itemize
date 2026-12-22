@@ -242,6 +242,7 @@ describe('Analytics GraphQL PostgreSQL contract', () => {
           recentActivity { id type title content createdAt contactId }
           invoiceMetrics {
             pending overdue paidThisMonth countThisMonth
+            paidThisMonthByCurrency { currency amount }
             recentInvoices { id number amount status }
           }
           signatureMetrics { awaiting signedThisWeek total recentDocuments { id title status date } }

@@ -20,8 +20,15 @@ describe('InvoiceEmailDeliveryService rendering', () => {
     text(delivery: InvoiceEmailDeliveryRow, paymentUrl: string | null): string;
   };
   const delivery = {
+    subject: 'Reminder: <INV-9> is due',
     payload: { message: 'Your invoice is ready.' },
   } as InvoiceEmailDeliveryRow;
+
+  it('heads the email with the subject the sender previewed', () => {
+    const html = renderer.html(delivery, null);
+    expect(html.match(/Reminder: &lt;INV-9&gt; is due/g)!.length).toBeGreaterThanOrEqual(2);
+    expect(html).not.toContain('<INV-9>');
+  });
 
   it('omits the redundant attachment and security footer from every MIME variant', () => {
     const html = renderer.html(delivery, 'https://pay.example.test/invoice');

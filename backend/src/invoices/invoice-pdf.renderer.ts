@@ -129,14 +129,22 @@ const drawRight = (
   });
 };
 
+const LABELS = {
+  invoice: { name: 'Invoice', party: 'BILL TO', deadline: 'Due Date:' },
+  estimate: { name: 'Estimate', party: 'PREPARED FOR', deadline: 'Valid Until:' },
+};
+
 @Injectable()
 export class PdfLibInvoiceRenderer implements InvoicePdfRenderer {
   constructor(private readonly assets: InvoicePdfBrandAssets = new InvoicePdfBrandAssets()) {}
 
   async render(snapshot: InvoicePdfSnapshot): Promise<Buffer> {
+    const isEstimate = snapshot.kind === 'estimate';
+    const labels = LABELS[snapshot.kind ?? 'invoice'];
+    const heading = labels.name.toUpperCase();
     const document = await PDFDocument.create();
     document.registerFontkit(fontkit);
-    document.setTitle(text(snapshot.invoice.invoice_number || 'Invoice'), { showInWindowTitleBar: true });
+    document.setTitle(text(snapshot.invoice.invoice_number || labels.name), { showInWindowTitleBar: true });
     document.setLanguage('en-US');
     document.setAuthor('Itemize');
     document.setCreator('Itemize');
@@ -215,7 +223,7 @@ export class PdfLibInvoiceRenderer implements InvoicePdfRenderer {
         page.drawText(businessName, {
           x: MARGIN, y: PAGE_HEIGHT - 44, size: 11, font: semibold, color: TOKENS.foreground,
         });
-        drawRight(page, 'INVOICE - CONTINUED', PAGE_WIDTH - MARGIN, PAGE_HEIGHT - 44,
+        drawRight(page, `${heading} - CONTINUED`, PAGE_WIDTH - MARGIN, PAGE_HEIGHT - 44,
           semibold, 9, TOKENS.primary);
         page.drawText(`Page ${pageNumber}`, {
           x: MARGIN, y: FOOTER_BOTTOM + FOOTER_HEIGHT + 8,
@@ -295,13 +303,13 @@ export class PdfLibInvoiceRenderer implements InvoicePdfRenderer {
       });
       businessY -= 12;
     }
-    drawRight(page, 'INVOICE', PAGE_WIDTH - MARGIN, PAGE_HEIGHT - 56,
+    drawRight(page, heading, PAGE_WIDTH - MARGIN, PAGE_HEIGHT - 56,
       regular, 25, TOKENS.primary);
-    drawRight(page, text(invoice.invoice_number || 'Invoice'), PAGE_WIDTH - MARGIN,
+    drawRight(page, text(invoice.invoice_number || labels.name), PAGE_WIDTH - MARGIN,
       PAGE_HEIGHT - 78, regular, 10, TOKENS.muted);
     y = Math.min(businessY, PAGE_HEIGHT - 126) - 24;
 
-    page.drawText('BILL TO', {
+    page.drawText(labels.party, {
       x: MARGIN, y, size: 8, font: semibold, color: TOKENS.muted,
     });
     const partyTop = y - 18;
@@ -329,8 +337,8 @@ export class PdfLibInvoiceRenderer implements InvoicePdfRenderer {
     });
     drawRight(page, date(invoice.issue_date || invoice.created_at), dateValueRight,
       partyTop, semibold, 9, TOKENS.foreground);
-    page.drawText('Due Date:', {
-      x: dateLabelRight - regular.widthOfTextAtSize('Due Date:', 9),
+    page.drawText(labels.deadline, {
+      x: dateLabelRight - regular.widthOfTextAtSize(labels.deadline, 9),
       y: partyTop - 18, size: 9, font: regular, color: TOKENS.muted,
     });
     drawRight(page, date(invoice.due_date), dateValueRight,
@@ -405,7 +413,7 @@ export class PdfLibInvoiceRenderer implements InvoicePdfRenderer {
       y -= 22;
     }
 
-    const notes = text(invoice.notes || settings.default_notes);
+    const notes = text(invoice.notes || (isEstimate ? '' : settings.default_notes));
     if (notes) {
       const noteLines = wrap(regular, notes, 9, CONTENT_WIDTH - 28);
       const noteHeight = Math.max(48, noteLines.length * 13 + 29);
@@ -424,8 +432,8 @@ export class PdfLibInvoiceRenderer implements InvoicePdfRenderer {
       y -= 14;
     }
 
-    const terms = text(invoice.terms_and_conditions || settings.default_terms)
-      || 'Thank you for your business!';
+    const terms = text(invoice.terms_and_conditions || (isEstimate ? '' : settings.default_terms))
+      || (isEstimate ? '' : 'Thank you for your business!');
     const taxId = text(business.tax_id || settings.tax_id);
     const closing = [taxId ? `Tax ID: ${taxId}` : '', terms].filter(Boolean).join('\n');
     const closingLines = wrap(regular, closing, 8.5, CONTENT_WIDTH);

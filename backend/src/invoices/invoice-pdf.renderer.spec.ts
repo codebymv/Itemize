@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { PDFDict, PDFDocument, PDFName, PDFString } from 'pdf-lib';
+import { PDFDict, PDFDocument, PDFName, PDFPage, PDFString } from 'pdf-lib';
 import {
   InvoicePdfBrandAssets,
   InvoicePdfImageAsset,
@@ -94,6 +94,30 @@ describe('PdfLibInvoiceRenderer', () => {
     for (const page of document.getPages()) {
       expect(page.getWidth()).toBe(612);
       expect(page.getHeight()).toBe(792);
+    }
+  });
+
+  it('titles an estimate as an estimate and leaves invoice wording off it', async () => {
+    const drawn: string[] = [];
+    const drawText = PDFPage.prototype.drawText;
+    const spy = jest.spyOn(PDFPage.prototype, 'drawText').mockImplementation(function draw(this: PDFPage, value, options) {
+      drawn.push(value);
+      return drawText.call(this, value, options);
+    });
+    try {
+      const base = snapshot();
+      const settings = { default_notes: 'Invoice note', default_terms: 'Invoice terms' };
+      await renderer.render({
+        kind: 'estimate', settings,
+        invoice: { ...base.invoice, invoice_number: 'EST-00004', notes: null, terms_and_conditions: null },
+      });
+      expect(drawn).toEqual(expect.arrayContaining(['ESTIMATE', 'EST-00004', 'PREPARED FOR', 'Valid Until:']));
+      expect(drawn.join('\n')).not.toMatch(/INVOICE|BILL TO|Due Date|Invoice note|Invoice terms|Thank you/);
+      drawn.length = 0;
+      await renderer.render({ settings, invoice: { ...base.invoice, notes: null, terms_and_conditions: null } });
+      expect(drawn).toEqual(expect.arrayContaining(['INVOICE', 'BILL TO', 'Due Date:', 'Invoice note', 'Invoice terms']));
+    } finally {
+      spy.mockRestore();
     }
   });
 });

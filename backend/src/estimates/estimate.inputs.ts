@@ -67,6 +67,9 @@ export class CreateEstimateInput {
 
   @Field(() => String, { nullable: true })
   termsAndConditions?: string | null;
+
+  @Field(() => String, { nullable: true })
+  currency?: string | null;
 }
 
 @InputType()
@@ -103,4 +106,7 @@ export class UpdateEstimateInput {
 
   @Field(() => String, { nullable: true })
   termsAndConditions?: string | null;
+
+  @Field(() => String, { nullable: true })
+  currency?: string | null;
 }

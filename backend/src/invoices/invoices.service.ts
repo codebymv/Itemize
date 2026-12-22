@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { optionalCurrency } from '../common/currency';
 import {
   ItemizeGraphqlErrorCode,
   itemizeGraphqlError,
@@ -126,6 +127,7 @@ export class InvoicesService {
         50_000,
       ),
       paymentTerms: this.text(input.paymentTerms, 'paymentTerms', 10_000),
+      ...this.currency(input.currency),
     };
     this.dateOrder(values.issueDate, values.dueDate);
     const key = invoiceCreationKey(idempotencyKey);
@@ -265,6 +267,7 @@ export class InvoicesService {
             ),
           }
         : {}),
+      ...this.currency(input.currency),
     };
     this.dateOrder(updates.issueDate, updates.dueDate);
     return this.saved(
@@ -299,11 +302,17 @@ export class InvoicesService {
       'product-not-found': ['Product not found', 'NOT_FOUND'],
       'invalid-date-order': ['dueDate cannot be before issueDate', 'BAD_USER_INPUT'],
       'negative-total': ['Discount cannot make the invoice total negative', 'BAD_USER_INPUT'],
+      'currency-locked': ['The currency cannot change after a payment is recorded', 'CONFLICT'],
     };
     const [message, code] = messages[outcome.kind];
     throw itemizeGraphqlError(message, code, {
       reason: outcome.kind.replaceAll('-', '_').toUpperCase(),
     });
+  }
+
+  private currency(value: string | null | undefined): { currency?: string } {
+    const currency = optionalCurrency(value);
+    return currency ? { currency } : {};
   }
 
   private items(inputs: InvoiceItemInput[]): InvoiceItemValues[] {

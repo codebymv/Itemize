@@ -6,6 +6,8 @@ import { Pool, PoolClient } from 'pg';
 import { clientEmailAllowance, recordEmailUsage } from '../billing/email-allowance';
 import { paidEntitlementSql } from '../billing/paid-entitlement.sql';
 import { PG_POOL } from '../database/database.module';
+import type { InvoicePdfSnapshot } from '../invoices/invoice-delivery.providers';
+import { senderSettings } from '../invoices/sender-settings';
 import { estimateDeliveryTokenHash } from './estimate-public.token';
 
 export type EstimateRow = {
@@ -87,6 +89,8 @@ export type EstimateValues = {
   discountValue: string;
   notes: string | null;
   termsAndConditions: string | null;
+  /** Left out, the workspace's default currency applies. */
+  currency?: string;
 };
 
 export type EstimateUpdates = Partial<Omit<EstimateValues, 'items'>> & {
@@ -317,6 +321,49 @@ export class EstimatesRepository {
     }
   }
 
+  /** The estimate in the shape the document renderer draws, under the same sender its email names. */
+  async findPdfSnapshot(
+    organizationId: number,
+    estimateId: number,
+  ): Promise<InvoicePdfSnapshot | null> {
+    const client = await this.pool.connect();
+    try {
+      const aggregate = await this.load(client, organizationId, estimateId);
+      if (!aggregate) return null;
+      const business = await client.query<Record<string, unknown>>(
+        `SELECT business.name, business.email, business.phone, business.address,
+                business.tax_id, business.logo_url
+         FROM estimates e
+         JOIN organizations organization ON organization.id = e.organization_id
+         JOIN businesses business
+           ON business.organization_id = e.organization_id
+          AND (business.id = e.business_id OR (business.is_active = TRUE AND business.id = CASE
+            WHEN organization.settings->>'defaultBusinessId' ~ '^[1-9][0-9]*$'
+            THEN (organization.settings->>'defaultBusinessId')::integer
+            ELSE NULL
+          END))
+         WHERE e.id = $1 AND e.organization_id = $2
+         ORDER BY (business.id = e.business_id) DESC NULLS LAST
+         LIMIT 1`,
+        [estimateId, organizationId],
+      );
+      const { estimate, items } = aggregate;
+      return {
+        kind: 'estimate',
+        invoice: {
+          ...estimate,
+          invoice_number: estimate.estimate_number,
+          due_date: estimate.valid_until,
+          items,
+          business: business.rows[0] ?? null,
+        },
+        settings: await senderSettings(client, organizationId),
+      };
+    } finally {
+      client.release();
+    }
+  }
+
   async create(
     organizationId: number,
     userId: number,
@@ -376,7 +423,7 @@ export class EstimatesRepository {
            organization_id, estimate_number, contact_id, business_id, customer_name,
            customer_email, customer_phone, customer_address, valid_until,
            subtotal, tax_amount, discount_amount, discount_type,
-           discount_value, total, notes, terms_and_conditions, created_by
+           discount_value, total, notes, terms_and_conditions, created_by, currency
          ) VALUES (
            $1, $2, $3,
            (
@@ -393,7 +440,9 @@ export class EstimatesRepository {
              WHERE organization.id = $1
            ),
            $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14,
-           $15, $16, $17
+           $15, $16, $17,
+           COALESCE($18::varchar, (SELECT default_currency FROM payment_settings
+             WHERE organization_id = $1), 'USD')
          ) RETURNING id`,
         [
           organizationId, estimateNumber, values.contactId,
@@ -401,7 +450,7 @@ export class EstimatesRepository {
           values.customerAddress, dates.rows[0].valid_until, totals.subtotal,
           totals.taxAmount, totals.discountAmount, values.discountType,
           values.discountValue, totals.total, values.notes,
-          values.termsAndConditions, userId,
+          values.termsAndConditions, userId, values.currency ?? null,
         ],
       );
       const estimateId = Number(inserted.rows[0].id);
@@ -468,6 +517,7 @@ export class EstimatesRepository {
         ['customerAddress', 'customer_address'], ['validUntil', 'valid_until'],
         ['discountType', 'discount_type'], ['discountValue', 'discount_value'],
         ['notes', 'notes'], ['termsAndConditions', 'terms_and_conditions'],
+        ['currency', 'currency'],
       ];
       for (const [key, column] of fields) {
         if (values[key] !== undefined) set(column, values[key]);

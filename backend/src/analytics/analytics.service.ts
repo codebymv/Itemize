@@ -110,6 +110,10 @@ export class AnalyticsService {
           snapshot.invoiceMetrics.paid_this_month,
           'invoiceMetrics.paidThisMonth',
         ),
+        paidThisMonthByCurrency: snapshot.invoicesPaid.map((row) => ({
+          currency: this.optionalString(row.currency) ?? 'USD',
+          amount: this.number(row.amount, 'invoiceMetrics.paidThisMonthByCurrency.amount'),
+        })),
         countThisMonth: this.count(
           snapshot.invoiceMetrics.invoice_count_this_month,
           'invoiceMetrics.countThisMonth',

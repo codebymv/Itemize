@@ -186,6 +186,8 @@ export class StripeInvoicePaymentLinkProvider implements InvoicePaymentLinkProvi
 }
 
 export type InvoicePdfSnapshot = {
+  /** What the page is titled and dated as. An invoice unless it says otherwise. */
+  kind?: 'invoice' | 'estimate';
   invoice: Record<string, any>;
   settings: Record<string, any>;
 };

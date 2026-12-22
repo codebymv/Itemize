@@ -44,6 +44,7 @@ const snapshot = (extra: Partial<DashboardSnapshotRows> = {}): DashboardSnapshot
   invoiceMetrics: {
     pending: '1', overdue: '0', paid_this_month: '0', invoice_count_this_month: '1',
   },
+  invoicesPaid: [{ currency: 'EUR', amount: '100.25' }],
   recentInvoices: [{ id: 12, invoice_number: null, total: '20.50', status: 'sent' }],
   signatureMetrics: { awaiting_signatures: '0', signed_this_week: '0', total_signatures: '0' },
   recentSignatures: [],
@@ -84,6 +85,7 @@ describe('AnalyticsService', () => {
       },
       deals: { total: 3, open: 2, won: 1, lost: 0 },
       invoiceMetrics: {
+        paidThisMonthByCurrency: [{ currency: 'EUR', amount: 100.25 }],
         recentInvoices: [{ id: 12, number: 'INV-12', amount: 20.5 }],
       },
     });
