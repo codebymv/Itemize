@@ -1,3 +1,4 @@
+import { useLayoutEffect, useState } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
@@ -14,6 +15,19 @@ describe('useDirtyState', () => {
     expect(result.current.isDirty).toBe(false);
 
     rerender({ value: { name: 'Edited' }, ready: true });
+    expect(result.current.isDirty).toBe(true);
+  });
+
+  it('counts a change made the moment the loaded form appears', () => {
+    const { result, rerender } = renderHook(({ ready }) => {
+      const [name, setName] = useState('Loaded');
+      useLayoutEffect(() => {
+        if (ready) setName('Edited');
+      }, [ready]);
+      return useDirtyState({ value: name, ready });
+    }, { initialProps: { ready: false } });
+
+    rerender({ ready: true });
     expect(result.current.isDirty).toBe(true);
   });
 

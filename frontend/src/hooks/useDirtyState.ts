@@ -25,7 +25,8 @@ export function useDirtyState<T>({
   }, [resetKey]);
 
   useEffect(() => {
-    if (ready && baseline === null) setBaseline(fingerprint);
+    // The first value wins: a very quick edit can run this again before the first result is applied.
+    if (ready && baseline === null) setBaseline((current) => current ?? fingerprint);
   }, [baseline, fingerprint, ready]);
 
   const markClean = useCallback((nextValue?: T) => {
