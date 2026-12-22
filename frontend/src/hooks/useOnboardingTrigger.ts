@@ -1,9 +1,13 @@
-import { useState, useEffect, useRef } from 'react';
+import { useContext, useState, useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useOnboarding } from '@/contexts/OnboardingContext';
 import { useAuthState } from '@/contexts/AuthContext';
+import SubscriptionStateContext from '@/contexts/SubscriptionContext';
 import { getOnboardingKeyForRoute } from '@/config/onboardingRouteMap';
 import { useLaunch } from '@/contexts/launch-access';
+
+/** A trial or plan that has ended leaves the tools readable. A tour would sell what cannot be used, on top of that notice. */
+const useToursPaused = () => useContext(SubscriptionStateContext)?.isLapsed ?? false;
 
 /**
  * Hook to trigger onboarding for a specific feature
@@ -12,6 +16,7 @@ import { useLaunch } from '@/contexts/launch-access';
 export const useOnboardingTrigger = (featureKey: string) => {
   const { shouldShowOnboarding, markAsSeen, dismissOnboarding, loading } = useOnboarding();
   const { isAuthenticated } = useAuthState();
+  const paused = useToursPaused();
   const [showModal, setShowModal] = useState(false);
   const sessionExpiredRef = useRef(false);
 
@@ -30,7 +35,7 @@ export const useOnboardingTrigger = (featureKey: string) => {
 
   useEffect(() => {
     // Don't show if not authenticated
-    if (!isAuthenticated) return;
+    if (!isAuthenticated || paused) return;
     
     // Wait for loading to complete before checking
     if (loading) return;
@@ -48,7 +53,7 @@ export const useOnboardingTrigger = (featureKey: string) => {
       }, 500);
       return () => clearTimeout(timer);
     }
-  }, [featureKey, shouldShowOnboarding, loading, isAuthenticated]);
+  }, [featureKey, shouldShowOnboarding, loading, isAuthenticated, paused]);
 
   const handleComplete = async () => {
     console.log('[OnboardingTrigger] handleComplete called for:', featureKey);
@@ -105,6 +110,7 @@ export const useRouteOnboarding = () => {
   
   const { shouldShowOnboarding, markAsSeen, dismissOnboarding, loading } = useOnboarding();
   const { isAuthenticated } = useAuthState();
+  const paused = useToursPaused();
   const [showModal, setShowModal] = useState(false);
   const sessionExpiredRef = useRef(false);
 
@@ -126,7 +132,7 @@ export const useRouteOnboarding = () => {
     if (!onboardingKey) return;
     
     // Don't show if not authenticated
-    if (!isAuthenticated) return;
+    if (!isAuthenticated || paused) return;
     
     // Wait for loading to complete before checking
     if (loading) return;
@@ -143,7 +149,7 @@ export const useRouteOnboarding = () => {
       }, 500);
       return () => clearTimeout(timer);
     }
-  }, [onboardingKey, shouldShowOnboarding, loading, isAuthenticated]);
+  }, [onboardingKey, shouldShowOnboarding, loading, isAuthenticated, paused]);
 
   // Close modal on route change
   useEffect(() => {

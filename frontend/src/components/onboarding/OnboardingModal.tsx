@@ -3,12 +3,18 @@ import { Dialog } from '@/components/ui/dialog';
 import { ModalBody, ModalContent, ModalFooter, ModalHeader } from '@/components/ui/modal';
 import { Button } from '@/components/ui/button';
 import { ChevronLeft, ChevronRight, Lightbulb } from 'lucide-react';
+import { useLaunch } from '@/contexts/launch-access';
+
+/** A line that is only true for a workspace with the tool named in `needs`. */
+export type OnboardingTip = string | { text: string; needs: string };
 
 export interface OnboardingStep {
   title: string;
   description: string;
   image?: string;
-  tips?: string[];
+  tips?: OnboardingTip[];
+  /** The whole step is about this tool. */
+  needs?: string;
   icon?: React.ReactNode;
 }
 
@@ -37,7 +43,10 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
 }) => {
   const [currentStep, setCurrentStep] = useState(0);
 
-  const totalSteps = content.steps.length;
+  const { has } = useLaunch();
+  const steps = content.steps.filter(step => !step.needs || has(step.needs));
+
+  const totalSteps = steps.length;
   const isFirstStep = currentStep === 0;
   const isLastStep = currentStep === totalSteps - 1;
 
@@ -71,12 +80,15 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
     }
   };
 
-  const currentStepContent = content.steps[currentStep];
+  const currentStepContent = steps[currentStep];
+  const tips = (currentStepContent?.tips ?? [])
+    .filter(tip => typeof tip === 'string' || has(tip.needs))
+    .map(tip => (typeof tip === 'string' ? tip : tip.text));
 
   // Radix can keep exit-animation content mounted after a controlled dialog
   // closes. Unmounting here guarantees the tour cannot remain visible or
   // intercept pointer events after Close, Escape, or Skip Tour.
-  if (!isOpen) return null;
+  if (!isOpen || !currentStepContent) return null;
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
@@ -92,7 +104,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
         <ModalBody className="py-4 sm:py-6">
 {/* Step indicator */}
           <div className="flex items-center justify-center gap-1.5 sm:gap-2 mb-4 sm:mb-6">
-            {content.steps.map((_, index) => (
+            {steps.map((_, index) => (
               <div
                 key={index}
                 className={`h-1.5 sm:h-2 rounded-full transition-all ${
@@ -128,7 +140,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
               </div>
             )}
 
-{currentStepContent.tips && currentStepContent.tips.length > 0 && (
+            {tips.length > 0 && (
               <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 sm:p-4">
                 <div className="flex items-start gap-2 sm:gap-3">
                   <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-primary sm:h-5 sm:w-5" />
@@ -137,7 +149,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                       Quick Tips
                     </h4>
                     <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1 sm:gap-1.5 text-xs sm:text-sm text-muted-foreground">
-                      {currentStepContent.tips.map((tip, index) => (
+                      {tips.map((tip, index) => (
                         <li key={index} className="flex items-start gap-1.5">
                           <span className="mt-0.5 text-primary" aria-hidden="true">&bull;</span>
                           <span className="leading-tight">{tip}</span>

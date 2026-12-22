@@ -200,7 +200,6 @@ export function PricingCards({
                 plans.length > 1 && '@[36rem]:grid-cols-2'
             )}>
                 {plans.map((planId) => {
-                    const meta = PLAN_METADATA[planId];
                     const itemizeMeta = PLAN_METADATA[planId];
                     const pricing = PLAN_PRICING[planId];
                     const features = inWorkspace ? offeredFeatures(planId, access) : PLAN_FEATURES[planId];
@@ -230,20 +229,11 @@ export function PricingCards({
                                     : cn(cardBg, cardBorder)
                             )}
                         >
-                            {/* Popular Badge */}
-                            {meta.popular && (
-                                <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                                    <Badge className="bg-amber-400 text-amber-900 font-semibold shadow-md">
-                                        Most Popular
-                                    </Badge>
-                                </div>
-                            )}
-
                             {/* Current Plan Badge */}
                             {isCurrentPlan && (
                                 <div className="absolute -top-3 right-4">
                                     <Badge className="bg-green-500 text-white shadow-md">
-                                        Current Plan
+                                        {isConvertibleTrial ? 'Your Trial' : 'Current Plan'}
                                     </Badge>
                                 </div>
                             )}

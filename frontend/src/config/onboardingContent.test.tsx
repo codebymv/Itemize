@@ -9,7 +9,7 @@ const searchableCopy = (featureKey: string) => {
     ...content.steps.flatMap((step) => [
       step.title,
       step.description,
-      ...(step.tips ?? []),
+      ...(step.tips ?? []).map((tip) => (typeof tip === 'string' ? tip : tip.text)),
     ]),
   ].join(' ').toLowerCase();
 };
@@ -29,7 +29,7 @@ describe('grouped onboarding content', () => {
   });
 
   it.each([
-    ['invoices', ['estimates', 'invoices', 'recurring invoices', 'products']],
+    ['invoices', ['estimates', 'invoices', 'recurring invoices', 'products', 'payments']],
     ['calendars', ['calendars', 'bookings', 'integrations']],
     ['inbox', ['inbox', 'chat widget', 'social']],
     ['campaigns', ['segments', 'campaigns', 'email templates', 'sms templates']],

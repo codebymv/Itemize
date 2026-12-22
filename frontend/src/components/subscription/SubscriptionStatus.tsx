@@ -72,7 +72,7 @@ export function SubscriptionStatus() {
       <div className="grid grid-cols-2 gap-6">
         <div className="min-w-0 space-y-2">
           <p className="text-sm font-medium text-muted-foreground">
-            Current Plan
+            {isLapsed && currentPlan !== "free" ? "Last Plan" : "Current Plan"}
           </p>
           <div className="flex min-w-0 items-center gap-2">
             <PlanIcon className="icon-accent h-5 w-5" />

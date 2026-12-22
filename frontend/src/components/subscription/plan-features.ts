@@ -38,7 +38,8 @@ export const PLAN_FEATURES: Record<Plan, string[]> = {
 const EMAILS = ['estimateDelivery', 'invoiceDelivery', 'messaging', 'campaigns', 'workflows'];
 
 // What a line promises, for a signed-in workspace that is not offered every tool.
-// A line is kept when the plan comes with all of `needs` (or one of `any`). `otherwise` replaces it.
+// A line is dropped when the plan comes with none of `any`. It is kept when the plan comes with all of `needs`,
+// and `otherwise` replaces it when it does not.
 const FEATURE_TOOLS: Record<string, { needs?: string[]; any?: string[]; otherwise?: string }> = {
     'Full Workspace: lists, notes, whiteboards, and canvas': { needs: ['workspaceExtras'], otherwise: 'Workspace: lists, notes, and canvas' },
     'Organize, share, and keep work in one place': { needs: ['sharing'], otherwise: 'Organize and keep work in one place' },
@@ -48,11 +49,11 @@ const FEATURE_TOOLS: Record<string, { needs?: string[]; any?: string[]; otherwis
     'Email estimates and invoices to clients': { needs: ['estimateDelivery', 'invoiceDelivery'] },
     '5 workflows, 10 forms and 10 pages': { needs: ['workflows', 'forms', 'pages'] },
     '3 seats per organization': { needs: ['team'] },
-    '1,000 metered emails per month': { any: EMAILS },
+    '1,000 metered emails per month': { any: EMAILS, needs: ['campaigns'], otherwise: '1,000 client emails per month' },
     'No monthly cap on signature documents': { needs: ['signatures'] },
     '25,000 contacts and 10 seats per organization': { needs: ['team'], otherwise: '25,000 contacts' },
     '25 workflows, 50 forms and 50 pages': { needs: ['workflows', 'forms', 'pages'] },
-    '10,000 metered emails per month': { any: EMAILS },
+    '10,000 metered emails per month': { any: EMAILS, needs: ['campaigns'], otherwise: '10,000 client emails per month' },
 };
 
 /** The lines that are true for this workspace once it is on `plan`. */
@@ -60,7 +61,8 @@ export const offeredFeatures = (plan: Plan, access: Pick<LaunchAccess, 'sold'>):
     const sold = (name: string) => access.sold(name, plan === 'unlimited' || plan === 'pro' ? 'unlimited' : 'starter');
     return PLAN_FEATURES[plan].flatMap((feature) => {
         const tools = FEATURE_TOOLS[feature];
-        if (!tools || ((tools.needs ?? []).every(sold) && (!tools.any || tools.any.some(sold)))) return [feature];
-        return tools.otherwise ? [tools.otherwise] : [];
+        if (tools?.any && !tools.any.some(sold)) return [];
+        if ((tools?.needs ?? []).every(sold)) return [feature];
+        return tools?.otherwise ? [tools.otherwise] : [];
     });
 };

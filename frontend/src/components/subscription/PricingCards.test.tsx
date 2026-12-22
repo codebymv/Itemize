@@ -135,7 +135,7 @@ describe('PricingCards', () => {
 
     expect(screen.getByText('Invoices and 25 documents first sent for signature per UTC month')).toBeInTheDocument();
     expect(screen.getByText('3 seats per organization')).toBeInTheDocument();
-    expect(screen.getByText('1,000 metered emails per month')).toBeInTheDocument();
+    expect(screen.getByText('1,000 client emails per month')).toBeInTheDocument();
     expect(screen.queryByText('5 workflows, 10 forms and 10 pages')).not.toBeInTheDocument();
   });
 
@@ -149,10 +149,18 @@ describe('PricingCards', () => {
     );
 
     expect(screen.getByText('Email estimates and invoices to clients')).toBeInTheDocument();
-    expect(screen.getByText('1,000 metered emails per month')).toBeInTheDocument();
+    expect(screen.getByText('1,000 client emails per month')).toBeInTheDocument();
     expect(screen.getByText('25,000 contacts and 10 seats per organization')).toBeInTheDocument();
     expect(screen.queryByText('3 seats per organization')).not.toBeInTheDocument();
     expect(screen.queryByText(/signature/i)).not.toBeInTheDocument();
+  });
+
+  it('does not call an unpaid trial the current plan, or a plan popular', () => {
+    render(<PricingCards variant="dashboard" currentPlan="starter" canSubscribeCurrentTrial showYearlyToggle={false} />);
+
+    expect(screen.getByText('Your Trial')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Subscribe to Solo' })).toBeEnabled();
+    expect(screen.queryByText(/current plan|most popular/i)).not.toBeInTheDocument();
   });
 
   it('sends a member to the workspace owner', () => {

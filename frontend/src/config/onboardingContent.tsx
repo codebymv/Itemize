@@ -34,9 +34,9 @@ export const ONBOARDING_CONTENT: Record<string, OnboardingContent> = {
         tips: [
           "Lists — track tasks and repeatable work",
           "Notes — capture context and ideas",
-          "Whiteboards — sketch and brainstorm",
-          "Wireframes — plan screens and layouts",
-          "Vaults — protect sensitive information"
+          { text: "Whiteboards — sketch and brainstorm", needs: 'workspaceExtras' },
+          { text: "Wireframes — plan screens and layouts", needs: 'workspaceExtras' },
+          { text: "Vaults — protect sensitive information", needs: 'vault' }
         ]
       },
       {
@@ -47,7 +47,7 @@ export const ONBOARDING_CONTENT: Record<string, OnboardingContent> = {
           "Drag items anywhere on the canvas",
           "Resize content to match its importance",
           "Search and filter across your workspace",
-          "Share individual items when needed"
+          { text: "Share individual items when needed", needs: 'sharing' }
         ]
       }
     ]
@@ -145,11 +145,12 @@ lists: {
           "Add contacts with full details",
           "Track interaction history",
           "Tag and categorize contacts",
-          "Import from CSV files"
+          { text: "Import from CSV files", needs: 'bulk' }
         ]
       },
       {
         title: "Communication",
+        needs: 'messaging',
         description: "Send emails and track all communications with your contacts.",
         icon: <Mail className="h-12 w-12 text-primary" />,
         tips: [
@@ -189,13 +190,14 @@ lists: {
     steps: [
       {
         title: "Price and bill your work",
-        description: "Use estimates, invoices, or recurring billing.",
+        description: "Quote a job, invoice it and reuse your prices.",
         icon: <FileText className="h-12 w-12 text-primary" />,
         tips: [
           "Estimates — propose a price and record approval",
           "Invoices — bill completed or in-progress work",
-          "Recurring invoices — automate repeat billing",
-          "Products — reuse your standard services and prices"
+          { text: "Recurring invoices — automate repeat billing", needs: 'recurring' },
+          "Products — reuse your standard services and prices",
+          "Payments — record what a client has paid"
         ]
       },
       {

@@ -39,7 +39,6 @@ export const PLAN_METADATA: Record<Plan, {
     color: string;
     bgColor: string;
     borderColor: string;
-    popular?: boolean;
 }> = {
     free: {
         name: 'Free',
@@ -69,8 +68,7 @@ export const PLAN_METADATA: Record<Plan, {
         icon: 'crown',
         color: 'text-indigo-600',
         bgColor: 'bg-indigo-50',
-        borderColor: 'border-indigo-300',
-        popular: true
+        borderColor: 'border-indigo-300'
     },
     pro: {
         name: 'Studio+',

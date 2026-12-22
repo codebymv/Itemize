@@ -215,6 +215,7 @@ function AccountInfo({
   const access = useLaunch();
   const location = useLocation();
   const { startCheckout, startSoloTrial } = useSubscriptionFeatures();
+  const { isSubscribed, isTrialing } = useSubscriptionState();
   const { toast } = useToast();
   const plansRequested = isAvailablePlansLocation(location.search, location.hash);
   const [billingPeriod, setBillingPeriod] = useState<'monthly' | 'yearly'>('monthly');
@@ -222,8 +223,11 @@ function AccountInfo({
   const [plansOpen, setPlansOpen] = useState(plansRequested);
   const plansContentRef = useRef<HTMLDivElement>(null);
   const { data: usageStats } = useUsageStats();
-  // Export and delete fit in a column. A live paid plan adds a third action, which needs the full row.
-  const { available: manageNeedsRow } = useManageSubscription();
+  // Export and delete fit in a column. A live paid plan adds a third action, which takes the full row,
+  // unless the column beside it is short: a workspace that only counts emails has room to stack all three.
+  const manageNeedsRow = useManageSubscription().available && access.legacy;
+  // The plan carries an allowance during the trial too, but emailing clients starts with a paid plan.
+  const emailsOpen = access.legacy || (isSubscribed && !isTrialing);
   const joinedAt = currentUser?.createdAt ? new Date(currentUser.createdAt) : null;
   const hasValidJoinedAt = joinedAt && !Number.isNaN(joinedAt.getTime());
   const joinedDate = hasValidJoinedAt
@@ -320,7 +324,7 @@ function AccountInfo({
               <SettingsSectionTitle icon={Gauge}>
                 <span className="flex items-center gap-1.5">
                   Current Usage
-                  {!access.legacy && usageStats.usage.emails.limit === 0 && (
+                  {!access.legacy && !emailsOpen && (
                     <SettingsInfoTooltip label="Plan availability for email">
                       <p>Emailing clients comes with a paid plan.</p>
                     </SettingsInfoTooltip>
@@ -349,7 +353,7 @@ function AccountInfo({
                 <UsageIndicator
                   resourceType="emails"
                   used={usageStats.usage.emails.used}
-                  limit={typeof usageStats.usage.emails.limit === 'number' ? usageStats.usage.emails.limit : -1}
+                  limit={!emailsOpen ? 0 : typeof usageStats.usage.emails.limit === 'number' ? usageStats.usage.emails.limit : -1}
                   label="Emails"
                   icon={<Mail className="h-5 w-5" />}
                   showAvailabilityHint={false}

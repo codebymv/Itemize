@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { LaunchContext, projectAccess } from '@/contexts/launch-access';
 import { OnboardingModal, type OnboardingContent } from './OnboardingModal';
 
 const content: OnboardingContent = {
@@ -78,5 +79,30 @@ describe('OnboardingModal', () => {
     );
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('describes only the tools this workspace has', () => {
+    const tour: OnboardingContent = {
+      ...content,
+      steps: [
+        { title: 'Choose', description: 'Mix formats.', tips: ['Lists', { text: 'Vaults', needs: 'vault' }] },
+        { title: 'Communicate', description: 'Send emails.', needs: 'messaging' },
+      ],
+    };
+    const show = (keys: string[]) => render(
+      <LaunchContext.Provider value={projectAccess(keys)}>
+        <OnboardingModal isOpen onClose={vi.fn()} onComplete={vi.fn()} onDismiss={vi.fn()} content={tour} />
+      </LaunchContext.Provider>,
+    );
+
+    const narrow = show(['private']);
+    expect(screen.getByText('Lists')).toBeInTheDocument();
+    expect(screen.queryByText('Vaults')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Next' })).not.toBeInTheDocument();
+    narrow.unmount();
+
+    show(['private', 'vault', 'messaging']);
+    expect(screen.getByText('Vaults')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeInTheDocument();
   });
 });
