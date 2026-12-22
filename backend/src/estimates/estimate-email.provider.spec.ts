@@ -26,6 +26,14 @@ describe('ResendEstimateEmailProvider', () => {
     global.fetch = originalFetch;
   });
 
+  it('sends replies to the business when it has an address', async () => {
+    process.env.RESEND_API_KEY = 're_test_contract';
+    (global.fetch as jest.Mock).mockResolvedValue({ ok: true, json: async () => ({ id: 'email-provider-12' }) });
+
+    await new ResendEstimateEmailProvider({} as import('pg').Pool).send({ ...message, replyTo: 'studio@example.com' });
+    expect(JSON.parse((global.fetch as jest.Mock).mock.calls[0][1].body)).toMatchObject({ reply_to: 'studio@example.com' });
+  });
+
   it('returns a definite rejection without contacting Resend when unconfigured', async () => {
     await expect(new ResendEstimateEmailProvider({} as import('pg').Pool).send(message)).resolves.toEqual({
       kind: 'rejected',

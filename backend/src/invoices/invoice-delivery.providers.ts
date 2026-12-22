@@ -9,6 +9,7 @@ export type InvoiceEmailMessage = {
   organizationId: number;
   deliveryId: number;
   to: string;
+  replyTo?: string;
   cc: string[];
   subject: string;
   html: string;
@@ -39,6 +40,7 @@ export class ResendInvoiceEmailProvider implements InvoiceEmailProvider {
         message.idempotencyKey, {
           from: process.env.EMAIL_FROM?.trim() || 'Itemize <noreply@itemize.cloud>',
           to:[message.to], ...(message.cc.length ? {cc:message.cc} : {}),
+          ...(message.replyTo ? {reply_to:message.replyTo} : {}),
           subject:message.subject,html:message.html,text:message.text,
           attachments:[{filename:message.filename,content:message.pdf.toString('base64')}],
         }, apiKey);

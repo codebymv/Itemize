@@ -7,6 +7,7 @@ import { Inject, Injectable } from '@nestjs/common';
 export type EstimateEmailMessage = {
   durableDelivery?: DeliveryIdentity;
   to: string;
+  replyTo?: string;
   subject: string;
   html: string;
   text: string;
@@ -35,7 +36,8 @@ export class ResendEstimateEmailProvider implements EstimateEmailProvider {
       try {
         const result = await sendDurableEmail(this.pool, message.durableDelivery, message.idempotencyKey, {
           from: process.env.EMAIL_FROM?.trim() || 'Itemize <noreply@itemize.cloud>',
-          to: [message.to], subject: message.subject, html: message.html, text: message.text,
+          to: [message.to], ...(message.replyTo ? { reply_to: message.replyTo } : {}),
+          subject: message.subject, html: message.html, text: message.text,
         }, apiKey);
         return { kind: 'sent', providerId: result.providerId };
       } catch (error) {
@@ -53,6 +55,7 @@ export class ResendEstimateEmailProvider implements EstimateEmailProvider {
       body: JSON.stringify({
         from: process.env.EMAIL_FROM?.trim() || 'Itemize <noreply@itemize.cloud>',
         to: [message.to],
+        ...(message.replyTo ? { reply_to: message.replyTo } : {}),
         subject: message.subject,
         html: message.html,
         text: message.text,

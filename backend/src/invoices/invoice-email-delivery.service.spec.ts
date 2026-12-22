@@ -78,6 +78,17 @@ describe('Invoice delivery attempt ownership', () => {
     expect(email.send).not.toHaveBeenCalled();
     expect(pdf.render).not.toHaveBeenCalled();
   });
+  it.each([
+    [{ business: { email: 'studio@example.test' } }, { business_email: 'other@example.test' }, 'studio@example.test'],
+    [{ business: null }, { business_email: 'saved@example.test' }, 'saved@example.test'],
+    [{ business: { email: 'not an address' } }, {}, undefined],
+  ])('sends replies to the business: %j %j', async (invoice, settings, expected) => {
+    const {service,repository,email} = setup();
+    repository.claimEmailDelivery.mockResolvedValue({...delivery,payment_url:'https://pay.test/7',
+      payload:{...delivery.payload,invoice:{...delivery.payload.invoice,...invoice},settings}});
+    await service.send(1,2,9,input);
+    expect(email.send.mock.calls[0][0].replyTo).toBe(expected);
+  });
   it('does not record activation for a superseded completion', async () => {
     const {service,repository,activation} = setup();
     repository.claimEmailDelivery.mockResolvedValue({...delivery,payment_url:'https://pay.test/7'});

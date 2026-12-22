@@ -6,6 +6,7 @@ import {
 } from '../common/branded-transactional-email';
 import { emailLimitMessage } from '../billing/email-allowance';
 import { itemizeGraphqlError } from '../common/graphql-error';
+import { replyToAddress } from '../common/reply-to-address';
 import { SendInvoiceInput } from './invoice.inputs';
 import {
   INVOICE_EMAIL_PROVIDER,
@@ -152,11 +153,13 @@ export class InvoiceEmailDeliveryService {
       ), replayed);
     }
 
+    const business = claimed.payload.invoice.business as { email?: unknown } | null | undefined;
     try {
       const provider = await this.email.send({
         organizationId,
         deliveryId,
         to: claimed.recipient_email,
+        replyTo: replyToAddress(business?.email, claimed.payload.settings?.business_email),
         cc: claimed.payload.ccEmails,
         subject: claimed.subject,
         html: this.html(claimed, paymentUrl),

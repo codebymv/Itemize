@@ -6,6 +6,7 @@ import {
 } from '../common/branded-transactional-email';
 import { emailLimitMessage } from '../billing/email-allowance';
 import { itemizeGraphqlError } from '../common/graphql-error';
+import { replyToAddress } from '../common/reply-to-address';
 import {
   ESTIMATE_EMAIL_PROVIDER,
   EstimateEmailProvider,
@@ -90,10 +91,14 @@ export class EstimateEmailDeliveryService {
       if (!current) throw new Error('Estimate email delivery disappeared');
       return this.result(current, true);
     }
+    // The owner's own accepted or declined notice has no client to answer.
+    const businessEmail = claimed.delivery_type === 'estimate_sent'
+      ? (claimed.payload as EstimateEmailPayload | undefined)?.businessEmail : null;
     try {
       const providerResult = await this.provider.send({
         durableDelivery: { source: 'estimate', organizationId, deliveryId: Number(claimed.id), attemptCount: claimed.attempt_count },
         to: claimed.recipient_email,
+        replyTo: replyToAddress(businessEmail),
         subject: claimed.subject,
         html: this.html(claimed),
         text: this.text(claimed),

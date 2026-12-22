@@ -10,7 +10,7 @@ You can prepare invoices during the trial and on a paid plan. Emailing them to c
 4. Use **Footer** for a thank-you message or tax note. It appears in the preview and PDF.
 5. Save the invoice. Review the preview and download the PDF if you need a copy.
 
-On a paid plan, check the recipient and total before choosing **Send**. Saving the draft alone leaves it private.
+On a paid plan, check the recipient and total before choosing **Send**. Saving the draft alone leaves it private. When a client replies to the email, it goes to the email saved for your business.
 
 New invoices start with the currency, payment terms, notes and footer saved under **Payments** in **Settings**. You can change them on each invoice.
 
