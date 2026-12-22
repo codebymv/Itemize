@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { BusinessLogo } from '@/components/BusinessLogo';
+import { BusinessLogo } from '@/components/brand/BusinessLogo';
 import { Business } from '@/services/invoicesApi';
 import { getInvoiceFooterText } from '../utils/invoiceFormatters';
 import { PoweredByItemize } from './PoweredByItemize';

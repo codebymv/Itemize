@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Eye } from 'lucide-react';
 import { Dialog } from '@/components/ui/dialog';
 import { ModalBody, ModalContent, ModalHeader } from '@/components/ui/modal';
-import { BusinessLogo } from '@/components/BusinessLogo';
+import { BusinessLogo } from '@/components/brand/BusinessLogo';
 import { Business } from '@/services/invoicesApi';
 import { getInvoiceFooterText } from '../utils/invoiceFormatters';
 import { PoweredByItemize } from './PoweredByItemize';

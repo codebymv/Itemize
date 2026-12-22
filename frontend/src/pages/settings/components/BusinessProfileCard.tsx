@@ -3,7 +3,7 @@ import { Plus, Building, Clock, Edit, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { BusinessLogo } from '@/components/BusinessLogo';
+import { BusinessLogo } from '@/components/brand/BusinessLogo';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import type { Business } from '@/services/invoicesApi';

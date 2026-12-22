@@ -24,7 +24,7 @@ import {
   BrandedPublicPage,
   PublicPrivateLinkNotice,
 } from '@/components/public/BrandedPublicPage';
-import { BusinessLogo } from '@/components/BusinessLogo';
+import { BusinessLogo } from '@/components/brand/BusinessLogo';
 import { Button } from '@/components/ui/button';
 import { CardContent } from '@/components/ui/card';
 import {

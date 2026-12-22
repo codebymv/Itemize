@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { BusinessLogo } from '@/components/BusinessLogo';
+import { BusinessLogo } from '@/components/brand/BusinessLogo';
 import { LOGO_ACCEPT } from '@/lib/logoImage';
 import { type Business } from '@/services/invoicesApi';
 
