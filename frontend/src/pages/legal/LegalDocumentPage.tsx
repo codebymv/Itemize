@@ -21,11 +21,15 @@ const TERMS_SECTIONS = [
     body: 'You must provide accurate account information and keep your credentials confidential. You are responsible for activity under your account. Notify us promptly at support@itemize.cloud if you suspect unauthorized access.',
   },
   {
-    heading: '5. Changes to Terms',
+    heading: '5. Paid Plans',
+    body: 'Paid plans renew automatically every month or year until you cancel. You can cancel at any time in Settings. You then keep the plan until the end of the period you paid for, and we do not refund partial periods except where the law requires it. If a renewal payment fails, paid tools keep working for seven days while the payment is retried. After a trial or plan ends, your records stay available to read and export.',
+  },
+  {
+    heading: '6. Changes to Terms',
     body: 'We may update these Terms of Service from time to time. Continued use of the Service after changes take effect constitutes acceptance of the updated terms.',
   },
   {
-    heading: '6. Contact',
+    heading: '7. Contact',
     body: 'Questions about these Terms can be sent to support@itemize.cloud.',
   },
 ];
@@ -65,7 +69,7 @@ function LegalDocumentPage({ kind }: { kind: LegalKind }) {
   const location = useLocation();
   const isTerms = kind === 'terms';
   const title = isTerms ? 'Terms of Service' : 'Privacy Policy';
-  const updated = 'August 18, 2026';
+  const updated = isTerms ? 'December 22, 2026' : 'August 18, 2026';
   const sections = isTerms ? TERMS_SECTIONS : PRIVACY_SECTIONS;
 
   return (

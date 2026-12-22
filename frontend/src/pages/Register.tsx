@@ -152,7 +152,7 @@ function RegisterForm() {
       description={invitationToken
         ? 'Use the invited email address to join your team workspace.'
         : isTrial
-          ? 'Try contacts, estimates, invoice drafts and manual payment tracking. No card or automatic charge. Client delivery requires separate approval.'
+          ? 'Try contacts, estimates, invoices and manual payment tracking. No card or automatic charge. Emailing clients starts with a paid plan.'
           : 'Get private lists and notes, settings and contact export. No card required.'}
       headerNote={
         <>

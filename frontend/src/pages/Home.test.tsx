@@ -65,7 +65,8 @@ describe('public homepage', () => {
     const questions = within(screen.getByRole('region', { name: 'Questions' }));
     expect(questions.getByText(/ends without a charge/i)).toBeInTheDocument();
     expect(questions.getByText(/Itemize does not move the money/i)).toBeInTheDocument();
-    expect(questions.getByText(/Sending from Itemize needs separate approval/i)).toBeInTheDocument();
-    expect(questions.getByText(/Paid checkout is by invitation/i)).toBeInTheDocument();
+    expect(questions.getByText(/Yes, with a paid plan/i)).toBeInTheDocument();
+    expect(questions.getByText(/partial periods aren’t refunded/i)).toBeInTheDocument();
+    expect(questions.getByText(/within one business day/i)).toBeInTheDocument();
   });
 });

@@ -13,7 +13,7 @@ export const GETTING_STARTED_PATH = '!getting-started';
 const HELP_FALLBACK = `
 # Getting Started with Itemize
 
-Itemize is a workspace for organizing work, invoicing clients, and collecting signatures — without stacking extra tools.
+Itemize is a workspace for organizing work and invoicing clients.
 
 ## Guides
 

@@ -46,7 +46,7 @@ const QUESTIONS = [
   },
   {
     question: 'What happens after 14 days?',
-    answer: 'Contacts, estimates and invoices pause, and your data stays in your account. You keep the free lists, notes and contact export.',
+    answer: 'Your contacts, estimates and invoices stay open to read and export. Changing them needs a plan. Lists and notes stay free.',
   },
   {
     question: 'How do my customers pay me?',
@@ -54,11 +54,19 @@ const QUESTIONS = [
   },
   {
     question: 'Can I send invoices from Itemize?',
-    answer: 'During the trial you prepare the invoice and download a PDF to send yourself. Sending from Itemize needs separate approval and a verified card.',
+    answer: 'Yes, with a paid plan. Itemize emails estimates and invoices to your customers. During the trial, download the PDF and send it yourself.',
   },
   {
     question: 'How do I get a paid plan?',
-    answer: <>Paid checkout is by invitation. Email <a href="mailto:support@itemize.cloud?subject=Paid%20plan%20request" className="font-semibold text-blue-700 underline underline-offset-4 dark:text-blue-300">support@itemize.cloud</a> and tell us about your work.</>,
+    answer: 'Open Settings and choose Solo or Studio. You pay by card, and the paid tools open as soon as the payment goes through.',
+  },
+  {
+    question: 'Can I cancel?',
+    answer: 'Anytime, in Settings. Your plan runs to the end of the period you paid for, and partial periods aren’t refunded. After that, your records stay open to read and export.',
+  },
+  {
+    question: 'How do I get help?',
+    answer: <>Email <a href="mailto:support@itemize.cloud" className="font-semibold text-blue-700 underline underline-offset-4 dark:text-blue-300">support@itemize.cloud</a>. We reply within one business day.</>,
   },
 ];
 

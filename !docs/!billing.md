@@ -2,32 +2,42 @@
 
 Each organization has its own plan. Choose **Free** at signup for private lists and notes, settings and contact export. Choose **Start Solo Trial** to try Solo for 14 days. Neither option requires a card.
 
-The trial adds contacts, estimates, invoice drafts and manual payment tracking. It does not authorize client delivery, payment collection or team invitations. When the trial expires, paid tools pause without an automatic charge. You can keep using the Free tools.
+The trial adds contacts, estimates, invoices and manual payment tracking. Emailing clients and team invitations start with a paid plan. The trial ends without a charge.
 
-## Pilot access
+## Buying a plan
 
-Checkout is by invitation. If your organization is invited, its owner can open **Settings** to review the available plans. If checkout is missing, you can keep using your private workspace.
-
-A paid plan lets you work with contacts, prepare estimates and invoices, and record payments received elsewhere. Email delivery and other tools that contact clients require separate approval and a verified payment card. An invoice draft does not send an email or charge a client.
-
-Plan limits apply to features enabled for your organization. Existing organizations keep their current access. Check which tools are available before subscribing.
+The organization owner can open **Settings** and choose Solo or Studio. You pay by card on a secure Stripe page, and the paid tools open as soon as the payment goes through.
 
 ## Plans and prices
 
-| Plan | Monthly | Yearly | Limits for enabled tools |
-|---|---|---|---|
-| Solo | $29 | $290 | 3 team members including the owner and 25 documents sent for signature per month |
-| Studio | $49 | $490 | 10 team members including the owner, 25,000 contacts and unlimited signature requests |
+| | Solo | Studio |
+|---|---|---|
+| Monthly | $29 | $49 |
+| Yearly | $290 | $490 |
+| Contacts | 5,000 | 25,000 |
+| Client emails per month | 1,000 | 10,000 |
+| Team members, including the owner | 1 | 10 |
+| Organizations you can own | 3 | Unlimited |
 
-All prices are in USD. Yearly subscriptions are billed up front and cost the same as ten monthly payments.
+Both plans include estimates, invoices, PDF downloads and a record of payments you receive elsewhere. All prices are in USD. Yearly plans are billed up front and cost the same as ten monthly payments.
 
-Solo supports workspace tools, contacts, pipelines, invoices, signatures, inbox, forms and landing pages. Studio also supports automations and priority support.
+Organizations created before these plans opened keep the tools and limits they already had.
 
-## Managing a subscription
+## Changing or canceling a plan
 
-The owner can open the Stripe customer portal from **Settings** to update payment details, download invoices, change plans or cancel. Review the effective date, amount and any prorations before confirming a plan or billing interval change.
+The owner can choose **Manage billing** in **Settings** to change the card, download receipts, switch plans or cancel.
 
-Cancellation takes effect at the end of the paid period. Past-due or unpaid subscriptions pause paid access. Stored data stays in the organization. If a subscription or trial expires, paid workflows pause and public forms and calendars stop accepting new submissions and bookings. Existing attendee status and cancellation links continue to work while valid.
+- Moving to a larger plan starts right away. You pay the difference for the rest of the period, and Stripe shows the amount before you confirm.
+- Moving to a smaller plan, or from yearly to monthly, starts when the period you paid for ends.
+- Canceling keeps your plan until the end of the period you paid for. Partial periods aren’t refunded.
+
+## If a payment fails
+
+Paid tools keep working for seven days while the payment is retried. The owner gets an email, and Itemize shows the deadline until the payment goes through. Choose **Manage billing** to update the card.
+
+## After a trial or plan ends
+
+Your contacts, estimates and invoices stay open to read and export. Changing them or emailing clients needs a plan. Lists and notes stay free. If your organization uses public forms or calendars, they stop accepting new submissions and bookings.
 
 ## Organization ownership
 
@@ -37,11 +47,12 @@ Transferring ownership keeps the subscription with the organization. The new own
 
 ## Usage
 
-**Settings** shows email, SMS and API usage. A usage meter can show zero even when a feature is unavailable.
+**Settings** shows how many emails you’ve sent this month. The count covers estimates and invoices you email to clients, and any campaigns, contact emails or workflow emails your organization can send. Verification messages, billing notices and other system emails do not count.
 
-The email allowance covers campaigns, direct contact email and workflow email. Campaigns and direct emails count when queued. Workflow emails count when delivery starts. Retries, booking and form notifications, and other system emails do not add to the count.
+The count resets at 00:00 UTC on the first day of each month, including on yearly plans.
 
-The email and signature allowances reset at 00:00 UTC on the first day of each month, including on yearly subscriptions.
+## Help
 
-- [Signatures](/help/!signatures) explains which documents count toward your allowance.
+Email support@itemize.cloud. We reply within one business day.
+
 - [Invoices](/help/!invoices) explains how to record a payment.

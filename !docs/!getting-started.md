@@ -12,7 +12,7 @@ Choose **Free** for private lists and notes, or start a **14-day Solo trial** to
 
 ## When you’re ready to work with clients
 
-Checkout is available by invitation during the pilot. The organization owner can check **Settings** for available billing options. [Billing](/help/!billing) explains plan prices and what each plan covers.
+The trial opens contacts, estimates and invoices. When you want to email them to clients, the organization owner can choose a plan in **Settings**. [Billing](/help/!billing) explains plan prices and what each plan covers.
 
 Access varies by organization. Existing organizations keep their current access. If a control is missing, check your role and ask your organization owner which features are enabled.
 

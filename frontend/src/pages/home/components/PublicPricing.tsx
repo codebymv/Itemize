@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Check, ClipboardList, Layers, Mail, Zap } from 'lucide-react';
+import { ArrowRight, Check, ClipboardList, Layers, Zap } from 'lucide-react';
 import { PUBLIC_SHELL_WIDTH } from '@/components/layout/PageContainer';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -16,14 +16,14 @@ const offers = [
   {
     plan: 'starter', label: 'Solo', icon: Zap,
     summary: 'Track client work from quote to payment.',
-    features: ['Contacts and client tasks', 'Estimates and invoice drafts', 'Record payments received elsewhere'],
+    features: ['Up to 5,000 contacts', 'Estimates and invoices, up to 1,000 client emails a month', 'Record payments received elsewhere'],
     action: 'Start Solo Trial', href: '/register?mode=trial',
   },
   {
     plan: 'unlimited', label: 'Studio', icon: Layers,
-    summary: 'Plan for a larger client list and team.',
-    features: ['Everything in Solo', 'Up to 25,000 contacts', 'Up to 10 seats with team access'],
-    action: 'Request Access', href: 'mailto:support@itemize.cloud?subject=Studio%20access%20request',
+    summary: 'Share the work with a team.',
+    features: ['Everything in Solo', 'Up to 10 seats with team access', 'Up to 25,000 contacts and 10,000 client emails a month'],
+    action: 'Start Solo Trial', href: '/register?mode=trial',
   },
 ] as const;
 
@@ -39,7 +39,7 @@ export default function PublicPricing() {
               Choose your workspace
             </h2>
             <p className="mt-3 max-w-xl text-base leading-7 text-muted-foreground sm:text-lg">
-              Start on Free or try Solo for 14 days without a card. Paid checkout is by invitation.
+              Start on Free or try Solo for 14 days without a card. Buy a plan when you’re ready and cancel anytime.
             </p>
           </div>
           <Tabs value={period} onValueChange={value => setPeriod(value === 'yearly' ? 'yearly' : 'monthly')} className="shrink-0">
@@ -82,9 +82,7 @@ export default function PublicPricing() {
                   ))}
                 </ul>
                 <Button asChild variant={trial ? 'brand' : 'outline'} className="mt-auto w-full font-semibold">
-                  {plan === 'unlimited'
-                    ? <a href={href}><Mail aria-hidden="true" />{action}</a>
-                    : <Link to={href}>{action}<ArrowRight aria-hidden="true" /></Link>}
+                  <Link to={href}>{action}<ArrowRight aria-hidden="true" /></Link>
                 </Button>
               </article>
             );
@@ -92,8 +90,9 @@ export default function PublicPricing() {
         </div>
 
         <div className="mt-6 max-w-3xl text-sm leading-6 text-muted-foreground">
-          <p>Prices in USD per organization. The trial ends without a charge.
-            Client delivery requires separate approval and a verified card. Team access also requires approval.</p>
+          <p>Prices in USD per organization. The trial covers Solo’s tools and ends without a charge. To get Studio,
+            choose it in Settings during or after the trial. Emailing clients starts with a paid plan. If you cancel, your plan runs to the end of the period you paid for.
+            Partial periods aren’t refunded.</p>
           <Link to="/help/!billing" className="mt-2 inline-block font-semibold text-blue-700 underline underline-offset-4 dark:text-blue-300">Compare plan limits and billing terms</Link>
         </div>
       </div>
