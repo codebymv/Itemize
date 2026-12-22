@@ -1607,7 +1607,7 @@ export function CampaignDetailPage() {
               {campaign.status === "sent" && (
                 <div>
                   <p className="text-xs text-muted-foreground">Completed</p>
-                  <p className="mt-1 font-medium text-green-600 dark:text-green-400">
+                  <p className="mt-1 font-medium text-green-700 dark:text-green-400">
                     {formatDateTime(campaign.completed_at)}
                   </p>
                 </div>
@@ -1726,7 +1726,7 @@ export function CampaignDetailPage() {
                               {visual.label}
                             </Badge>
                             {recipient.error_message && (
-                              <p className="mt-1 max-w-xs text-xs text-red-600 dark:text-red-400">
+                              <p className="mt-1 max-w-xs text-xs text-destructive">
                                 {recipient.error_message}
                               </p>
                             )}

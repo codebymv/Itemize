@@ -146,9 +146,9 @@ export function SendSignatureModal({
             </div>
 
             <div className="space-y-2">
-              <Label>Routing Mode</Label>
+              <Label htmlFor="signature-routing-mode">Routing Mode</Label>
               <Select value={routingMode} onValueChange={(value) => onRoutingModeChange(value as 'parallel' | 'sequential')}>
-                <SelectTrigger>
+                <SelectTrigger id="signature-routing-mode">
                   <SelectValue placeholder="Routing mode" />
                 </SelectTrigger>
                 <SelectContent>

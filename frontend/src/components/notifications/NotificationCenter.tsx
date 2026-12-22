@@ -99,15 +99,15 @@ function NotificationIcon({ notification }: { notification: AppNotification }) {
     case 'subscription':
       return <CreditCard className="h-4 w-4 text-icon-accent" aria-hidden="true" />;
     case 'paid':
-      return <CircleDollarSign className="h-4 w-4 text-emerald-600" aria-hidden="true" />;
+      return <CircleDollarSign className="h-4 w-4 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />;
     case 'refunded':
-      return <Undo2 className="h-4 w-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />;
+      return <Undo2 className="h-4 w-4 text-amber-700 dark:text-amber-400" aria-hidden="true" />;
     case 'accepted':
-      return <CircleCheckBig className="h-4 w-4 text-emerald-600" aria-hidden="true" />;
+      return <CircleCheckBig className="h-4 w-4 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />;
     case 'declined':
       return <CircleX className="h-4 w-4 text-destructive" aria-hidden="true" />;
     case 'signed':
-      return <FileSignature className="h-4 w-4 text-emerald-600" aria-hidden="true" />;
+      return <FileSignature className="h-4 w-4 text-emerald-700 dark:text-emerald-300" aria-hidden="true" />;
     case 'signature':
       return <FileSignature className="h-4 w-4 text-icon-accent" aria-hidden="true" />;
     case 'ownership-transfer':
@@ -198,9 +198,9 @@ function NotificationPanel({
             value={filter}
             onValueChange={(value) => setFilter(value as NotificationFilter)}
           >
-            <TabsList className="h-8">
-              <TabsTrigger value="all" className="h-7 px-3 text-xs">All</TabsTrigger>
-              <TabsTrigger value="unread" className="h-7 px-3 text-xs">Unread</TabsTrigger>
+            <TabsList aria-label="Show notifications" className="h-8">
+              <TabsTrigger value="all" aria-controls="notification-list" className="h-7 px-3 text-xs">All</TabsTrigger>
+              <TabsTrigger value="unread" aria-controls="notification-list" className="h-7 px-3 text-xs">Unread</TabsTrigger>
             </TabsList>
           </Tabs>
           <Tooltip>
@@ -227,7 +227,7 @@ function NotificationPanel({
         </div>
       </div>
 
-      <ScrollArea className="min-h-0 flex-1">
+      <ScrollArea id="notification-list" className="min-h-0 flex-1">
         {isLoading ? (
           <div className="flex min-h-56 items-center justify-center text-muted-foreground">
             <Loader2 className="h-5 w-5 animate-spin" aria-label="Loading notifications" />
@@ -459,7 +459,7 @@ export function NotificationCenter() {
     >
       <Bell className="h-4 w-4" />
       {unseenCount > 0 && (
-        <span data-badge className="absolute -right-1 -top-1 min-w-4 rounded-full bg-primary px-1 text-center text-[10px] font-semibold leading-4 text-white">
+        <span data-badge className="absolute right-1 top-1 min-w-4 rounded-full bg-primary px-1 text-center text-[10px] font-semibold leading-4 text-white">
           {unseenCount > 99 ? '99+' : unseenCount}
         </span>
       )}
@@ -508,7 +508,12 @@ export function NotificationCenter() {
       <PopoverContent
         align="end"
         sideOffset={8}
-        onOpenAutoFocus={(event) => event.preventDefault()}
+        aria-label="Notifications"
+        onOpenAutoFocus={(event) => {
+          // Focus the panel, not its first tab, so the list can be read and left with Escape.
+          event.preventDefault();
+          (event.currentTarget as HTMLElement).focus();
+        }}
         className="h-[min(620px,calc(100vh-5rem))] w-[400px] overflow-hidden p-0"
       >
         {renderPanel()}

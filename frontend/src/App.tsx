@@ -23,6 +23,7 @@ import { isAvailablePlansLocation } from "@/lib/settingsNavigation";
 import { OnboardingProvider } from "@/contexts/OnboardingContext";
 import { HeaderProvider } from '@/contexts/HeaderContext';
 import { ThemeFavicon } from '@/components/layout/ThemeFavicon';
+import { PageTitle } from '@/components/layout/PageTitle';
 import { publicFormPath } from '@/lib/publicContentRoutes';
 import {
   QUERY_GC_TIME_MS,
@@ -396,6 +397,7 @@ const AppContent = () => {
 
   return (
     <>
+    <PageTitle />
     <Routes>
       {/* Root path redirects based on authentication */}
       <Route path="/" element={<RootRedirect />} />

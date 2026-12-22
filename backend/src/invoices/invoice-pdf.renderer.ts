@@ -136,7 +136,8 @@ export class PdfLibInvoiceRenderer implements InvoicePdfRenderer {
   async render(snapshot: InvoicePdfSnapshot): Promise<Buffer> {
     const document = await PDFDocument.create();
     document.registerFontkit(fontkit);
-    document.setTitle(text(snapshot.invoice.invoice_number || 'Invoice'));
+    document.setTitle(text(snapshot.invoice.invoice_number || 'Invoice'), { showInWindowTitleBar: true });
+    document.setLanguage('en-US');
     document.setAuthor('Itemize');
     document.setCreator('Itemize');
 

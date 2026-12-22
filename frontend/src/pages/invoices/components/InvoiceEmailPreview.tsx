@@ -112,7 +112,7 @@ export function InvoiceEmailPreview({
             <div className="border rounded-lg bg-slate-50 dark:bg-slate-900 overflow-hidden">
                 {loading && (
                     <div className="flex items-center justify-center h-[400px]">
-                        <Loader2 className="h-6 w-6 animate-spin text-blue-600" />
+                        <Loader2 className="h-6 w-6 animate-spin text-blue-600 dark:text-blue-400" />
                     </div>
                 )}
 

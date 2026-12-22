@@ -182,6 +182,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                   size="iconCompact"
                   onClick={handlePrevious}
                   title="Previous (←)"
+                  aria-label="Previous"
                   className="sm:h-9 sm:w-9"
                 >
                   <ChevronLeft className="h-4 w-4" />

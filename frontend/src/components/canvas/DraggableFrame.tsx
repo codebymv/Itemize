@@ -285,7 +285,7 @@ export const DraggableFrame: React.FC<DraggableFrameProps> = ({
             aria-label="Change frame color"
             onMouseDown={(event) => event.stopPropagation()}
           >
-            <span className="inline-block h-3 w-3 rounded-full border border-gray-400 transition-colors duration-150" style={{ backgroundColor: color }} />
+            <span className="inline-block h-3 w-3 rounded-full border border-input transition-colors duration-150" style={{ backgroundColor: color }} />
           </Button>
         </ColorPicker>
         {isEditingTitle ? (

@@ -635,6 +635,7 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
                   variant="ghost"
                   size="iconCompact"
                   onClick={() => handleToolChange('pen')}
+                  aria-pressed={currentTool === 'pen'}
                   aria-label="Pen"
                   title="Pen (B)"
                   className={cn("text-foreground", currentTool === 'pen' && 'interaction-button--primary')}
@@ -646,6 +647,7 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
                   variant="ghost"
                   size="iconCompact"
                   onClick={() => handleToolChange('eraser')}
+                  aria-pressed={currentTool === 'eraser'}
                   aria-label="Eraser"
                   title="Eraser (E)"
                   className={cn("text-foreground", currentTool === 'eraser' && 'interaction-button--primary')}
@@ -676,7 +678,8 @@ export const WhiteboardCanvas: React.FC<WhiteboardCanvasProps> = ({
                   <button
                     key={color}
                     onClick={() => handleColorChange(color)}
-                    className={`w-6 h-6 rounded-sm border-2 ${strokeColor === color ? 'border-foreground' : 'border-border'}`}
+                    aria-pressed={strokeColor === color}
+                    className={`h-6 w-6 rounded-sm border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ring-offset-background ${strokeColor === color ? 'border-foreground outline outline-2 outline-offset-1 outline-foreground' : 'border-input'}`}
                     style={{ backgroundColor: color }}
                     aria-label={`Select ${color} color`}
                   />

@@ -70,8 +70,8 @@ export function TrialStatusCard({ className }: TrialStatusCardProps) {
 
   const urgencyStyles = {
     informational: 'text-icon-accent',
-    warning: 'text-amber-600 dark:text-amber-400',
-    urgent: 'text-red-600 dark:text-red-400',
+    warning: 'text-amber-700 dark:text-amber-400',
+    urgent: 'text-destructive',
   };
 
   const handleSubscribe = async () => {
@@ -146,9 +146,9 @@ export function TrialStatusCard({ className }: TrialStatusCardProps) {
       {/* Trial Details */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="flex items-start gap-3">
-          <Calendar className="h-5 w-5 text-gray-500 dark:text-gray-400 mt-0.5" />
+          <Calendar className="h-5 w-5 text-muted-foreground mt-0.5" />
           <div>
-            <p className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide">
+            <p className="text-xs text-muted-foreground uppercase tracking-wide">
               Trial Started
             </p>
             <p className="text-sm font-medium text-gray-900 dark:text-gray-100 mt-0.5">
@@ -158,9 +158,9 @@ export function TrialStatusCard({ className }: TrialStatusCardProps) {
         </div>
 
         <div className="flex items-start gap-3">
-          <Clock className="h-5 w-5 text-gray-500 dark:text-gray-400 mt-0.5" />
+          <Clock className="h-5 w-5 text-muted-foreground mt-0.5" />
           <div>
-            <p className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wide">
+            <p className="text-xs text-muted-foreground uppercase tracking-wide">
               Trial Ends
             </p>
             <p className="text-sm font-medium text-gray-900 dark:text-gray-100 mt-0.5">

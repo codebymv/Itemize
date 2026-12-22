@@ -86,7 +86,7 @@ export default function OrganizationInvite() {
       <CardContent className="space-y-4">
         {(loading || authLoading) && (
           <div className="flex justify-center py-6">
-            <Loader2 className="h-6 w-6 animate-spin text-blue-600" />
+            <Loader2 className="h-6 w-6 animate-spin text-blue-600 dark:text-blue-400" />
           </div>
         )}
         {preview && !accepted && !loading && (

@@ -261,7 +261,7 @@ export function PageVersionHistory({ pageId, pageName, open, onOpenChange, onPre
                                         )}
                                         <DropdownMenu>
                                             <DropdownMenuTrigger asChild>
-                                                <Button variant="ghost" size="icon" disabled={mutationPending}>
+                                                <Button variant="ghost" size="icon" aria-label="Version actions" disabled={mutationPending}>
                                                     <HistoryIcon className="h-4 w-4" />
                                                 </Button>
                                             </DropdownMenuTrigger>

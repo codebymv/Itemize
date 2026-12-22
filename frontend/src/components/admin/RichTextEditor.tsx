@@ -246,6 +246,8 @@ export function RichTextEditor({
                 isActive ? 'bg-theme-tint text-primary dark:bg-theme-tint/50 dark:text-icon-accent' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800'
             )}
             title={title}
+            aria-label={title}
+            aria-pressed={isActive === undefined ? undefined : Boolean(isActive)}
             type="button"
             disabled={disabled}
         >
@@ -438,6 +440,7 @@ export function RichTextEditor({
                                     variant="ghost"
                                     size="iconCompact"
                                     onClick={() => setShowLinkInput(false)}
+                                    aria-label="Cancel link"
                                     className="text-muted-foreground"
                                     type="button"
                                 >
@@ -547,6 +550,7 @@ export function RichTextEditor({
                                     variant="ghost"
                                     size="iconCompact"
                                     onClick={() => setShowButtonInput(false)}
+                                    aria-label="Cancel button"
                                     className="text-muted-foreground"
                                     type="button"
                                 >

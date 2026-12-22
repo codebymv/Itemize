@@ -226,7 +226,7 @@ search always retains a tooltip and accessible name.
 
 ### Tabs
 
-Use `TabsList` and `TabsTrigger` for content/status switching. For labeled icon navigation, use `IconTabsList` and `IconTabsTrigger`; they mirror the sidebar with a transparent parent, `sidebar-accent` hover/selected rows, no inset shadow, and accent-colored icons on hover and selection. For route navigation outside the sidebar, use `NavigationRow` so active routes, focus rings, hover surfaces, and icon colors follow that same contract. Do not recreate those states in individual pages.
+Use `TabsList` and `TabsTrigger` for content/status switching. The active tab has an accent outline, not only a colour. When the tabs switch something that is not a `TabsContent`, give that element an `id` and point `aria-controls` at it. For labeled icon navigation, use `IconTabsList` and `IconTabsTrigger`; they mirror the sidebar with a transparent parent, `sidebar-accent` hover/selected rows, no inset shadow, and accent-colored icons on hover and selection. For route navigation outside the sidebar, use `NavigationRow` so active routes, focus rings, hover surfaces, and icon colors follow that same contract. Do not recreate those states in individual pages.
 
 ### App chrome icon actions
 
@@ -237,7 +237,7 @@ Use `AppHeaderIconButton` for unlabeled icon actions in the authenticated top ba
 | Authenticated app chrome | 44px square | `accent` hover; use `AppHeaderIconButton` |
 | Labeled icon navigation | Content-sized | `sidebar-accent` row with theme-accent icon on hover and selection; use `IconTabsTrigger` |
 | Route navigation row | 44px tall | `sidebar-accent` hover/selection with `aria-current`; use `NavigationRow` |
-| Primary icon action | 36px or larger | Blue-600 surface, blue-700 hover |
+| Primary icon action | 36px or larger | `primary` surface, `primary-hover` on hover |
 | Compact row action | 32px square | Neutral ghost hover; keep inside its row or card |
 | Canvas/editor tool | 32px square | Neutral hover with an explicit active state |
 
@@ -253,7 +253,7 @@ the device reports both hover support and a fine pointer.
 | --- | --- | --- |
 | Button | `Button` variant | Affect only the button surface; semantic destructive styling stays red |
 | Field | `interaction-field` through input/select/textarea primitives | Strengthen the border without changing field layout |
-| Navigation | `NavigationRow`, `IconTabsTrigger`, sidebar primitives | Quiet sidebar-accent fill and blue icon; mirror it on keyboard focus |
+| Navigation | `NavigationRow`, `IconTabsTrigger`, sidebar primitives | Quiet sidebar-accent fill and accent icon; mirror it on keyboard focus |
 | Selectable row | `interaction-row` | Neutral muted fill; static rows do not hover |
 | Fully clickable card | `<Card interactive>` | Subtle accent border and elevation; static cards do not hover |
 | Contextual action | `interaction-reveal` inside `.group` | Visible on touch; reveal on fine-pointer hover, focus-within, or open state |
@@ -262,6 +262,35 @@ Do not use hover-only information, app-content scale/lift effects, or
 `transition-all`. Motion that communicates dragging, editor manipulation, or a
 public marketing interaction is a separate role. Every hoverable application
 action must also have an operable focus state, and its hit target must not move.
+
+### What a control looks like in each state
+
+| State | Rule |
+| --- | --- |
+| Rest | An operable control looks operable: a fill, or an `input` edge. Never fade an outline button's edge with an opacity suffix. |
+| Hover | Fill or edge changes; layout does not |
+| Keyboard focus | 2px `ring`. A control flush with its container uses `ring-inset` so nothing hides it |
+| Pressed | Slightly darker, from the shared interaction classes |
+| Selected | Colour **and** a shape: an outline, a bar or a check, with `aria-pressed`, `aria-selected` or `aria-current` |
+| Error | `aria-invalid` on the field turns its edge red; the message says what to fix and is tied to the field |
+| Loading | Keeps its label and width, adds a spinner, sets `aria-busy` |
+
+Text or a mark on a colour the user picked (a category, a list, a form button)
+takes its colour from `contrastTextFor` in `lib/cardAccent.ts`, never plain white.
+Green, amber and orange text use the 700 step in light mode; the 600 step is for
+icons only.
+
+### Names and structure
+
+- Anything that opens an address is a link, so it can be opened in a new tab.
+  Anything that acts is a button.
+- An icon button, a filter menu and a field inside a table row all need a name.
+  In a repeated row the name says which row: "Price for Tile setting".
+- A card header that opens and closes uses `CollapsibleCardHeader`.
+- `AppShell`, `PublicLayout`, `AuthCard` and `BrandedPublicPage` each own the
+  page's one `main` landmark. Pages do not add another.
+- Every route has a tab title in `lib/pageTitle.ts`; `pageTitle.test.ts` fails
+  when one is missing.
 
 ### Touch throughput
 
@@ -883,38 +912,27 @@ The design system supports light and dark themes via CSS variables defined in `s
 
 ### Theme Tokens
 
-```css
-/* Light theme (default) */
-:root {
-  --background: 220 13% 95%;
-  --foreground: 222.2 84% 4.9%;
-  --primary: 221.2 83.2% 53.3%; /* Tailwind blue-600 */
-  --primary-foreground: 0 0% 100%;
-  --primary-hover: 224.3 76.3% 48%; /* Tailwind blue-700 */
-  --secondary: 210 40% 96.1%;
-  --muted: 210 40% 96.1%;
-  --accent: 210 40% 96.1%;
-  --destructive: 0 84.2% 60.2%;
-  --border: 214.3 31.8% 91.4%;
-  --ring: 221.2 83.2% 53.3%;
-  --radius: 0.5rem;
-}
+`src/index.css` holds the values; do not copy them into this document. Each
+theme colour in `lib/themeColor.ts` has a light and a dark block, and
+`contrast.test.ts` works out the contrast of every one of them from that file.
 
-/* Dark theme — same brand primary */
-.dark {
-  --background: 217 28% 22.5%;
-  --foreground: 210 20% 98%;
-  --card: 217 26% 24.5%;
-  --primary: 221.2 83.2% 53.3%;
-  --primary-foreground: 0 0% 100%;
-  --primary-hover: 224.3 76.3% 48%;
-  --secondary: 217 25% 33.5%;
-  --muted: 217 25% 33.5%;
-  --accent: 217 22% 25%;
-  --destructive: 0 72% 55%;
-  --border: 217 20% 37%;
-}
-```
+| Token | Job | Must reach |
+| --- | --- | --- |
+| `--primary`, `--destructive` | A **fill** under white text | 4.5:1 against white |
+| `--icon-accent`, `--destructive-ink` | The **ink**: links, icons, edges, selected bars, error text | 4.5:1 on every surface |
+| `--muted-foreground` | Secondary text and placeholders | 4.5:1 on every surface, hovered rows included |
+| `--input` | The edge of anything a person can operate | 3:1 on every surface |
+| `--border` | Dividers and card outlines, decoration only | no minimum |
+| `--ring` | Keyboard focus | 3:1 on every surface |
+| `--accent` | Hover and highlight fill for rows, menus and quiet buttons | text on it 4.5:1 |
+
+One colour cannot be both a fill under white text and readable text on a dark
+card, so the two jobs have two tokens. Tailwind already picks the right one:
+`bg-primary` is the fill, while `text-primary`, `border-primary` and
+`ring-primary` are the ink (the same for `destructive`).
+
+To add a theme colour, add it to `THEME_COLORS` with its two blocks in
+`index.css` and run `contrast.test.ts`.
 
 ### Working with Themes
 

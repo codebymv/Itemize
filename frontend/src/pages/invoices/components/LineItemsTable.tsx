@@ -82,7 +82,7 @@ export function LineItemsTable({
 
         {/* Line Items */}
         <div className="divide-y">
-          {lineItems.map((item) => (
+          {lineItems.map((item, index) => (
             <div key={item.id} className="grid grid-cols-1 items-start gap-3 py-4 lg:grid-cols-12">
               {/* Item Name & Description */}
               <div className={showTaxRate ? 'space-y-2 lg:col-span-4' : 'space-y-2 lg:col-span-5'}>
@@ -91,6 +91,7 @@ export function LineItemsTable({
                   organizationId={organizationId}
                   selectedProductId={item.product_id}
                   selectedName={item.name}
+                  label={`Product for ${item.name || `line ${index + 1}`}`}
                   onSelect={(product) => onProductSelect(item.id, product)}
                 />
                 <Input
@@ -99,6 +100,7 @@ export function LineItemsTable({
                     onUpdateLineItem(item.id, { name: e.target.value })
                   }
                   placeholder="Item name"
+                  aria-label={`Name of line ${index + 1}`}
                   className="h-9 text-sm"
                 />
                 <Input
@@ -107,6 +109,7 @@ export function LineItemsTable({
                     onUpdateLineItem(item.id, { description: e.target.value })
                   }
                   placeholder="Description (optional)"
+                  aria-label={`Description for ${item.name || `line ${index + 1}`}`}
                   className="h-8 text-sm text-muted-foreground"
                 />
               </div>
@@ -125,6 +128,7 @@ export function LineItemsTable({
                     })
                   }
                   className="h-9 text-center"
+                  aria-label={`Quantity for ${item.name || `line ${index + 1}`}`}
                 />
               </div>
 
@@ -143,6 +147,7 @@ export function LineItemsTable({
                     })
                   }
                   className="h-9 text-right"
+                  aria-label={`Price for ${item.name || `line ${index + 1}`}`}
                 />
               </div>
 
@@ -185,7 +190,7 @@ export function LineItemsTable({
                     variant="ghost"
                     size="iconCompact"
                     onClick={() => onRemoveLineItem(item.id)}
-                    aria-label="Remove line item"
+                    aria-label={`Remove ${item.name || `line ${index + 1}`}`}
                   >
                     <Trash2 className="h-4 w-4 text-muted-foreground hover:text-destructive" />
                   </Button>
@@ -198,7 +203,7 @@ export function LineItemsTable({
         {/* Add Item Button */}
         <Button
           variant="outline"
-          className="mt-4 border-primary/20 text-icon-accent hover:bg-theme-tint hover:text-primary dark:border-primary/40 dark:hover:bg-theme-tint/40 dark:hover:text-icon-accent"
+          className="mt-4 text-icon-accent"
           onClick={onAddLineItem}
         >
           <Plus />

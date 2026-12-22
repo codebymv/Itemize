@@ -352,7 +352,7 @@ export function FormsPage() {
                                 const rowPending = isRowPending(form.id);
                                 return (
                                     <div key={form.id} aria-busy={rowPending ? 'true' : undefined}>
-                                        <div role="button" tabIndex={0} aria-expanded={isExpanded} aria-controls={`form-preview-${form.id}`} aria-label={`${isExpanded ? 'Collapse' : 'Preview'} ${form.name}`} className="group flex cursor-pointer items-center gap-3 px-3 py-4 interaction-row focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-4" onClick={() => void toggleExpanded(form)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); void toggleExpanded(form); } }}>
+                                        <div className="group flex cursor-pointer items-center gap-3 px-3 py-4 interaction-row sm:px-4" onClick={() => void toggleExpanded(form)}>
                                             <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-full', visual.iconBackgroundClass)}>
                                                 <StatusIcon className={cn('h-5 w-5', visual.iconClass)} aria-hidden="true" />
                                             </div>
@@ -370,7 +370,7 @@ export function FormsPage() {
                                                 </div>
                                             </div>
                                             <div className="flex shrink-0 items-center gap-1" onClick={event => event.stopPropagation()}>
-                                                <Button variant="ghost" size="iconToolbar" aria-label={`${isExpanded ? 'Collapse' : 'Preview'} ${form.name}`} onClick={() => void toggleExpanded(form)}>
+                                                <Button variant="ghost" size="iconToolbar" aria-expanded={isExpanded} aria-controls={`form-preview-${form.id}`} aria-label={`${isExpanded ? 'Collapse' : 'Preview'} ${form.name}`} onClick={() => void toggleExpanded(form)}>
                                                     <ChevronDown className={cn('h-4 w-4 transition-transform', isExpanded && 'rotate-180')} />
                                                 </Button>
                                                 <DropdownMenu>

@@ -84,7 +84,7 @@ export const WorkspaceContactLink: React.FC<WorkspaceContactLinkProps> = ({
               <button
                 type="button"
                 onClick={() => setOpen(true)}
-                className="interaction-control inline-flex min-w-0 items-center gap-1 rounded-full py-0.5 pl-2.5 pr-1.5 touch-manipulation"
+                className="interaction-control inline-flex min-h-6 min-w-0 items-center gap-1 rounded-full py-0.5 pl-2.5 pr-1.5 touch-manipulation"
                 aria-label={`Linked to ${label}`}
               >
                 <UserRound className="h-3 w-3 shrink-0" aria-hidden="true" />
@@ -102,7 +102,7 @@ export const WorkspaceContactLink: React.FC<WorkspaceContactLinkProps> = ({
             {canBind && (
               <button
                 type="button"
-                className="interaction-control relative mr-1 grid h-4 w-4 shrink-0 place-items-center rounded-full touch-manipulation after:absolute after:left-1/2 after:top-1/2 after:h-11 after:w-11 after:-translate-x-1/2 after:-translate-y-1/2 after:content-[''] disabled:opacity-50"
+                className="interaction-control relative mr-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full touch-manipulation after:absolute after:left-1/2 after:top-1/2 after:h-11 after:w-11 after:-translate-x-1/2 after:-translate-y-1/2 after:content-[''] disabled:opacity-50"
                 aria-label="Unlink client"
                 title="Unlink client"
                 disabled={saving}

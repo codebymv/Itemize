@@ -561,16 +561,16 @@ export function GlobalSearch({ open, onClose, hasPaidAccess }: GlobalSearchProps
                 >
                   <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 dark:bg-slate-700 dark:text-slate-300 ${
                     result.type === 'list' ? 'bg-theme-tint text-icon-accent' :
-                    result.type === 'note' ? 'bg-purple-100 text-purple-600 dark:bg-purple-950 dark:text-purple-400' :
-                    result.type === 'contact' ? 'bg-green-100 text-green-600 dark:bg-green-950 dark:text-green-400' :
-                    result.type === 'whiteboard' ? 'bg-orange-100 text-orange-600 dark:bg-orange-950 dark:text-orange-400' :
-                    result.type === 'wireframe' ? 'bg-pink-100 text-pink-600 dark:bg-pink-950 dark:text-pink-400' :
-                    result.type === 'vault' ? 'bg-red-100 text-red-600 dark:bg-red-950 dark:text-red-400' :
+                    result.type === 'note' ? 'bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-400' :
+                    result.type === 'contact' ? 'bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-400' :
+                    result.type === 'whiteboard' ? 'bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-400' :
+                    result.type === 'wireframe' ? 'bg-pink-100 text-pink-700 dark:bg-pink-950 dark:text-pink-400' :
+                    result.type === 'vault' ? 'bg-red-100 text-destructive dark:bg-red-950' :
                     result.type === 'segment' ? 'bg-cyan-100 text-cyan-600 dark:bg-cyan-950 dark:text-cyan-400' :
-                    result.type === 'campaign' ? 'bg-indigo-100 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-400' :
-                    result.type === 'automation' ? 'bg-yellow-100 text-yellow-600 dark:bg-yellow-950 dark:text-yellow-400' :
-                    result.type === 'invoice' ? 'bg-pink-100 text-pink-600 dark:bg-pink-950 dark:text-pink-400' :
-                    result.type === 'signature' ? 'bg-rose-100 text-rose-600 dark:bg-rose-950 dark:text-rose-400' :
+                    result.type === 'campaign' ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-400' :
+                    result.type === 'automation' ? 'bg-yellow-100 text-yellow-700 dark:bg-yellow-950 dark:text-yellow-400' :
+                    result.type === 'invoice' ? 'bg-pink-100 text-pink-700 dark:bg-pink-950 dark:text-pink-400' :
+                    result.type === 'signature' ? 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-400' :
                     'bg-slate-100 text-slate-600'
                   }`}>
                     {result.icon ? <result.icon className="h-5 w-5" /> : <Search className="h-5 w-5" />}

@@ -495,10 +495,10 @@ export function SMSTemplateEditorPage() {
                 <span
                   className={cn(
                     messageInfo.segments <= 1
-                      ? "text-green-600 dark:text-green-400"
+                      ? "text-green-700 dark:text-green-400"
                       : messageInfo.segments <= 3
-                        ? "text-orange-600 dark:text-orange-400"
-                        : "text-red-600 dark:text-red-400",
+                        ? "text-orange-700 dark:text-orange-400"
+                        : "text-destructive",
                   )}
                 >
                   {messageInfo.segments} segment

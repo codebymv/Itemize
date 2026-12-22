@@ -706,7 +706,7 @@ const WireframeCanvasInner: React.FC<WireframeCanvasProps> = ({
                       onClick={() => setShowGrid(!showGrid)}
                       className={cn(
                         "h-8 w-8 p-0",
-                        showGrid ? 'bg-theme-tint' : ''
+                        showGrid && 'bg-theme-tint shadow-[inset_0_0_0_1px_hsl(var(--icon-accent))]'
                       )}
                       style={{ backgroundColor: showGrid ? undefined : 'transparent', color: textColor }}
                     >
@@ -726,7 +726,7 @@ const WireframeCanvasInner: React.FC<WireframeCanvasProps> = ({
                       aria-label="Clear wireframe"
                       title="Clear wireframe"
                       onClick={handleClearAll}
-                      className="text-red-500 hover:text-red-600"
+                      className="text-destructive"
                       style={{ backgroundColor: 'transparent' }}
                     >
                       <Minus className="h-4 w-4" />
@@ -755,7 +755,7 @@ const WireframeCanvasInner: React.FC<WireframeCanvasProps> = ({
           nodeTypes={nodeTypes}
           fitView={!hasCustomViewport}
           defaultViewport={savedViewport}
-          attributionPosition="bottom-left"
+          attributionPosition="bottom-center"
           style={{
             backgroundColor: bgColor,
             cursor: spacePan ? 'grab' : selectedTool ? 'crosshair' : undefined,

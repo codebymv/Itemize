@@ -401,9 +401,9 @@ export function KanbanBoard({
                     >
                       <CardContent padTop>
                         <div className="flex items-start justify-between mb-2">
-                          <h4 className="font-medium text-sm line-clamp-2">
+                          <h3 className="font-medium text-sm line-clamp-2">
                             {deal.title}
-                          </h4>
+                          </h3>
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                               <Button variant="ghost" size="iconToolbar" className="-mr-1 -mt-1" disabled={isDealPending(deal.id)} aria-label={`More actions for ${deal.title}`}>
@@ -436,11 +436,11 @@ export function KanbanBoard({
                               </DropdownMenuSub>
                               <DropdownMenuSeparator />
                               <DropdownMenuItem onClick={() => handleMarkWon(deal.id)}>
-                                <Trophy className="h-4 w-4 mr-2 text-green-600" />
+                                <Trophy className="h-4 w-4 mr-2 text-green-700 dark:text-green-300" />
                                 Mark as Won
                               </DropdownMenuItem>
                               <DropdownMenuItem onClick={() => handleMarkLost(deal.id)}>
-                                <XCircle className="h-4 w-4 mr-2 text-red-600" />
+                                <XCircle className="h-4 w-4 mr-2 text-destructive" />
                                 Mark as Lost
                               </DropdownMenuItem>
                               <DropdownMenuSeparator />
@@ -467,7 +467,7 @@ export function KanbanBoard({
                         {/* Deal info */}
                         <div className="flex flex-wrap gap-2 text-xs">
                           {deal.value > 0 && (
-                            <div className="flex items-center gap-1 text-green-600 dark:text-green-400">
+                            <div className="flex items-center gap-1 text-green-700 dark:text-green-400">
                               <DollarSign className="h-3 w-3" />
                               {formatCurrency(deal.value)}
                             </div>

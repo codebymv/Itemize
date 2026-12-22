@@ -283,7 +283,7 @@ export function GleamIntegration({
                           ) : delivery.created}
                         </div>
                         <p className="text-sm text-muted-foreground">{formatRelativeTime(delivery.appliedAt)}</p>
-                        <CheckCircle2 className="hidden h-4 w-4 text-green-500 md:block" aria-label="Delivered" />
+                        <CheckCircle2 className="hidden h-4 w-4 text-green-700 dark:text-green-300 md:block" aria-label="Delivered" />
                       </div>
                     ))}
                   </div>
@@ -339,7 +339,7 @@ export function GleamIntegration({
               className="flex items-start gap-3 rounded-lg border bg-muted/20 p-4"
               role="status"
             >
-              <Clock3 className="mt-0.5 h-5 w-5 shrink-0 text-orange-500" />
+              <Clock3 className="mt-0.5 h-5 w-5 shrink-0 text-orange-700 dark:text-orange-300" />
               <div>
                 <p className="font-medium">
                   Approved for {pairing.source_name}
@@ -494,7 +494,7 @@ export function GleamIntegration({
                       aria-label="Copy Gleam pairing code"
                     >
                       {copied ? (
-                        <Check className="h-4 w-4 text-green-600" />
+                        <Check className="h-4 w-4 text-green-700 dark:text-green-300" />
                       ) : (
                         <Copy className="h-4 w-4" />
                       )}

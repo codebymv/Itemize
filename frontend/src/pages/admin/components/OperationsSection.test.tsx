@@ -70,9 +70,9 @@ describe('OperationsSection', () => {
         const operational = screen.getByRole('img', { name: 'PostgreSQL: Operational' });
         const unavailable = screen.getByRole('img', { name: 'Resend: Incomplete' });
         const notImplemented = screen.getByRole('img', { name: 'Gleam: Disabled' });
-        expect(operational.querySelector('svg')).toHaveClass('text-green-600');
-        expect(unavailable.querySelector('svg')).toHaveClass('text-red-600');
-        expect(notImplemented.querySelector('svg')).toHaveClass('text-red-600');
+        expect(operational.querySelector('svg')).toHaveClass('text-green-700');
+        expect(unavailable.querySelector('svg')).toHaveClass('text-destructive');
+        expect(notImplemented.querySelector('svg')).toHaveClass('text-destructive');
         expect(screen.queryByText('Operational')).not.toBeInTheDocument();
         expect(screen.queryByText('Incomplete')).not.toBeInTheDocument();
     });

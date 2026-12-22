@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { PDFDict, PDFDocument, PDFName } from 'pdf-lib';
+import { PDFDict, PDFDocument, PDFName, PDFString } from 'pdf-lib';
 import {
   InvoicePdfBrandAssets,
   InvoicePdfImageAsset,
@@ -77,6 +77,7 @@ describe('PdfLibInvoiceRenderer', () => {
     expect(document.getPageCount()).toBe(1);
     expect(document.getTitle()).toBe('INV-00001');
     expect(document.getAuthor()).toBe('Itemize');
+    expect(document.catalog.lookup(PDFName.of('Lang'), PDFString).asString()).toBe('en-US');
     const resources = document.getPage(0).node.Resources();
     expect(resources).toBeDefined();
     expect(resources!.lookup(PDFName.of('Font'), PDFDict).keys().length)

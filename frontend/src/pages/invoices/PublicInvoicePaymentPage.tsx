@@ -106,7 +106,7 @@ export default function PublicInvoicePaymentPage() {
                 paid ? 'bg-emerald-500/10' : refunded ? 'bg-muted' : 'bg-primary/10'
               }`}>
                 {paid
-                  ? <CheckCircle2 className="h-7 w-7 text-emerald-600 dark:text-emerald-400" />
+                  ? <CheckCircle2 className="h-7 w-7 text-emerald-700 dark:text-emerald-400" />
                   : refunded
                     ? <RotateCcw className="h-7 w-7 text-muted-foreground" />
                     : <Clock3 className="h-7 w-7 text-primary" />}

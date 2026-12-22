@@ -122,12 +122,12 @@ export const PaymentLinkModal: React.FC<PaymentLinkModalProps> = ({
                         <div className="p-3 bg-muted rounded-md">
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-2">
-                                    <FileText className="h-4 w-4 text-slate-500" />
+                                    <FileText className="h-4 w-4 text-muted-foreground" />
                                     <span className="font-medium text-sm">
                                         {invoiceNumber}
                                     </span>
                                 </div>
-                                <span className="font-semibold text-sm text-green-600">
+                                <span className="font-semibold text-sm text-green-700 dark:text-green-300">
                                     {formatCurrency(amountDue)}
                                 </span>
                             </div>
@@ -156,7 +156,7 @@ export const PaymentLinkModal: React.FC<PaymentLinkModalProps> = ({
                                 aria-label="Copy link"
                             >
                                 {copied ? (
-                                    <Check className="h-4 w-4 text-green-600" />
+                                    <Check className="h-4 w-4 text-green-700 dark:text-green-300" />
                                 ) : (
                                     <Copy className="h-4 w-4" />
                                 )}
@@ -172,7 +172,7 @@ export const PaymentLinkModal: React.FC<PaymentLinkModalProps> = ({
                                 <ExternalLink className="h-4 w-4" />
                             </Button>
                         </div>
-                        <p className="text-xs text-gray-500">
+                        <p className="text-xs text-muted-foreground">
                             Send this link to your customer to accept payment via Stripe
                         </p>
                     </div>

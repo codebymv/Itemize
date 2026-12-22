@@ -88,7 +88,7 @@ describe('PublicEstimatePage', () => {
     );
     expect(screen.queryByText('Private estimate')).not.toBeInTheDocument();
     expect(screen.getByText('your response is shared immediately')).toBeInTheDocument();
-    expect(container.querySelector('main')).toHaveClass('bg-background', 'text-foreground');
+    expect(container.querySelector('main')?.parentElement).toHaveClass('bg-background', 'text-foreground');
     const estimateBadge = screen.getByText('EST-00007').parentElement;
     expect(estimateBadge).toHaveClass(
       'bg-primary',

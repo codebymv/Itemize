@@ -68,7 +68,7 @@ export default function RecoverAccount() {
         )}
       </CardContent>
       <CardFooter className="justify-center">
-        <Link className="text-sm text-blue-600 hover:underline" to="/login">
+        <Link className="inline-flex min-h-6 items-center text-sm text-blue-600 dark:text-blue-300 hover:underline" to="/login">
           {recovered ? 'Sign in to Itemize' : 'Back to sign in'}
         </Link>
       </CardFooter>

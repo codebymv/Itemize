@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { useLaunch } from '@/contexts/launch-access';
 import { CardAccentProvider, contrastTextFor, defaultCardAccent } from '@/lib/cardAccent';
-import { CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CardContent, CardHeader } from "@/components/ui/card";
+import { CanvasCardTitle } from "@/components/canvas/CanvasCardTitle";
 import {
   Collapsible,
   CollapsibleContent,
@@ -426,12 +427,7 @@ export const VaultCard: React.FC<VaultCardProps> = ({
                     />
                   )}
                   {/* Title - clickable to edit */}
-                  <CardTitle
-                    className="text-lg font-medium cursor-pointer"
-                    onClick={() => setIsEditing(true)}
-                  >
-                    {vaultTitle}
-                  </CardTitle>
+                  <CanvasCardTitle title={vaultTitle} onRename={() => setIsEditing(true)} />
                 </div>
                 <div className="flex">
                   {/* Collapsible trigger - separate button */}
@@ -677,7 +673,7 @@ export const VaultCard: React.FC<VaultCardProps> = ({
                     needsEnrollment ? "px-2 py-3" : "py-8",
                   )}
                 >
-                  <Lock className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                  <Lock className="h-8 w-8 mx-auto mb-2" />
                   <p className="text-sm">
                     {needsEnrollment
                       ? "Set a vault password before storing secrets."

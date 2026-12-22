@@ -44,7 +44,7 @@ export function CommunicationChannelMark({ channel, className }: CommunicationCh
   if (channel === 'sms') {
     return (
       <MessageSquareText
-        className={cn('shrink-0 text-green-600 dark:text-green-400', className)}
+        className={cn('shrink-0 text-green-700 dark:text-green-400', className)}
         aria-hidden="true"
       />
     );

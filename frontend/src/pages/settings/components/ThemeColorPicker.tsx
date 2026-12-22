@@ -66,7 +66,7 @@ export function ThemeColorPicker() {
             title={THEME_COLOR_LABELS[color]}
             className={cn(
               'interaction-control grid h-11 w-11 place-items-center rounded-full border',
-              selected ? 'border-foreground/40 bg-accent' : 'border-transparent',
+              selected ? 'border-foreground bg-accent' : 'border-transparent',
             )}
           >
             <span

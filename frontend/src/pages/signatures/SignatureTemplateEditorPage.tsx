@@ -312,7 +312,7 @@ export default function SignatureTemplateEditorPage() {
                     <Button
                       variant="destructiveGhost"
                       size="iconToolbar"
-                      className="ml-auto text-red-600 dark:text-red-400"
+                      className="ml-auto text-destructive"
                       aria-label={`Remove ${role.role_name || `role ${index + 1}`}`}
                       onClick={() => removeRole(index)}
                     >

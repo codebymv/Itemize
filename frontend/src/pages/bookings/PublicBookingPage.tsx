@@ -257,7 +257,7 @@ export default function PublicBookingPage() {
           <BrandedPublicCard contentClassName="p-6 text-center sm:p-10">
             <div className={cn(
               'mx-auto flex h-14 w-14 items-center justify-center rounded-full',
-              cancelled ? 'bg-muted text-muted-foreground' : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+              cancelled ? 'bg-muted text-muted-foreground' : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
             )}>
               <CalendarCheck2 className="h-7 w-7" />
             </div>

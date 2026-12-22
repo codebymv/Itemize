@@ -343,14 +343,8 @@ export function LandingPagesPage() {
                                 return (
                                 <div key={page.id} aria-busy={rowPending ? 'true' : undefined}>
                                     <div
-                                        role="button"
-                                        tabIndex={0}
-                                        aria-expanded={isExpanded}
-                                        aria-controls={`page-preview-${page.id}`}
-                                        aria-label={`${isExpanded ? 'Collapse' : 'Preview'} ${page.name}`}
-                                        className="group flex cursor-pointer items-center gap-3 px-3 py-4 interaction-row focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-4"
+                                        className="group flex cursor-pointer items-center gap-3 px-3 py-4 interaction-row sm:px-4"
                                         onClick={() => void toggleExpanded(page)}
-                                        onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); void toggleExpanded(page); } }}
                                     >
                                         <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-full', visual.iconBackgroundClass)}>
                                             <StatusIcon className={cn('h-5 w-5', visual.iconClass)} aria-hidden="true" />
@@ -368,7 +362,7 @@ export function LandingPagesPage() {
                                             </div>
                                         </div>
                                         <div className="flex shrink-0 items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                                            <Button variant="ghost" size="iconToolbar" aria-label={`${isExpanded ? 'Collapse' : 'Preview'} ${page.name}`} onClick={() => void toggleExpanded(page)}>
+                                            <Button variant="ghost" size="iconToolbar" aria-expanded={isExpanded} aria-controls={`page-preview-${page.id}`} aria-label={`${isExpanded ? 'Collapse' : 'Preview'} ${page.name}`} onClick={() => void toggleExpanded(page)}>
                                                 <ChevronDown className={cn('h-4 w-4 transition-transform', isExpanded && 'rotate-180')} />
                                             </Button>
                                             <DropdownMenu>

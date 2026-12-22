@@ -537,7 +537,7 @@ export function RecurringInvoicesPage() {
     };
     const statusFilter = (compact = false) => (
         <Select value={activeTab} onValueChange={setActiveTab}>
-            <SelectTrigger className={compact ? 'h-11 w-full' : 'h-11 w-[9.5rem] bg-muted/20'}>
+            <SelectTrigger aria-label="Filter by status" className={compact ? 'h-11 w-full' : 'h-11 w-[9.5rem] bg-muted/20'}>
                 <SelectValue placeholder="Status" />
             </SelectTrigger>
             <SelectContent>
@@ -717,6 +717,8 @@ export function RecurringInvoicesPage() {
                                                     <Button 
                                                         variant="ghost" 
                                                         size="iconCompact"
+                                                        aria-label={isExpanded ? 'Hide details' : 'Show details'}
+                                                        aria-expanded={isExpanded}
                                                         onClick={(e) => {
                                                             e.stopPropagation();
                                                             handleToggleExpand(recurring.id, e);
@@ -730,7 +732,7 @@ export function RecurringInvoicesPage() {
                                                     {/* Dropdown Menu */}
                                                     <DropdownMenu>
                                                         <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                                                            <Button size="iconCompact" variant="ghost">
+                                                            <Button size="iconCompact" variant="ghost" aria-label="Recurring invoice actions">
                                                                 <MoreVertical className="h-4 w-4" />
                                                             </Button>
                                                         </DropdownMenuTrigger>
@@ -950,7 +952,7 @@ export function RecurringInvoicesPage() {
                                                                         {expandedData.status === 'active' && expandedData.next_run_date && (
                                                                             <div className="flex justify-between items-center py-2 border-b">
                                                                                 <span className="text-sm text-muted-foreground">Next Invoice</span>
-                                                                                <span className="text-sm font-medium text-green-600 dark:text-green-400">{formatDate(expandedData.next_run_date)}</span>
+                                                                                <span className="text-sm font-medium text-green-700 dark:text-green-400">{formatDate(expandedData.next_run_date)}</span>
                                                                             </div>
                                                                         )}
                                                                         
@@ -1078,7 +1080,7 @@ export function RecurringInvoicesPage() {
                                         }
                                     }}
                                 >
-                                    <SelectTrigger>
+                                    <SelectTrigger aria-label="Frequency">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -1149,6 +1151,7 @@ export function RecurringInvoicesPage() {
                                             <Button
                                                 variant="ghost"
                                                 size="icon"
+                                                aria-label="Remove line item"
                                                 onClick={() => removeLineItem(item.id)}
                                             >
                                                 <Trash2 className="h-4 w-4 text-muted-foreground hover:text-destructive" />

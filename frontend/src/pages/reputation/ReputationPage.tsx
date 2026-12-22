@@ -199,7 +199,7 @@ export function ReputationPage() {
                       </div>
                       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                         <span className="inline-flex items-center gap-1.5"><ReputationPlatformMark platform={review.platform} />{getReputationPlatformLabel(review.platform)}</span>
-                        <span className="inline-flex items-center gap-0.5" aria-label={`${review.rating} out of 5 stars`}>
+                        <span role="img" className="inline-flex items-center gap-0.5" aria-label={`${review.rating} out of 5 stars`}>
                           {Array.from({ length: 5 }, (_, index) => <Star key={index} className={cn('h-3.5 w-3.5', index < review.rating ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground/30')} />)}
                         </span>
                         <time dateTime={review.review_date || review.created_at}>{new Date(review.review_date || review.created_at).toLocaleDateString()}</time>

@@ -132,7 +132,7 @@ export default function Home() {
             <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
               {['14 days free', 'No credit card required', 'No automatic charge'].map(text => (
                 <li key={text} className="flex items-center gap-1.5">
-                  <Check aria-hidden="true" className="size-4 text-emerald-600 dark:text-emerald-400" />
+                  <Check aria-hidden="true" className="size-4 text-emerald-700 dark:text-emerald-400" />
                   {text}
                 </li>
               ))}

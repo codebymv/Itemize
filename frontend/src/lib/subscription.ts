@@ -66,7 +66,7 @@ export const PLAN_METADATA: Record<Plan, {
         tagline: 'For small studios that need a team and higher limits',
         description: 'Everything in Solo, with a team and higher limits.',
         icon: 'crown',
-        color: 'text-indigo-600',
+        color: 'text-indigo-700 dark:text-indigo-300',
         bgColor: 'bg-indigo-50',
         borderColor: 'border-indigo-300'
     },

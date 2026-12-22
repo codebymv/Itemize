@@ -686,7 +686,7 @@ export function WorkflowBuilderPage() {
       <div>
         <Label className="mb-1 block text-xs text-muted-foreground">Trigger</Label>
         <Select value={triggerType} onValueChange={handleTriggerTypeChange}>
-          <SelectTrigger className="h-11 bg-background shadow-none focus-visible:ring-2 focus-visible:ring-sidebar-ring lg:h-8">
+          <SelectTrigger aria-label="Trigger" className="h-11 bg-background shadow-none focus-visible:ring-2 focus-visible:ring-sidebar-ring lg:h-8">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -1025,7 +1025,7 @@ export function WorkflowBuilderPage() {
                       value={selectedNode.data.step_config?.method || 'POST'}
                       onValueChange={(v) => handleUpdateNodeConfig({ ...selectedNode.data.step_config, method: v })}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger aria-label="Method">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -1062,7 +1062,7 @@ export function WorkflowBuilderPage() {
                         condition_config: { ...selectedNode.data.condition_config, operator },
                       })}
                     >
-                      <SelectTrigger><SelectValue placeholder="Choose an operator" /></SelectTrigger>
+                      <SelectTrigger aria-label="Operator"><SelectValue placeholder="Choose an operator" /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="equals">Equals</SelectItem>
                         <SelectItem value="not_equals">Does not equal</SelectItem>
@@ -1101,7 +1101,7 @@ export function WorkflowBuilderPage() {
                               [branchKey]: value === 'next' ? null : Number(value),
                             })}
                           >
-                            <SelectTrigger><SelectValue /></SelectTrigger>
+                            <SelectTrigger aria-label={branchKey === 'true_branch_step' ? 'If true' : 'If false'}><SelectValue /></SelectTrigger>
                             <SelectContent>
                               <SelectItem value="next">Next step</SelectItem>
                               {laterStepOptions.map((node, optionIndex) => {
@@ -1132,7 +1132,7 @@ export function WorkflowBuilderPage() {
                         ...(status === 'unchanged' ? { status: undefined } : { status }),
                       })}
                     >
-                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectTrigger aria-label="Status"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="unchanged">Leave unchanged</SelectItem>
                         <SelectItem value="active">Active</SelectItem>

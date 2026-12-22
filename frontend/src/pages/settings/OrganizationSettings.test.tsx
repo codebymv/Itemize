@@ -277,7 +277,7 @@ describe('OrganizationSettings', () => {
     render(<OrganizationSettings />);
 
     await screen.findByText('1 of 3 owned');
-    const headings = screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent);
+    const headings = screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent);
     expect(headings[0]).toBe('Organization details');
     expect(headings[1]).toBe('Your organizations');
     expect(screen.getByText(/^You belong to \d+ orgs? and own 1\.$/)).toBeInTheDocument();

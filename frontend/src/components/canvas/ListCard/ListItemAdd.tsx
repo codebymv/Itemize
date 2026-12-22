@@ -56,13 +56,14 @@ export const ListItemAdd: React.FC<ListItemAddProps> = ({
   return (
     <div className="flex flex-col border-t p-2">
       <div className="flex items-center gap-2">
-        <div className="relative flex-1 rounded-md border">
+        <div className="relative flex-1 rounded-md border border-input focus-within:ring-2 focus-within:ring-ring">
           <MentionInput
             ref={inputRef}
             value={newItemText}
             onValueChange={setNewItemText}
             mention={mention}
             placeholder="Add new item..."
+            aria-label="Add new item"
             className={`h-8 border-0 focus-visible:ring-0 focus-visible:ring-offset-0 ${aiEnabled ? 'pr-8' : ''}`}
             onKeyDown={handleKeyDown}
           />

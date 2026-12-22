@@ -121,7 +121,7 @@ export const RichTextToolbar: React.FC<RichTextToolbarProps> = ({
             }
           }}
         >
-          <SelectTrigger className="w-20 md:w-24 h-8 text-xs bg-background border-border text-foreground">
+          <SelectTrigger aria-label="Text style" className="w-20 md:w-24 h-8 text-xs bg-background text-foreground">
             <Type className="h-3 w-3 md:hidden" />
             <SelectValue className="hidden md:inline" />
           </SelectTrigger>

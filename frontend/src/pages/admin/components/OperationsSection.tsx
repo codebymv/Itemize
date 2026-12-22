@@ -148,9 +148,9 @@ function MetricCard({
 }) {
     const tones = {
         theme: 'bg-theme-tint text-primary dark:text-icon-accent',
-        green: 'bg-green-50 text-green-600 dark:bg-green-950/50 dark:text-green-300',
-        orange: 'bg-orange-50 text-orange-600 dark:bg-orange-950/50 dark:text-orange-300',
-        red: 'bg-red-50 text-red-600 dark:bg-red-950/50 dark:text-red-300',
+        green: 'bg-green-50 text-green-700 dark:bg-green-950/50 dark:text-green-300',
+        orange: 'bg-orange-50 text-orange-700 dark:bg-orange-950/50 dark:text-orange-300',
+        red: 'bg-red-50 text-destructive dark:bg-red-950/50',
     };
     return (
         <Card>
@@ -554,9 +554,9 @@ export default function OperationsSection({
                                         className="shrink-0"
                                     >
                                         {operational ? (
-                                            <Check aria-hidden="true" className="h-4 w-4 text-green-600 dark:text-green-400" />
+                                            <Check aria-hidden="true" className="h-4 w-4 text-green-700 dark:text-green-400" />
                                         ) : (
-                                            <X aria-hidden="true" className="h-4 w-4 text-red-600 dark:text-red-400" />
+                                            <X aria-hidden="true" className="h-4 w-4 text-destructive" />
                                         )}
                                     </span>
                                 </CardContent>

@@ -5,7 +5,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLaunch } from '@/contexts/launch-access';
 import { CardAccentProvider, contrastTextFor, defaultCardAccent } from '@/lib/cardAccent';
-import { CardHeader, CardTitle } from "@/components/ui/card";
+import { CardHeader } from "@/components/ui/card";
+import { CanvasCardTitle } from "@/components/canvas/CanvasCardTitle";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -137,6 +138,7 @@ const WireframeCard: React.FC<WireframeCardProps> = ({
                 <Button
                   size="iconCompact"
                   variant="ghost"
+                  aria-label="Save title"
                   onClick={handleEditTitle}
                 >
                   <Check className="h-4 w-4" />
@@ -144,6 +146,7 @@ const WireframeCard: React.FC<WireframeCardProps> = ({
                 <Button
                   size="iconCompact"
                   variant="ghost"
+                  aria-label="Cancel rename"
                   onClick={() => setIsEditing(false)}
                 >
                   <X className="h-4 w-4" />
@@ -191,13 +194,7 @@ const WireframeCard: React.FC<WireframeCardProps> = ({
                     </Button>
                   </ColorPicker>
                   <GitBranch className="h-4 w-4" style={{ color: wireframeDisplayColor }} />
-                  <CardTitle 
-                    data-wireframe-title
-                    className="text-lg font-medium cursor-pointer"
-                    onClick={() => setIsEditing(true)}
-                  >
-                    {wireframeTitle}
-                  </CardTitle>
+                  <CanvasCardTitle data-wireframe-title title={wireframeTitle} onRename={() => setIsEditing(true)} />
                 </div>
                 <div className="flex">
                   <CollapsibleTrigger asChild>

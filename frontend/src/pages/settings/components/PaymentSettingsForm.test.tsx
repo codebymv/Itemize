@@ -22,11 +22,11 @@ function renderForm(capabilities: string[], overrides: Partial<PaymentSettings> 
         updateField={vi.fn()}
         setTaxRateInput={vi.fn()}
       >
-        <section><h3>Business Profiles</h3></section>
+        <section><h2>Business Profiles</h2></section>
       </PaymentSettingsForm>
     </LaunchContext.Provider>,
   );
-  return screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent);
+  return screen.getAllByRole('heading').map((heading) => heading.textContent);
 }
 
 function expectEveryFieldOnce() {

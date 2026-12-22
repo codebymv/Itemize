@@ -606,7 +606,7 @@ export function SharedPage() {
             <AlertDialogContent>
               <AlertDialogHeader>
                 <AlertDialogTitle className="flex items-center gap-2">
-                  <AlertTriangle className="h-5 w-5 text-red-500" />
+                  <AlertTriangle className="h-5 w-5 text-destructive" />
                   Disable Sharing?
                 </AlertDialogTitle>
                 <AlertDialogDescription>

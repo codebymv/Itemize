@@ -44,7 +44,7 @@ const shareConfig = {
     label: 'Note',
     description: 'Create a shareable link for your note',
     icon: StickyNote,
-    iconClassName: 'text-slate-500',
+    iconClassName: 'text-muted-foreground',
     shareHelp: 'Anyone with this link can view this note',
     shareSuccessTitle: 'Note shared successfully',
     shareSuccessDescription: 'Anyone with this link can view your note.',
@@ -54,7 +54,7 @@ const shareConfig = {
     label: 'List',
     description: 'Create a shareable link for your list',
     icon: CheckSquare,
-    iconClassName: 'text-slate-500',
+    iconClassName: 'text-muted-foreground',
     shareHelp: 'Anyone with this link can view this list',
     shareSuccessTitle: 'List shared successfully',
     shareSuccessDescription: 'Anyone with this link can view your list.',
@@ -64,7 +64,7 @@ const shareConfig = {
     label: 'Whiteboard',
     description: 'Create a shareable link for your whiteboard',
     icon: Palette,
-    iconClassName: 'text-slate-500',
+    iconClassName: 'text-muted-foreground',
     shareHelp: 'Anyone with this link can view this whiteboard',
     shareSuccessTitle: 'Whiteboard shared successfully',
     shareSuccessDescription: 'Anyone with this link can view your whiteboard.',
@@ -74,7 +74,7 @@ const shareConfig = {
     label: 'Wireframe',
     description: 'Create a shareable link for your wireframe',
     icon: GitBranch,
-    iconClassName: 'text-slate-500',
+    iconClassName: 'text-muted-foreground',
     shareHelp: 'Anyone with this link can view this wireframe',
     shareSuccessTitle: 'Wireframe shared successfully',
     shareSuccessDescription: 'Anyone with this link can view your wireframe.',
@@ -276,7 +276,7 @@ export const ShareModal = <TId extends string | number>({
 
           {showWarningState && !isLocked && !shareData && (
             <Alert className="border-amber-500 bg-amber-50 dark:bg-amber-950/20">
-              <AlertTriangle className="h-4 w-4 text-amber-600" />
+              <AlertTriangle className="h-4 w-4 text-amber-700 dark:text-amber-300" />
               <AlertTitle className="text-amber-800 dark:text-amber-400">Security warning</AlertTitle>
               <AlertDescription className="text-amber-700 dark:text-amber-300">
                 <p className="mb-2">You are about to publish a snapshot of this vault. Anyone with the full URL, including the fragment after #, can read it. Itemize never sees that fragment.</p>
@@ -307,7 +307,7 @@ export const ShareModal = <TId extends string | number>({
                   disabled={isLoading}
                   aria-label="Copy link"
                 >
-                  {copied ? <Check className="h-4 w-4 text-green-600" /> : <Copy className="h-4 w-4" />}
+                  {copied ? <Check className="h-4 w-4 text-green-700 dark:text-green-300" /> : <Copy className="h-4 w-4" />}
                 </Button>
                 <Button
                   type="button"

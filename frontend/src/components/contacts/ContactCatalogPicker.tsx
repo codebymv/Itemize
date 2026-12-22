@@ -88,6 +88,7 @@ export function ContactCatalogPicker({
           variant="outline"
           role="combobox"
           aria-expanded={open}
+          aria-label="Contact"
           className="min-h-11 w-full justify-between bg-background px-3 font-normal"
           disabled={disabled || organizationId === null}
         >

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Code2, Copy, LayoutGrid, MoreHorizontal, Pause, Pencil, Plus, Trash2, PieChart } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -146,10 +146,10 @@ export function ReputationWidgetsPage() {
                 const visual = getReviewWidgetAvailabilityVisual(widget.is_active);
                 const StatusIcon = visual.icon;
                 return (
-                  <div key={widget.id} role="button" tabIndex={0} className="group flex cursor-pointer items-center gap-3 px-3 py-4 interaction-row focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-4" onClick={() => navigate(`/review-widgets/${widget.id}`)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate(`/review-widgets/${widget.id}`); } }}>
+                  <div key={widget.id} className="group flex cursor-pointer items-center gap-3 px-3 py-4 interaction-row sm:px-4" onClick={() => navigate(`/review-widgets/${widget.id}`)}>
                     <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-full', visual.iconBackgroundClass)}><StatusIcon className={cn('h-5 w-5', visual.iconClass)} aria-hidden="true" /></div>
                     <div className="min-w-0 flex-1">
-                      <div className="flex min-w-0 items-center gap-2"><h3 className="truncate font-medium">{widget.name}</h3><Badge className={cn('shrink-0 text-xs', visual.badgeClass)}>{visual.label}</Badge></div>
+                      <div className="flex min-w-0 items-center gap-2"><h3 className="min-w-0 font-medium"><Link to={`/review-widgets/${widget.id}`} onClick={event => event.stopPropagation()} className="block truncate rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">{widget.name}</Link></h3><Badge className={cn('shrink-0 text-xs', visual.badgeClass)}>{visual.label}</Badge></div>
                       <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground"><span>{getReputationPlatformLabel(widget.widget_type)}</span><span>{widget.min_rating}+ stars</span><span>Up to {widget.max_reviews} reviews</span></div>
                     </div>
                     <DropdownMenu>

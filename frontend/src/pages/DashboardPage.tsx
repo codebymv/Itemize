@@ -431,7 +431,7 @@ export function DashboardPage() {
                                     numerator={conversionData?.dealWinRate?.won ?? 0}
                                     denominator={conversionData?.dealWinRate?.totalClosed ?? 0}
                                     icon={TrendingUp}
-                                    color="text-green-600 dark:text-green-400"
+                                    color="text-green-700 dark:text-green-400"
                                     isLoading={conversionLoading}
                                 />
                                 <ConversionRateCard
@@ -461,11 +461,11 @@ export function DashboardPage() {
                                     </div>
                                     <div className="grid grid-cols-3 gap-4 text-center">
                                         <div>
-                                            <div className="text-lg font-bold text-green-600 dark:text-green-400">{conversionData?.dealWinRate?.valuesByCurrency?.[0]?.wonValue.toLocaleString() ?? 0}</div>
+                                            <div className="text-lg font-bold text-green-700 dark:text-green-400">{conversionData?.dealWinRate?.valuesByCurrency?.[0]?.wonValue.toLocaleString() ?? 0}</div>
                                             <div className="text-xs text-muted-foreground">Won</div>
                                         </div>
                                         <div>
-                                            <div className="text-lg font-bold text-red-600 dark:text-red-400">{conversionData?.dealWinRate?.valuesByCurrency?.[0]?.lostValue.toLocaleString() ?? 0}</div>
+                                            <div className="text-lg font-bold text-destructive">{conversionData?.dealWinRate?.valuesByCurrency?.[0]?.lostValue.toLocaleString() ?? 0}</div>
                                             <div className="text-xs text-muted-foreground">Lost</div>
                                         </div>
                                         <div>

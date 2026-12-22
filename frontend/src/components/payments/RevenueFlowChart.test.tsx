@@ -153,7 +153,7 @@ describe('RevenueFlowChart', () => {
 
     const refunds = screen.getByRole('button', { name: 'Hide Refunds' });
     expect(refunds).toHaveAttribute('data-state', 'on');
-    expect(refunds).toHaveClass('data-[state=on]:border-red-500');
+    expect(refunds).toHaveClass('data-[state=on]:border-red-700');
     fireEvent.click(refunds);
     expect(onVisibleSeriesChange).toHaveBeenCalledWith(['bookedSales', 'netReceived']);
   });

@@ -261,7 +261,7 @@ export function ImportContactsModal({ organizationId, onClose, onImported }: Imp
                     {step === 'complete' && importResult && (
                         <div className="space-y-4">
                             <div className="flex items-center gap-3 p-4 bg-green-50 dark:bg-green-900/20 rounded-lg">
-                                <CheckCircle2 className="h-6 w-6 text-green-600" />
+                                <CheckCircle2 className="h-6 w-6 text-green-700 dark:text-green-300" />
                                 <div>
                                     <p className="font-medium">Import Complete</p>
                                     <p className="text-sm text-muted-foreground">

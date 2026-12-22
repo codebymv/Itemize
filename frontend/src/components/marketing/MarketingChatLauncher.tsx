@@ -202,7 +202,7 @@ export function MarketingChatLauncher() {
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Ask about Itemize"
-          className={`fixed bottom-[calc(1rem+var(--cookie-consent-height,0px))] right-4 z-40 inline-flex items-center gap-2 rounded-full bg-gradient-to-b from-blue-500 to-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-xl shadow-blue-500/25 transition-all duration-200 hover:scale-[1.03] hover:from-blue-600 hover:to-indigo-700${offered === null ? ' invisible' : ''}`}
+          className={`fixed bottom-[calc(1rem+var(--cookie-consent-height,0px))] right-4 z-40 inline-flex items-center gap-2 rounded-full bg-gradient-to-b from-blue-600 to-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-xl shadow-blue-500/25 transition-all duration-200 hover:scale-[1.03] hover:from-blue-600 hover:to-indigo-700${offered === null ? ' invisible' : ''}`}
         >
           <WhiteLogoMask className="h-[22px] w-[22px]" />
           <span className="hidden sm:inline">Ask about Itemize</span>
@@ -217,13 +217,13 @@ export function MarketingChatLauncher() {
           className="fixed inset-x-0 bottom-0 z-[70] flex h-[82vh] w-full flex-col overflow-hidden rounded-t-2xl border border-slate-200 bg-white shadow-2xl shadow-slate-400/20 sm:inset-x-auto sm:bottom-[calc(1.5rem+var(--cookie-consent-height,0px))] sm:right-6 sm:h-[520px] sm:max-h-[calc(100dvh-3rem-var(--cookie-consent-height,0px))] sm:w-[380px] sm:rounded-2xl"
           style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
         >
-          <div className="flex items-center gap-3 bg-gradient-to-b from-blue-500 to-indigo-600 px-4 py-3 text-white">
+          <div className="flex items-center gap-3 bg-gradient-to-b from-blue-600 to-indigo-600 px-4 py-3 text-white">
             <div className="flex h-9 w-9 items-center justify-center">
               <WhiteLogoMask className="h-6 w-6" />
             </div>
             <div className="min-w-0">
               <p className="font-semibold leading-tight">Ask about Itemize</p>
-              <p className="text-xs leading-tight text-white/80">Features, pricing & setup</p>
+              <p className="text-xs leading-tight text-white/90">Features, pricing & setup</p>
             </div>
             <button
               type="button"
@@ -248,7 +248,7 @@ export function MarketingChatLauncher() {
             {messages.map((message, index) => (
               message.role === 'user' ? (
                 <div key={`${message.role}-${index}`} className="flex justify-end">
-                  <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-gradient-to-b from-blue-500 to-indigo-600 px-3 py-2 text-sm text-white shadow-sm">
+                  <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-gradient-to-b from-blue-600 to-indigo-600 px-3 py-2 text-sm text-white shadow-sm">
                     {message.content}
                   </div>
                 </div>
@@ -314,7 +314,7 @@ export function MarketingChatLauncher() {
               type="submit"
               disabled={loading || !input.trim()}
               aria-label="Send"
-              className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-blue-500 to-indigo-600 text-white transition-all hover:from-blue-600 hover:to-indigo-700 disabled:opacity-40"
+              className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-blue-600 to-indigo-600 text-white transition-all hover:from-blue-600 hover:to-indigo-700 disabled:opacity-40"
             >
               <Send className="h-4 w-4" />
             </button>

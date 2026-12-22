@@ -20,8 +20,6 @@ import {
     MoreHorizontal,
     CalendarDays,
     WalletCards,
-    ChevronDown,
-    ChevronUp,
   Network
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -43,8 +41,8 @@ import { Separator } from '@/components/ui/separator';
 import {
     Collapsible,
     CollapsibleContent,
-    CollapsibleTrigger,
 } from '@/components/ui/collapsible';
+import { CollapsibleCardHeader } from '@/components/ui/collapsible-card-header';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -783,16 +781,18 @@ export function EstimateEditorPage() {
                         </CardHeader>
                         <CardContent surface="inset" className="space-y-4">
                             <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_10rem] sm:items-center">
-                                <Label className="text-muted-foreground">Estimate number</Label>
+                                <Label htmlFor="estimate-number" className="text-muted-foreground">Estimate number</Label>
                                 <Input
+                                    id="estimate-number"
                                     value={estimateNumber || (isNew ? 'Auto-generated' : '')}
                                     readOnly
                                     className="h-9 bg-muted/50 sm:text-right"
                                 />
                             </div>
                             <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_10rem] sm:items-center">
-                                <Label className="text-muted-foreground">Estimate date</Label>
+                                <Label htmlFor="estimate-date" className="text-muted-foreground">Estimate date</Label>
                                 <Input
+                                    id="estimate-date"
                                     type="date"
                                     value={issueDate}
                                     readOnly
@@ -838,6 +838,7 @@ export function EstimateEditorPage() {
                             <Textarea
                                 value={notes}
                                 onChange={(event) => setNotes(event.target.value)}
+                                aria-label="Notes and terms"
                                 placeholder="Enter notes or terms visible to your customer"
                                 rows={5}
                                 className="min-h-[9rem] resize-y"
@@ -870,7 +871,7 @@ export function EstimateEditorPage() {
                                             value={discountType}
                                             onValueChange={(value) => setDiscountType(value as 'fixed' | 'percent')}
                                         >
-                                            <SelectTrigger className="h-7 w-16 text-xs">
+                                            <SelectTrigger aria-label="Discount type" className="h-7 w-16 text-xs">
                                                 <SelectValue />
                                             </SelectTrigger>
                                             <SelectContent>
@@ -881,6 +882,7 @@ export function EstimateEditorPage() {
                                         <Input
                                             type="number"
                                             min="0"
+                                            aria-label="Discount"
                                             className="h-7 w-16 text-sm"
                                             value={discountValue || ''}
                                             onChange={(event) => setDiscountValue(parseFloat(event.target.value) || 0)}
@@ -902,7 +904,7 @@ export function EstimateEditorPage() {
                                     type="button"
                                     variant="outline"
                                     size="compact"
-                                    className="border-primary/20 text-icon-accent hover:bg-theme-tint dark:border-primary/40 dark:hover:bg-theme-tint/40"
+                                    className="text-icon-accent"
                                     onClick={() => setDiscountValue(0.01)}
                                 >
                                     <Plus className="h-3 w-3" />
@@ -925,26 +927,13 @@ export function EstimateEditorPage() {
 
                 <Collapsible open={footerOpen} onOpenChange={setFooterOpen}>
                     <Card>
-                        <CollapsibleTrigger asChild>
-                            <CardHeader className="cursor-pointer rounded-t-lg interaction-row">
-                                <CardTitle className="flex items-center justify-between gap-3">
-                                    <span className="flex items-center gap-2">
-                                        <FileText className="h-4 w-4 text-icon-accent" aria-hidden="true" />
-                                        Footer
-                                    </span>
-                                    {footerOpen ? (
-                                        <ChevronUp className="h-4 w-4 text-muted-foreground" />
-                                    ) : (
-                                        <ChevronDown className="h-4 w-4 text-muted-foreground" />
-                                    )}
-                                </CardTitle>
-                            </CardHeader>
-                        </CollapsibleTrigger>
+                        <CollapsibleCardHeader icon={FileText}>Footer</CollapsibleCardHeader>
                         <CollapsibleContent>
                             <CardContent surface="inset">
                                 <Textarea
                                     value={termsAndConditions}
                                     onChange={(event) => setTermsAndConditions(event.target.value)}
+                                    aria-label="Footer"
                                     placeholder="Enter a footer for this estimate"
                                     rows={2}
                                     className="min-h-[60px] resize-y"
@@ -966,7 +955,7 @@ export function EstimateEditorPage() {
                                     <Link
                                         key={`${source.sourceType}-${source.sourceId}`}
                                         to={buildCanvasFocusPath(source.sourceType, source.sourceId)}
-                                        className="interaction-row flex min-w-0 items-center justify-between gap-3 rounded-md border p-3"
+                                        className="interaction-row flex min-w-0 items-center justify-between gap-3 rounded-md border border-input p-3"
                                         aria-label={`Open ${source.title || source.sourceType} on the canvas`}
                                     >
                                         <span className="min-w-0 truncate text-sm">{source.title || 'Untitled'}</span>

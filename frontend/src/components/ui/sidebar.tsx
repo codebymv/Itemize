@@ -222,7 +222,7 @@ const Sidebar = React.forwardRef<
                 Access all sections of the application
               </SheetDescription>
             </VisuallyHidden>
-            <div className="flex h-full w-full flex-col">{children}</div>
+            <nav aria-label="Main" className="flex h-full w-full flex-col">{children}</nav>
           </SheetContent>
         </Sheet>
       )
@@ -262,12 +262,13 @@ const Sidebar = React.forwardRef<
           )}
           {...props}
         >
-          <div
+          <nav
+            aria-label="Main"
             data-sidebar="sidebar"
             className="flex h-full w-full flex-col bg-sidebar group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:border group-data-[variant=floating]:border-sidebar-border group-data-[variant=floating]:shadow"
           >
             {children}
-          </div>
+          </nav>
         </div>
       </div>
     )
@@ -330,12 +331,13 @@ const SidebarRail = React.forwardRef<
 })
 SidebarRail.displayName = "SidebarRail"
 
+/** The column beside the sidebar. AppShell puts the page's one `main` landmark inside it. */
 const SidebarInset = React.forwardRef<
   HTMLDivElement,
-  React.ComponentProps<"main">
+  React.ComponentProps<"div">
 >(({ className, ...props }, ref) => {
   return (
-    <main
+    <div
       ref={ref}
       className={cn(
         "relative flex min-h-screen flex-1 flex-col bg-background",

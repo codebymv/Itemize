@@ -181,6 +181,8 @@ export function CookieConsent() {
       {/* Compact Banner */}
       <div
         ref={bannerRef}
+        role="region"
+        aria-label="Cookie choices"
         className={cn(
           "fixed bottom-0 left-0 right-0 z-50 transition-transform duration-150",
           isClosing ? "translate-y-full" : "translate-y-0"
@@ -191,9 +193,9 @@ export function CookieConsent() {
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3">
               {/* Text */}
               <p className="text-xs sm:text-sm text-white flex-1">
-                <Cookie className="h-3.5 sm:h-4 w-3.5 sm:w-4 inline mr-1 sm:mr-1.5 text-white" />
+                <Cookie aria-hidden="true" className="h-3.5 sm:h-4 w-3.5 sm:w-4 inline mr-1 sm:mr-1.5 text-white" />
                 We use cookies to enhance your experience.{' '}
-                <a href="/legal/privacy" className="font-semibold text-white underline underline-offset-2 hover:text-white whitespace-nowrap">
+                <a href="/legal/privacy" className="rounded-sm font-semibold text-white underline underline-offset-2 hover:text-white whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
                   Read our privacy policy
                 </a>
               </p>
@@ -204,7 +206,7 @@ export function CookieConsent() {
                   type="button"
                   onClick={() => setShowSettings(true)}
                   aria-label="Open cookie settings"
-                  className="text-xs sm:text-sm text-white hover:text-white px-2 py-1 whitespace-nowrap"
+                  className="min-h-6 rounded-sm px-2 py-1 text-xs text-white underline underline-offset-2 whitespace-nowrap hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:text-sm"
                 >
                   Settings
                 </button>
@@ -212,14 +214,14 @@ export function CookieConsent() {
                   variant="outline"
                   size="compact"
                   onClick={handleEssentialOnly}
-                  className="bg-transparent text-white border-white hover:bg-white/10 hover:border-white sm:h-8 sm:text-sm"
+                  className="bg-transparent text-white border-white hover:bg-white/10 hover:text-white hover:border-white focus-visible:ring-white focus-visible:ring-offset-blue-700 sm:h-8 sm:text-sm"
                 >
                   Reject
                 </Button>
                 <Button
                   size="compact"
                   onClick={handleAcceptAll}
-                  className="bg-white text-blue-700 hover:bg-white/90 sm:h-8 font-normal sm:font-medium sm:text-sm"
+                  className="bg-white text-blue-700 hover:bg-white/90 focus-visible:ring-white focus-visible:ring-offset-blue-700 sm:h-8 font-normal sm:font-medium sm:text-sm"
                 >
                   Accept
                 </Button>

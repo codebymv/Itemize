@@ -54,7 +54,7 @@ export const VaultItemRow: React.FC<VaultItemRowProps> = ({
       )}>
         <div className="flex items-center gap-2">
           {isKeyValue ? (
-            <Key className="h-4 w-4 flex-shrink-0" style={{ color: vaultColor || 'var(--muted-foreground)' }} />
+            <Key className="h-4 w-4 flex-shrink-0" style={{ color: vaultColor || 'hsl(var(--muted-foreground))' }} />
           ) : (
             <FileText className="h-4 w-4 text-muted-foreground flex-shrink-0" />
           )}
@@ -131,7 +131,7 @@ export const VaultItemRow: React.FC<VaultItemRowProps> = ({
       {/* Item type icon */}
       <div className="flex-shrink-0 pt-0.5">
         {isKeyValue ? (
-          <Key className="h-4 w-4" style={{ color: vaultColor || 'var(--muted-foreground)' }} />
+          <Key className="h-4 w-4" style={{ color: vaultColor || 'hsl(var(--muted-foreground))' }} />
         ) : (
           <FileText className="h-4 w-4 text-muted-foreground" />
         )}

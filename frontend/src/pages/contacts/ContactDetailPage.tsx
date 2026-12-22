@@ -108,7 +108,7 @@ function RelatedContentGroup({
             <Link
               key={item.id}
               to={buildCanvasFocusPath(focusType, item.id)}
-              className="interaction-row flex min-w-0 items-center justify-between gap-3 rounded-md border p-3"
+              className="interaction-row flex min-w-0 items-center justify-between gap-3 rounded-md border border-input p-3"
               aria-label={`Open ${item.title} on the canvas`}
             >
               <span className="min-w-0 truncate text-sm">{item.title}</span>
@@ -423,7 +423,7 @@ export function ContactDetailPage() {
       }}
     >
       <EntityDetailHeader
-        icon={<span className={cn('text-xl font-medium', contactStatusVisual.iconClass)}>{getInitials()}</span>}
+        icon={<span className={cn('text-xl font-bold', contactStatusVisual.iconClass)}>{getInitials()}</span>}
         iconClassName={contactStatusVisual.iconBackgroundClass}
         title={getContactName()}
         mobileStatus={(

@@ -28,7 +28,7 @@ const TabsTrigger = React.forwardRef<
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
-      "interaction-control inline-flex touch-manipulation items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-icon-accent data-[state=active]:shadow-sm",
+      "interaction-control inline-flex touch-manipulation items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-icon-accent data-[state=active]:shadow-[inset_0_0_0_1px_hsl(var(--icon-accent))]",
       className
     )}
     {...props}
@@ -59,7 +59,7 @@ const IconTabsTrigger = React.forwardRef<
   <TabsTrigger
     ref={ref}
     className={cn(
-      "icon-tabs-trigger interaction-navigation gap-1.5 rounded-md text-muted-foreground shadow-none [&>svg]:shrink-0 [&>svg]:transition-colors data-[state=active]:bg-sidebar-accent data-[state=active]:font-medium data-[state=active]:text-sidebar-accent-foreground dark:data-[state=active]:text-sidebar-accent-foreground data-[state=active]:shadow-none",
+      "icon-tabs-trigger interaction-navigation gap-1.5 rounded-md text-muted-foreground shadow-none [&>svg]:shrink-0 [&>svg]:transition-colors data-[state=active]:bg-sidebar-accent data-[state=active]:font-medium data-[state=active]:text-sidebar-accent-foreground dark:data-[state=active]:text-sidebar-accent-foreground data-[state=active]:shadow-[inset_0_-2px_0_hsl(var(--icon-accent))]",
       className
     )}
     {...props}

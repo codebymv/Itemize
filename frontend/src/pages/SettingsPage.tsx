@@ -2,7 +2,7 @@ import { UserAvatar } from '@/components/layout/UserAvatar';
 import { AvatarSelector } from '@/pages/settings/components/AvatarSelector';
 import { CLIENT_EMAIL_ALLOWANCE_DESCRIPTION, EMAIL_ALLOWANCE_DESCRIPTION } from '@/lib/subscription';
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useTheme } from 'next-themes';
 import { useAISuggest } from '@/contexts/AISuggestContext';
 import { useOrganization } from '@/hooks/useOrganization';
@@ -124,7 +124,6 @@ function useSettingsNav() {
 
 export function SettingsNav() {
   const location = useLocation();
-  const navigate = useNavigate();
   const offeredNav = useSettingsNav();
 
   return (
@@ -134,17 +133,19 @@ export function SettingsNav() {
         return (
           <Button
             key={item.path}
+            asChild
             variant={isActive ? 'secondary' : 'ghost'}
-            className="justify-start text-muted-foreground hover:text-foreground group/item"
-            onClick={() => navigate(item.path)}
+            className={cn('justify-start hover:text-foreground group/item', isActive ? 'text-foreground' : 'text-muted-foreground')}
           >
-            <item.icon
-              className={cn(
-                "h-4 w-4 transition-colors group-hover/item:text-icon-accent",
-                isActive ? 'text-icon-accent' : 'text-muted-foreground'
-              )}
-            />
-            {item.title}
+            <Link to={item.path} aria-current={isActive ? 'page' : undefined}>
+              <item.icon
+                className={cn(
+                  "h-4 w-4 transition-colors group-hover/item:text-icon-accent",
+                  isActive ? 'text-icon-accent' : 'text-muted-foreground'
+                )}
+              />
+              {item.title}
+            </Link>
           </Button>
         );
       })}

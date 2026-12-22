@@ -1,5 +1,6 @@
 import React from 'react';
 import { Trash2, Edit3, Check, X, GripVertical } from 'lucide-react';
+import { useCardAccent } from '@/lib/cardAccent';
 import { Button } from "@/components/ui/button";
 import { MentionInput, type MentionContext } from "@/components/workspace/MentionInput";
 import { MentionText } from "@/components/workspace/MentionText";
@@ -33,6 +34,7 @@ const ListItemRow: React.FC<ListItemRowProps> = ({
   mention,
   references,
 }) => {
+  const accent = useCardAccent();
   const readableText = stripMentionTokens(item.text);
   const isEditing = editingItemId === item.id;
 
@@ -102,7 +104,7 @@ const ListItemRow: React.FC<ListItemRowProps> = ({
             data-sortable-handle
             aria-label={`Reorder ${readableText}`}
           >
-            <GripVertical className="h-4 w-4 text-gray-400 dark:text-gray-300" data-lucide="grip-vertical" />
+            <GripVertical className="h-4 w-4 text-muted-foreground" data-lucide="grip-vertical" />
           </div>
           
           <button
@@ -116,14 +118,14 @@ const ListItemRow: React.FC<ListItemRowProps> = ({
             <div 
               style={item.completed ? { backgroundColor: 'var(--list-color)', borderColor: 'var(--list-color)' } : {}}
               className={`w-4 h-4 min-w-[16px] min-h-[16px] max-w-[16px] max-h-[16px] rounded-sm border mr-2 flex items-center justify-center flex-shrink-0 ${
-              item.completed ? '' : 'border-gray-300 hover:border-[var(--list-color)]'
+              item.completed ? '' : 'border-input hover:border-[var(--list-color)]'
             }`}>
-              {item.completed && <Check className="h-3 w-3 text-white" />}
+              {item.completed && <Check className="h-3 w-3" style={{ color: accent.contrast }} />}
             </div>
             <MentionText
               text={item.text}
               references={references}
-              className={`${item.completed ? 'line-through text-gray-400 dark:text-gray-300' : ''}`}
+              className={`${item.completed ? 'line-through text-muted-foreground' : ''}`}
             />
           </button>
           <div className="interaction-reveal flex">

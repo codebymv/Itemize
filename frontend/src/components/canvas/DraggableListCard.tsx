@@ -61,7 +61,7 @@ export const DraggableListCard: React.FC<DraggableListCardProps> = ({
     if (e.button !== 0) return;
     // Don't start drag if clicking on interactive elements or resize handle
     const target = e.target as HTMLElement;
-    if (target.closest('input, textarea, button, [role="button"], [role="menuitem"], .resize-handle')) {
+    if (target.closest('input, textarea, button:not([data-canvas-card-title]), [role="button"], [role="menuitem"], .resize-handle')) {
       return;
     }
     

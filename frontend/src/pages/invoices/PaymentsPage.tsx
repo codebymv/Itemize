@@ -293,17 +293,17 @@ export function PaymentsPage() {
 
         switch (payment.status) {
             case 'succeeded':
-                return { label: `Received ${days}d ago`, className: 'text-green-600 dark:text-green-400' };
+                return { label: `Received ${days}d ago`, className: 'text-green-700 dark:text-green-400' };
             case 'pending':
-                return { label: `Pending ${days}d`, className: 'text-orange-600 dark:text-orange-400' };
+                return { label: `Pending ${days}d`, className: 'text-orange-700 dark:text-orange-400' };
             case 'processing':
-                return { label: `Processing ${days}d`, className: 'text-orange-600 dark:text-orange-400' };
+                return { label: `Processing ${days}d`, className: 'text-orange-700 dark:text-orange-400' };
             case 'failed':
-                return { label: `Failed ${days}d ago`, className: 'text-red-600 dark:text-red-400' };
+                return { label: `Failed ${days}d ago`, className: 'text-destructive' };
             case 'refunded':
                 return { label: `Refunded ${days}d ago`, className: 'text-muted-foreground' };
             case 'cancelled':
-                return { label: `Cancelled ${days}d ago`, className: 'text-red-600 dark:text-red-400' };
+                return { label: `Cancelled ${days}d ago`, className: 'text-destructive' };
             default:
                 return null;
         }
@@ -404,7 +404,7 @@ export function PaymentsPage() {
     const headerQueryCount = headerFilterCount + Number(searchQuery.trim().length > 0);
     const periodSelect = (compact = false) => (
         <Select value={period} onValueChange={(value) => handlePeriodChange(value as PaymentPeriod)}>
-            <SelectTrigger className={compact ? 'h-11 w-full bg-muted/20' : 'h-11 w-[9.5rem] bg-muted/20'}>
+            <SelectTrigger aria-label="Period" className={compact ? 'h-11 w-full bg-muted/20' : 'h-11 w-[9.5rem] bg-muted/20'}>
                 <SelectValue placeholder="Select period" />
             </SelectTrigger>
             <SelectContent>
@@ -417,7 +417,7 @@ export function PaymentsPage() {
     const paymentFilters = (compact = false) => (
         <>
             <Select value={methodFilter} onValueChange={handleMethodFilterChange}>
-                <SelectTrigger className={compact ? 'h-11 w-full' : 'h-11 w-[8.5rem] bg-muted/20'}>
+                <SelectTrigger aria-label="Filter by method" className={compact ? 'h-11 w-full' : 'h-11 w-[8.5rem] bg-muted/20'}>
                     <SelectValue placeholder="Method" />
                 </SelectTrigger>
                 <SelectContent>
@@ -431,7 +431,7 @@ export function PaymentsPage() {
                 </SelectContent>
             </Select>
             <Select value={statusFilter} onValueChange={handleStatusFilterChange}>
-                <SelectTrigger className={compact ? 'h-11 w-full' : 'h-11 w-[8.5rem] bg-muted/20'}>
+                <SelectTrigger aria-label="Filter by status" className={compact ? 'h-11 w-full' : 'h-11 w-[8.5rem] bg-muted/20'}>
                     <SelectValue placeholder="Status" />
                 </SelectTrigger>
                 <SelectContent>

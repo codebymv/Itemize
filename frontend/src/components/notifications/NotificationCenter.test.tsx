@@ -39,7 +39,7 @@ describe('NotificationCenter', () => {
     })
   })
 
-  it('keeps focus on the bell when opening instead of triggering the first action tooltip', async () => {
+  it('focuses the panel, not its first action, and hands focus back to the bell', async () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     })
@@ -59,8 +59,12 @@ describe('NotificationCenter', () => {
     fireEvent.click(trigger)
 
     expect(await screen.findByText('NOTIFICATIONS')).toBeInTheDocument()
-    expect(document.activeElement).toBe(trigger)
+    const panel = screen.getByRole('dialog', { name: 'Notifications' })
+    await waitFor(() => expect(panel).toHaveFocus())
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+
+    fireEvent.keyDown(panel, { key: 'Escape' })
+    await waitFor(() => expect(trigger).toHaveFocus())
   })
 
   it('loads authenticated realtime notifications and disconnects on unmount', async () => {

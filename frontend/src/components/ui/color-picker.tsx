@@ -37,11 +37,13 @@ export const ColorPicker: React.FC<ColorPickerProps> = ({
           <button
             key={preset}
             title={preset}
+            aria-label={`Use ${preset}`}
+            aria-pressed={preset === color}
             onClick={() => handlePresetSelect(preset)}
             className={`w-6 h-6 rounded-full border-2 transition-all
                         ${color === preset ? 'ring-2 ring-offset-1 ring-primary' : 'hover:opacity-80'}
                         focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-primary`}
-            style={{ backgroundColor: preset, borderColor: preset === color ? 'var(--primary)' : preset }}
+            style={{ backgroundColor: preset, borderColor: preset === color ? 'hsl(var(--icon-accent))' : preset }}
           >
             {/* Optional: Add a checkmark for the selected color */}
           </button>

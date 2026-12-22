@@ -261,6 +261,7 @@ const DocsPage: React.FC = () => {
             size="iconCompact"
             type="button"
             onClick={() => setSearchQuery('')}
+            aria-label="Clear search"
             className="absolute right-1.5 top-1/2 -translate-y-1/2 text-muted-foreground"
           >
             <X className="w-4 h-4" />
@@ -294,7 +295,7 @@ const DocsPage: React.FC = () => {
     );
 
   const docsNav = (
-    <nav className={`hidden md:flex flex-col w-72 lg:w-80 shrink-0 max-h-[calc(100vh-12rem)] overflow-hidden ${sidebarBg} border ${borderColor} rounded-lg`}>
+    <nav aria-label="Help topics" className={`hidden md:flex flex-col w-72 lg:w-80 shrink-0 max-h-[calc(100vh-12rem)] overflow-hidden ${sidebarBg} border ${borderColor} rounded-lg`}>
       <div className="p-4 border-b border-border">{renderSearchField(true)}</div>
       <div className="flex-1 overflow-y-auto p-4 pt-2">{renderTree()}</div>
     </nav>

@@ -140,7 +140,7 @@ export function MakeRecurringModal({
                     <div className="space-y-2">
                         <Label htmlFor="frequency">Frequency *</Label>
                         <Select value={frequency} onValueChange={(v) => setFrequency(v as typeof frequency)}>
-                            <SelectTrigger>
+                            <SelectTrigger id="frequency">
                                 <SelectValue placeholder="Select frequency" />
                             </SelectTrigger>
                             <SelectContent>

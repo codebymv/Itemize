@@ -198,8 +198,8 @@ export function CalendarBookingPreview({
               {selectedTime ? (
                 <div className="space-y-2 border-t border-slate-200 pt-4">
                   <p className="text-sm font-medium">Your details</p>
-                  <div className="rounded-md border border-slate-200 px-3 py-2 text-xs text-slate-400">Name</div>
-                  <div className="rounded-md border border-slate-200 px-3 py-2 text-xs text-slate-400">Email</div>
+                  <div className="rounded-md border border-slate-200 px-3 py-2 text-xs text-slate-500">Name</div>
+                  <div className="rounded-md border border-slate-200 px-3 py-2 text-xs text-slate-500">Email</div>
                   <div className="rounded-md bg-blue-600 px-3 py-2 text-center text-xs font-medium text-white">Confirm booking</div>
                 </div>
               ) : null}

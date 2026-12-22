@@ -447,6 +447,7 @@ export function PageEditorPage() {
                                                     size="iconCompact"
                                                     onClick={(e) => { e.stopPropagation(); handleMoveSection(section.id!, 'up'); }}
                                                     disabled={index === 0}
+                                                    aria-label="Move section up"
                                                 >
                                                     <ChevronUp className="h-4 w-4" />
                                                 </Button>
@@ -455,6 +456,7 @@ export function PageEditorPage() {
                                                     size="iconCompact"
                                                     onClick={(e) => { e.stopPropagation(); handleMoveSection(section.id!, 'down'); }}
                                                     disabled={index === page.sections!.length - 1}
+                                                    aria-label="Move section down"
                                                 >
                                                     <ChevronDown className="h-4 w-4" />
                                                 </Button>
@@ -463,6 +465,7 @@ export function PageEditorPage() {
                                                     size="iconCompact"
                                                     className="text-muted-foreground hover:text-destructive"
                                                     onClick={(e) => { e.stopPropagation(); handleDeleteSection(section.id!); }}
+                                                    aria-label="Delete section"
                                                 >
                                                     <Trash2 className="h-4 w-4" />
                                                 </Button>
@@ -778,7 +781,7 @@ function SectionEditor({ section, onUpdate }: { section: PageSection; onUpdate: 
                     <div className="space-y-2">
                         <Label>Style</Label>
                         <Select value={getTextValue('style') || 'line'} onValueChange={(v) => handleChange('style', v)}>
-                            <SelectTrigger>
+                            <SelectTrigger aria-label="Divider style">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>

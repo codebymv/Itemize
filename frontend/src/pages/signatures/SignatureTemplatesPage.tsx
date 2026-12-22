@@ -150,7 +150,7 @@ export default function SignatureTemplatesPage() {
   );
   const readinessSelect = (compact = false) => (
     <Select value={readinessFilter} onValueChange={(value) => setReadinessFilter(value as TemplateReadinessFilter)}>
-      <SelectTrigger className={compact ? 'h-11 w-full' : 'h-11 w-[10rem] bg-muted/20'}>
+      <SelectTrigger aria-label="Filter by readiness" className={compact ? 'h-11 w-full' : 'h-11 w-[10rem] bg-muted/20'}>
         <SelectValue placeholder="Readiness" />
       </SelectTrigger>
       <SelectContent>
@@ -303,7 +303,7 @@ export default function SignatureTemplatesPage() {
                               </div>
                               <div className="min-w-0">
                                 <p className="truncate text-sm font-medium md:text-base">{template.title}</p>
-                                <p className={`truncate text-xs ${readinessVisual.iconClass}`}>{readinessVisual.label}</p>
+                                <p className={"truncate text-xs text-muted-foreground"}>{readinessVisual.label}</p>
                               </div>
                             </div>
                             <div className="flex items-center gap-2 flex-shrink-0">

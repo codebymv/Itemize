@@ -322,7 +322,7 @@ export default function SignPage() {
           <p className="text-sm text-muted-foreground">{data.document.description}</p>
           <p className="text-sm mt-2">{data.document.message}</p>
           {data.document.file_url && (
-            <a className="text-blue-600 text-sm mt-4 inline-block" href={resolvedUrl} target="_blank" rel="noreferrer">
+            <a className="text-blue-600 dark:text-blue-300 text-sm mt-4 inline-block" href={resolvedUrl} target="_blank" rel="noreferrer">
               Download original PDF
             </a>
           )}

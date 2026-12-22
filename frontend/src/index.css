@@ -79,6 +79,37 @@
   color: hsl(var(--icon-accent));
 }
 
+/* Pressed, for every pointer. Rest, hover and press are three different looks. */
+.interaction-button--primary:active,
+.interaction-button--destructive:active,
+.interaction-button--destructive-ghost:active,
+.interaction-button--neutral:active,
+.interaction-control:active,
+.interaction-navigation:active,
+.dropdown-menu-item:active {
+  filter: brightness(0.92);
+}
+
+/* A dark surface sits too close to the fill of a main or delete button for the
+   shape to show, so the button carries its own lighter edge there. */
+.dark .interaction-button--primary {
+  box-shadow: inset 0 0 0 1px hsl(var(--icon-accent));
+}
+
+.dark .interaction-button--destructive {
+  box-shadow: inset 0 0 0 1px hsl(var(--destructive-ink));
+}
+
+/* The current page keeps a bar as well as a tint, so it never rests on colour alone. */
+.interaction-navigation[data-active='true'] {
+  box-shadow: inset 3px 0 0 hsl(var(--icon-accent));
+}
+
+/* A field the form has rejected. Its message carries the words. */
+.interaction-field[aria-invalid='true'] {
+  border-color: hsl(var(--destructive-ink));
+}
+
 .toast-action--default {
   transition: color 150ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out;
 }
@@ -113,7 +144,7 @@
   }
 
   .interaction-field:hover {
-    border-color: hsl(var(--primary) / 0.45);
+    border-color: hsl(var(--icon-accent));
   }
 
   /* Semantic actions win when a selected/outlined control also carries a
@@ -942,18 +973,23 @@
     --secondary-foreground: 222.2 47.4% 11.2%;
 
     --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    --muted-foreground: 215 19% 41%;
 
-    --accent: 210 40% 96.1%;
+    /* Hover, focus and highlight fill. One visible step from every surface it lands on. */
+    --accent: 214 32% 91%;
     --accent-foreground: 222.2 47.4% 11.2%;
 
-    --destructive: 0 84.2% 60.2%;
+    /* Fill under white text; `--destructive-ink` is the same red as text, icons and edges. */
+    --destructive: 0 74% 43%;
     --destructive-foreground: 210 40% 98%;
+    --destructive-ink: 0 74% 43%;
 
     --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
+    /* Edge of anything you can operate: 3:1 against every surface. `--border` only divides. */
+    --input: 215 16% 54%;
     --ring: 221.2 83.2% 53.3%;
-    --icon-accent: 221.2 83.2% 53.3%;
+    /* The theme colour as ink: text, icons and edges. `--primary` is the fill. */
+    --icon-accent: 221.2 83.2% 50%;
     /* Soft theme wash (blue-100) and what a new card starts with (blue-500). */
     --theme-tint: 214.3 94.6% 92.7%;
     --card-accent-default: 217.2 91.2% 59.8%;
@@ -968,7 +1004,7 @@
 
     --sidebar-primary-foreground: 0 0% 98%;
 
-    --sidebar-accent: 240 4.8% 95.9%;
+    --sidebar-accent: 220 14% 91%;
 
     --sidebar-accent-foreground: 240 5.9% 10%;
 
@@ -994,31 +1030,31 @@
     --primary-foreground: 0 0% 100%;
     --primary-hover: 224.3 76.3% 48%;
 
-    --secondary: 217 25% 33.5%;
+    --secondary: 217 25% 30%;
     --secondary-foreground: 210 20% 98%;
 
-    --muted: 217 25% 33.5%;
-    --muted-foreground: 215 16% 67%;
-    /* Slightly lighter muted text */
+    --muted: 217 25% 30%;
+    --muted-foreground: 215 18% 76%;
 
-    --accent: 217 22% 25%;
+    --accent: 217 24% 32%;
     --accent-foreground: 215 13% 90%;
 
-    --destructive: 0 72% 55%;
+    --destructive: 0 72% 48%;
     --destructive-foreground: 210 40% 98%;
+    --destructive-ink: 0 93.5% 81.8%;
 
     --border: 217 20% 37%;
     /* Lighter borders for better definition */
-    --input: 217 20% 37%;
-    --ring: 221.2 83.2% 53.3%;
-    --icon-accent: 213.1 93.9% 67.8%;
+    --input: 217 16% 62%;
+    --ring: 211.7 96.4% 78.4%;
+    --icon-accent: 211.7 96.4% 78.4%;
     --theme-tint: 226.2 57% 21%;
     --card-accent-default: 217.2 91.2% 59.8%;
     --sidebar-background: 217 28% 22.5%;
     --sidebar-foreground: 215 13% 85%;
     --sidebar-primary: 224.3 76.3% 48%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 217 22% 25%;
+    --sidebar-accent: 217 24% 32%;
     --sidebar-accent-foreground: 215 13% 90%;
     --sidebar-border: 217 20% 37%;
     --sidebar-ring: 217.2 91.2% 59.8%;
@@ -1036,14 +1072,15 @@
     --primary: 271.5 81.3% 55.9%;
     --primary-hover: 272.9 71.7% 47.1%;
     --ring: 271.5 81.3% 55.9%;
-    --icon-accent: 271.5 81.3% 55.9%;
+    --icon-accent: 271.5 81.3% 54%;
     --theme-tint: 268.7 100% 95.5%;
     --card-accent-default: 270.7 91% 65.1%;
     --sidebar-ring: 270.7 91% 65.1%;
   }
 
   .dark[data-theme-color="purple"] {
-    --icon-accent: 270 95.2% 75.3%;
+    --ring: 269.2 97.4% 84%;
+    --icon-accent: 269.2 97.4% 84%;
     --theme-tint: 273.9 86.9% 21%;
     --sidebar-primary: 272.9 71.7% 47.1%;
   }
@@ -1052,14 +1089,15 @@
     --primary: 333.3 71.4% 50.6%;
     --primary-hover: 335.1 77.6% 42%;
     --ring: 333.3 71.4% 50.6%;
-    --icon-accent: 333.3 71.4% 50.6%;
+    --icon-accent: 333.3 72% 44%;
     --theme-tint: 325.7 77.8% 94.7%;
     --card-accent-default: 330.4 81.2% 60.4%;
     --sidebar-ring: 330.4 81.2% 60.4%;
   }
 
   .dark[data-theme-color="pink"] {
-    --icon-accent: 328.6 85.5% 70.2%;
+    --ring: 327.4 87.1% 81%;
+    --icon-accent: 327.4 87.1% 81%;
     --theme-tint: 336.2 83.9% 17.1%;
     --sidebar-primary: 335.1 77.6% 42%;
   }
@@ -1101,7 +1139,7 @@
   * {
     @apply border-border;
     font-family: 'Raleway', sans-serif !important;
-    scrollbar-color: hsl(var(--primary)) transparent;
+    scrollbar-color: hsl(var(--icon-accent)) transparent;
     scrollbar-width: thin;
   }
 
@@ -1158,6 +1196,18 @@ html {
   scroll-behavior: smooth;
 }
 
+/* The cookie bar is fixed over the bottom of the page. Content ends above it
+   and a control that receives focus scrolls clear of it. */
+html,
+#main-content {
+  scroll-padding-bottom: calc(var(--cookie-consent-height, 0px) + 1rem);
+}
+
+#main-content,
+body:not(:has(#main-content)) {
+  padding-bottom: var(--cookie-consent-height, 0px);
+}
+
 /* Reduce motion for users who prefer it */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -1190,7 +1240,7 @@ html {
   min-height: 2.5rem;
   border: 2px solid transparent;
   border-radius: 9999px;
-  background-color: hsl(var(--primary));
+  background-color: hsl(var(--icon-accent));
   background-clip: content-box;
 }
 
@@ -1214,4 +1264,51 @@ html {
 
 .responsive-card-rail::-webkit-scrollbar {
   display: none;
+}
+
+/* React Flow ships light-only controls. Its stylesheet loads after this one, so
+   these rules are one class more specific. */
+.react-flow .react-flow__controls {
+  overflow: hidden;
+  border: 1px solid hsl(var(--input));
+  border-radius: calc(var(--radius) - 2px);
+  box-shadow: none;
+}
+
+.react-flow .react-flow__controls-button {
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  border-bottom-color: hsl(var(--border));
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
+  fill: hsl(var(--foreground));
+}
+
+.react-flow .react-flow__controls-button:last-child {
+  border-bottom: 0;
+}
+
+.react-flow .react-flow__controls-button:hover {
+  background: hsl(var(--accent));
+}
+
+.react-flow .react-flow__controls-button:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: -2px;
+}
+
+.react-flow .react-flow__minimap {
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--card));
+}
+
+.react-flow .react-flow__attribution {
+  background: hsl(var(--card));
+}
+
+.react-flow .react-flow__attribution a {
+  display: inline-block;
+  padding: 4px 6px;
+  color: hsl(var(--muted-foreground));
 }

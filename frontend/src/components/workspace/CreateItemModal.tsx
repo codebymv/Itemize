@@ -173,9 +173,9 @@ const VaultPasswordRequirement = ({
   <span
     className={`inline-flex items-center gap-1.5 ${
       status === "met"
-        ? "text-green-600 dark:text-green-400"
+        ? "text-green-700 dark:text-green-400"
         : status === "unmet"
-          ? "text-red-600 dark:text-red-400"
+          ? "text-destructive"
           : "text-muted-foreground"
     }`}
     data-vault-password-requirement-status={status}
@@ -532,7 +532,7 @@ export const CreateItemModal: React.FC<CreateItemModalProps> = ({
               <span>I saved this recovery key somewhere secure.</span>
             </label>
 
-            {error && <p className="text-sm text-red-500">{error}</p>}
+            {error && <p className="text-sm text-destructive">{error}</p>}
 
           </ModalBody>
             <ModalFooter>
@@ -703,12 +703,12 @@ export const CreateItemModal: React.FC<CreateItemModalProps> = ({
                         }
                       }}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger aria-label="Category">
                         {category ? (
                           <div className="flex items-center gap-2">
                             {category !== "General" && (
                               <span
-                                className="inline-block w-3 h-3 rounded-full border"
+                                className="inline-block w-3 h-3 rounded-full border border-input"
                                 style={{
                                   backgroundColor: getSelectedCategoryColor(),
                                 }}
@@ -732,7 +732,7 @@ export const CreateItemModal: React.FC<CreateItemModalProps> = ({
                               <div className="flex items-center gap-2">
                                 {cat.name !== "General" && (
                                   <span
-                                    className="inline-block w-3 h-3 rounded-full border"
+                                    className="inline-block w-3 h-3 rounded-full border border-input"
                                     style={{ backgroundColor: displayColor }}
                                   />
                                 )}
@@ -763,7 +763,7 @@ export const CreateItemModal: React.FC<CreateItemModalProps> = ({
                             className="flex items-center"
                           >
                             <span
-                              className="inline-block w-3 h-3 rounded-full border"
+                              className="inline-block w-3 h-3 rounded-full border border-input"
                               style={{
                                 backgroundColor: getSelectedCategoryColor(),
                               }}
@@ -851,7 +851,7 @@ export const CreateItemModal: React.FC<CreateItemModalProps> = ({
                             className="flex items-center"
                           >
                             <span
-                              className="inline-block w-3 h-3 rounded-full border"
+                              className="inline-block w-3 h-3 rounded-full border border-input"
                               style={{ backgroundColor: categoryColor }}
                             />
                             Category Color
@@ -881,7 +881,7 @@ export const CreateItemModal: React.FC<CreateItemModalProps> = ({
                       aria-label={`Change ${config.label.toLowerCase()} color`}
                     >
                       <span
-                        className="inline-block w-6 h-6 rounded-full border border-gray-300"
+                        className="inline-block w-6 h-6 rounded-full border border-input"
                         style={{ backgroundColor: color }}
                       />
                     </Button>
@@ -919,7 +919,7 @@ export const CreateItemModal: React.FC<CreateItemModalProps> = ({
                       <Label htmlFor="newVaultPassword">Vault password</Label>
                       {vaultPasswordsMatch && (
                         <CircleCheck
-                          className="h-4 w-4 text-green-600 dark:text-green-400"
+                          className="h-4 w-4 text-green-700 dark:text-green-400"
                           data-vault-password-match-indicator
                           aria-hidden="true"
                         />
@@ -976,7 +976,7 @@ export const CreateItemModal: React.FC<CreateItemModalProps> = ({
                       </Label>
                       {vaultPasswordsMatch && (
                         <CircleCheck
-                          className="h-4 w-4 text-green-600 dark:text-green-400"
+                          className="h-4 w-4 text-green-700 dark:text-green-400"
                           data-vault-password-match-indicator
                           aria-hidden="true"
                         />
@@ -1008,7 +1008,7 @@ export const CreateItemModal: React.FC<CreateItemModalProps> = ({
                     {confirmVaultPasswordMismatch && (
                       <p
                         id="confirmVaultPasswordError"
-                        className="text-xs text-red-500"
+                        className="text-xs text-destructive"
                       >
                         Passwords do not match.
                       </p>
@@ -1018,7 +1018,7 @@ export const CreateItemModal: React.FC<CreateItemModalProps> = ({
               )}
 
               {error && (
-                <p className="text-red-500 text-sm">{error}</p>
+                <p className="text-destructive text-sm">{error}</p>
               )}
 
               </ModalBody>

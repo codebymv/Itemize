@@ -54,10 +54,10 @@ export function BrandedPublicHeader() {
 
 export function BrandedPublicPage({ children }: { children: ReactNode }) {
   return (
-    <main className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen bg-background text-foreground">
       <BrandedPublicHeader />
-      {children}
-    </main>
+      <main>{children}</main>
+    </div>
   );
 }
 

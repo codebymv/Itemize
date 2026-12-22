@@ -157,11 +157,11 @@ describe("CreateItemModal vault flow", () => {
     });
 
     expect(screen.getByText("8+ characters").closest("span")).toHaveClass(
-      "text-green-600",
+      "text-green-700",
     );
     expect(
       screen.getByText("No spaces or empty characters").closest("span"),
-    ).toHaveClass("text-red-600");
+    ).toHaveClass("text-destructive");
     expect(
       document.querySelectorAll("[data-vault-password-match-indicator]"),
     ).toHaveLength(0);
@@ -199,7 +199,7 @@ describe("CreateItemModal vault flow", () => {
 
     expect(
       screen.getByText("No spaces or empty characters").closest("span"),
-    ).toHaveClass("text-red-600");
+    ).toHaveClass("text-destructive");
     expect(
       document.querySelectorAll("[data-vault-password-match-indicator]"),
     ).toHaveLength(0);

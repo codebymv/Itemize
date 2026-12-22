@@ -43,19 +43,19 @@ const SERIES_OPTIONS: Array<{
     id: 'bookedSales',
     label: 'Booked sales',
     markerClassName: 'h-2 w-3 rounded-[2px] bg-primary',
-    activeClassName: 'data-[state=on]:border-primary data-[state=on]:bg-primary/20 data-[state=on]:text-primary data-[state=on]:ring-1 data-[state=on]:ring-ring/30 dark:data-[state=on]:text-icon-accent',
+    activeClassName: 'data-[state=on]:border-primary data-[state=on]:bg-primary/10 data-[state=on]:text-primary data-[state=on]:ring-1 data-[state=on]:ring-ring/30 dark:data-[state=on]:text-icon-accent',
   },
   {
     id: 'netReceived',
     label: 'Net received',
     markerClassName: 'h-0.5 w-3 rounded-full bg-green-600 dark:bg-green-400',
-    activeClassName: 'data-[state=on]:border-green-500 data-[state=on]:bg-green-500/20 data-[state=on]:text-green-700 data-[state=on]:ring-1 data-[state=on]:ring-green-500/30 dark:data-[state=on]:border-green-400 dark:data-[state=on]:bg-green-400/20 dark:data-[state=on]:text-green-200',
+    activeClassName: 'data-[state=on]:border-green-700 data-[state=on]:bg-green-500/20 data-[state=on]:text-green-800 data-[state=on]:ring-1 data-[state=on]:ring-green-500/30 dark:data-[state=on]:border-green-400 dark:data-[state=on]:bg-green-400/20 dark:data-[state=on]:text-green-200',
   },
   {
     id: 'refunds',
     label: 'Refunds',
     markerClassName: 'h-2 w-2 rounded-[1px] bg-red-600 dark:bg-red-400',
-    activeClassName: 'data-[state=on]:border-red-500 data-[state=on]:bg-red-500/20 data-[state=on]:text-red-700 data-[state=on]:ring-1 data-[state=on]:ring-red-500/30 dark:data-[state=on]:border-red-400 dark:data-[state=on]:bg-red-400/20 dark:data-[state=on]:text-red-200',
+    activeClassName: 'data-[state=on]:border-red-700 data-[state=on]:bg-red-500/20 data-[state=on]:text-red-800 data-[state=on]:ring-1 data-[state=on]:ring-red-500/30 dark:data-[state=on]:border-red-400 dark:data-[state=on]:bg-red-400/20 dark:data-[state=on]:text-red-200',
   },
 ];
 
@@ -124,7 +124,7 @@ function MethodBreakdown({ trend }: { trend: RevenueFlowCurrency }) {
               <div className="flex justify-between gap-3 text-xs text-muted-foreground">
                 <span>{method.settledPayments} payment{method.settledPayments === 1 ? '' : 's'}</span>
                 {method.refunds > 0 && (
-                  <span className="text-red-600 dark:text-red-400">
+                  <span className="text-destructive">
                     {formatCurrency(method.refunds, trend.currency)} refunded
                   </span>
                 )}
@@ -358,10 +358,10 @@ function CurrencyRevenueFlow({
                             {visibleSeries.includes('bookedSales') ? <p className="flex justify-between gap-4 text-icon-accent">
                               <span>Booked sales</span><strong>{formatCurrency(point.bookedSales, trend.currency)}</strong>
                             </p> : null}
-                            {visibleSeries.includes('netReceived') ? <p className="flex justify-between gap-4 text-green-600 dark:text-green-400">
+                            {visibleSeries.includes('netReceived') ? <p className="flex justify-between gap-4 text-green-700 dark:text-green-400">
                               <span>Net received</span><strong>{formatCurrency(point.netReceived, trend.currency)}</strong>
                             </p> : null}
-                            {visibleSeries.includes('refunds') ? <p className="flex justify-between gap-4 text-red-600 dark:text-red-400">
+                            {visibleSeries.includes('refunds') ? <p className="flex justify-between gap-4 text-destructive">
                               <span>Refunds</span><strong>{formatCurrency(point.refunds, trend.currency)}</strong>
                             </p> : null}
                             <p className="flex justify-between gap-4 text-muted-foreground">

@@ -1,7 +1,7 @@
 import React from 'react';
 import { ThemeMark } from '@/components/layout/ThemeMark';
 import { useQuery } from '@tanstack/react-query';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import {
     Sidebar,
@@ -392,11 +392,6 @@ export function AppSidebar() {
         }
     }, [isMoreToolsRouteActive]);
 
-    const handleNavigate = (path: string, disabled?: boolean) => {
-        if (disabled) return;
-        navigate(path);
-    };
-
     const handleItemClick = (item: NavItem, disabled?: boolean) => {
         if (disabled) return;
         if (isCollapsed) toggleSidebar();
@@ -448,11 +443,14 @@ export function AppSidebar() {
                                         <SidebarMenuSubButton
                                             asChild
                                             isActive={location.pathname === subItem.path}
-                                           
                                         >
-                                            <button type="button" onClick={() => handleNavigate(subItem.path)} className="w-full cursor-pointer text-left">
+                                            <Link
+                                                to={subItem.path}
+                                                aria-current={location.pathname === subItem.path ? 'page' : undefined}
+                                                className="w-full"
+                                            >
                                                 <span className="block min-w-0 truncate whitespace-nowrap">{subItem.title}</span>
-                                            </button>
+                                            </Link>
                                         </SidebarMenuSubButton>
                                     </SidebarMenuSubItem>
                                 ))}
@@ -466,20 +464,23 @@ export function AppSidebar() {
         return (
             <SidebarMenuItem key={item.title} className={cn(isCollapsed && "flex justify-center")}>
                 <SidebarMenuButton
+                    asChild
                     tooltip={item.title}
                     isActive={isActive}
-                    onClick={() => handleItemClick(item, item.disabled)}
                     className={cn(
                         "h-10 group/item",
-                        item.disabled ? 'opacity-50 cursor-not-allowed' : '',
                         isActive ? 'text-gray-900 dark:text-white font-medium' : '',
                     )}
                 >
-                    <item.icon className={cn("h-4 w-4 transition-colors", isActive ? "text-icon-accent" : "text-gray-600 dark:text-gray-400 group-hover/item:text-icon-accent group-focus-visible/item:text-icon-accent")} />
-                    <span className="min-w-0 flex-1 truncate whitespace-nowrap">{item.title}</span>
-                    {item.disabled && (
-                        <span className="ml-auto text-xs text-muted-foreground">Soon</span>
-                    )}
+                    <Link
+                        to={item.path}
+                        aria-current={isActive ? 'page' : undefined}
+                        aria-label={isCollapsed ? item.title : undefined}
+                        onClick={() => { if (isCollapsed) toggleSidebar(); }}
+                    >
+                        <item.icon className={cn("h-4 w-4 transition-colors", isActive ? "text-icon-accent" : "text-gray-600 dark:text-gray-400 group-hover/item:text-icon-accent group-focus-visible/item:text-icon-accent")} />
+                        <span className="min-w-0 flex-1 truncate whitespace-nowrap">{item.title}</span>
+                    </Link>
                 </SidebarMenuButton>
             </SidebarMenuItem>
         );
@@ -526,21 +527,13 @@ export function AppSidebar() {
         <Sidebar collapsible="icon" className="border-r">
             <SidebarHeader className={cn("border-b py-4", isCollapsed ? "px-2" : "px-3")}>
                 <div className={cn("flex items-center", isCollapsed ? "flex-col gap-2 justify-center" : "justify-between gap-2")}>
-                    <div
+                    <Link
+                        to={homePath}
                         className={cn(
-                            "group flex min-w-0 items-center cursor-pointer",
+                            "group flex min-w-0 items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ring-offset-sidebar",
                             isCollapsed ? "justify-center" : "flex-1 gap-2",
                         )}
-                        onClick={() => navigate(homePath)}
-                        onKeyDown={(event) => {
-                            if (event.key === 'Enter' || event.key === ' ') {
-                                event.preventDefault();
-                                navigate(homePath);
-                            }
-                        }}
-                        role="link"
-                        tabIndex={0}
-                        aria-label="Itemize"
+                        aria-label="Itemize home"
                     >
                         {brandIcon()}
                         <span
@@ -563,7 +556,7 @@ export function AppSidebar() {
                                 className="absolute inset-y-0 left-0 hidden h-6 w-auto max-w-none object-contain object-left dark:block"
                             />
                         </span>
-                    </div>
+                    </Link>
                     <AppHeaderIconButton
                         onClick={toggleSidebar}
                         aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
@@ -577,7 +570,7 @@ export function AppSidebar() {
                 <button
                     type="button"
                     onClick={() => setSearchOpen(true)}
-                    className="interaction-control relative flex min-h-11 w-full items-center gap-2 rounded-md border bg-background px-3 py-2 text-left text-sm text-muted-foreground"
+                    className="interaction-control relative flex min-h-11 w-full items-center gap-2 rounded-md border border-input bg-background px-3 py-2 text-left text-sm text-muted-foreground"
                 >
                     <Search className="h-4 w-4" />
                     <span className="min-w-0 flex-1 truncate">Search anything...</span>
@@ -682,11 +675,14 @@ export function AppSidebar() {
                                                                     <SidebarMenuSubButton
                                                                         asChild
                                                                         isActive={location.pathname === subItem.path}
-                                                                       
                                                                     >
-                                                                        <button type="button" onClick={() => handleNavigate(subItem.path)} className="w-full cursor-pointer text-left">
+                                                                        <Link
+                                                                            to={subItem.path}
+                                                                            aria-current={location.pathname === subItem.path ? 'page' : undefined}
+                                                                            className="w-full"
+                                                                        >
                                                                             <span className="block min-w-0 truncate whitespace-nowrap">{subItem.title}</span>
-                                                                        </button>
+                                                                        </Link>
                                                                     </SidebarMenuSubButton>
                                                                 </SidebarMenuSubItem>
                                                             ))}
@@ -700,16 +696,23 @@ export function AppSidebar() {
                                     return (
                                         <SidebarMenuItem key={item.title} className={cn(isCollapsed && "flex justify-center")}>
                                             <SidebarMenuButton
+                                                asChild
                                                 tooltip={item.title}
                                                 isActive={isActive}
-                                                onClick={() => handleItemClick(item)}
                                                 className={cn(
                                                     "h-9 group/item",
                                                     isActive ? 'text-gray-900 dark:text-white font-medium' : ''
                                                 )}
                                             >
-                                                <item.icon className={cn("h-4 w-4 transition-colors", isActive ? "text-icon-accent" : "text-gray-600 dark:text-gray-400 group-hover/item:text-icon-accent group-focus-visible/item:text-icon-accent")} />
-                                                <span className="min-w-0 flex-1 truncate whitespace-nowrap">{item.title}</span>
+                                                <Link
+                                                    to={item.path}
+                                                    aria-current={isActive ? 'page' : undefined}
+                                                    aria-label={isCollapsed ? item.title : undefined}
+                                                    onClick={() => { if (isCollapsed) toggleSidebar(); }}
+                                                >
+                                                    <item.icon className={cn("h-4 w-4 transition-colors", isActive ? "text-icon-accent" : "text-gray-600 dark:text-gray-400 group-hover/item:text-icon-accent group-focus-visible/item:text-icon-accent")} />
+                                                    <span className="min-w-0 flex-1 truncate whitespace-nowrap">{item.title}</span>
+                                                </Link>
                                             </SidebarMenuButton>
                                         </SidebarMenuItem>
                                     );

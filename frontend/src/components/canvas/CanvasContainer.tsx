@@ -807,7 +807,7 @@ export const CanvasContainer: React.FC<CanvasContainerProps> = ({
             <Spinner size="lg" />
           </div>
         ) : error ? (
-          <div className="flex items-center justify-center h-full text-red-500">
+          <div className="flex items-center justify-center h-full text-destructive">
             {error}
           </div>
         ) : (

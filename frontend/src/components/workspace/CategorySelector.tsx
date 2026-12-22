@@ -1,4 +1,5 @@
 import { cn } from '@/lib/utils';
+import { contrastTextFor } from '@/lib/cardAccent';
 import React from 'react';
 import { X, Check } from 'lucide-react';
 import { Button } from "@/components/ui/button";
@@ -47,8 +48,6 @@ export const CategorySelector: React.FC<CategorySelectorProps> = ({
 }) => {
   const displayCategory = currentCategory && currentCategory !== '' ? currentCategory : 'General';
   const displayColor = displayCategory === 'General' ? UI_COLORS.neutralGray : (categoryColor || itemColor || UI_COLORS.neutralGray);
-  const getContrastColor = () => '#ffffff';
-
   return (
     <div className={cn("mb-2 px-6 flex items-center gap-2", className)} aria-busy={isSavingCategory}>
       {isEditingCategory ? (
@@ -93,7 +92,7 @@ export const CategorySelector: React.FC<CategorySelectorProps> = ({
           ) : (
             <div className="flex flex-col space-y-2">
               <Select onValueChange={handleEditCategory} defaultValue={displayCategory} disabled={isSavingCategory}>
-              <SelectTrigger className="h-8">
+              <SelectTrigger aria-label="Category" className="h-8">
                   <SelectValue placeholder="Select a category" />
                 </SelectTrigger>
                 <SelectContent>
@@ -108,7 +107,7 @@ export const CategorySelector: React.FC<CategorySelectorProps> = ({
                       <SelectItem key={cat.name} value={cat.name}>
                         <div className="flex items-center gap-2">
                           <span
-                            className="inline-block w-3 h-3 rounded-full border"
+                            className="inline-block w-3 h-3 rounded-full border border-input"
                             style={{ backgroundColor: cat.color_value }}
                           />
                           {cat.name}
@@ -135,7 +134,7 @@ export const CategorySelector: React.FC<CategorySelectorProps> = ({
                       disabled={isSavingCategory}
                     >
                       <span
-                        className="inline-block w-3 h-3 rounded-full border"
+                        className="inline-block w-3 h-3 rounded-full border border-input"
                         style={{ backgroundColor: displayColor }}
                       />
                       Category Color
@@ -159,11 +158,12 @@ export const CategorySelector: React.FC<CategorySelectorProps> = ({
       ) : (
         <Badge
           variant="outline"
-          className="cursor-pointer hover:opacity-80 transition-opacity border-none"
+          className="min-h-6 cursor-pointer hover:opacity-80 transition-opacity border-none"
           style={{ 
             backgroundColor: displayColor,
-            color: getContrastColor()
+            color: contrastTextFor(displayColor),
           }}
+          title="Change category"
           onClick={() => {
             if (!isSavingCategory) setIsEditingCategory(true);
           }}

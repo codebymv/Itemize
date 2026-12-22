@@ -590,7 +590,7 @@ export function SegmentEditorPage() {
                       </p>
                     </div>
                     {preview && (
-                      <Check className="h-6 w-6 text-green-600 dark:text-green-400" />
+                      <Check className="h-6 w-6 text-green-700 dark:text-green-400" />
                     )}
                   </div>
                   {preview?.sample.length ? (

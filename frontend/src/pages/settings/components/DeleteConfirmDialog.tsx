@@ -31,7 +31,7 @@ export const DeleteConfirmDialog: React.FC<DeleteConfirmDialogProps> = ({
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle className="text-red-600">{title}</AlertDialogTitle>
+          <AlertDialogTitle className="text-destructive">{title}</AlertDialogTitle>
           <AlertDialogDescription>
             {description || `Are you sure you want to delete "${itemName}"? This action cannot be undone.`}
           </AlertDialogDescription>

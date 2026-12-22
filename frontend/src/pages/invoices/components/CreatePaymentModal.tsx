@@ -120,7 +120,7 @@ export function CreatePaymentModal({
                     <div className="space-y-2">
                         <Label htmlFor="paymentMethod">Payment Method *</Label>
                         <Select value={paymentMethod} onValueChange={(v) => setPaymentMethod(v as typeof paymentMethod)}>
-                            <SelectTrigger>
+                            <SelectTrigger id="paymentMethod">
                                 <SelectValue placeholder="Select payment method" />
                             </SelectTrigger>
                             <SelectContent>

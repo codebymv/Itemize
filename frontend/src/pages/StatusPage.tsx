@@ -162,29 +162,29 @@ const StatusPage: React.FC = () => {
   const getStatusIcon = (status: string | boolean) => {
     if (typeof status === 'boolean') {
       return status ? (
-        <CheckCircle className="w-4 h-4 text-green-600 dark:text-green-400" />
+        <CheckCircle className="w-4 h-4 text-green-700 dark:text-green-400" />
       ) : (
-        <XCircle className="w-4 h-4 text-red-600 dark:text-red-400" />
+        <XCircle className="w-4 h-4 text-destructive" />
       );
     }
     
     switch (status.toLowerCase()) {
       case 'healthy':
       case 'operational':
-        return <CheckCircle className="w-4 h-4 text-green-600 dark:text-green-400" />;
+        return <CheckCircle className="w-4 h-4 text-green-700 dark:text-green-400" />;
       case 'degraded':
-        return <AlertCircle className="w-4 h-4 text-orange-600 dark:text-orange-400" />;
+        return <AlertCircle className="w-4 h-4 text-orange-700 dark:text-orange-400" />;
       case 'error':
       case 'unavailable':
-        return <XCircle className="w-4 h-4 text-red-600 dark:text-red-400" />;
+        return <XCircle className="w-4 h-4 text-destructive" />;
       default:
-        return <AlertCircle className="w-4 h-4 text-slate-600 dark:text-slate-400" />;
+        return <AlertCircle className="w-4 h-4 text-muted-foreground" />;
     }
   };
 
   const StatusRow = ({ label, status }: { label: string; status: string | boolean }) => (
     <div className="flex items-center justify-between py-2.5 border-b border-slate-100 dark:border-slate-800 last:border-0">
-      <span className="text-sm text-slate-600 dark:text-slate-400">{label}</span>
+      <span className="text-sm text-muted-foreground">{label}</span>
       <div className="flex items-center gap-2">
         {typeof status === 'boolean' ? (
           <Badge className={status ? STATUS_THEME_CLASSES.green.badgeClass : STATUS_THEME_CLASSES.red.badgeClass}>
@@ -231,9 +231,9 @@ const StatusPage: React.FC = () => {
               </div>
               <div className="p-1">
                 {isExpanded ? (
-                  <ChevronDown className="w-5 h-5 text-slate-400" />
+                  <ChevronDown className="w-5 h-5 text-muted-foreground" />
                 ) : (
-                  <ChevronRight className="w-5 h-5 text-slate-400" />
+                  <ChevronRight className="w-5 h-5 text-muted-foreground" />
                 )}
               </div>
             </div>
@@ -354,8 +354,8 @@ const StatusPage: React.FC = () => {
               <ExpandableSection id="endpoints" icon={Database} title="API Endpoints">
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-sm text-slate-600 dark:text-slate-400">Total Available</span>
-                    <span className="text-lg font-semibold text-green-600 dark:text-green-400 font-mono">
+                    <span className="text-sm text-muted-foreground">Total Available</span>
+                    <span className="text-lg font-semibold text-green-700 dark:text-green-400 font-mono">
                       {statusData.endpoints?.total || 0}
                     </span>
                   </div>
@@ -363,13 +363,13 @@ const StatusPage: React.FC = () => {
                     <div className="pt-2">
                       <div className="max-h-64 overflow-y-auto space-y-0.5 bg-slate-50 dark:bg-slate-900/30 rounded p-2">
                         {statusData.endpoints.available.map((endpoint, index) => (
-                          <div key={index} className="text-xs text-slate-600 dark:text-slate-400 font-mono py-1 px-2 hover:bg-white dark:hover:bg-slate-800 rounded">
+                          <div key={index} className="text-xs text-muted-foreground font-mono py-1 px-2 hover:bg-white dark:hover:bg-slate-800 rounded">
                             {endpoint}
                           </div>
                         ))}
                       </div>
                       {statusData.endpoints.total > statusData.endpoints.available.length && (
-                        <p className="text-xs text-slate-400 dark:text-slate-500 text-center pt-2">
+                        <p className="text-xs text-muted-foreground text-center pt-2">
                           Showing {statusData.endpoints.available.length} of {statusData.endpoints.total} endpoints
                         </p>
                       )}
@@ -379,7 +379,7 @@ const StatusPage: React.FC = () => {
               </ExpandableSection>
 
               <div className="text-center py-4">
-                <p className="text-xs text-slate-400 dark:text-slate-500">
+                <p className="text-xs text-muted-foreground">
                   Last updated: {lastUpdated.toLocaleTimeString()}
                 </p>
               </div>

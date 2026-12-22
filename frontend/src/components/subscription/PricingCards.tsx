@@ -177,10 +177,10 @@ export function PricingCards({
                         onValueChange={(value) => onBillingPeriodChange(value as 'monthly' | 'yearly')}
                     >
                         <TabsList aria-label="Billing period">
-                            <TabsTrigger value="monthly" className="px-4">
+                            <TabsTrigger value="monthly" aria-controls="plan-cards" className="px-4">
                                 Monthly
                             </TabsTrigger>
-                            <TabsTrigger value="yearly" className="gap-2 px-4">
+                            <TabsTrigger value="yearly" aria-controls="plan-cards" className="gap-2 px-4">
                                 Yearly
                                 <Badge
                                     variant="secondary"
@@ -195,7 +195,7 @@ export function PricingCards({
             )}
 
             {/* Pricing Cards Grid */}
-            <div className={cn(
+            <div id="plan-cards" className={cn(
                 'grid gap-6',
                 plans.length > 1 && '@[36rem]:grid-cols-2'
             )}>
@@ -232,7 +232,7 @@ export function PricingCards({
                             {/* Current Plan Badge */}
                             {isCurrentPlan && (
                                 <div className="absolute -top-3 right-4">
-                                    <Badge className="bg-green-500 text-white shadow-md">
+                                    <Badge className="bg-green-700 text-white shadow-md">
                                         {isConvertibleTrial ? 'Your Trial' : 'Current Plan'}
                                     </Badge>
                                 </div>
@@ -245,7 +245,7 @@ export function PricingCards({
                                         'h-6 w-6',
                                         isHighlighted
                                             ? 'text-white'
-                                            : 'text-blue-600 dark:text-blue-400'
+                                            : 'text-blue-600 dark:text-blue-300'
                                     )} />
                                     <h3 className={cn(
                                         'text-lg font-semibold',
@@ -299,7 +299,7 @@ export function PricingCards({
                                             'h-4 w-4 mt-0.5 flex-shrink-0',
                                             isHighlighted
                                                 ? 'text-blue-200'
-                                                : 'text-blue-600 dark:text-blue-400'
+                                                : 'text-blue-600 dark:text-blue-300'
                                         )} />
                                         <span className={cn(
                                             'text-sm',

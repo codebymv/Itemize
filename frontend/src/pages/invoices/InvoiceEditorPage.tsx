@@ -12,8 +12,6 @@ import {
     Trash2,
     Building,
     Eye,
-    ChevronDown,
-    ChevronUp,
     Receipt,
     Building2,
     CalendarDays,
@@ -39,8 +37,8 @@ import {
 import {
     Collapsible,
     CollapsibleContent,
-    CollapsibleTrigger,
 } from '@/components/ui/collapsible';
+import { CollapsibleCardHeader } from '@/components/ui/collapsible-card-header';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
 import {
@@ -716,21 +714,7 @@ export function InvoiceEditorPage() {
                 {/* Business identity */}
                 <Collapsible open={businessSectionOpen} onOpenChange={setBusinessSectionOpen}>
                     <Card>
-                        <CollapsibleTrigger asChild>
-                            <CardHeader className="cursor-pointer rounded-t-lg interaction-row">
-                                <CardTitle className="flex items-center justify-between gap-3">
-                                    <span className="flex items-center gap-2">
-                                        <Building2 className="h-4 w-4 text-icon-accent" aria-hidden="true" />
-                                        Business Details
-                                    </span>
-                                    {businessSectionOpen ? (
-                                        <ChevronUp className="h-4 w-4 text-muted-foreground" />
-                                    ) : (
-                                        <ChevronDown className="h-4 w-4 text-muted-foreground" />
-                                    )}
-                                </CardTitle>
-                            </CardHeader>
-                        </CollapsibleTrigger>
+                        <CollapsibleCardHeader icon={Building2}>Business Details</CollapsibleCardHeader>
                         <CollapsibleContent>
                             <CardContent surface="inset">
                                 <div className="flex flex-col gap-6 sm:flex-row">
@@ -795,7 +779,7 @@ export function InvoiceEditorPage() {
                                                         value={selectedBusinessId?.toString() || ''}
                                                         onValueChange={(v) => setSelectedBusinessId(v ? parseInt(v) : undefined)}
                                                     >
-                                                        <SelectTrigger className="w-full sm:ml-auto sm:max-w-xs">
+                                                        <SelectTrigger aria-label="Business" className="w-full sm:ml-auto sm:max-w-xs">
                                                             <SelectValue placeholder="Select a business" />
                                                         </SelectTrigger>
                                                         <SelectContent>
@@ -881,16 +865,18 @@ export function InvoiceEditorPage() {
                         </CardHeader>
                         <CardContent surface="inset" className="space-y-4">
                             <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_10rem] sm:items-center">
-                                <Label className="text-muted-foreground">Invoice number</Label>
+                                <Label htmlFor="invoice-number" className="text-muted-foreground">Invoice number</Label>
                                 <Input
+                                    id="invoice-number"
                                     value={invoiceNumber || (isNew ? 'Auto-generated' : '')}
                                     readOnly
                                     className="h-9 bg-muted/50 sm:text-right"
                                 />
                             </div>
                             <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_10rem] sm:items-center">
-                                <Label className="text-muted-foreground">Invoice date</Label>
+                                <Label htmlFor="invoice-date" className="text-muted-foreground">Invoice date</Label>
                                 <Input
+                                    id="invoice-date"
                                     type="date"
                                     value={issueDate}
                                     onChange={(e) => setIssueDate(e.target.value)}
@@ -898,9 +884,10 @@ export function InvoiceEditorPage() {
                                 />
                             </div>
                             <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_10rem] sm:items-start">
-                                <Label className="pt-2 text-muted-foreground">Due date</Label>
+                                <Label htmlFor="invoice-due-date" className="pt-2 text-muted-foreground">Due date</Label>
                                 <div className="sm:text-right">
                                     <Input
+                                        id="invoice-due-date"
                                         type="date"
                                         value={dueDate}
                                         onChange={(e) => setDueDate(e.target.value)}
@@ -912,12 +899,12 @@ export function InvoiceEditorPage() {
                                 </div>
                             </div>
                             <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_10rem] sm:items-center">
-                                <Label className="text-muted-foreground">Payment terms</Label>
+                                <Label htmlFor="invoice-payment-terms" className="text-muted-foreground">Payment terms</Label>
                                 <Select
                                     value={String(paymentTerms)}
                                     onValueChange={(v) => handlePaymentTermsChange(parseInt(v))}
                                 >
-                                    <SelectTrigger className="h-9 w-full">
+                                    <SelectTrigger id="invoice-payment-terms" className="h-9 w-full">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -1060,6 +1047,7 @@ export function InvoiceEditorPage() {
                                         min="0"
                                         max="100"
                                         step="0.1"
+                                        aria-label="Tax rate"
                                         className="w-20 h-7 text-sm text-center"
                                         value={taxRate || ''}
                                         onChange={(e) => setTaxRate(parseFloat(e.target.value) || 0)}
@@ -1070,6 +1058,7 @@ export function InvoiceEditorPage() {
                                         size="icon"
                                         className="h-6 w-6"
                                         onClick={() => setTaxRate(0)}
+                                        aria-label="Remove tax"
                                     >
                                         <Trash2 className="h-3 w-3 text-muted-foreground hover:text-destructive" />
                                     </Button>
@@ -1082,7 +1071,7 @@ export function InvoiceEditorPage() {
                                     type="button"
                                     variant="outline"
                                     size="compact"
-                                    className="border-primary/20 text-icon-accent hover:bg-theme-tint dark:border-primary/40 dark:hover:bg-theme-tint/40"
+                                    className="text-icon-accent"
                                     onClick={() => {
                                         const rawRate = settings?.default_tax_rate;
                                         const parsedRate = typeof rawRate === 'string' 
@@ -1109,7 +1098,7 @@ export function InvoiceEditorPage() {
                                         value={discountType}
                                         onValueChange={(v) => setDiscountType(v as 'fixed' | 'percent')}
                                     >
-                                        <SelectTrigger className="w-16 h-7 text-xs">
+                                        <SelectTrigger aria-label="Discount type" className="w-16 h-7 text-xs">
                                             <SelectValue />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -1120,6 +1109,7 @@ export function InvoiceEditorPage() {
                                     <Input
                                         type="number"
                                         min="0"
+                                        aria-label="Discount"
                                         className="w-16 h-7 text-sm"
                                         value={discountValue || ''}
                                         onChange={(e) => setDiscountValue(parseFloat(e.target.value) || 0)}
@@ -1129,6 +1119,7 @@ export function InvoiceEditorPage() {
                                         size="icon"
                                         className="h-6 w-6"
                                         onClick={() => setDiscountValue(0)}
+                                        aria-label="Remove discount"
                                     >
                                         <Trash2 className="h-3 w-3 text-muted-foreground hover:text-destructive" />
                                     </Button>
@@ -1140,7 +1131,7 @@ export function InvoiceEditorPage() {
                                 type="button"
                                 variant="outline"
                                 size="compact"
-                                className="border-primary/20 text-icon-accent hover:bg-theme-tint dark:border-primary/40 dark:hover:bg-theme-tint/40"
+                                className="text-icon-accent"
                                 onClick={(e) => {
                                     e.preventDefault();
                                     e.stopPropagation();
@@ -1159,7 +1150,7 @@ export function InvoiceEditorPage() {
                             <div className="flex items-center gap-2">
                                 <span className="font-semibold">Total</span>
                                 <Select value={currency} onValueChange={setCurrency}>
-                                    <SelectTrigger className="w-36 h-8 text-xs">
+                                    <SelectTrigger aria-label="Currency" className="w-36 h-8 text-xs">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -1192,21 +1183,7 @@ export function InvoiceEditorPage() {
                 {/* Footer - Collapsible */}
                 <Collapsible open={footerOpen} onOpenChange={setFooterOpen}>
                     <Card>
-                        <CollapsibleTrigger asChild>
-                            <CardHeader className="cursor-pointer rounded-t-lg interaction-row">
-                                <CardTitle className="flex items-center justify-between gap-3">
-                                    <span className="flex items-center gap-2">
-                                        <FileText className="h-4 w-4 text-icon-accent" aria-hidden="true" />
-                                        Footer
-                                    </span>
-                                    {footerOpen ? (
-                                        <ChevronUp className="h-4 w-4 text-muted-foreground" />
-                                    ) : (
-                                        <ChevronDown className="h-4 w-4 text-muted-foreground" />
-                                    )}
-                                </CardTitle>
-                            </CardHeader>
-                        </CollapsibleTrigger>
+                        <CollapsibleCardHeader icon={FileText}>Footer</CollapsibleCardHeader>
                         <CollapsibleContent>
                             <CardContent surface="inset">
                                 <Textarea
@@ -1217,6 +1194,7 @@ export function InvoiceEditorPage() {
                                         e.target.style.height = 'auto';
                                         e.target.style.height = `${e.target.scrollHeight}px`;
                                     }}
+                                    aria-label="Footer"
                                     placeholder="Enter a footer for this invoice (e.g. tax information, thank you note)"
                                     rows={2}
                                     className="resize-none min-h-[60px] overflow-hidden"
@@ -1238,7 +1216,7 @@ export function InvoiceEditorPage() {
                                     <Link
                                         key={`${source.sourceType}-${source.sourceId}`}
                                         to={buildCanvasFocusPath(source.sourceType, source.sourceId)}
-                                        className="interaction-row flex min-w-0 items-center justify-between gap-3 rounded-md border p-3"
+                                        className="interaction-row flex min-w-0 items-center justify-between gap-3 rounded-md border border-input p-3"
                                         aria-label={`Open ${source.title || source.sourceType} on the canvas`}
                                     >
                                         <span className="min-w-0 truncate text-sm">{source.title || 'Untitled'}</span>

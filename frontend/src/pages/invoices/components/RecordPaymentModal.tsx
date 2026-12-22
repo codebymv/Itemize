@@ -125,7 +125,7 @@ export function RecordPaymentModal({
                         {numericAmountPaid > 0 && (
                             <div className="flex justify-between text-sm">
                                 <span className="text-muted-foreground">Already Paid</span>
-                                <span className="font-medium text-green-600">-{formatCurrency(numericAmountPaid)}</span>
+                                <span className="font-medium text-green-700 dark:text-green-300">-{formatCurrency(numericAmountPaid)}</span>
                             </div>
                         )}
                         <div className="flex justify-between text-sm pt-2 border-t">
@@ -164,7 +164,7 @@ export function RecordPaymentModal({
                     <div className="space-y-2">
                         <Label htmlFor="paymentMethod">Payment Method *</Label>
                         <Select value={paymentMethod} onValueChange={(v) => setPaymentMethod(v as typeof paymentMethod)}>
-                            <SelectTrigger>
+                            <SelectTrigger id="paymentMethod">
                                 <SelectValue placeholder="Select payment method" />
                             </SelectTrigger>
                             <SelectContent>

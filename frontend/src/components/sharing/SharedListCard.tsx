@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { SharedItemCard } from '@/components/public/BrandedPublicPage';
 import { Progress } from "@/components/ui/progress";
 import { Check } from 'lucide-react';
+import { contrastTextFor } from '@/lib/cardAccent';
 import { EmptyState } from '@/components/feedback/EmptyState';
 
 interface SharedListItem {
@@ -99,6 +100,7 @@ export const SharedListCard: React.FC<SharedListCardProps> = ({ listData, isLive
                 </span>
               </div>
               <Progress
+                aria-label="Items completed"
                 value={progress}
                 className="h-2"
                 indicatorStyle={{ backgroundColor: listColor }}
@@ -124,7 +126,7 @@ export const SharedListCard: React.FC<SharedListCardProps> = ({ listData, isLive
                       item.completed ? '' : 'border-border'
                     } ${animatingItems.has(item.id) ? 'scale-110' : ''}`}
                   >
-                    {item.completed && <Check className="h-3 w-3 text-white" />}
+                    {item.completed && <Check className="h-3 w-3" style={{ color: contrastTextFor(listColor) }} />}
                   </div>
                 </div>
                 <span

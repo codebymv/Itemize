@@ -164,9 +164,9 @@ function RegisterForm() {
           {!invitationToken && (
             <p className="text-xs text-muted-foreground">
               {isTrial ? (
-                <>Only need workspace tools? <Link className="text-blue-600 underline" to="/register?mode=free">Choose Free</Link></>
+                <>Only need workspace tools? <Link className="text-blue-600 dark:text-blue-300 underline" to="/register?mode=free">Choose Free</Link></>
               ) : (
-                <>Need contacts and invoice drafts? <Link className="text-blue-600 underline" to="/register?mode=trial">Try Solo for 14 days</Link></>
+                <>Need contacts and invoice drafts? <Link className="text-blue-600 dark:text-blue-300 underline" to="/register?mode=trial">Try Solo for 14 days</Link></>
               )}
             </p>
           )}
@@ -244,7 +244,7 @@ function RegisterForm() {
           <div className="space-y-2">
             <Label 
               htmlFor="confirmPassword" 
-              className={!passwordsMatch ? 'text-red-500' : 'text-foreground'}
+              className={!passwordsMatch ? 'text-destructive' : 'text-foreground'}
             >
               Confirm password
             </Label>
@@ -263,7 +263,7 @@ function RegisterForm() {
               />
             </div>
             {!passwordsMatch && (
-              <p className="text-xs text-red-500">Passwords do not match</p>
+              <p className="text-xs text-destructive">Passwords do not match</p>
             )}
           </div>
 
@@ -279,11 +279,11 @@ function RegisterForm() {
               className="text-sm leading-relaxed cursor-pointer text-muted-foreground"
             >
               I agree to the{' '}
-              <Link to="/legal/terms" className="text-blue-600 underline hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300" target="_blank">
+              <Link to="/legal/terms" className="text-blue-600 underline hover:text-blue-700 dark:text-blue-300 dark:hover:text-blue-200" target="_blank">
                 Terms of Service
               </Link>{' '}
               and{' '}
-              <Link to="/legal/privacy" className="text-blue-600 underline hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300" target="_blank">
+              <Link to="/legal/privacy" className="text-blue-600 underline hover:text-blue-700 dark:text-blue-300 dark:hover:text-blue-200" target="_blank">
                 Privacy Policy
               </Link>
             </label>
@@ -355,7 +355,7 @@ function RegisterForm() {
 
           <p className="text-sm text-center text-muted-foreground">
             Already have an account?{' '}
-            <Link to={invitationToken ? `/login?redirect=${encodeURIComponent(redirectTo)}` : '/login'} className="text-blue-600 underline hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300">
+            <Link to={invitationToken ? `/login?redirect=${encodeURIComponent(redirectTo)}` : '/login'} className="text-blue-600 underline hover:text-blue-700 dark:text-blue-300 dark:hover:text-blue-200">
               Sign in
             </Link>
           </p>

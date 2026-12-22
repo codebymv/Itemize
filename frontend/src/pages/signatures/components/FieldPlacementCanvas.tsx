@@ -149,7 +149,7 @@ export default function FieldPlacementCanvas<TField extends FieldPlacementField>
           <div className="space-y-1">
             <Label>Field Type</Label>
             <Select value={fieldType} onValueChange={(value) => setFieldType(value as SignatureField['field_type'])}>
-              <SelectTrigger className="w-[180px]">
+              <SelectTrigger aria-label="Field type" className="w-[180px]">
                 <SelectValue placeholder="Field type" />
               </SelectTrigger>
               <SelectContent>
@@ -165,7 +165,7 @@ export default function FieldPlacementCanvas<TField extends FieldPlacementField>
             <div className="space-y-1">
               <Label>Role</Label>
               <Select value={roleName} onValueChange={setRoleName}>
-                <SelectTrigger className="w-[180px]">
+                <SelectTrigger aria-label="Role" className="w-[180px]">
                   <SelectValue placeholder="Role" />
                 </SelectTrigger>
                 <SelectContent>
@@ -185,6 +185,7 @@ export default function FieldPlacementCanvas<TField extends FieldPlacementField>
                 type="number"
                 min={1}
                 max={numPages}
+                aria-label="Page"
                 value={pageNumber}
                 onChange={(e) => jumpToPage(Number(e.target.value))}
                 className="w-[120px]"
@@ -282,7 +283,7 @@ export default function FieldPlacementCanvas<TField extends FieldPlacementField>
           </div>
         )}
         {loadError && (
-          <div className="mt-3 text-xs text-red-500">
+          <div className="mt-3 text-xs text-destructive">
             {loadError}
           </div>
         )}
@@ -298,7 +299,7 @@ export default function FieldPlacementCanvas<TField extends FieldPlacementField>
                   {formatFieldType(field.field_type)}
                   {field.role_name ? ` (${field.role_name})` : ''} on page {field.page_number}
                 </div>
-                <Button variant="ghost" size="sm" onClick={() => removeField(field.id)}>
+                <Button variant="ghost" size="sm" aria-label="Remove field" onClick={() => removeField(field.id)}>
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </div>

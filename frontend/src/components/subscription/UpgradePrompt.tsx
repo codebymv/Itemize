@@ -184,7 +184,7 @@ export function UpgradePrompt({
           <ul className="space-y-2 mb-6">
             {TIER_FEATURES[suggestedPlan].map((feature, index) => (
               <li key={index} className="flex items-center gap-2 text-sm">
-                <Check className="w-4 h-4 text-green-500 flex-shrink-0" />
+                <Check className="w-4 h-4 text-green-700 dark:text-green-300 flex-shrink-0" />
                 <span>{feature}</span>
               </li>
             ))}

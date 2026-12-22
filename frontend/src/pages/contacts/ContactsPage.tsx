@@ -252,7 +252,7 @@ function ContactListPage() {
   const headerQueryCount = headerFilterCount + Number(searchQuery.trim().length > 0);
   const headerFilters = (
     <Select value={statusFilter} onValueChange={setStatusFilter}>
-      <SelectTrigger className="h-11 w-[8.5rem] bg-muted/20">
+      <SelectTrigger aria-label="Filter by status" className="h-11 w-[8.5rem] bg-muted/20">
         <SelectValue placeholder="Status" />
       </SelectTrigger>
       <SelectContent>

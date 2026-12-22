@@ -312,7 +312,7 @@ export function InboxPage() {
             case 'sms':
                 return {
                     label: 'SMS',
-                    color: 'text-green-600 dark:text-green-400',
+                    color: 'text-green-700 dark:text-green-400',
                     bgColor: 'bg-green-100 dark:bg-green-900',
                 };
             case 'email':
@@ -666,14 +666,14 @@ export function InboxPage() {
                                                                 >
                                                                     <div
                                                                         className={`max-w-[70%] rounded-lg p-3 ${isOutbound
-                                                                            ? isSms ? 'bg-green-600 text-white' : 'bg-primary text-white'
+                                                                            ? isSms ? 'bg-green-700 text-white' : 'bg-primary text-white'
                                                                             : 'bg-muted'
                                                                             }`}
                                                                     >
                                                                         {isSms && !isOutbound && (
                                                                             <div className="flex items-center gap-1 mb-1">
                                                                                 <CommunicationChannelMark channel="sms" className="h-3 w-3" />
-                                                                                <span className="text-xs text-green-600 font-medium">SMS</span>
+                                                                                <span className="text-xs text-green-700 dark:text-green-300 font-medium">SMS</span>
                                                                             </div>
                                                                         )}
                                                                         <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
@@ -730,7 +730,7 @@ export function InboxPage() {
                                                 <CommunicationChannelMark channel="sms" className="h-3 w-3" />
                                                 <span>SMS Message</span>
                                             </div>
-                                            <span className={newMessage.length > 160 ? 'text-orange-500' : ''}>
+                                            <span className={newMessage.length > 160 ? 'text-orange-700 dark:text-orange-300' : ''}>
                                                 {newMessage.length}/160 {newMessage.length > 160 && `(${Math.ceil(newMessage.length / 153)} segments)`}
                                             </span>
                                         </div>

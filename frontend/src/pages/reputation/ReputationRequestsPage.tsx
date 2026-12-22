@@ -195,7 +195,7 @@ export function ReputationRequestsPage() {
                   <article key={request.id} aria-busy={working ? 'true' : undefined} className="flex items-start gap-3 px-3 py-4 sm:px-4">
                     <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-full', visual.iconBackgroundClass)}><StatusIcon className={cn('h-5 w-5', visual.iconClass)} aria-hidden="true" /></div>
                     <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2"><h3 className="min-w-0 truncate font-medium">{contactName(request)}</h3><Badge className={cn('text-xs', visual.badgeClass)}>{visual.label}</Badge></div>
+                      <div className="flex flex-wrap items-center gap-2"><h2 className="min-w-0 truncate font-medium">{contactName(request)}</h2><Badge className={cn('text-xs', visual.badgeClass)}>{visual.label}</Badge></div>
                       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                         <span className="inline-flex items-center gap-1"><ChannelIcon className="h-3.5 w-3.5" />{channelLabel(request.channel)}</span>
                         {request.contact_email ? <span className="truncate">{request.contact_email}</span> : null}

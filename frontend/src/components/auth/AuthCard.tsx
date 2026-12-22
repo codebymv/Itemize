@@ -9,8 +9,8 @@ import { cn } from '@/lib/utils';
 
 const TONES = {
   brand: 'bg-blue-600/10 text-blue-600 dark:text-blue-400',
-  success: 'bg-emerald-600/10 text-emerald-600 dark:text-emerald-400',
-  danger: 'bg-red-600/10 text-red-600 dark:text-red-400',
+  success: 'bg-emerald-600/10 text-emerald-700 dark:text-emerald-400',
+  danger: 'bg-red-600/10 text-destructive',
 } as const;
 
 interface AuthCardProps {
@@ -32,10 +32,10 @@ interface AuthCardProps {
 /** The one screen shell for signing in, joining, resetting a password and confirming an email. */
 export function AuthCard({ title, description, icon: Icon, tone = 'brand', busy = false, notice, headerNote, children }: AuthCardProps) {
   return (
-    <div className="relative flex min-h-[100svh] items-center justify-center overflow-hidden bg-background px-4 py-6">
+    <main className="relative flex min-h-[100svh] items-center justify-center overflow-hidden bg-background px-4 py-6">
       <BackgroundClouds className="opacity-[0.15] dark:opacity-10" cloudCount={8} />
       <Card className="relative z-10 w-full max-w-md overflow-hidden">
-        <Link to="/home" className={cn('flex items-center justify-center py-4', BRAND_GRADIENT, BRAND_GRADIENT_HOVER)}>
+        <Link to="/home" className={cn('flex items-center justify-center py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white', BRAND_GRADIENT, BRAND_GRADIENT_HOVER)}>
           <img src="/textwhite.png" alt="Itemize" className="h-10 w-auto" />
         </Link>
         <CardHeader className="items-center text-center">
@@ -53,6 +53,6 @@ export function AuthCard({ title, description, icon: Icon, tone = 'brand', busy 
         </CardHeader>
         {children}
       </Card>
-    </div>
+    </main>
   );
 }

@@ -1,6 +1,7 @@
 import React, { FormEvent, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
+import { contrastTextFor } from '@/lib/cardAccent';
 import { FormFieldInput } from '@/components/forms/FormFieldInput';
 import { LoadingState } from '@/components/feedback/LoadingState';
 import { getPublicForm, PublicFormData, submitPublicForm } from '@/services/formsApi';
@@ -96,6 +97,8 @@ export default function PublicFormPage() {
         );
     }
 
+    const buttonColor = form.theme?.primaryColor || '#2563EB';
+
     return (
         <main className="min-h-screen bg-muted/20 px-4 py-10">
             <form
@@ -104,7 +107,7 @@ export default function PublicFormPage() {
             >
                 <div
                     className="h-2"
-                    style={{ backgroundColor: form.theme?.primaryColor || '#3B82F6' }}
+                    style={{ backgroundColor: buttonColor }}
                 />
                 <div className="space-y-6 p-6 sm:p-8">
                     <header>
@@ -138,8 +141,8 @@ export default function PublicFormPage() {
                         type="submit"
                         disabled={submitting}
                         aria-busy={submitting ? 'true' : undefined}
-                        className="w-full text-white hover:opacity-90"
-                        style={{ backgroundColor: form.theme?.primaryColor || '#3B82F6' }}
+                        className="w-full hover:opacity-90"
+                        style={{ backgroundColor: buttonColor, color: contrastTextFor(buttonColor) }}
                     >
                         {submitting && <Loader2 aria-hidden="true" className="animate-spin" />}
                         {form.submit_button_text || 'Submit'}

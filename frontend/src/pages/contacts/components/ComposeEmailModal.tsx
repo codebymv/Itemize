@@ -236,9 +236,9 @@ export function ComposeEmailModal({
                         ) : (
                             <div className="space-y-4">
                                 <div className="space-y-2">
-                                    <Label>Select Template</Label>
+                                    <Label htmlFor="compose-email-template">Select Template</Label>
                                     <Select value={selectedTemplateId} onValueChange={setSelectedTemplateId}>
-                                        <SelectTrigger>
+                                        <SelectTrigger id="compose-email-template">
                                             <SelectValue placeholder="Choose a template..." />
                                         </SelectTrigger>
                                         <SelectContent>

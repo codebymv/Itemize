@@ -487,7 +487,7 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
     };
     const statusFilter = (compact = false) => (
         <Select value={activeTab} onValueChange={setActiveTab}>
-            <SelectTrigger className={compact ? 'h-11 w-full' : 'h-11 w-[8.5rem] bg-muted/20'}>
+            <SelectTrigger aria-label="Filter by status" className={compact ? 'h-11 w-full' : 'h-11 w-[8.5rem] bg-muted/20'}>
                 <SelectValue placeholder="Status" />
             </SelectTrigger>
             <SelectContent>
@@ -697,7 +697,7 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                                                     <>
                                                         <p className="font-semibold text-sm @[40rem]:text-base">{formatCurrency(invoice.total, invoice.currency)}</p>
                                                         {invoice.amount_paid > 0 && (
-                                                            <p className="text-xs font-medium text-green-600 dark:text-green-400">
+                                                            <p className="text-xs font-medium text-green-700 dark:text-green-400">
                                                                 -{formatCurrency(invoice.amount_paid, invoice.currency)}
                                                             </p>
                                                         )}
@@ -817,12 +817,12 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                                                 footer={(
                                                     <>
                                                         {effectiveStatus === 'overdue' && daysLate > 0 && (
-                                                            <span className="font-medium text-red-600 dark:text-red-400">
+                                                            <span className="font-medium text-destructive">
                                                                 {daysLate}d overdue
                                                             </span>
                                                         )}
                                                         {paidAgeLabel && (
-                                                            <span className="font-medium text-green-600 dark:text-green-400">
+                                                            <span className="font-medium text-green-700 dark:text-green-400">
                                                                 {paidAgeLabel}
                                                             </span>
                                                         )}

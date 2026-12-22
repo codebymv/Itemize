@@ -791,7 +791,7 @@ export default function SignatureEditorPage() {
                   <span>Sent {formatDateTime(document.sent_at)}</span>
                 )}
                 {document?.completed_at && (
-                  <span className="text-green-600 dark:text-green-400">
+                  <span className="text-green-700 dark:text-green-400">
                     Completed {formatDateTime(document.completed_at)}
                   </span>
                 )}
@@ -1013,7 +1013,7 @@ function DraftDocumentEditor({
                     setRoutingMode(value as "parallel" | "sequential")
                   }
                 >
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Signing order">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -1172,7 +1172,7 @@ function DraftDocumentEditor({
                     className={cn(
                       "flex h-5 w-5 items-center justify-center rounded-full",
                       item.complete
-                        ? "bg-green-100 text-green-600 dark:bg-green-900 dark:text-green-400"
+                        ? "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-400"
                         : "bg-muted text-muted-foreground",
                     )}
                   >
@@ -1394,7 +1394,7 @@ function ReadOnlyDocumentDetail({
                             {visual.label}
                           </Badge>
                           {recipient.decline_reason && (
-                            <p className="mt-1 max-w-xs text-xs text-red-600 dark:text-red-400">
+                            <p className="mt-1 max-w-xs text-xs text-destructive">
                               {recipient.decline_reason}
                             </p>
                           )}
@@ -1473,7 +1473,7 @@ function Detail({
       <p
         className={cn(
           "mt-1 break-words font-medium",
-          success && "text-green-600 dark:text-green-400",
+          success && "text-green-700 dark:text-green-400",
         )}
       >
         {value}

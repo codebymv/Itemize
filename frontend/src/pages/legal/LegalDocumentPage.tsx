@@ -74,7 +74,7 @@ function LegalDocumentPage({ kind }: { kind: LegalKind }) {
 
   return (
     <div className="bg-background text-foreground">
-      <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+      <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
         <p className="text-sm text-muted-foreground">Last updated: {updated}</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight">{title}</h1>
         <p className="mt-4 text-muted-foreground">
@@ -92,16 +92,16 @@ function LegalDocumentPage({ kind }: { kind: LegalKind }) {
         </div>
         <p className="mt-10 text-sm text-muted-foreground">
           {location.pathname === '/legal/terms' ? (
-            <Link className="text-blue-600 underline dark:text-blue-400" to="/legal/privacy">
+            <Link className="text-blue-600 underline dark:text-blue-300" to="/legal/privacy">
               Privacy Policy
             </Link>
           ) : (
-            <Link className="text-blue-600 underline dark:text-blue-400" to="/legal/terms">
+            <Link className="text-blue-600 underline dark:text-blue-300" to="/legal/terms">
               Terms of Service
             </Link>
           )}
         </p>
-      </main>
+      </div>
     </div>
   );
 }

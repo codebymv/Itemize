@@ -226,7 +226,7 @@ export function CreateContactModal({
                   <FormItem className="space-y-2">
                     <FormLabel htmlFor="status">Status</FormLabel>
                     <Select onValueChange={field.onChange} defaultValue={field.value}>
-                      <SelectTrigger>
+                      <SelectTrigger id="status">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -245,7 +245,7 @@ export function CreateContactModal({
                   <FormItem className="space-y-2">
                     <FormLabel htmlFor="source">Source</FormLabel>
                     <Select onValueChange={field.onChange} defaultValue={field.value}>
-                      <SelectTrigger>
+                      <SelectTrigger id="source">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>

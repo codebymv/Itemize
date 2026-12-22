@@ -75,7 +75,7 @@ export default function PublicReviewPage() {
     return (
       <BrandedPublicPage>
         <BrandedPublicContainer className="grid min-h-[calc(100vh-4rem)] place-items-center">
-          <BrandedPublicCard className="w-full max-w-lg" contentClassName="p-8 text-center"><CheckCircle2 className="mx-auto h-10 w-10 text-green-600" /><h1 className="mt-4 text-2xl font-semibold">Thank you</h1><p className="mt-2 text-muted-foreground">Your feedback has been received.</p></BrandedPublicCard>
+          <BrandedPublicCard className="w-full max-w-lg" contentClassName="p-8 text-center"><CheckCircle2 className="mx-auto h-10 w-10 text-green-700 dark:text-green-300" /><h1 className="mt-4 text-2xl font-semibold">Thank you</h1><p className="mt-2 text-muted-foreground">Your feedback has been received.</p></BrandedPublicCard>
         </BrandedPublicContainer>
       </BrandedPublicPage>
     );

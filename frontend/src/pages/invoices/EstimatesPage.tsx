@@ -176,7 +176,7 @@ function WorkspaceEstimates({ organization }: { organization: ReturnType<typeof 
     const headerQueryCount = headerFilterCount + Number(searchQuery.trim().length > 0);
     const headerFilters = (
         <Select value={activeTab} onValueChange={setActiveTab}>
-            <SelectTrigger className="h-11 w-[8.5rem] bg-muted/20">
+            <SelectTrigger aria-label="Filter by status" className="h-11 w-[8.5rem] bg-muted/20">
                 <SelectValue placeholder="Status" />
             </SelectTrigger>
             <SelectContent>
@@ -389,27 +389,27 @@ function WorkspaceEstimates({ organization }: { organization: ReturnType<typeof 
                                                 footer={(
                                                     <>
                                                         {effectiveStatus === 'expired' && (
-                                                            <span className="font-medium text-red-600 dark:text-red-400">
+                                                            <span className="font-medium text-destructive">
                                                                 {daysLate}d expired
                                                             </span>
                                                         )}
                                                         {effectiveStatus === 'accepted' && estimate.accepted_at && (
-                                                            <span className="font-medium text-green-600 dark:text-green-400">
+                                                            <span className="font-medium text-green-700 dark:text-green-400">
                                                                 Accepted {getWholeDaysSince(estimate.accepted_at)}d ago
                                                             </span>
                                                         )}
                                                         {effectiveStatus === 'declined' && estimate.declined_at && (
-                                                            <span className="font-medium text-red-600 dark:text-red-400">
+                                                            <span className="font-medium text-destructive">
                                                                 Declined {getWholeDaysSince(estimate.declined_at)}d ago
                                                             </span>
                                                         )}
                                                         {effectiveStatus === 'sent' && estimate.viewed_at && (
-                                                            <span className="font-medium text-orange-600 dark:text-orange-400">
+                                                            <span className="font-medium text-orange-700 dark:text-orange-400">
                                                                 Viewed {getWholeDaysSince(estimate.viewed_at)}d ago
                                                             </span>
                                                         )}
                                                         {effectiveStatus === 'sent' && !estimate.viewed_at && estimate.sent_at && (
-                                                            <span className="font-medium text-orange-600 dark:text-orange-400">
+                                                            <span className="font-medium text-orange-700 dark:text-orange-400">
                                                                 Sent {getWholeDaysSince(estimate.sent_at)}d ago
                                                             </span>
                                                         )}

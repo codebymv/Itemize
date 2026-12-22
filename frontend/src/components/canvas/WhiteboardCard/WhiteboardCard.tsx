@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLaunch } from '@/contexts/launch-access';
 import { CardAccentProvider, contrastTextFor, defaultCardAccent } from '@/lib/cardAccent';
-import { CardHeader, CardTitle } from "@/components/ui/card";
+import { CardHeader } from "@/components/ui/card";
+import { CanvasCardTitle } from "@/components/canvas/CanvasCardTitle";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -158,6 +159,7 @@ const WhiteboardCard: React.FC<WhiteboardCardProps> = ({
                 <Button
                   size="iconCompact"
                   variant="ghost"
+                  aria-label="Save title"
                   onClick={handleEditTitle}
                 >
                   <Check className="h-4 w-4" />
@@ -165,6 +167,7 @@ const WhiteboardCard: React.FC<WhiteboardCardProps> = ({
                 <Button
                   size="iconCompact"
                   variant="ghost"
+                  aria-label="Cancel rename"
                   onClick={() => setIsEditing(false)}
                 >
                   <X className="h-4 w-4" />
@@ -213,13 +216,7 @@ const WhiteboardCard: React.FC<WhiteboardCardProps> = ({
                     </Button>
                   </ColorPicker>
                   <Palette className="h-4 w-4" style={{ color: 'var(--whiteboard-color)' }} />
-                  <CardTitle 
-                    data-whiteboard-title
-                    className="text-lg font-medium cursor-pointer"
-                    onClick={() => setIsEditing(true)}
-                  >
-                    {whiteboardTitle}
-                  </CardTitle>
+                  <CanvasCardTitle data-whiteboard-title title={whiteboardTitle} onRename={() => setIsEditing(true)} />
                 </div>
                 <div className="flex">
                   <CollapsibleTrigger asChild>

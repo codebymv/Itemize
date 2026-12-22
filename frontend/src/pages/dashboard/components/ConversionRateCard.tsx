@@ -10,7 +10,7 @@ export function ConversionRateCard({
     numerator, 
     denominator, 
     icon: Icon, 
-    color = 'text-green-600',
+    color = 'text-green-700 dark:text-green-300',
     isLoading 
 }: { 
     title: string;

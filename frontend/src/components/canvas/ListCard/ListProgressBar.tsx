@@ -16,10 +16,11 @@ export const ListProgressBar: React.FC<ListProgressBarProps> = ({
     <div className="px-6 py-2">
       <Progress
         value={progress}
+        aria-label="Items completed"
         className="h-2 mb-1"
         indicatorStyle={{ backgroundColor: 'var(--list-color)' }}
       />
-      <div className="text-xs text-gray-500 dark:text-white">
+      <div className="text-xs text-muted-foreground">
         {completedItems} of {totalItems} completed
       </div>
     </div>

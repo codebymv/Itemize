@@ -55,7 +55,7 @@ export function PipelineDealAgeCard({ dealAge, isLoading }: { dealAge?: Pipeline
             {dealAge.summary && (
                 <div className="mt-4 pt-4 border-t grid grid-cols-2 gap-4 text-center">
                     <div>
-                        <div className="text-lg font-bold text-green-600">{dealAge.summary.averageDaysToWin}</div>
+                        <div className="text-lg font-bold text-green-700 dark:text-green-300">{dealAge.summary.averageDaysToWin}</div>
                         <div className="text-xs text-muted-foreground">Avg days to win</div>
                     </div>
                     <div>

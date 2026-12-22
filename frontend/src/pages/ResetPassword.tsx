@@ -82,7 +82,7 @@ export default function ResetPassword() {
 
   const backToLogin = (
     <CardFooter className="justify-center">
-      <Link to="/login" className="flex items-center gap-2 text-sm text-muted-foreground hover:underline">
+      <Link to="/login" className="flex min-h-6 items-center gap-2 text-sm text-muted-foreground hover:underline">
         <ArrowLeft className="h-4 w-4" />
         Back to login
       </Link>

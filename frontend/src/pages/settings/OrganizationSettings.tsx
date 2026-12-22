@@ -998,7 +998,7 @@ export function OrganizationSettings({
                                     aria-label={`Transfer ownership to ${member.email}`}
                                     disabled={memberActionId === member.id}
                                   >
-                                    <Crown className="h-4 w-4 text-amber-600" />
+                                    <Crown className="h-4 w-4 text-amber-700 dark:text-amber-300" />
                                   </Button>
                                 </AlertDialogTrigger>
                                 <AlertDialogContent>

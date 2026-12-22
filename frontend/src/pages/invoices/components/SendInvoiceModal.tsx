@@ -170,9 +170,10 @@ export function SendInvoiceModal({
                                     value={newCc}
                                     onChange={(e) => setNewCc(e.target.value)}
                                     placeholder="Add CC email"
+                                    aria-label="Add CC email"
                                     onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addCcEmail())}
                                 />
-                                <Button type="button" variant="outline" size="icon" onClick={addCcEmail}>
+                                <Button type="button" variant="outline" size="icon" aria-label="Add CC" onClick={addCcEmail}>
                                     <Plus className="h-4 w-4" />
                                 </Button>
                             </div>
@@ -185,7 +186,8 @@ export function SendInvoiceModal({
                                                 type="button"
                                                 variant="ghost"
                                                 size="icon"
-                                                className="h-4 w-4 ml-1 hover:bg-transparent"
+                                                className="ml-1 h-6 w-6 hover:bg-transparent"
+                                                aria-label={`Remove ${email}`}
                                                 onClick={() => removeCcEmail(email)}
                                             >
                                                 <X className="h-3 w-3" />

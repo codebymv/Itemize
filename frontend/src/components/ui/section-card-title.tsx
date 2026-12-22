@@ -6,7 +6,7 @@ export function SectionCardTitle({
   icon: Icon,
   children,
   className,
-  as: Heading = 'h3',
+  as: Heading = 'h2',
   ...props
 }: {
   icon: LucideIcon;

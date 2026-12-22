@@ -124,7 +124,7 @@ export function SignaturesPage() {
 
   const statusSelect = (compact = false) => (
     <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as DocumentStatusFilter)}>
-      <SelectTrigger className={compact ? 'h-11 w-full' : 'h-11 w-[10rem] bg-muted/20'}>
+      <SelectTrigger aria-label="Filter by status" className={compact ? 'h-11 w-full' : 'h-11 w-[10rem] bg-muted/20'}>
         <SelectValue placeholder="Status" />
       </SelectTrigger>
       <SelectContent>
@@ -497,7 +497,7 @@ export function SignaturesPage() {
                               <span className="text-xs text-muted-foreground">Sent {new Date(doc.sent_at).toLocaleDateString()}</span>
                             )}
                             {doc.completed_at && (
-                              <span className="text-xs text-green-600 dark:text-green-400">Completed {new Date(doc.completed_at).toLocaleDateString()}</span>
+                              <span className="text-xs text-green-700 dark:text-green-400">Completed {new Date(doc.completed_at).toLocaleDateString()}</span>
                             )}
                           </div>
 

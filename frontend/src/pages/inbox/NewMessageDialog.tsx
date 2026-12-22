@@ -152,10 +152,10 @@ export function NewMessageDialog({
 
           <Tabs value={channel} onValueChange={value => setChannel(value as Channel)}>
             <TabsList className="grid h-11 w-full grid-cols-2">
-              <TabsTrigger value="email" disabled={Boolean(selectedContact) && !canEmail} className="gap-2">
+              <TabsTrigger value="email" aria-controls={undefined} disabled={Boolean(selectedContact) && !canEmail} className="gap-2">
                 <Mail className="h-4 w-4" />Email
               </TabsTrigger>
-              <TabsTrigger value="sms" disabled={Boolean(selectedContact) && !canSms} className="gap-2">
+              <TabsTrigger value="sms" aria-controls={undefined} disabled={Boolean(selectedContact) && !canSms} className="gap-2">
                 <MessageSquareText className="h-4 w-4" />SMS
               </TabsTrigger>
             </TabsList>
@@ -178,7 +178,7 @@ export function NewMessageDialog({
             <div className="flex items-center justify-between gap-3">
               <Label htmlFor="new-message-body">Message</Label>
               {channel === 'sms' ? (
-                <span className={cn('text-xs text-muted-foreground', message.length > 160 && 'text-orange-600 dark:text-orange-400')}>
+                <span className={cn('text-xs text-muted-foreground', message.length > 160 && 'text-orange-700 dark:text-orange-400')}>
                   {message.length}/160{message.length > 160 ? ` · ${Math.ceil(message.length / 153)} segments` : ''}
                 </span>
               ) : null}

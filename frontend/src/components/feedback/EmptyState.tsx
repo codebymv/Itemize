@@ -15,6 +15,8 @@ interface EmptyStateProps {
   className?: string;
   size?: 'default' | 'compact';
   kind?: EmptyStateKind;
+  /** Set to 1 when this state is the whole page, 2 when it stands in for a section. */
+  headingLevel?: 1 | 2 | 3;
 }
 
 export const EmptyState = memo(({
@@ -27,7 +29,9 @@ export const EmptyState = memo(({
   className,
   size = 'default',
   kind = 'collection',
+  headingLevel = 3,
 }: EmptyStateProps) => {
+  const Heading = `h${headingLevel}` as const;
   const compact = size === 'compact' || kind === 'inline';
   const isResultsState = kind === 'results';
 
@@ -54,7 +58,7 @@ export const EmptyState = memo(({
           />
         </div>
       ) : null}
-      <h3 className={cn('font-medium', compact ? 'text-sm' : 'text-lg')}>{title}</h3>
+      <Heading className={cn('font-medium', compact ? 'text-sm' : 'text-lg')}>{title}</Heading>
       {description ? (
         <p className={cn('mx-auto mt-2 max-w-md text-sm leading-5 text-muted-foreground', compact && 'mt-1')}>
           {description}

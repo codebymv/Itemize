@@ -123,6 +123,7 @@ export const BusinessProfileCard: React.FC<BusinessProfileCardProps> = ({
                     variant="ghost" 
                     size="iconToolbar" 
                     onClick={() => onEditBusiness(business)}
+                    aria-label={`Edit ${business.name}`}
                     className="sm:h-10 sm:w-10"
                   >
                     <Edit className="h-4 w-4" />
@@ -131,6 +132,7 @@ export const BusinessProfileCard: React.FC<BusinessProfileCardProps> = ({
                     variant="destructiveGhost"
                     size="iconToolbar"
                     onClick={() => onDeleteBusiness(business)}
+                    aria-label={`Delete ${business.name}`}
                     className="sm:h-10 sm:w-10"
                   >
                     <Trash2 className="h-4 w-4" />

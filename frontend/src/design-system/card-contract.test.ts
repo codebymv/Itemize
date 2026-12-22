@@ -13,14 +13,8 @@ const files = (function walk(dir: string): string[] {
 })(SRC)
 const using = (pattern: RegExp) => files.filter(path => pattern.test(read(path))).sort()
 
-// Canvas cards are resizable objects on a board, so they own their title and padding.
-const CANVAS_CARDS = [
-  'components/canvas/ListCard/ListCardHeader.tsx',
-  'components/canvas/NoteCard/NoteCard.tsx',
-  'components/canvas/VaultCard/VaultCard.tsx',
-  'components/canvas/WhiteboardCard/WhiteboardCard.tsx',
-  'components/canvas/WireframeCard/WireframeCard.tsx',
-]
+// Canvas cards are resizable objects on a board, so their one shared title sets its own size.
+const CANVAS_CARDS = ['components/canvas/CanvasCardTitle.tsx']
 
 describe('card contract', () => {
   it('sizes titles by name', () => {

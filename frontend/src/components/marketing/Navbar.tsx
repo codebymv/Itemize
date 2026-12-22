@@ -19,7 +19,7 @@ import { LogIn, LogOut, User, Sun, Moon, Monitor, Sparkles, Palette, Settings, B
 import { useSubscriptionState } from '@/contexts/SubscriptionContext';
 import { PLAN_METADATA, type Plan } from '@/lib/subscription';
 import { useToast } from '@/hooks/use-toast';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Collapsible,
   CollapsibleContent,
@@ -88,14 +88,7 @@ const Navbar: React.FC = () => {
     }
   };
 
-  const handleNavigate = (path: string) => {
-    // For logo clicks, direct to appropriate home page based on auth status
-    if (path === '/') {
-      navigate(currentUser ? '/dashboard' : '/home');
-    } else {
-      navigate(path);
-    }
-  };
+  const handleNavigate = (path: string) => navigate(path);
 
   const isOnAdminRoute = location.pathname.startsWith('/admin');
   const [adminOpen, setAdminOpen] = React.useState(isOnAdminRoute);
@@ -105,24 +98,19 @@ const Navbar: React.FC = () => {
   }, [isOnAdminRoute]);
 
   return (
-    <nav className="border-b border-border bg-background backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <nav aria-label="Site" className="border-b border-border bg-background backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className={PUBLIC_SHELL_WIDTH}>
         <div className="flex justify-between items-center h-16">
           {/* Logo/Brand */}
           <div className="flex items-center">
-            <img
-              src="/cover.png"
-              alt="Itemize"
-              className="h-16 w-auto cursor-pointer dark:hidden"
-              onClick={() => handleNavigate('/')}
-            />
-            <img
-              src="/cover_whitetext.png"
-              alt=""
-              aria-hidden="true"
-              className="hidden h-16 w-auto cursor-pointer dark:block"
-              onClick={() => handleNavigate('/')}
-            />
+            <Link
+              to={currentUser ? '/dashboard' : '/home'}
+              aria-label="Itemize home"
+              className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <img src="/cover.png" alt="" className="h-16 w-auto dark:hidden" />
+              <img src="/cover_whitetext.png" alt="" className="hidden h-16 w-auto dark:block" />
+            </Link>
           </div>
 
           <div className="flex items-center md:space-x-4">
@@ -206,7 +194,7 @@ const Navbar: React.FC = () => {
                   {/* Theme Section */}
                   <div className="px-2 py-2">
                     <div className="flex items-center mb-2">
-                      <Settings className="mr-2 h-4 w-4 text-blue-600" />
+                      <Settings className="mr-2 h-4 w-4 text-blue-600 dark:text-blue-400" />
                       <span className="text-sm font-medium">Theme</span>
                     </div>
                     <div className="grid grid-cols-3 gap-2 ml-6">
@@ -254,7 +242,7 @@ const Navbar: React.FC = () => {
                   <div className="px-2 py-2">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center">
-                        <Sparkles className="mr-2 h-4 w-4 text-blue-600" />
+                        <Sparkles className="mr-2 h-4 w-4 text-blue-600 dark:text-blue-400" />
                         <Label htmlFor="ai-suggest-toggle" className="text-sm font-medium">
                           AI Enhancements
                         </Label>
@@ -271,19 +259,19 @@ const Navbar: React.FC = () => {
                   </>
                   )}
                   <DropdownMenuItem onClick={() => handleNavigate('/help')}>
-                    <Book className="mr-2 h-4 w-4 text-blue-600" />
+                    <Book className="mr-2 h-4 w-4 text-blue-600 dark:text-blue-400" />
                     <span className="flex-1">Help</span>
                   </DropdownMenuItem>
 
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={() => handleNavigate('/status')}>
-                    <Activity className="mr-2 h-4 w-4 text-blue-600" />
+                    <Activity className="mr-2 h-4 w-4 text-blue-600 dark:text-blue-400" />
                     <span className="flex-1">Status</span>
                   </DropdownMenuItem>
 
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleLogout}>
-                    <LogOut className="mr-2 h-4 w-4 text-red-600" />
+                    <LogOut className="mr-2 h-4 w-4 text-destructive" />
                     <span className="flex-1">Log out</span>
                   </DropdownMenuItem>
                 </DropdownMenuContent>

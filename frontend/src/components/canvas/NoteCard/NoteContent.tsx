@@ -320,7 +320,7 @@ export const NoteContent: React.FC<NoteContentProps> = ({
           >
             <span className="text-transparent">{editContent}</span>
             <span 
-              className="text-gray-400"
+              className="text-muted-foreground"
               title="Press Tab or Right Arrow to accept, Ctrl+Space for more suggestions"
             >
               {currentAutocomplete}
@@ -334,7 +334,7 @@ export const NoteContent: React.FC<NoteContentProps> = ({
             {isAutoSaving && (
               <div className="flex items-center gap-1">
                 <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" title="Autosaving..."></div>
-                <span className="text-xs text-green-600" title="Autosaving...">💾</span>
+                <span className="text-xs text-green-700 dark:text-green-300" title="Autosaving...">💾</span>
               </div>
             )}
             {!isAutoSaving && hasUnsavedChanges && (
@@ -344,7 +344,7 @@ export const NoteContent: React.FC<NoteContentProps> = ({
               <Sparkles size={14} className="sparkles-icon animate-pulse" style={{ color: "var(--note-color)" }} />
             )}
             {aiEnabled && error && (
-              <span className="text-xs text-red-500" title={error}>⚠</span>
+              <span className="text-xs text-destructive" title={error}>⚠</span>
             )}
           </div>
         )}
@@ -362,7 +362,7 @@ export const NoteContent: React.FC<NoteContentProps> = ({
         >
           <div className="flex items-center justify-between">
             <div 
-              className="text-gray-500 truncate text-xs md:text-xs" 
+              className="text-muted-foreground truncate text-xs md:text-xs" 
               style={{ 
                 fontSize: 'inherit'
               }}

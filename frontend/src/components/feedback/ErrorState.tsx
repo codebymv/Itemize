@@ -15,6 +15,8 @@ interface ErrorStateProps {
   action?: ReactNode;
   className?: string;
   kind?: ErrorStateKind;
+  /** Set to 1 when this state is the whole page, 2 when it stands in for a section. */
+  headingLevel?: 1 | 2 | 3;
 }
 
 export const ErrorState = memo(({
@@ -27,7 +29,9 @@ export const ErrorState = memo(({
   action,
   className,
   kind = 'section',
+  headingLevel = 3,
 }: ErrorStateProps) => {
+  const Heading = `h${headingLevel}` as const;
   const compact = kind === 'inline';
   const actionHandler = onRetry ?? onAction;
 
@@ -52,7 +56,7 @@ export const ErrorState = memo(({
           className={cn('text-destructive', compact ? 'h-4 w-4' : 'h-6 w-6')}
         />
       </div>
-      <h3 className={cn('font-medium', compact ? 'text-sm' : 'text-lg')}>{title}</h3>
+      <Heading className={cn('font-medium', compact ? 'text-sm' : 'text-lg')}>{title}</Heading>
       {description ? (
         <p className={cn('mx-auto mt-2 max-w-md text-sm leading-5 text-muted-foreground', compact && 'mt-1')}>
           {description}

@@ -34,7 +34,7 @@ describe('PublicInvoicePaymentPage', () => {
     expect(screen.getByText('$125.00')).toBeInTheDocument();
     expect(screen.getByText(/Itemize Studio has been notified/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Itemize home' })).toBeInTheDocument();
-    expect(container.querySelector('main')).toHaveClass('bg-background', 'text-foreground');
+    expect(container.querySelector('main')?.parentElement).toHaveClass('bg-background', 'text-foreground');
     expect(api.getPublicInvoicePaymentResult).toHaveBeenCalledWith('cs_test_Receipt123');
   });
 

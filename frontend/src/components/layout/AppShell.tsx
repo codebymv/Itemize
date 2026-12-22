@@ -172,11 +172,12 @@ function AppShellContent({ children, notice }: AppShellProps) {
     return (
         <SearchContext.Provider value={{ searchOpen, setSearchOpen }}>
             <SidebarProvider defaultOpen={true}>
+                {/* First in the page, so one key press gets past the sidebar. */}
+                <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground">
+                    Skip to main content
+                </a>
                 <AppSidebar />
                 <SidebarInset className="h-dvh min-h-0 min-w-0 overflow-x-clip">
-                    <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-[100] focus:px-4 focus:py-2 focus:bg-primary focus:text-primary-foreground focus:rounded-md">
-                        Skip to main content
-                    </a>
                     {/* Global chrome and page identity remain separate on narrow screens. */}
                 <header className="sticky top-0 z-50 w-full min-w-0 shrink-0 border-b border-sidebar-border bg-sidebar">
                   <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] md:flex md:h-14 md:items-center md:px-4">
@@ -352,7 +353,7 @@ function AppShellContent({ children, notice }: AppShellProps) {
                                     
                                     <DropdownMenuSeparator />
                                     <DropdownMenuItem onClick={handleLogout}>
-                                        <LogOut className="mr-2 h-4 w-4 text-red-600" />
+                                        <LogOut className="mr-2 h-4 w-4 text-destructive" />
                                         <span className="flex-1">Log out</span>
                                     </DropdownMenuItem>
                                 </DropdownMenuContent>

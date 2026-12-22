@@ -263,7 +263,7 @@ export function BillingPanel() {
 
                         {/* Trial End Info */}
                         {isTrial && status.trial_ends_at && (
-                            <p className="text-sm text-amber-600">
+                            <p className="text-sm text-amber-700 dark:text-amber-300">
                                 Trial ends on {new Date(status.trial_ends_at).toLocaleDateString()}
                             </p>
                         )}
@@ -412,7 +412,7 @@ function UsageRow({ icon: Icon, label, used, limit }: UsageRowProps) {
                     <Icon className="h-4 w-4" />
                     {label}
                 </span>
-                <span className={isExceeded ? 'text-red-600 font-medium' : isApproaching ? 'text-amber-600' : ''}>
+                <span className={isExceeded ? 'text-destructive font-medium' : isApproaching ? 'text-amber-700 dark:text-amber-300' : ''}>
                     {used.toLocaleString()} / {isUnlimited ? '∞' : limit.toLocaleString()}
                 </span>
             </div>
@@ -449,7 +449,7 @@ function ResourceCount({ icon: Icon, label, count, limit }: ResourceCountProps) 
     return (
         <div className="text-center p-3 bg-gray-50 dark:bg-slate-800 rounded-lg">
             <Icon className="h-5 w-5 mx-auto mb-1 text-muted-foreground" />
-            <div className={`text-lg font-semibold ${isApproaching ? 'text-amber-600' : ''}`}>
+            <div className={`text-lg font-semibold ${isApproaching ? 'text-amber-700 dark:text-amber-300' : ''}`}>
                 {count.toLocaleString()}
                 {!isUnlimited && (
                     <span className="text-sm font-normal text-muted-foreground">

@@ -47,13 +47,13 @@ const urgencyStyles = {
   warning: {
     container: 'bg-amber-50 dark:bg-amber-950 border-amber-200 dark:border-amber-800',
     text: 'text-amber-800 dark:text-amber-300',
-    icon: 'text-amber-600 dark:text-amber-400',
+    icon: 'text-amber-700 dark:text-amber-400',
     button: 'border-amber-600 text-amber-700 hover:bg-amber-100 dark:border-amber-400 dark:text-amber-300 dark:hover:bg-amber-900',
   },
   urgent: {
     container: 'bg-red-50 dark:bg-red-950 border-red-200 dark:border-red-800',
     text: 'text-red-800 dark:text-red-300',
-    icon: 'text-red-600 dark:text-red-400',
+    icon: 'text-destructive',
     button: 'bg-white hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700 border-red-600 text-red-700 dark:border-red-400 dark:text-red-300',
   },
 };

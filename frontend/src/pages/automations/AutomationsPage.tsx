@@ -255,7 +255,7 @@ export function AutomationsPage() {
 
   const triggerSelect = (compact = false) => (
     <Select value={triggerFilter} onValueChange={setTriggerFilter}>
-      <SelectTrigger className={compact ? 'h-11 w-full' : 'h-11 w-[160px] bg-muted/20'}>
+      <SelectTrigger aria-label="Filter by trigger" className={compact ? 'h-11 w-full' : 'h-11 w-[160px] bg-muted/20'}>
         <SelectValue placeholder="Trigger" />
       </SelectTrigger>
       <SelectContent>
@@ -269,7 +269,7 @@ export function AutomationsPage() {
 
   const statusSelect = (compact = false) => (
     <Select value={statusFilter} onValueChange={setStatusFilter}>
-      <SelectTrigger className={compact ? 'h-11 w-full' : 'h-11 w-[130px] bg-muted/20'}>
+      <SelectTrigger aria-label="Filter by status" className={compact ? 'h-11 w-full' : 'h-11 w-[130px] bg-muted/20'}>
         <SelectValue placeholder="Status" />
       </SelectTrigger>
       <SelectContent>

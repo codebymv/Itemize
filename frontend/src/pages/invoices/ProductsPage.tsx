@@ -341,7 +341,7 @@ export function ProductsPage() {
     };
     const statusSelect = (compact = false) => (
         <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as ProductStatusFilter)}>
-            <SelectTrigger className={compact ? 'h-11 w-full' : 'h-11 w-[8.5rem] bg-muted/20'}>
+            <SelectTrigger aria-label="Filter by status" className={compact ? 'h-11 w-full' : 'h-11 w-[8.5rem] bg-muted/20'}>
                 <SelectValue placeholder="Status" />
             </SelectTrigger>
             <SelectContent>
@@ -353,7 +353,7 @@ export function ProductsPage() {
     );
     const typeSelect = (compact = false) => (
         <Select value={typeFilter} onValueChange={(value) => setTypeFilter(value as ProductTypeFilter)}>
-            <SelectTrigger className={compact ? 'h-11 w-full' : 'h-11 w-[8.5rem] bg-muted/20'}>
+            <SelectTrigger aria-label="Filter by type" className={compact ? 'h-11 w-full' : 'h-11 w-[8.5rem] bg-muted/20'}>
                 <SelectValue placeholder="Type" />
             </SelectTrigger>
             <SelectContent>
@@ -504,7 +504,7 @@ export function ProductsPage() {
                                             </div>
                                             <button
                                                 type="button"
-                                                className="truncate text-left text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 @[40rem]:text-base"
+                                                className="min-h-6 truncate text-left text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 @[40rem]:text-base"
                                                 onClick={() => openEditDialog(product)}
                                             >
                                                 {product.name}
@@ -524,7 +524,7 @@ export function ProductsPage() {
                                                 {product.taxable && product.tax_rate > 0 && (
                                                     <>
                                                         <p className="text-xs text-muted-foreground">+{product.tax_rate}% tax</p>
-                                                        <p className="text-xs font-semibold text-green-600 dark:text-green-400">
+                                                        <p className="text-xs font-semibold text-green-700 dark:text-green-400">
                                                             Total {formatCurrency(getProductTaxInclusiveTotal(product), product.currency)}
                                                         </p>
                                                     </>
@@ -570,7 +570,7 @@ export function ProductsPage() {
                                             {product.taxable && product.tax_rate > 0 && (
                                                 <>
                                                     <span>+{product.tax_rate}% tax</span>
-                                                    <span className="font-semibold text-green-600 dark:text-green-400">
+                                                    <span className="font-semibold text-green-700 dark:text-green-400">
                                                         Total {formatCurrency(getProductTaxInclusiveTotal(product), product.currency)}
                                                     </span>
                                                 </>
@@ -638,12 +638,12 @@ export function ProductsPage() {
                                 />
                             </div>
                             <div className="space-y-2">
-                                <Label>Type</Label>
+                                <Label htmlFor="product-type">Type</Label>
                                 <Select
                                     value={formData.product_type}
                                     onValueChange={(v) => setFormData({ ...formData, product_type: v as 'one_time' | 'recurring' })}
                                 >
-                                    <SelectTrigger>
+                                    <SelectTrigger id="product-type">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -664,7 +664,7 @@ export function ProductsPage() {
                                         }
                                     }}
                                 >
-                                    <SelectTrigger>
+                                    <SelectTrigger aria-label="Billing period">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>

@@ -143,7 +143,7 @@ function LoginForm() {
               </Label>
               <Link 
                 to="/forgot-password" 
-                className="text-sm text-blue-600 underline hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
+                className="inline-flex min-h-6 items-center text-sm text-blue-600 underline hover:text-blue-700 dark:text-blue-300 dark:hover:text-blue-200"
               >
                 Forgot password?
               </Link>
@@ -224,7 +224,7 @@ function LoginForm() {
 
           <p className="text-sm text-center text-muted-foreground">
             Don't have an account?{' '}
-            <Link to="/register" className="text-blue-600 underline hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300">
+            <Link to="/register" className="text-blue-600 underline hover:text-blue-700 dark:text-blue-300 dark:hover:text-blue-200">
               Sign up
             </Link>
           </p>

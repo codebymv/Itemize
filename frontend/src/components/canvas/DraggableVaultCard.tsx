@@ -48,7 +48,7 @@ export const DraggableVaultCard: React.FC<DraggableVaultCardProps> = ({
     if (e.button !== 0) return;
     // Don't start drag if clicking on interactive elements or resize handle
     const target = e.target as HTMLElement;
-    if (target.closest('input, textarea, button, [role="button"], [role="menuitem"], .resize-handle, select, [data-radix-collection-item]')) {
+    if (target.closest('input, textarea, button:not([data-canvas-card-title]), [role="button"], [role="menuitem"], .resize-handle, select, [data-radix-collection-item]')) {
       return;
     }
     

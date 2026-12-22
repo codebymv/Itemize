@@ -45,7 +45,7 @@ export function AvatarSelector() {
             aria-label={option.name} disabled={pending || !currentUser}
             onClick={() => void choose(option.key)}
             className={cn('interaction-control relative flex flex-col items-center gap-2 rounded-lg border p-3 text-xs disabled:opacity-60',
-              selected === option.key ? 'border-primary bg-accent' : 'border-border bg-background')}>
+              selected === option.key ? 'border-primary bg-accent' : 'border-input bg-background')}>
             <UserAvatar avatarKey={option.key} name={currentUser?.name} email={currentUser?.email} className="h-12 w-12" />
             <span>{option.name}</span>
             {selected === option.key && <Check aria-hidden="true" className="absolute right-1 top-1 h-3.5 w-3.5 text-icon-accent" />}

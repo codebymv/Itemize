@@ -1,7 +1,8 @@
 import React from 'react';
 import { useLaunch } from '@/contexts/launch-access';
 import { MoreVertical, Edit3, Trash2, X, Check, ChevronDown, Palette, CheckSquare, Share2, Archive } from 'lucide-react';
-import { CardHeader, CardTitle } from "@/components/ui/card";
+import { CardHeader } from "@/components/ui/card";
+import { CanvasCardTitle } from "@/components/canvas/CanvasCardTitle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -122,7 +123,7 @@ export const ListCardHeader: React.FC<ListCardHeaderProps> = ({
                   disabled={isSavingColor}
                 >
                   <span
-                    className="inline-block w-3 h-3 rounded-full border border-gray-400 transition-colors duration-150"
+                    className="inline-block w-3 h-3 rounded-full border border-input transition-colors duration-150"
                     style={{ backgroundColor: effectiveColor }}
                   />
                   {isSavingColor && (
@@ -133,12 +134,7 @@ export const ListCardHeader: React.FC<ListCardHeaderProps> = ({
                 </Button>
               </ColorPicker>
               <CheckSquare className="h-4 w-4" style={{ color: 'var(--list-color)' }} />
-              <CardTitle
-                className="text-lg font-medium cursor-pointer"
-                onClick={() => setIsEditing(true)}
-              >
-                {title}
-              </CardTitle>
+              <CanvasCardTitle title={title} onRename={() => setIsEditing(true)} />
             </div>
             <div className="flex">
               <CollapsibleTrigger asChild>

@@ -51,7 +51,7 @@ export function ChatWidgetPreview({ config }: { config: ChatWidgetPreviewConfig 
       >
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold">{config.name || 'Chat'}</p>
-          <p className="text-xs text-white/85">{availability === 'online' ? 'Online' : 'Offline'}</p>
+          <p className="text-xs text-white">{availability === 'online' ? 'Online' : 'Offline'}</p>
         </div>
         <X className="h-4 w-4" aria-hidden="true" />
       </div>
@@ -71,15 +71,15 @@ export function ChatWidgetPreview({ config }: { config: ChatWidgetPreviewConfig 
 
       <div className="flex flex-1 flex-col gap-2.5 overflow-y-auto p-4">
         {config.require_name ? (
-          <div className="rounded-lg border px-3 py-2 text-xs text-slate-400">Your name</div>
+          <div className="rounded-lg border px-3 py-2 text-xs text-slate-500">Your name</div>
         ) : null}
         {config.require_email ? (
-          <div className="rounded-lg border px-3 py-2 text-xs text-slate-400">Your email</div>
+          <div className="rounded-lg border px-3 py-2 text-xs text-slate-500">Your email</div>
         ) : null}
         {config.require_phone ? (
-          <div className="rounded-lg border px-3 py-2 text-xs text-slate-400">Your phone</div>
+          <div className="rounded-lg border px-3 py-2 text-xs text-slate-500">Your phone</div>
         ) : null}
-        <div className="rounded-lg border px-3 py-2 text-xs text-slate-400">
+        <div className="rounded-lg border px-3 py-2 text-xs text-slate-500">
           {config.placeholder_text || 'Type your message...'}
         </div>
         <div
@@ -92,7 +92,7 @@ export function ChatWidgetPreview({ config }: { config: ChatWidgetPreviewConfig 
       </div>
 
       {config.show_branding ? (
-        <div className="border-t px-3 py-2 text-center text-xs text-slate-400">
+        <div className="border-t px-3 py-2 text-center text-xs text-slate-500">
           Powered by <span className="font-semibold text-slate-600">Itemize</span>
         </div>
       ) : null}

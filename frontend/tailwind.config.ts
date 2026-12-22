@@ -77,6 +77,29 @@ export default {
 					ring: 'hsl(var(--sidebar-ring))'
 				}
 			},
+			/*
+			 * One colour cannot be both the fill under white text and readable on a
+			 * dark surface. `bg-primary` and `bg-destructive` stay the fill; the same
+			 * names as text, borders and rings read the ink. contrast.test.ts holds both.
+			 */
+			textColor: {
+				primary: {
+					DEFAULT: 'hsl(var(--icon-accent) / <alpha-value>)',
+					foreground: 'hsl(var(--primary-foreground) / <alpha-value>)'
+				},
+				destructive: {
+					DEFAULT: 'hsl(var(--destructive-ink) / <alpha-value>)',
+					foreground: 'hsl(var(--destructive-foreground) / <alpha-value>)'
+				}
+			},
+			borderColor: {
+				primary: 'hsl(var(--icon-accent) / <alpha-value>)',
+				destructive: 'hsl(var(--destructive-ink) / <alpha-value>)'
+			},
+			ringColor: {
+				primary: 'hsl(var(--icon-accent) / <alpha-value>)',
+				destructive: 'hsl(var(--destructive-ink) / <alpha-value>)'
+			},
 			borderRadius: {
 				lg: 'var(--radius)',
 				md: 'calc(var(--radius) - 2px)',

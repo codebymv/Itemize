@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ListPlus } from 'lucide-react';
+import { contrastTextFor } from '@/lib/cardAccent';
 
 import type { Form, FormField, JsonRecord } from '@/types';
 import { publicFormFieldState } from '@/pages/forms/publicFormBehavior';
@@ -21,11 +22,12 @@ interface FormPreviewCanvasProps {
 export function FormPreviewCanvas({ form, className, idPrefix = 'form-preview' }: FormPreviewCanvasProps) {
   const [values, setValues] = useState<JsonRecord>({});
   const fields = [...(form.fields || [])].sort((a, b) => a.field_order - b.field_order);
+  const buttonColor = form.theme?.primaryColor || '#2563EB';
 
   return (
     <div className={cn('bg-muted/20 p-4 sm:p-8', className)}>
       <form className="mx-auto w-full max-w-2xl overflow-hidden rounded-lg border bg-card shadow-sm" onSubmit={event => event.preventDefault()}>
-        <div className="h-2" style={{ backgroundColor: form.theme?.primaryColor || '#3B82F6' }} />
+        <div className="h-2" style={{ backgroundColor: buttonColor }} />
         <div className="space-y-6 p-6 sm:p-8">
           <header>
             <h2 className="text-2xl font-semibold">{form.name}</h2>
@@ -57,8 +59,8 @@ export function FormPreviewCanvas({ form, className, idPrefix = 'form-preview' }
           <Button
             type="button"
             aria-disabled="true"
-            className="w-full cursor-default text-white"
-            style={{ backgroundColor: form.theme?.primaryColor || '#3B82F6' }}
+            className="w-full cursor-default"
+            style={{ backgroundColor: buttonColor, color: contrastTextFor(buttonColor) }}
           >
             {form.submit_button_text || 'Submit'}
           </Button>

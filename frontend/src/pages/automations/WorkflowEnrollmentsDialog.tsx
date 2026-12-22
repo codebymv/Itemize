@@ -262,7 +262,7 @@ export function WorkflowEnrollmentsDialog({ open, onOpenChange, organizationId, 
                       {completed ? ` · Finished ${completed}` : ''}
                     </p>
                     {enrollment.error_message && (
-                      <p className="mt-1 text-xs text-red-600 dark:text-red-400">{enrollment.error_message}</p>
+                      <p className="mt-1 text-xs text-destructive">{enrollment.error_message}</p>
                     )}
                   </div>
                   <div className="flex flex-wrap gap-1">

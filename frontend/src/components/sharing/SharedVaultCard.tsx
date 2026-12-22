@@ -153,6 +153,7 @@ export const SharedVaultCard: React.FC<SharedVaultCardProps> = ({ vaultData }) =
                         variant="ghost"
                         onClick={() => toggleVisibility(item.id)}
                         title={isVisible ? "Hide value" : "Show value"}
+                        aria-label={isVisible ? "Hide value" : "Show value"}
                       >
                         {isVisible ? (
                           <EyeOff className="h-3.5 w-3.5" />
@@ -166,9 +167,10 @@ export const SharedVaultCard: React.FC<SharedVaultCardProps> = ({ vaultData }) =
                         variant="ghost"
                         onClick={() => copyToClipboard(item.value, item.id)}
                         title="Copy value"
+                        aria-label="Copy value"
                       >
                         {isCopied ? (
-                          <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                          <Check className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
                         ) : (
                           <Copy className="h-3.5 w-3.5" />
                         )}

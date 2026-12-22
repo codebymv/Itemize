@@ -28,7 +28,8 @@ describe('workspace share public shell', () => {
     expect(screen.getByRole('link', { name: 'Itemize home' })).toContainElement(
       screen.getByAltText('Itemize'),
     );
-    expect(container.querySelector('main')).toHaveClass('bg-background', 'text-foreground');
+    expect(container.firstElementChild).toHaveClass('bg-background', 'text-foreground');
+    expect(screen.getByRole('main')).not.toContainElement(screen.getByRole('banner'));
     expect(screen.getByText('Shared Note')).toHaveClass('text-muted-foreground');
     expect(screen.getByRole('heading', { name: 'Roadmap' })).toBeInTheDocument();
     expect(screen.getByText(/Shared by Ada Lovelace/)).toBeInTheDocument();

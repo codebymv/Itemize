@@ -44,13 +44,13 @@ export default function PublicPricing() {
           </div>
           <Tabs value={period} onValueChange={value => setPeriod(value === 'yearly' ? 'yearly' : 'monthly')} className="shrink-0">
             <TabsList aria-label="Billing period">
-              <TabsTrigger value="monthly">Monthly</TabsTrigger>
-              <TabsTrigger value="yearly">Yearly · 2 months free</TabsTrigger>
+              <TabsTrigger value="monthly" aria-controls="plan-prices">Monthly</TabsTrigger>
+              <TabsTrigger value="yearly" aria-controls="plan-prices">Yearly · 2 months free</TabsTrigger>
             </TabsList>
           </Tabs>
         </div>
 
-        <div className="mt-8 grid gap-4 md:grid-cols-3">
+        <div id="plan-prices" className="mt-8 grid gap-4 md:grid-cols-3">
           {offers.map(({ plan, label, icon: Icon, summary, features, action, href }) => {
             const trial = plan === 'starter';
             const annual = plan !== 'free' && period === 'yearly';

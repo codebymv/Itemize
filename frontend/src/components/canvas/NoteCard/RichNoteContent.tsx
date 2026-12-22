@@ -120,6 +120,9 @@ export const RichNoteContent: React.FC<RichNoteContentProps> = ({
 
   // Initialize editor with extensions
   const editor = useEditor({
+    editorProps: {
+      attributes: { role: 'textbox', 'aria-label': 'Note text', 'aria-multiline': 'true' },
+    },
     extensions: [
       StarterKit.configure({
         // Tiptap 3's StarterKit bundles Underline and Link; the note editor

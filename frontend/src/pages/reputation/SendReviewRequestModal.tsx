@@ -337,7 +337,7 @@ export function SendReviewRequestModal({
               {singleForm.useExistingContact ? (
                 <div className="space-y-2">
                   <Label>
-                    Select Contact <span className="text-red-500">*</span>
+                    Select Contact <span className="text-destructive">*</span>
                   </Label>
                   <Input
                     placeholder="Search contacts..."
@@ -408,7 +408,7 @@ export function SendReviewRequestModal({
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-2">
                       <Label htmlFor="contact_email">
-                        Email {singleForm.channel !== 'sms' && <span className="text-red-500">*</span>}
+                        Email {singleForm.channel !== 'sms' && <span className="text-destructive">*</span>}
                       </Label>
                       <Input
                         id="contact_email"
@@ -420,7 +420,7 @@ export function SendReviewRequestModal({
                     </div>
                     <div className="space-y-2">
                       <Label htmlFor="contact_phone">
-                        Phone {singleForm.channel !== 'email' && <span className="text-red-500">*</span>}
+                        Phone {singleForm.channel !== 'email' && <span className="text-destructive">*</span>}
                       </Label>
                       <Input
                         id="contact_phone"
@@ -437,7 +437,7 @@ export function SendReviewRequestModal({
               {/* Channel Selection */}
               <div className="space-y-2">
                 <Label>
-                  Send Via <span className="text-red-500">*</span>
+                  Send Via <span className="text-destructive">*</span>
                 </Label>
                 <RadioGroup
                   value={singleForm.channel}
@@ -472,7 +472,7 @@ export function SendReviewRequestModal({
                   value={singleForm.preferred_platform}
                   onValueChange={(v) => setSingleForm(prev => ({ ...prev, preferred_platform: v }))}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id="platform">
                     <SelectValue placeholder="Select platform (optional)" />
                   </SelectTrigger>
                   <SelectContent>
@@ -502,7 +502,7 @@ export function SendReviewRequestModal({
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <Label>
-                    Select Contacts <span className="text-red-500">*</span>
+                    Select Contacts <span className="text-destructive">*</span>
                   </Label>
                   <Badge variant="secondary">
                     {bulkForm.selectedContactIds.length} selected
@@ -573,7 +573,7 @@ export function SendReviewRequestModal({
               {/* Channel Selection */}
               <div className="space-y-2">
                 <Label>
-                  Send Via <span className="text-red-500">*</span>
+                  Send Via <span className="text-destructive">*</span>
                 </Label>
                 <RadioGroup
                   value={bulkForm.channel}
@@ -608,7 +608,7 @@ export function SendReviewRequestModal({
                   value={bulkForm.preferred_platform}
                   onValueChange={(v) => setBulkForm(prev => ({ ...prev, preferred_platform: v }))}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id="bulk-platform">
                     <SelectValue placeholder="Select platform (optional)" />
                   </SelectTrigger>
                   <SelectContent>

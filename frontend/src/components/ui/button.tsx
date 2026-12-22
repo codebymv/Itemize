@@ -18,16 +18,16 @@ const buttonVariants = cva(
         destructiveGhost:
           "interaction-button--destructive-ghost text-destructive",
         destructiveOutline:
-          "interaction-button--destructive-ghost border border-destructive/30 bg-background text-destructive",
+          "interaction-button--destructive-ghost border border-destructive bg-background text-destructive",
         outline:
           "interaction-button--neutral border border-input bg-background",
         secondary:
-          "interaction-button--neutral bg-secondary text-secondary-foreground",
+          "interaction-button--neutral border border-input bg-secondary text-secondary-foreground",
         accentGhost: "interaction-button--accent text-foreground",
         ghost: "interaction-button--neutral",
         link: "interaction-button--link text-primary underline-offset-4",
         toggle:
-          "interaction-button--neutral border border-transparent bg-transparent aria-pressed:border-primary/50 aria-pressed:bg-primary/10 aria-pressed:text-primary data-[state=on]:border-primary/50 data-[state=on]:bg-primary/10 data-[state=on]:text-primary",
+          "interaction-button--neutral border border-input bg-transparent aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary data-[state=on]:border-primary data-[state=on]:bg-primary/10 data-[state=on]:text-primary",
       },
       size: {
         default: "h-11 px-4 py-2",

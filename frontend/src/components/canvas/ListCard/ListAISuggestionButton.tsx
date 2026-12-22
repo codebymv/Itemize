@@ -33,11 +33,11 @@ export const ListAISuggestionButton: React.FC<ListAISuggestionButtonProps> = ({
           className={cn(
             "w-full flex items-center justify-center",
             suggestions.length > 0 && "mb-2",
-            !aiEnabled && "text-gray-500"
+            !aiEnabled && "text-muted-foreground"
           )}
           style={aiEnabled ? { borderColor: accent.color } : undefined}
         >
-          <Sparkles className={cn("h-4 w-4 ", !aiEnabled && "text-gray-400")} style={aiEnabled ? accentInk(accent) : undefined} />
+          <Sparkles className={cn("h-4 w-4 ", !aiEnabled && "text-muted-foreground")} style={aiEnabled ? accentInk(accent) : undefined} />
           {isLoadingSuggestions ? "Thinking..." : 
             aiEnabled 
               ? (currentSuggestion ? "Add Suggestion" : "Get AI Suggestions")
@@ -46,7 +46,7 @@ export const ListAISuggestionButton: React.FC<ListAISuggestionButtonProps> = ({
         </Button>
         
         {suggestions.length > 0 && (
-          <div className="bg-gray-50 rounded-md p-2 space-y-1">
+          <div className="bg-muted rounded-md p-2 space-y-1">
             {suggestions.map((suggestion, index) => (
               <div key={index} className="flex items-center gap-2 text-sm">
                 <Button
@@ -54,6 +54,7 @@ export const ListAISuggestionButton: React.FC<ListAISuggestionButtonProps> = ({
                   variant="ghost"
                   onClick={() => handleAcceptSuggestion(suggestion)}
                   className="h-6 w-6 p-0"
+                  aria-label={`Add ${suggestion}`}
                 >
                   <Check className="h-3 w-3" />
                 </Button>

@@ -260,27 +260,18 @@ export function BookingsPage() {
                                 return (
                                     <div key={booking.id} aria-busy={working ? 'true' : undefined}>
                                         <div
-                                            role="button"
-                                            tabIndex={0}
-                                            aria-expanded={isExpanded}
                                             className={cn(
-                                                'group flex cursor-pointer items-center gap-3 px-3 py-4 interaction-row focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-4',
+                                                'group flex cursor-pointer items-center gap-3 px-3 py-4 interaction-row sm:px-4',
                                                 isExpanded && 'bg-muted/30',
                                             )}
                                             onClick={() => setExpandedBookingId(isExpanded ? null : booking.id)}
-                                            onKeyDown={event => {
-                                                if (event.key === 'Enter' || event.key === ' ') {
-                                                    event.preventDefault();
-                                                    setExpandedBookingId(isExpanded ? null : booking.id);
-                                                }
-                                            }}
                                         >
                                             <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-full', visual.iconBackgroundClass)}>
                                                 <StatusIcon className={cn('h-5 w-5', visual.iconClass)} aria-hidden="true" />
                                             </div>
                                             <div className="min-w-0 flex-1">
                                                 <div className="flex min-w-0 items-center gap-2">
-                                                    <h3 className="truncate text-sm font-medium md:text-base">{attendee}</h3>
+                                                    <h2 className="truncate text-sm font-medium md:text-base">{attendee}</h2>
                                                     <Badge className={cn('shrink-0 text-xs', visual.badgeClass)}>{visual.label}</Badge>
                                                 </div>
                                                 <EmailDeliveryStatus status={booking.email_delivery_status} event={booking.email_delivery_event} />
@@ -296,6 +287,7 @@ export function BookingsPage() {
                                                     type="button"
                                                     variant="ghost"
                                                     size="iconToolbar"
+                                                    aria-expanded={isExpanded}
                                                     aria-label={isExpanded ? `Collapse ${attendee}` : `Expand ${attendee}`}
                                                     onClick={event => {
                                                         event.stopPropagation();

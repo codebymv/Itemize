@@ -36,6 +36,7 @@ export function WorkspaceBoundary({ children }: { children: ReactNode }) {
     return (
       <ErrorState
         kind="page"
+        headingLevel={1}
         className="min-h-[50vh]"
         title="Unable to verify workspace access"
         description="We couldn't confirm which tools this workspace can use. Your data is unchanged."
@@ -48,6 +49,7 @@ export function WorkspaceBoundary({ children }: { children: ReactNode }) {
     return (
       <EmptyState
         kind="results"
+        headingLevel={1}
         icon={CreditCard}
         className="min-h-[50vh]"
         title="Add a card to use this tool"
@@ -69,6 +71,7 @@ export function WorkspaceBoundary({ children }: { children: ReactNode }) {
   return (
     <EmptyState
       kind="results"
+      headingLevel={1}
       icon={Lock}
       className="min-h-[50vh]"
       title="Not available in this workspace"

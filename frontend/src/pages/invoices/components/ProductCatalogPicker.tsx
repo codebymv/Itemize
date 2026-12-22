@@ -21,6 +21,8 @@ interface ProductCatalogPickerProps {
   organizationId: number | null;
   selectedName?: string;
   selectedProductId?: number;
+  /** Names the picker for assistive technology. */
+  label?: string;
   onSelect: (product: Product | null) => void;
 }
 
@@ -30,6 +32,7 @@ export function ProductCatalogPicker({
   organizationId,
   selectedName,
   selectedProductId,
+  label = 'Product',
   onSelect,
 }: ProductCatalogPickerProps) {
   const [open, setOpen] = useState(false);
@@ -76,6 +79,7 @@ export function ProductCatalogPicker({
           variant="outline"
           role="combobox"
           aria-expanded={open}
+          aria-label={label}
           className="min-h-11 w-full justify-between px-3 font-normal"
         >
           <span className="truncate">{selectedProductId ? selectedName || 'Selected product' : 'Custom item'}</span>

@@ -87,7 +87,7 @@ describe('PublicBookingPage', () => {
     expect(await screen.findByRole('button', { name: '9:00 AM' })).toBeInTheDocument();
     expect(api.getPublicCalendar).toHaveBeenCalledWith('cal_public');
     expect(api.getAvailableSlots).toHaveBeenCalledWith('cal_public', expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/));
-    expect(container.querySelector('main')).toHaveClass('bg-background', 'text-foreground');
+    expect(container.querySelector('main')?.parentElement).toHaveClass('bg-background', 'text-foreground');
   });
 
   it('submits attendee details for the explicitly selected slot', async () => {

@@ -217,7 +217,7 @@ function AttentionSignals({
     <div className="dashboard-overview-attention-body mb-4 grid overflow-hidden rounded-lg border border-red-200 bg-red-50/70 @[32.5rem]:grid-cols-[auto_minmax(0,1fr)] dark:border-red-900 dark:bg-red-950/20">
       <div className="flex items-center justify-between gap-3 border-b border-red-200 px-4 py-3 @[32.5rem]:border-b-0 @[32.5rem]:border-r dark:border-red-900">
         <div className="flex min-w-0 items-center gap-2">
-          <AlertTriangle aria-hidden="true" className="h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
+          <AlertTriangle aria-hidden="true" className="h-4 w-4 shrink-0 text-destructive" />
           <h3 className="text-sm font-medium">Needs attention</h3>
         </div>
         <Badge className={STATUS_THEME_CLASSES.red.badgeClass}>
@@ -235,7 +235,7 @@ function AttentionSignals({
           >
             <SignalIcon signal={signal} size="small" />
             <span className="min-w-0 flex-1 truncate text-sm font-medium">{signal.title}</span>
-            <span className="shrink-0 text-sm font-semibold text-red-600 dark:text-red-400">{signal.value}</span>
+            <span className="shrink-0 text-sm font-semibold text-destructive">{signal.value}</span>
             <span className="hidden shrink-0 text-xs text-muted-foreground @[32.5rem]:inline">{signal.supportingText}</span>
           </button>
         ))}
@@ -256,9 +256,9 @@ function CompactAttentionSignals({
   const firstSignal = signals[0];
   const summary = (
     <>
-      <AlertTriangle aria-hidden="true" className="text-red-600 dark:text-red-400" />
+      <AlertTriangle aria-hidden="true" className="text-destructive" />
       <span className="max-w-40 truncate">{firstSignal.title}</span>
-      <span className="shrink-0 font-semibold text-red-600 dark:text-red-400">{firstSignal.value}</span>
+      <span className="shrink-0 font-semibold text-destructive">{firstSignal.value}</span>
       {signals.length > 1 ? (
         <span className="shrink-0 text-xs text-muted-foreground">+{signals.length - 1}</span>
       ) : null}
@@ -312,7 +312,7 @@ function CompactAttentionSignals({
               <span className="min-w-0 flex-1">
                 <span className="flex items-center justify-between gap-3">
                   <span className="truncate font-medium">{signal.title}</span>
-                  <span className="shrink-0 font-semibold text-red-600 dark:text-red-400">{signal.value}</span>
+                  <span className="shrink-0 font-semibold text-destructive">{signal.value}</span>
                 </span>
                 <span className="block truncate text-xs text-muted-foreground">{signal.supportingText}</span>
               </span>

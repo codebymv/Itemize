@@ -240,6 +240,7 @@ export const MentionInput = forwardRef<HTMLInputElement, MentionInputProps>(
             setTrigger(null);
             onBlur?.(event);
           }}
+          role={enabled ? 'combobox' : undefined}
           aria-autocomplete={enabled ? 'list' : undefined}
           aria-expanded={enabled ? visible : undefined}
         />

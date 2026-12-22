@@ -165,7 +165,7 @@ export function CreateDealModal({
                     <FormItem className="space-y-2">
                       <FormLabel htmlFor="stage">Stage</FormLabel>
                       <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <SelectTrigger>
+                        <SelectTrigger id="stage">
                           <SelectValue placeholder="Select stage" />
                         </SelectTrigger>
                         <SelectContent>
