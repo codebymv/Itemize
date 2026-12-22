@@ -580,10 +580,11 @@ describe('Invoice business GraphQL PostgreSQL contract', () => {
        VALUES ($1, 'Multipart Logo', $2) RETURNING id`,
       [organizationId, oldLogo],
     )).rows[0].id);
-    const png = Buffer.concat([
-      Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-      Buffer.from([0, 0, 0, 0]), Buffer.from('IEND'), Buffer.from([0, 0, 0, 0]),
-    ]);
+    // A real 8 by 4 picture: the server reads its size before it keeps it.
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAECAIAAAA8r+mnAAAAEUlEQVR4nGOQ9buBFTFQTwIAzC0oYdVO7LQAAAAASUVORK5CYII=',
+      'base64',
+    );
     const authenticated = (path: string) => request(app.getHttpServer())
       .post(path)
       .set('Cookie', `itemize_auth=${memberToken}; csrf-token=business-csrf`)
@@ -614,6 +615,13 @@ describe('Invoice business GraphQL PostgreSQL contract', () => {
       data: { success: true, logo_url: expect.stringMatching(/^\/uploads\/logos\/logo-/) },
     });
     uploadedLogoUrls.push(settings.body.data.logo_url);
+
+    // Clients open the picture from an email or a shared page, without an account.
+    const name = String(business.body.data.logo_url).split('/').pop();
+    const picture = await request(app.getHttpServer()).get(`/api/invoices/logos/${name}`).expect(200);
+    expect(picture.headers).toMatchObject({ 'content-type': 'image/png', 'x-content-type-options': 'nosniff' });
+    expect(Buffer.compare(picture.body, png)).toBe(0);
+    await request(app.getHttpServer()).get('/api/invoices/logos/logo-missing-8x4.png').expect(404);
 
     await authenticated(`/api/invoices/businesses/${businessId}/logo`)
       .attach('logo', Buffer.from('spoofed'), {
