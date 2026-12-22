@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { CookieConsent } from './CookieConsent';
 
 const height = () => document.documentElement.style.getPropertyValue('--cookie-consent-height');
@@ -29,6 +29,26 @@ describe('CookieConsent', () => {
     await user.click(screen.getByRole('button', { name: 'Reject' }));
     await waitFor(() => expect(height()).toBe(''));
     expect(saved).toHaveBeenCalledWith(expect.objectContaining({ analytics: false, marketing: false, consentGiven: true }));
+  });
+
+  it('stays away after a choice, on the next key press or scroll', async () => {
+    // The shared test setup replaces localStorage with stubs that forget what they are given.
+    const kept = new Map<string, string>();
+    vi.mocked(localStorage.setItem).mockImplementation((key, value) => void kept.set(key, value));
+    vi.mocked(localStorage.getItem).mockImplementation((key) => kept.get(key) ?? null);
+    onTestFinished(() => {
+      vi.mocked(localStorage.setItem).mockReset();
+      vi.mocked(localStorage.getItem).mockReset();
+    });
+    const user = userEvent.setup();
+    render(<CookieConsent />);
+    fireEvent.pointerDown(window);
+    await user.click(await screen.findByRole('button', { name: 'Reject' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Reject' })).not.toBeInTheDocument());
+
+    fireEvent.keyDown(window, { key: 'a' });
+    fireEvent.scroll(window);
+    expect(screen.queryByRole('button', { name: 'Reject' })).not.toBeInTheDocument();
   });
 
   it('saves the categories chosen in the settings dialog', async () => {

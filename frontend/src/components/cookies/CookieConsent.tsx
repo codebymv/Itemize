@@ -96,8 +96,9 @@ export function CookieConsent() {
     }
 
     let cancelled = false;
+    // Each listener fires once on its own, so one can still be waiting after a choice is saved.
     const show = () => {
-      if (!cancelled) setIsVisible(true);
+      if (!cancelled && !getCookiePreferences().consentGiven) setIsVisible(true);
     };
 
     window.addEventListener("scroll", show, { once: true, passive: true });
