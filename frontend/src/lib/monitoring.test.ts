@@ -26,7 +26,11 @@ it('sends what breaks before the reporter has loaded, then leaves later errors t
   window.dispatchEvent(new ErrorEvent('error', { error }));
   await vi.waitFor(() => expect(sentry.captureError).toHaveBeenCalledWith(error));
   await new Promise((done) => setTimeout(done, 60));
+  // The reporter's own listener takes over from here; without one, the test runner would.
+  const reporter = vi.fn();
+  window.addEventListener('error', reporter, { once: true });
   window.dispatchEvent(new ErrorEvent('error', { error: new Error('late') }));
   await new Promise((done) => setTimeout(done, 20));
+  expect(reporter).toHaveBeenCalledTimes(1);
   expect(sentry.captureError).toHaveBeenCalledTimes(1);
 });
