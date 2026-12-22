@@ -7,6 +7,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Pool, PoolClient } from 'pg';
 import { PAYMENT_GRACE_DAYS } from '../billing/billing-entitlement';
+import { cancelsAtPeriodEnd } from '../billing/subscription-ending';
 import { PG_POOL } from '../database/database.module';
 import { NotificationsService } from '../notifications/notifications.service';
 import { StripeSubscriptionStateProvider } from './stripe-subscription-state.provider';
@@ -64,6 +65,7 @@ type StripeObject = {
   current_period_end?: unknown;
   trial_start?: unknown;
   trial_end?: unknown;
+  cancel_at?: unknown;
   cancel_at_period_end?: unknown;
   canceled_at?: unknown;
   pause_collection?: { behavior?: unknown } | null;
@@ -175,13 +177,19 @@ const epochSeconds = (value: unknown): number | null => {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
 };
 
+const endsWithPeriod = (object: StripeObject): boolean => cancelsAtPeriodEnd(
+  object.cancel_at_period_end,
+  object.cancel_at,
+  object.current_period_end || object.items?.data?.[0]?.current_period_end,
+);
+
 export function snapshotStripeSubscriptionEvent(normalized: NormalizedEvent) {
   const object = normalized.object;
   const price = object.items?.data?.[0]?.price;
   const pauseBehavior = object.pause_collection?.behavior;
   return {
     billingInterval: price?.recurring?.interval === 'year' ? 'year' : 'month',
-    cancelAtPeriodEnd: Boolean(object.cancel_at_period_end),
+    cancelAtPeriodEnd: endsWithPeriod(object),
     currentPeriodEnd: epochSeconds(
       object.current_period_end || object.items?.data?.[0]?.current_period_end,
     ),
@@ -568,7 +576,7 @@ export class SubscriptionWebhooksService {
         object.trial_start ? new Date(Number(object.trial_start) * 1000) : null,
         object.trial_end ? new Date(Number(object.trial_end) * 1000) : null,
         values.status === 'canceled' ? values.eventCreatedAt : null,
-        Boolean(object.cancel_at_period_end),
+        endsWithPeriod(object),
         JSON.stringify(object.pause_collection || null),
       ],
     );
@@ -669,7 +677,7 @@ export class SubscriptionWebhooksService {
         finiteLimit(LANDING_PAGE_LIMITS, plan),
         finiteLimit(FORM_LIMITS, plan),
         finiteLimit(CALENDAR_LIMITS, plan),
-        Boolean(object.cancel_at_period_end),
+        endsWithPeriod(object),
         object.trial_end ? new Date(Number(object.trial_end) * 1000) : null,
         Boolean(resetUsage),
         normalized.eventCreatedAt,

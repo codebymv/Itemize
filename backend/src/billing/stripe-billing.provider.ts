@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import Stripe from 'stripe';
 import { closeOpenSessions, resumableUrl, subscriptionAttempt, SubscriptionAttempt } from './subscription-attempt';
+import { cancelsAtPeriodEnd } from './subscription-ending';
 
 export type BillingSubscription = {
   id: string;
@@ -81,7 +82,11 @@ export class StripeBillingProvider {
         raw.current_period_end ?? firstItem?.current_period_end,
       ),
       trialEnd: this.timestamp(raw.trial_end),
-      cancelAtPeriodEnd: subscription.cancel_at_period_end,
+      cancelAtPeriodEnd: cancelsAtPeriodEnd(
+        subscription.cancel_at_period_end,
+        subscription.cancel_at,
+        raw.current_period_end ?? firstItem?.current_period_end,
+      ),
     };
   }
 

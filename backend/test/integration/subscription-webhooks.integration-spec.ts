@@ -431,6 +431,21 @@ describe('Stripe subscription webhook retained HTTP parity (NestJS vs legacy ori
     }
   });
 
+  it('records a cancellation the customer portal schedules, and its reversal', async () => {
+    const customerId = `cus_portal_${Date.now()}`;
+    const owner = await createBillingOrganization('portal', customerId);
+    const ending = async (step: number, fields: object) => {
+      const event = subscriptionEvent({ customerId, eventId: `evt_portal_${step}_${Date.now()}`, subscriptionId: 'sub_portal', created: 1784120000 + step });
+      Object.assign(event.data.object, fields);
+      await signedPost(app.getHttpServer(), event).expect(200);
+      return (await pool.query('SELECT subscription_status, cancel_at_period_end FROM organizations WHERE id=$1', [owner.org.id])).rows[0];
+    };
+    // The portal sends the end date and leaves the flag off.
+    expect(await ending(1, { cancel_at: 1786711000 })).toEqual({ subscription_status: 'active', cancel_at_period_end: true });
+    expect((await pool.query("SELECT cancel_at_period_end FROM subscriptions WHERE stripe_subscription_id='sub_portal'")).rows[0].cancel_at_period_end).toBe(true);
+    expect(await ending(2, { cancel_at: null })).toEqual({ subscription_status: 'active', cancel_at_period_end: false });
+  });
+
   it('replays a legacy-claimed event as a duplicate through NestJS', async () => {
     const suffix = `cross${Date.now()}`;
     const customerId = `cus_cross_${suffix}`;

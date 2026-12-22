@@ -29,6 +29,21 @@ describe('Stripe billing recovery boundary', () => {
     },
   );
 
+  it('reports a cancellation scheduled for the end of the period in either form Stripe uses', async () => {
+    const ending = async (fields: object) => {
+      list.mockImplementation(() => (async function* () {
+        yield { id: 'sub_current', status: 'active', items: { data: [{ current_period_end: 1800636864, price: { id: 'price_current' } }] }, ...fields };
+      })());
+      return (await new StripeBillingProvider().activeSubscription('cus_unit'))?.cancelAtPeriodEnd;
+    };
+    await expect(ending({ cancel_at_period_end: true, cancel_at: 1800636864 })).resolves.toBe(true);
+    // The customer portal records only the date.
+    await expect(ending({ cancel_at_period_end: false, cancel_at: 1800636864 })).resolves.toBe(true);
+    await expect(ending({ cancel_at_period_end: false, cancel_at: null })).resolves.toBe(false);
+    // Ending in a later period still renews first.
+    await expect(ending({ cancel_at_period_end: false, cancel_at: 1803315264 })).resolves.toBe(false);
+  });
+
   it('shares the checkout key across independent starts, resumes the same plan and replaces another', async () => {
     const sessions = {
       list: jest.fn().mockReturnValue([]),
