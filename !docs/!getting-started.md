@@ -16,6 +16,19 @@ The trial opens contacts, estimates and invoices. When you want to email them to
 
 Access varies by organization. Existing organizations keep their current access. If a control is missing, check your role and ask your organization owner which features are enabled.
 
+## Bring your contacts
+
+During the trial or on a paid plan, you can add the customers you already have in one go.
+
+1. Save your list as a CSV file. Excel, Google Sheets and most other apps can do this.
+2. Open **Contacts** and choose **Import CSV**.
+3. Check the list. Use **Match columns** if a detail landed in the wrong place.
+4. Choose **Add**. The button shows how many contacts will be added, and people you already have are skipped.
+
+If a row can’t be added, Itemize says why and lets you save those rows to fix. One file can hold up to 10,000 rows.
+
+## Next
+
 - [Invoices](/help/!invoices) explains drafts, PDFs and payments.
 - [Signatures](/help/!signatures) covers sending limits and signing.
 - [Sharing](/help/!sharing) explains what a public link makes visible.

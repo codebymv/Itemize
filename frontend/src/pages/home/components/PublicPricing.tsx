@@ -16,7 +16,7 @@ const offers = [
   {
     plan: 'starter', label: 'Solo', icon: Zap,
     summary: 'Track client work from quote to payment.',
-    features: ['Up to 5,000 contacts', 'Estimates and invoices, up to 1,000 client emails a month', 'Record payments received elsewhere'],
+    features: ['Up to 5,000 contacts', 'Estimates and invoices with your logo', 'Up to 1,000 client emails a month', 'Record payments received elsewhere'],
     action: 'Start Solo Trial', href: '/register?mode=trial',
   },
   {

@@ -49,6 +49,10 @@ const QUESTIONS = [
     answer: 'Your contacts, estimates and invoices stay open to read and export. Changing them needs a plan. Lists and notes stay free.',
   },
   {
+    question: 'Can I bring my contacts with me?',
+    answer: 'Yes, from the first day of the trial. Save your list from Excel, Google Sheets or another app as a CSV file, check it on screen, then add everyone at once.',
+  },
+  {
     question: 'How do my customers pay me?',
     answer: 'The way they do now. When a payment arrives by cash, check, bank transfer or card, record it and the balance updates. Itemize does not move the money.',
   },

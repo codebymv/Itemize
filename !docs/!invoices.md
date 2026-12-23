@@ -16,6 +16,14 @@ New invoices start with the currency, payment terms, notes and footer saved unde
 
 After a trial or plan ends, your invoices stay open to read and download.
 
+## Add your logo
+
+1. Open **Settings**, then **Payments**.
+2. Under **Business Profiles**, add your business or edit the one you have.
+3. Choose **Add logo** and pick a PNG, JPG, GIF, WebP or SVG picture. A dark logo shows best on white paper.
+
+Your logo appears on estimates, invoices, their PDFs and the emails your clients receive. Choose the business under **Business Details** when you write an invoice.
+
 ## Follow up on what’s owed
 
 On a paid plan, open the menu beside an unpaid invoice and choose **Send Reminder**. The message already names the balance and due date, and the invoice is attached. Read it, change it if you like, then send. Reminders go out only when you send them.
