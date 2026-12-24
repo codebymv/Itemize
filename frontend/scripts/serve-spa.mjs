@@ -12,6 +12,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describePage } from './public-pages.mjs';
 import { securityHeaders } from './security-headers.mjs';
+import { mainAddress } from './main-address.mjs';
 
 const dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../dist');
 const port = Number(process.env.PORT) || 3000;
@@ -80,6 +81,11 @@ const sendFile = (req, res, filePath, cacheControl) => sendContent(
 const server = createServer(async (req, res) => {
   for (const [name, value] of Object.entries(responseSecurityHeaders)) res.setHeader(name, value);
   const urlPath = req.url || '/';
+  const forward = mainAddress(req.headers.host, urlPath);
+  if (forward) {
+    send(res, 308, { Location: forward }, '');
+    return;
+  }
   const pathname = urlPath === '/' ? '/index.html' : urlPath.split('?')[0];
   let filePath;
   try {
