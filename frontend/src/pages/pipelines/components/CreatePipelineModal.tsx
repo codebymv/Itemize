@@ -149,9 +149,6 @@ export function CreatePipelineModal({
         <ModalHeader
           icon={Kanban}
           title={isEditing ? 'Edit pipeline' : 'Create pipeline'}
-          description={isEditing
-              ? "Update this pipeline's details and stages"
-              : 'Create a new sales pipeline with default stages'}
         />
 
         <Form {...form}>

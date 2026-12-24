@@ -138,17 +138,17 @@ export function SegmentsPage() {
     >
       {!loadError && <FramedSection title="Overview" icon={PieChart} className="mb-6">
         <ResponsiveCardRail label="Segment summary" desktopColumns="md:grid-cols-2 lg:grid-cols-4" className="responsive-stat-summary mb-0">
-        <StatCard title="Total segments" badgeText="Total" value={stats.total} icon={Filter} description={`${stats.total} configured`} colorTheme="theme" isLoading={loading} />
-        <StatCard title="Dynamic segments" badgeText="Dynamic" value={stats.dynamic} icon={RefreshCw} description="Rule-based audiences" colorTheme="theme" isLoading={loading} />
-        <StatCard title="Static segments" badgeText="Static" value={stats.staticCount} icon={Users} description="Saved contact groups" colorTheme="theme" isLoading={loading} />
-        <StatCard title="Segment contacts" badgeText="Contacts" value={stats.contacts} icon={Users} description="Across all segments" colorTheme="theme" isLoading={loading} />
+        <StatCard title="Total segments" badgeText="Total" value={stats.total} icon={Filter} colorTheme="theme" isLoading={loading} />
+        <StatCard title="Dynamic segments" badgeText="Dynamic" value={stats.dynamic} icon={RefreshCw} colorTheme="theme" isLoading={loading} />
+        <StatCard title="Static segments" badgeText="Static" value={stats.staticCount} icon={Users} colorTheme="theme" isLoading={loading} />
+        <StatCard title="Segment contacts" badgeText="Contacts" value={stats.contacts} icon={Users} colorTheme="theme" isLoading={loading} />
         </ResponsiveCardRail>
       </FramedSection>}
 
       <Card><CardContent flush>
         {loading ? <div className="space-y-4 p-6">{Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-20 w-full" />)}</div>
           : loadError ? <ErrorState title="Segments unavailable" description={loadError} icon={Filter} onAction={() => void catalogQuery.refetch()} className="p-12" />
-          : segments.length === 0 ? <EmptyState icon={Filter} kind={hasQuery ? 'results' : 'collection'} title={hasQuery ? 'No matching segments' : 'No segments yet'} description={hasQuery ? undefined : 'Create a segment to group and target contacts.'} actionLabel={hasQuery ? 'Clear filters' : 'New segment'} onAction={hasQuery ? clearQuery : () => navigate('/segments/new')} className="p-12" />
+          : segments.length === 0 ? <EmptyState icon={Filter} kind={hasQuery ? 'results' : 'collection'} title={hasQuery ? 'No matching segments' : 'No segments yet'} actionLabel={hasQuery ? 'Clear filters' : 'New segment'} onAction={hasQuery ? clearQuery : () => navigate('/segments/new')} className="p-12" />
           : <div className="divide-y">{segments.map(segment => {
             const visual = getCatalogStatusVisual(segment.is_active);
             const TypeIcon = segment.segment_type === 'dynamic' ? RefreshCw : Users;

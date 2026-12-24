@@ -209,14 +209,9 @@ export function DashboardPage() {
             }}
         >
             {/* Welcome Section */}
-            <div className="@container mb-8">
-              <div className="@[44rem]:flex @[44rem]:items-center @[44rem]:justify-between @[44rem]:gap-6">
-                <h2 className="mb-2 text-2xl tracking-tight @[44rem]:mb-0">
-                    Welcome back, <span className="font-medium">{firstName}</span>
-                </h2>
-                <p className="text-muted-foreground @[44rem]:shrink-0 @[44rem]:text-right">Here's a look at your performance</p>
-              </div>
-            </div>
+            <h2 className="mb-8 text-2xl tracking-tight">
+                Welcome back, <span className="font-medium">{firstName}</span>
+            </h2>
 
             <GetStartedCard />
 
@@ -394,7 +389,6 @@ export function DashboardPage() {
                         hideFirstGroupHeading
                         empty={{
                             title: 'No activity yet',
-                            description: 'Activity will appear here as you use Itemize',
                         }}
                     />
                 </CardContent>

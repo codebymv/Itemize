@@ -107,7 +107,7 @@ export function AccountDeletionAction() {
       <div className="space-y-1.5">
         <h3 id="account-deletion-title" className="text-sm font-medium">Delete account</h3>
         <p className="text-sm text-muted-foreground">
-          Delete your account after a seven-day recovery window.
+          You have seven days to change your mind.
         </p>
       </div>
       <AlertDialog

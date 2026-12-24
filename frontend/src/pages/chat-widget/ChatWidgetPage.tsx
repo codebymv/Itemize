@@ -660,14 +660,9 @@ export function ChatWidgetPage() {
                   </div>
 
                   <div className="flex items-center justify-between gap-4 border-t pt-5">
-                    <div>
-                      <Label htmlFor="chat-widget-branding">
-                        Show Itemize branding
-                      </Label>
-                      <p className="mt-1 text-sm text-muted-foreground">
-                        Display a compact powered-by line in the widget.
-                      </p>
-                    </div>
+                    <Label htmlFor="chat-widget-branding">
+                      Show Itemize branding
+                    </Label>
                     <Switch
                       id="chat-widget-branding"
                       checked={config.show_branding}

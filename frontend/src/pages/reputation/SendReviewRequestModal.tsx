@@ -294,7 +294,6 @@ export function SendReviewRequestModal({
         <ModalHeader
           icon={Send}
           title="Send review request"
-          description="Send one request or reach multiple contacts in a single batch."
         />
 
         <Tabs value={mode} onValueChange={(v) => setMode(v as 'single' | 'bulk')} className="flex min-h-0 flex-1 flex-col">

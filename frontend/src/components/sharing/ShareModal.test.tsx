@@ -49,9 +49,7 @@ describe('ShareModal', () => {
       />,
     );
 
-    expect(
-      screen.getByText('Create an encrypted share link.'),
-    ).toHaveClass('sr-only');
+    expect(screen.getByRole('dialog', { name: 'Share vault' })).not.toHaveAttribute('aria-describedby');
 
     const help = screen.getByRole('button', { name: 'About vault share links' });
     expect(help).toBeInTheDocument();
@@ -83,7 +81,7 @@ describe('ShareModal', () => {
       />,
     );
 
-    expect(screen.getByText('Create a shareable link for your note')).toHaveClass('sr-only');
+    expect(screen.getByRole('dialog', { name: 'Share note' })).not.toHaveAttribute('aria-describedby');
     expect(document.querySelector('p.text-xs')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'About note share links' })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Note share link' })).toHaveAttribute('readonly');

@@ -124,7 +124,6 @@ export function ActivityTimeline({ activities }: ActivityTimelineProps) {
             icon={MessageSquare}
             kind="inline"
             title="No activities yet"
-            description="Add a note to start tracking interactions"
           />
         </CardContent>
       </Card>

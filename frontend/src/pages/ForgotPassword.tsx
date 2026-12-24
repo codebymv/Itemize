@@ -63,7 +63,7 @@ export default function ForgotPassword() {
   }
 
   return (
-    <AuthCard title="Forgot password?" description="No worries, we'll send you reset instructions">
+    <AuthCard title="Forgot password?">
       <form onSubmit={handleSubmit}>
         <CardContent className="space-y-4">
           <div className="space-y-2">

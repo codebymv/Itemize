@@ -371,7 +371,6 @@ function ContactListPage() {
                 badgeText="Archived"
                 value={contactStats.archived}
                 icon={getContactStatusVisual('archived').icon}
-                description={`${contactStats.archived} contact${contactStats.archived !== 1 ? 's' : ''}`}
                 colorTheme={getContactStatusVisual('archived').theme}
                 isLoading={loading}
               />
@@ -380,7 +379,6 @@ function ContactListPage() {
                 badgeText="Total"
                 value={contactStats.total}
                 icon={Users}
-                description={`${contactStats.total} contact${contactStats.total !== 1 ? 's' : ''}`}
                 colorTheme="theme"
                 isLoading={loading}
               />
@@ -389,7 +387,6 @@ function ContactListPage() {
                 badgeText="Active"
                 value={contactStats.active}
                 icon={getContactStatusVisual('active').icon}
-                description={`${contactStats.active} contact${contactStats.active !== 1 ? 's' : ''}`}
                 colorTheme={getContactStatusVisual('active').theme}
                 isLoading={loading}
               />
@@ -398,7 +395,6 @@ function ContactListPage() {
                 badgeText="Inactive"
                 value={contactStats.inactive}
                 icon={getContactStatusVisual('inactive').icon}
-                description={`${contactStats.inactive} contact${contactStats.inactive !== 1 ? 's' : ''}`}
                 colorTheme={getContactStatusVisual('inactive').theme}
                 isLoading={loading}
               />
@@ -445,7 +441,6 @@ function ContactListPage() {
                   icon={UserPlus}
                   kind={headerQueryCount > 0 ? 'results' : 'collection'}
                   title={headerQueryCount > 0 ? 'No matching contacts' : 'No contacts yet'}
-                  description={headerQueryCount > 0 ? undefined : 'Add a contact to start building customer relationships.'}
                   actionLabel={headerQueryCount > 0 ? 'Clear filters' : 'Add contact'}
                   onAction={headerQueryCount > 0
                     ? () => {

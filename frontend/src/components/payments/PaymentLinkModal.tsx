@@ -112,7 +112,6 @@ export const PaymentLinkModal: React.FC<PaymentLinkModalProps> = ({
                 <ModalHeader
                     icon={CreditCard}
                     title="Payment link"
-                    description="Share this link with your customer to collect payment."
                 />
 
                 <ModalBody className="space-y-4">
@@ -173,7 +172,7 @@ export const PaymentLinkModal: React.FC<PaymentLinkModalProps> = ({
                             </Button>
                         </div>
                         <p className="text-xs text-muted-foreground">
-                            Send this link to your customer to accept payment via Stripe
+                            Your customer pays by card through Stripe.
                         </p>
                     </div>
 

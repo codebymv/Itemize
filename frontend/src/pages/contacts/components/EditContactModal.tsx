@@ -104,7 +104,6 @@ export function EditContactModal({
         <ModalHeader
           icon={UserPen}
           title="Edit contact"
-          description="Update contact information."
         />
 
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">

@@ -86,7 +86,7 @@ export function CreatePaymentModal({
                 <ModalHeader
                   icon={DollarSign}
                   title="Record payment"
-                  description="Record a manual payment received outside of the invoice system."
+                  description="For money you received outside Itemize."
                 />
 
                 <ModalBody className="space-y-4">

@@ -117,7 +117,6 @@ export function InvoicePreview({
                 <ModalHeader
                   icon={Eye}
                   title="Invoice preview"
-                  description="This is exactly how your invoice PDF will appear"
                 />
 
                 {/* Invoice Preview Content - matches PDF exactly */}

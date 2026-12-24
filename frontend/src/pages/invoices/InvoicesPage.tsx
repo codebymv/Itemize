@@ -680,7 +680,6 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                             icon={Receipt}
                             kind={headerQueryCount > 0 ? 'results' : 'collection'}
                             title={headerQueryCount > 0 ? 'No matching invoices' : 'No invoices yet'}
-                            description={headerQueryCount > 0 ? undefined : 'Create an invoice to bill a customer.'}
                             actionLabel={headerQueryCount > 0 ? 'Clear filters' : 'New invoice'}
                             onAction={headerQueryCount > 0
                                 ? () => { setSearchQuery(''); setActiveTab('all'); }

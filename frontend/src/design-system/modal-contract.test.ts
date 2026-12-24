@@ -24,12 +24,12 @@ describe('modal anatomy contract', () => {
     expect(dialog).toContain('max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)]')
   })
 
-  it('reserves the close lane and requires an accessible description', () => {
+  it('reserves the close lane and only points at a description that exists', () => {
     const source = read('components/ui/modal.tsx')
 
     expect(source).toContain("'shrink-0 border-b px-6 py-4 pr-12 text-left'")
-    expect(source).toContain('description: React.ReactNode')
-    expect(source).toContain("descriptionVisuallyHidden && 'sr-only'")
+    expect(source).toContain('description?: React.ReactNode')
+    expect(source).toContain("described ? {} : { 'aria-describedby': undefined }")
   })
 
   it.each([
@@ -71,8 +71,7 @@ describe('modal anatomy contract', () => {
 
     expect(docs).toContain('## Modal anatomy')
     expect(docs).toContain('only `ModalBody` scrolls')
-    expect(docs).toContain('description in the')
-    expect(docs).toContain('accessibility tree')
+    expect(docs).toContain('Never one that repeats the title')
     expect(docs).toContain('one primary footer action')
   })
 })

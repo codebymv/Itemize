@@ -108,7 +108,6 @@ function LoginForm() {
   return (
     <AuthCard
       title="Welcome back"
-      description="Sign in to your Itemize account"
       notice={sessionExpired && (
         <Alert variant="destructive" className="mb-2 border-l-4 text-left">
           <AlertCircle className="h-4 w-4" />

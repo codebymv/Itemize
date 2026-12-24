@@ -134,8 +134,6 @@ export function NewMessageDialog({
         <ModalHeader
           icon={MessageSquareText}
           title="New message"
-          description="Send an email or SMS to a contact."
-          descriptionVisuallyHidden
         />
 
         <ModalBody className="space-y-5">

@@ -1163,7 +1163,6 @@ export function WorkflowBuilderPage() {
         open={showTemplateBrowser}
         onOpenChange={setShowTemplateBrowser}
         title="Choose an automation template"
-        description="Active templates available to this organization."
         activeOnly
         getMeta={template => `${template.variables.length} variable${template.variables.length === 1 ? '' : 's'}`}
         selectedId={selectedNode?.data.step_config?.template_id || null}

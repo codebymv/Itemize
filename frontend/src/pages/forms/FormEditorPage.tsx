@@ -914,7 +914,6 @@ export default function FormEditorPage() {
                                             icon={FileText}
                                             kind="passive"
                                             title="No submissions yet"
-                                            description="Published responses will appear here."
                                         />
                                     ) : (
                                         <div className="divide-y">

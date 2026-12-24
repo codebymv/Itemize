@@ -130,7 +130,6 @@ export function CreateCalendarModal({
                 <ModalHeader
                     icon={CalendarDays}
                     title="Create calendar"
-                    description="Set the details and booking rules for this calendar."
                 />
 
                 <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">

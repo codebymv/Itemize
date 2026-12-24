@@ -35,7 +35,6 @@ export function CookieSettingsDialog({
         <ModalHeader
           icon={Cookie}
           title="Cookie settings"
-          description="Choose which optional cookies this site may use."
         />
         <ModalBody className="space-y-3">
           {categories.map((category) => (

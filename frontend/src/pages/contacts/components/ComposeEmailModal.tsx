@@ -162,7 +162,7 @@ export function ComposeEmailModal({
                 <ModalHeader
                     icon={Send}
                     title={`Send email to ${contactName}`}
-                    description={`Send to ${contact.email}`}
+                    description={contact.email}
                 />
 
                 <ModalBody>

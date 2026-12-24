@@ -419,7 +419,6 @@ export function PageEditorPage() {
                                 <EmptyState
                                     icon={Layout}
                                     title="No sections yet"
-                                    description="Add a section to start building this page."
                                     actionLabel="Add section"
                                     onAction={() => setShowAddSection(true)}
                                 />
@@ -571,7 +570,6 @@ export function PageEditorPage() {
                     <ModalHeader
                       icon={Plus}
                       title="Add section"
-                      description="Choose a section type."
                     />
                     <ModalBody className="space-y-4">
                       <ScrollArea className="max-h-[60vh]">

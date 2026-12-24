@@ -514,10 +514,7 @@ function PreferencesSettings() {
             </Button>
           </div>
           <div className="mt-6 flex items-center justify-between gap-4">
-            <div>
-              <LabelText>Theme color</LabelText>
-              <p className="mt-1 text-sm text-muted-foreground">Buttons, icons, and highlights across the app.</p>
-            </div>
+            <LabelText>Theme color</LabelText>
             <ThemeColorPicker />
           </div>
         </CardContent>
@@ -560,7 +557,7 @@ function PreferencesSettings() {
             <div>
               <Label htmlFor="reduce-motion-toggle">Reduce motion</Label>
               <p className="mt-1 text-sm text-muted-foreground">
-                Minimize animations and interface transitions on this device.
+                On this device only.
               </p>
             </div>
             <Switch
@@ -583,7 +580,7 @@ function PreferencesSettings() {
               <div>
                 <Label htmlFor="ai-toggle">Enable AI Enhancements</Label>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Get smart suggestions for list items, note content, and more.
+                  Suggests text while you write lists and notes.
                 </p>
               </div>
               <Switch

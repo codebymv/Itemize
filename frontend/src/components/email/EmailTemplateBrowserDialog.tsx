@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Check, Eye, FileText, Loader2, Mail, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogClose, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogClose, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ModalContent } from '@/components/ui/modal';
 import { SearchField } from '@/components/ui/search-field';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -24,7 +24,6 @@ interface EmailTemplateBrowserDialogProps<T extends EmailTemplateBrowserItem> {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title?: string;
-  description?: string;
   items: T[];
   loading?: boolean;
   error?: boolean;
@@ -58,7 +57,6 @@ export function EmailTemplateBrowserDialog<T extends EmailTemplateBrowserItem>({
   open,
   onOpenChange,
   title = 'Choose a template',
-  description = 'Select a reusable email design.',
   items,
   loading = false,
   error = false,
@@ -126,13 +124,12 @@ export function EmailTemplateBrowserDialog<T extends EmailTemplateBrowserItem>({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <ModalContent hideCloseButton size="studio" className={previewItem ? undefined : 'sm:max-w-4xl'}>
+      <ModalContent hideCloseButton aria-describedby={undefined} size="studio" className={previewItem ? undefined : 'sm:max-w-4xl'}>
         <DialogHeader className="shrink-0 border-b px-4 py-3 sm:px-5">
           <div className="flex min-w-0 items-center gap-3">
             <FileText className="h-5 w-5 shrink-0 text-icon-accent" />
             <div className="min-w-0">
               <DialogTitle className="truncate text-base">{title}</DialogTitle>
-              <DialogDescription className="truncate text-left">{description}</DialogDescription>
             </div>
             <div className="ml-auto flex shrink-0 items-center gap-2">
               {headerAction}

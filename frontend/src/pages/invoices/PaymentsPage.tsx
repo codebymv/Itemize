@@ -641,11 +641,6 @@ export function PaymentsPage() {
                             title={headerQueryCount > 0
                                 ? 'No matching payments'
                                 : period === 'all' ? 'No payments yet' : 'No payments in this period'}
-                            description={headerQueryCount > 0
-                                ? undefined
-                                : period === 'all'
-                                    ? 'Record a payment or receive one through an invoice.'
-                                    : `There was no payment activity in ${PAYMENT_PERIOD_LABELS[period].toLowerCase()}.`}
                             actionLabel={headerQueryCount > 0 ? 'Clear filters' : 'Add payment'}
                             onAction={headerQueryCount > 0
                                 ? () => { setSearchQuery(''); setMethodFilter('all'); setStatusFilter('all'); }

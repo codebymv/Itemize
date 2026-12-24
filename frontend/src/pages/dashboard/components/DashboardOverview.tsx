@@ -377,7 +377,7 @@ function OverviewSignalPickerBody({
               size="compact"
               icon={Pin}
               title={pinnedSignalIds.length >= MAX_PINNED_DASHBOARD_SIGNALS ? 'Your overview is full' : 'No matching signals'}
-              description={pinnedSignalIds.length >= MAX_PINNED_DASHBOARD_SIGNALS ? 'Unpin one signal from the overview before adding another.' : 'Try a different search or module.'}
+              description={pinnedSignalIds.length >= MAX_PINNED_DASHBOARD_SIGNALS ? 'Unpin one signal from the overview before adding another.' : undefined}
               className="rounded-lg border bg-background"
             />
           ) : (
@@ -442,7 +442,7 @@ function OverviewSignalPicker({
         >
           <SheetHeader className="shrink-0 border-b p-4 pr-12 text-left">
             <SheetTitle>Add overview signals</SheetTitle>
-            <SheetDescription>Choose signals to add. Reorder or unpin them from the overview.</SheetDescription>
+            <SheetDescription>Reorder or unpin them from the overview.</SheetDescription>
           </SheetHeader>
           {pickerBody}
         </SheetContent>
@@ -462,7 +462,7 @@ function OverviewSignalPicker({
       >
         <div className="shrink-0 border-b p-4">
           <h2 className="text-base font-semibold">Add overview signals</h2>
-          <p className="text-xs text-muted-foreground">Choose signals to add. Reorder or unpin them from the overview.</p>
+          <p className="text-xs text-muted-foreground">Reorder or unpin them from the overview.</p>
         </div>
         {pickerBody}
       </PopoverContent>

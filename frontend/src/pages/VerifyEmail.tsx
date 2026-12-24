@@ -154,7 +154,7 @@ export default function VerifyEmail() {
 
   if (verifying) {
     return (
-      <AuthCard busy title="Verifying your email..." description="Please wait a moment.">
+      <AuthCard busy title="Verifying your email...">
         {backToLogin}
       </AuthCard>
     );

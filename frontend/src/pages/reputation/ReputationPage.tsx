@@ -124,7 +124,7 @@ export function ReputationPage() {
   const totals = analytics?.overall;
   const totalReviews = totals?.total_reviews ?? 0;
   const neutralReviews = Math.max(0, totalReviews - (totals?.positive_reviews ?? 0) - (totals?.negative_reviews ?? 0));
-  const positivePercent = totalReviews > 0 ? Math.round(((totals?.positive_reviews ?? 0) / totalReviews) * 100) : 0;
+  const reviewShare = (count: number) => totalReviews > 0 ? Math.round((count / totalReviews) * 100) : 0;
 
   return (
     <PageLayout
@@ -148,11 +148,11 @@ export function ReputationPage() {
           />
         ) : (
         <ResponsiveCardRail label="Reputation summary" desktopColumns="md:grid-cols-5" className="responsive-stat-summary mb-0">
-          <StatCard title="Total reviews" badgeText="Total" value={totalReviews} icon={FileText} description="Across all sources" colorTheme="theme" isLoading={analyticsLoading} />
-          <StatCard title="Average rating" badgeText="Average" value={Number(totals?.average_rating ?? 0).toFixed(1)} icon={Star} description="Out of 5" colorTheme="theme" isLoading={analyticsLoading} />
-          <StatCard title="Positive reviews" badgeText="Positive" value={totals?.positive_reviews ?? 0} icon={ThumbsUp} description={`${positivePercent}% of reviews`} colorTheme="green" isLoading={analyticsLoading} />
-          <StatCard title="Neutral reviews" badgeText="Neutral" value={neutralReviews} icon={MessageSquare} description="Neutral sentiment" colorTheme="gray" isLoading={analyticsLoading} />
-          <StatCard title="Negative reviews" badgeText="Negative" value={totals?.negative_reviews ?? 0} icon={ThumbsDown} description="Needs attention" colorTheme="red" isLoading={analyticsLoading} />
+          <StatCard title="Total reviews" badgeText="Total" value={totalReviews} icon={FileText} colorTheme="theme" isLoading={analyticsLoading} />
+          <StatCard title="Average rating" badgeText="Average rating" value={Number(totals?.average_rating ?? 0).toFixed(1)} icon={Star} description="Out of 5" colorTheme="theme" isLoading={analyticsLoading} />
+          <StatCard title="Positive reviews" badgeText="Positive" value={totals?.positive_reviews ?? 0} icon={ThumbsUp} description={`${reviewShare(totals?.positive_reviews ?? 0)}% of reviews`} colorTheme="green" isLoading={analyticsLoading} />
+          <StatCard title="Neutral reviews" badgeText="Neutral" value={neutralReviews} icon={MessageSquare} description={`${reviewShare(neutralReviews)}% of reviews`} colorTheme="gray" isLoading={analyticsLoading} />
+          <StatCard title="Negative reviews" badgeText="Negative" value={totals?.negative_reviews ?? 0} icon={ThumbsDown} description={`${reviewShare(totals?.negative_reviews ?? 0)}% of reviews`} colorTheme="red" isLoading={analyticsLoading} />
         </ResponsiveCardRail>
         )}
       </FramedSection>
@@ -174,7 +174,6 @@ export function ReputationPage() {
               icon={Star}
               kind={searchQuery || ratingFilter !== 'all' ? 'results' : 'passive'}
               title={searchQuery || ratingFilter !== 'all' ? 'No matching reviews' : 'No reviews yet'}
-              description={searchQuery || ratingFilter !== 'all' ? undefined : 'Customer reviews will appear here.'}
               actionLabel={searchQuery || ratingFilter !== 'all' ? 'Clear filters' : 'Request review'}
               onAction={() => {
                 if (searchQuery || ratingFilter !== 'all') { setSearchQuery(''); setRatingFilter('all'); }
@@ -227,7 +226,7 @@ export function ReputationPage() {
           <ModalHeader
             icon={MessageSquare}
             title={`Respond to ${responseReview?.reviewer_name || 'review'}`}
-            description="Write the public response that will appear with this review."
+            description="Your response is public."
           />
           <ModalBody>
             <Textarea aria-label="Review response" value={responseText} onChange={event => setResponseText(event.target.value)} placeholder="Write a public response..." className="min-h-36" />

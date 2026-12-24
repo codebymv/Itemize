@@ -19,7 +19,6 @@ interface OrganizationEmailTemplateBrowserDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title?: string;
-  description?: string;
   activeOnly?: boolean;
   selectedId?: number | null;
   onSelect: (template: EmailTemplate) => void | boolean;
@@ -37,7 +36,6 @@ export function OrganizationEmailTemplateBrowserDialog({
   open,
   onOpenChange,
   title,
-  description,
   activeOnly = false,
   selectedId,
   onSelect,
@@ -107,7 +105,6 @@ export function OrganizationEmailTemplateBrowserDialog({
     open={open}
     onOpenChange={onOpenChange}
     title={title}
-    description={description}
     items={items}
     loading={query.isPending}
     error={query.isError && !query.data}

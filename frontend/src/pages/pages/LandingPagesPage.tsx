@@ -308,10 +308,10 @@ export function LandingPagesPage() {
             {!loadError && (
                 <FramedSection title="Overview" icon={PieChart} className="mb-6">
                 <ResponsiveCardRail label="Page status summary" desktopColumns="md:grid-cols-2 lg:grid-cols-4" className="responsive-stat-summary mb-0">
-                    <StatCard title="Archived pages" badgeText="Archived" value={stats.archived} icon={Archive} description={`${stats.archived} unavailable`} colorTheme="red" isLoading={loading} />
-                    <StatCard title="Total pages" badgeText="Total" value={stats.total} icon={Layout} description={`${stats.total} configured`} colorTheme="theme" isLoading={loading} />
-                    <StatCard title="Draft pages" badgeText="Draft" value={stats.draft} icon={Pencil} description={`${stats.draft} being prepared`} colorTheme="theme" isLoading={loading} />
-                    <StatCard title="Published pages" badgeText="Published" value={stats.published} icon={Eye} description={`${stats.published} live`} colorTheme="green" isLoading={loading} />
+                    <StatCard title="Archived pages" badgeText="Archived" value={stats.archived} icon={Archive} colorTheme="red" isLoading={loading} />
+                    <StatCard title="Total pages" badgeText="Total" value={stats.total} icon={Layout} colorTheme="theme" isLoading={loading} />
+                    <StatCard title="Draft pages" badgeText="Draft" value={stats.draft} icon={Pencil} colorTheme="theme" isLoading={loading} />
+                    <StatCard title="Published pages" badgeText="Published" value={stats.published} icon={Eye} colorTheme="green" isLoading={loading} />
                 </ResponsiveCardRail>
                 </FramedSection>
             )}
@@ -327,7 +327,6 @@ export function LandingPagesPage() {
                             icon={Layout}
                             kind={hasQuery ? 'results' : 'collection'}
                             title={hasQuery ? 'No matching pages' : 'No pages yet'}
-                            description={hasQuery ? undefined : 'Create a page to publish content and capture leads.'}
                             actionLabel={hasQuery ? 'Clear filters' : 'New page'}
                             onAction={hasQuery ? clearQuery : handleCreatePage}
                             className="p-12"

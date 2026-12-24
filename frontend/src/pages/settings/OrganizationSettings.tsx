@@ -803,7 +803,7 @@ export function OrganizationSettings({
                     <ModalContent size="md">
                       <ModalHeader
                         title="Create an organization"
-                        description="Starts on Free. Upgrade this organization anytime."
+                        description="Starts on the Free plan."
                       />
                       <ModalBody className="grid gap-2">
                         <Label htmlFor="new-organization-name">New organization name</Label>
@@ -1083,7 +1083,6 @@ export function OrganizationSettings({
                     icon={History}
                     kind="inline"
                     title="No organization activity yet"
-                    description="Security-sensitive changes will appear here."
                   />
                 ) : (
                   <div className="divide-y rounded-lg border">
@@ -1145,7 +1144,7 @@ export function OrganizationSettings({
                   <div className="space-y-1.5">
                     <h3 id="leave-organization-title" className="text-sm font-medium">Leave organization</h3>
                     <p className="text-sm text-muted-foreground">
-                      Leave this organization and its Workspace content.
+                      You lose access to its content.
                     </p>
                   </div>
                   <AlertDialog>
@@ -1183,7 +1182,7 @@ export function OrganizationSettings({
                       </SettingsInfoTooltip>
                     </div>
                     <p className="text-sm text-muted-foreground">
-                      Delete this organization and its Workspace data.
+                      Its Workspace data is deleted too.
                     </p>
                   </div>
                   <AlertDialog onOpenChange={(open) => { if (!open) setDeleteConfirmation(''); }}>

@@ -100,7 +100,6 @@ export function CreateContactModal({
         <ModalHeader
           icon={UserPlus}
           title="Add contact"
-          description="Create a contact in your CRM."
         />
 
         <Form {...form}>

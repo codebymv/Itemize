@@ -39,10 +39,7 @@ export function AvatarSelector() {
   const options = [{ key: null, name: 'Initials' }, ...(catalog.data ?? [])];
   return (
     <div className="space-y-3">
-      <div>
-        <h3 className="text-sm font-medium">Avatar</h3>
-        <p className="mt-1 text-sm text-muted-foreground">Choose how you appear to teammates across your organizations.</p>
-      </div>
+      <h3 className="text-sm font-medium">Avatar</h3>
       <div role="group" aria-label="Avatar" aria-busy={pending} className="grid max-w-3xl grid-cols-[repeat(auto-fit,minmax(5.25rem,1fr))] gap-2">
         {options.map(option => (
           <button key={option.key ?? 'initials'} type="button" aria-pressed={selected === option.key}

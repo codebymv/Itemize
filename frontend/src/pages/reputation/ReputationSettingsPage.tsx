@@ -194,7 +194,7 @@ export function ReputationSettingsPage() {
           <Card>
             {platforms.length > 0 ? <CardHeader><SectionCardTitle icon={Link2}>Review platforms</SectionCardTitle></CardHeader> : null}
             <CardContent flush>
-              {platforms.length === 0 ? <EmptyState icon={Link2} title="No review platforms yet" description="Connect a platform when you are ready to collect reviews." actionLabel="Add platform" onAction={() => openPlatform()} className="p-12" /> : (
+              {platforms.length === 0 ? <EmptyState icon={Link2} title="No review platforms yet" actionLabel="Add platform" onAction={() => openPlatform()} className="p-12" /> : (
                 <div className="divide-y">
                   {platforms.map(platform => {
                     const connectionVisual = getReviewPlatformConnectionVisual(platform.is_connected);
@@ -253,7 +253,6 @@ export function ReputationSettingsPage() {
           <ModalHeader
             icon={Link2}
             title="Review platform"
-            description="Connect a destination where customers can leave a public review."
           />
           <ModalBody className="grid gap-4 sm:grid-cols-2">
             <div className="grid gap-2"><Label htmlFor="platform-type">Platform</Label><Select value={platformDraft.platform} onValueChange={value => setPlatformDraft({ ...EMPTY_PLATFORM, platform: value as ReviewPlatform['platform'] })}><SelectTrigger id="platform-type"><SelectValue /></SelectTrigger><SelectContent>{PLATFORM_KEYS.map(platform => <SelectItem key={platform} value={platform}>{REPUTATION_PLATFORM_LABELS[platform]}</SelectItem>)}</SelectContent></Select></div>

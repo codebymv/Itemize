@@ -430,7 +430,6 @@ export function ProductsPage() {
                     badgeText="Available"
                     value={stats.active}
                     icon={getProductStatusVisual(true).icon}
-                    description="Available on new invoices"
                     colorTheme={getProductStatusVisual(true).theme}
                     isLoading={loading}
                 />
@@ -439,7 +438,6 @@ export function ProductsPage() {
                     badgeText="One-time"
                     value={stats.oneTime}
                     icon={Tag}
-                    description="Single-charge catalog items"
                     colorTheme="theme"
                     isLoading={loading}
                 />
@@ -448,7 +446,6 @@ export function ProductsPage() {
                     badgeText="Recurring"
                     value={stats.recurring}
                     icon={RefreshCw}
-                    description="Repeat-billing catalog items"
                     colorTheme="theme"
                     isLoading={loading}
                 />
@@ -457,7 +454,6 @@ export function ProductsPage() {
                     badgeText="Unavailable"
                     value={stats.inactive}
                     icon={getProductStatusVisual(false).icon}
-                    description="Hidden from new invoices"
                     colorTheme={getProductStatusVisual(false).theme}
                     isLoading={loading}
                 />
@@ -482,9 +478,6 @@ export function ProductsPage() {
                             icon={Package}
                             kind={stats.total === 0 ? 'collection' : 'results'}
                             title={stats.total === 0 ? 'No products yet' : 'No matching products'}
-                            description={stats.total === 0
-                                ? 'Create reusable products and services for faster invoicing'
-                                : undefined}
                             actionLabel={stats.total === 0 ? 'Add product' : 'Clear filters'}
                             onAction={stats.total === 0 ? openCreateDialog : resetCatalogQuery}
                             className="p-12"
@@ -606,9 +599,6 @@ export function ProductsPage() {
                     <ModalHeader
                         icon={Package}
                         title={editingProduct ? 'Edit product' : 'Add product'}
-                        description={editingProduct
-                                ? 'Update your product or service details'
-                                : 'Add a new product or service to your catalog'}
                     />
                     <ModalBody className="grid gap-4">
                         <div className="space-y-2">

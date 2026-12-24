@@ -508,7 +508,6 @@ export function SharedPage() {
               icon={Share2}
               kind={headerQueryCount > 0 ? 'results' : 'collection'}
               title={headerQueryCount > 0 ? 'No matching shared content' : 'No shared content yet'}
-              description={headerQueryCount > 0 ? undefined : 'Shared workspace items will appear here.'}
               className="p-12"
               actionLabel={headerQueryCount > 0 ? 'Clear filters' : undefined}
               onAction={headerQueryCount > 0 ? () => {

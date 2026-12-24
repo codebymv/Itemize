@@ -155,7 +155,7 @@ export const WorkspaceContactLink: React.FC<WorkspaceContactLinkProps> = ({
           <ModalHeader
             icon={UserRound}
             title={isLinked ? 'Change linked client' : 'Link to a client'}
-            description="This card will appear on the client's page and can be turned into client-facing documents from there."
+            description="It will show on the client's page, where you can turn it into an estimate or invoice."
           />
           <ModalBody>
             <ContactCatalogPicker

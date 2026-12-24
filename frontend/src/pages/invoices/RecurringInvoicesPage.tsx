@@ -627,7 +627,6 @@ export function RecurringInvoicesPage() {
                     badgeText="Active"
                     value={stats.active}
                     icon={getRecurringStatusVisual('active').icon}
-                    description={`${stats.active} schedule${stats.active !== 1 ? 's' : ''}`}
                     colorTheme={getRecurringStatusVisual('active').theme}
                     isLoading={loading}
                 />
@@ -636,7 +635,6 @@ export function RecurringInvoicesPage() {
                     badgeText="Paused"
                     value={stats.paused}
                     icon={getRecurringStatusVisual('paused').icon}
-                    description={`${stats.paused} schedule${stats.paused !== 1 ? 's' : ''}`}
                     colorTheme={getRecurringStatusVisual('paused').theme}
                     isLoading={loading}
                 />
@@ -645,7 +643,6 @@ export function RecurringInvoicesPage() {
                     badgeText="Completed"
                     value={stats.completed}
                     icon={getRecurringStatusVisual('completed').icon}
-                    description={`${stats.completed} schedule${stats.completed !== 1 ? 's' : ''}`}
                     colorTheme={getRecurringStatusVisual('completed').theme}
                     isLoading={loading}
                 />
@@ -671,7 +668,6 @@ export function RecurringInvoicesPage() {
                             icon={RefreshCw}
                             kind={headerQueryCount > 0 ? 'results' : 'collection'}
                             title={headerQueryCount > 0 ? 'No matching schedules' : 'No recurring schedules yet'}
-                            description={headerQueryCount > 0 ? undefined : 'Create a schedule to automate repeat billing.'}
                             actionLabel={headerQueryCount > 0 ? 'Clear filters' : 'Create schedule'}
                             onAction={headerQueryCount > 0
                                 ? () => { setSearchQuery(''); setActiveTab('all'); }
@@ -1043,7 +1039,6 @@ export function RecurringInvoicesPage() {
                     <ModalHeader
                         icon={RefreshCw}
                         title="Create recurring schedule"
-                        description="Set up an invoice that automatically generates on a schedule."
                     />
                     <ModalBody className="grid gap-4">
                         <div className="space-y-2">

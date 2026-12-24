@@ -63,13 +63,7 @@ describe('GetStartedCard', () => {
     expect(await screen.findByText('Get your first client approval')).toBeInTheDocument()
     expect(screen.queryByText('Follow one simple path from client to sent estimate.')).not.toBeInTheDocument()
     expect(screen.getByText('1/3 complete')).toBeInTheDocument()
-    expect(screen.getByText('Give your first estimate a real recipient').parentElement).toHaveClass(
-      '@[35rem]:flex',
-      '@[35rem]:justify-between',
-    )
-    expect(screen.getByText('Give your first estimate a real recipient')).toHaveClass(
-      '@[35rem]:text-right',
-    )
+    expect(screen.queryByText('Give your first estimate a real recipient')).not.toBeInTheDocument()
   })
 
   it('leaves out the send step when sending estimates is not offered', async () => {

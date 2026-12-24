@@ -186,7 +186,6 @@ export function WorkflowEnrollmentsDialog({ open, onOpenChange, organizationId, 
       <ModalContent size="xl">
         <ModalHeader
           title="Automation runs"
-          description="Enroll a contact and monitor workflow activity."
         />
         <ModalBody className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-[1fr_auto]">

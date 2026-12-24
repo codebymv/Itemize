@@ -33,19 +33,20 @@ interface GlobalSearchProps {
   hasPaidAccess: boolean;
 }
 
-const STATIC_PAGES: (SearchResult & { needs?: string })[] = [
-  { id: 'page-dashboard', type: 'page', title: 'Dashboard', subtitle: 'Overview', icon: LayoutDashboard, href: '/dashboard' },
-  { id: 'page-canvas', type: 'page', title: 'Canvas', subtitle: 'All content', icon: List, href: '/canvas' },
-  { id: 'page-contacts', type: 'page', title: 'Contacts', subtitle: 'Manage contacts', icon: Users, href: '/contacts' },
-  { id: 'page-inbox', type: 'page', title: 'Inbox', subtitle: 'Customer conversations', icon: Inbox, href: '/inbox' },
-  { id: 'page-calendar', type: 'page', title: 'Calendar', subtitle: 'Appointments', icon: Calendar, href: '/calendars' },
-  { id: 'page-automations', type: 'page', title: 'Automations', subtitle: 'Workflows', icon: Zap, href: '/automations' },
-  { id: 'page-campaigns', type: 'page', title: 'Campaigns', subtitle: 'Email campaigns', icon: Megaphone, href: '/campaigns' },
-  { id: 'page-segments', type: 'page', title: 'Segments', subtitle: 'Contact segments', icon: Package, href: '/segments' },
-  { id: 'page-pipelines', type: 'page', title: 'Pipelines', subtitle: 'Deals & sales', icon: StickyNote, href: '/pipelines' },
-  { id: 'page-analytics', type: 'page', title: 'Analytics', subtitle: 'Statistics', icon: BarChart3, href: '/dashboard', needs: 'analytics' },
-  { id: 'page-forms', type: 'page', title: 'Forms', subtitle: 'Custom forms', icon: FileText, href: '/forms' },
-  { id: 'page-settings', type: 'page', title: 'Settings', subtitle: 'Account settings', icon: FileText, href: '/settings' },
+/** `keywords` are never shown; they only help the search find the page. */
+const STATIC_PAGES: (SearchResult & { keywords: string; needs?: string })[] = [
+  { id: 'page-dashboard', type: 'page', title: 'Dashboard', keywords: 'Overview', icon: LayoutDashboard, href: '/dashboard' },
+  { id: 'page-canvas', type: 'page', title: 'Canvas', keywords: 'All content', icon: List, href: '/canvas' },
+  { id: 'page-contacts', type: 'page', title: 'Contacts', keywords: 'Manage contacts', icon: Users, href: '/contacts' },
+  { id: 'page-inbox', type: 'page', title: 'Inbox', keywords: 'Customer conversations', icon: Inbox, href: '/inbox' },
+  { id: 'page-calendar', type: 'page', title: 'Calendar', keywords: 'Appointments', icon: Calendar, href: '/calendars' },
+  { id: 'page-automations', type: 'page', title: 'Automations', keywords: 'Workflows', icon: Zap, href: '/automations' },
+  { id: 'page-campaigns', type: 'page', title: 'Campaigns', keywords: 'Email campaigns', icon: Megaphone, href: '/campaigns' },
+  { id: 'page-segments', type: 'page', title: 'Segments', keywords: 'Contact segments', icon: Package, href: '/segments' },
+  { id: 'page-pipelines', type: 'page', title: 'Pipelines', keywords: 'Deals & sales', icon: StickyNote, href: '/pipelines' },
+  { id: 'page-analytics', type: 'page', title: 'Analytics', keywords: 'Statistics', icon: BarChart3, href: '/dashboard', needs: 'analytics' },
+  { id: 'page-forms', type: 'page', title: 'Forms', keywords: 'Custom forms', icon: FileText, href: '/forms' },
+  { id: 'page-settings', type: 'page', title: 'Settings', keywords: 'Account settings', icon: FileText, href: '/settings' },
 ];
 
 export function GlobalSearch({ open, onClose, hasPaidAccess }: GlobalSearchProps) {
@@ -157,7 +158,7 @@ export function GlobalSearch({ open, onClose, hasPaidAccess }: GlobalSearchProps
 
         const matchedPages = pages.filter(p =>
           p.title.toLowerCase().includes(lowerQuery) ||
-          p.subtitle?.toLowerCase().includes(lowerQuery)
+          p.keywords.toLowerCase().includes(lowerQuery)
         );
         allResults.push(...matchedPages);
 

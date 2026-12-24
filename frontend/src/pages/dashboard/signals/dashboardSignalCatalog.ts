@@ -263,7 +263,7 @@ const definitions: SignalDefinition[] = [
   {
     id: 'pipelines-configured', title: 'Pipelines', source: 'Pipelines', route: '/pipelines', icon: Workflow, theme: 'theme',
     catalogDescription: 'Sales pipelines configured for this organization.',
-    resolve: ({ analytics, loading }) => ({ value: number(analytics?.pipelines.total), supportingText: 'Configured', timeframe: 'Current', status: loading.analytics ? 'loading' : 'ready', numericValue: analytics?.pipelines.total ?? 0 }),
+    resolve: ({ analytics, loading }) => ({ value: number(analytics?.pipelines.total), supportingText: `${number(analytics?.deals.open)} open deals`, timeframe: 'Current', status: loading.analytics ? 'loading' : 'ready', numericValue: analytics?.pipelines.total ?? 0 }),
   },
   {
     id: 'invoices-pending', title: 'Pending invoices', source: 'Sales & Payments', route: '/invoices', icon: Receipt, theme: 'orange',

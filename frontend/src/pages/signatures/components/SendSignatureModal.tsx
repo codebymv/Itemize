@@ -95,7 +95,7 @@ export function SendSignatureModal({
         <ModalHeader
           icon={Send}
           title="Send signature request"
-          description="Customize the email before sending. Solo includes 25 documents first sent per UTC calendar month. Drafts, reminders, and retries do not use additional allowance."
+          description="Solo includes 25 documents a month (UTC). Reminders and retries don't count."
         />
 
         <ModalBody className={showPreview ? 'grid content-start gap-6 lg:grid-cols-2' : 'space-y-4'}>

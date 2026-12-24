@@ -100,7 +100,7 @@ export function MakeRecurringModal({
                 <ModalHeader
                   icon={Repeat}
                   title="Create recurring schedule"
-                  description={<>Repeat invoice <span className="font-semibold">{invoiceNumber}</span> on a schedule.</>}
+                  description={<>From invoice <span className="font-semibold">{invoiceNumber}</span></>}
                 />
 
                 <ModalBody className="space-y-4">
@@ -166,9 +166,6 @@ export function MakeRecurringModal({
                                 className="pl-10"
                             />
                         </div>
-                        <p className="text-xs text-muted-foreground">
-                            First invoice will be generated on this date
-                        </p>
                     </div>
 
                     {/* End Date (Optional) */}
@@ -185,9 +182,6 @@ export function MakeRecurringModal({
                                 min={startDate}
                             />
                         </div>
-                        <p className="text-xs text-muted-foreground">
-                            Leave empty for no end date
-                        </p>
                     </div>
                 </ModalBody>
                 <ModalFooter>

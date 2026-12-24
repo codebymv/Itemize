@@ -357,10 +357,6 @@ export function GleamIntegration({
                     <h3 className="text-sm font-medium text-foreground">
                       Set the default follow-up routing
                     </h3>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      These defaults apply whenever a Gleam call creates work in
-                      Itemize.
-                    </p>
                   </div>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-2">

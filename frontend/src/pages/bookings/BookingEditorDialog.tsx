@@ -133,7 +133,6 @@ export function BookingEditorDialog({
         <ModalHeader
           icon={CalendarCheck2}
           title={booking ? 'Reschedule booking' : 'New booking'}
-          description={booking ? 'Choose a new date and time.' : 'Schedule an appointment for a customer.'}
         />
         <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
           <ModalBody className="space-y-5">

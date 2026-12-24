@@ -361,7 +361,6 @@ export function AutomationsPage() {
               badgeText="Failed"
               value={stats.failed}
               icon={XCircle}
-              description={`${stats.failed} need${stats.failed === 1 ? 's' : ''} attention`}
               colorTheme="red"
               isLoading={loading}
             />
@@ -370,7 +369,6 @@ export function AutomationsPage() {
               badgeText="Total"
               value={stats.total}
               icon={Zap}
-              description={`${stats.total} configured`}
               colorTheme="theme"
               isLoading={loading}
             />
@@ -379,7 +377,6 @@ export function AutomationsPage() {
               badgeText="Running"
               value={stats.running}
               icon={Users}
-              description={`${stats.running} in progress`}
               colorTheme="orange"
               isLoading={loading}
             />
@@ -388,7 +385,6 @@ export function AutomationsPage() {
               badgeText="Active"
               value={stats.active}
               icon={Play}
-              description={`${stats.active} switched on`}
               colorTheme="theme"
               isLoading={loading}
             />
@@ -397,7 +393,6 @@ export function AutomationsPage() {
               badgeText="Completed"
               value={stats.completed}
               icon={CheckCircle}
-              description={`${stats.completed} successful`}
               colorTheme="green"
               isLoading={loading}
             />
@@ -426,9 +421,6 @@ export function AutomationsPage() {
               icon={Zap}
               kind={hasQuery ? 'results' : 'collection'}
               title={hasQuery ? 'No matching automations' : 'No automations yet'}
-              description={hasQuery
-                ? 'Try a different search or clear the current filters.'
-                : 'Create your first automation to handle repeatable work.'}
               actionLabel={hasQuery ? 'Clear filters' : 'Create automation'}
               onAction={hasQuery ? clearQuery : () => navigate('/automations/new')}
               className="p-12"

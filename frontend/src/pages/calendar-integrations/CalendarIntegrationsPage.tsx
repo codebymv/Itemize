@@ -370,10 +370,6 @@ export function CalendarIntegrationsPage({
                     className="border-t bg-muted/10 p-4 sm:p-5"
                   >
                     <p className="text-sm font-medium">Calendar accounts</p>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      Connected accounts supply availability and receive Itemize
-                      bookings.
-                    </p>
                     {googleConnections.length > 0 ? (
                       <div className="mt-4 divide-y overflow-hidden rounded-lg border bg-card">
                         {googleConnections.map((connection) => (

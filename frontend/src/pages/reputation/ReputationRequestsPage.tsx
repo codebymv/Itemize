@@ -175,7 +175,6 @@ export function ReputationRequestsPage() {
               icon={Send}
               kind={searchQuery || statusFilter !== 'all' ? 'results' : 'collection'}
               title={searchQuery || statusFilter !== 'all' ? 'No matching requests' : 'No review requests yet'}
-              description={searchQuery || statusFilter !== 'all' ? undefined : 'Send a request when you are ready to collect feedback.'}
               actionLabel={searchQuery || statusFilter !== 'all' ? 'Clear filters' : 'Send request'}
               onAction={() => {
                 if (searchQuery || statusFilter !== 'all') { setSearchQuery(''); setStatusFilter('all'); }

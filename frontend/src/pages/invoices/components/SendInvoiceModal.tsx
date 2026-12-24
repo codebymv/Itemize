@@ -21,20 +21,18 @@ import { usePaymentLinkAvailability } from '../hooks/usePaymentLinkAvailability'
 
 export type SendMode = 'send' | 'resend' | 'reminder';
 
-const COPY: Record<SendMode, { title: string; description: string; action: string }> = {
+const COPY: Record<SendMode, { title: string; description?: string; action: string }> = {
     send: {
         title: 'Send invoice',
-        description: 'Customize the email before sending the invoice to your customer.',
         action: 'Send invoice',
     },
     resend: {
         title: 'Resend invoice',
-        description: 'Customize the email before sending the invoice again.',
         action: 'Resend invoice',
     },
     reminder: {
         title: 'Send reminder',
-        description: 'Customize the reminder. The invoice is attached.',
+        description: 'The invoice is attached.',
         action: 'Send reminder',
     },
 };

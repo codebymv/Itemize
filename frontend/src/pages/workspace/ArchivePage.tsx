@@ -73,7 +73,7 @@ export function ArchivePage() {
               icon={Archive}
               kind="collection"
               title="Nothing archived"
-              description="Archive a list, note, whiteboard, wireframe, or frame from its menu — or type /archive — and it waits here, off the canvas."
+              description="Archive something from its menu, or type /archive."
               className="p-12"
             />
           ) : (

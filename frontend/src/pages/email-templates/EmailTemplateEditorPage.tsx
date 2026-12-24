@@ -629,7 +629,6 @@ export function EmailTemplateEditorPage() {
         open={templateBrowserOpen}
         onOpenChange={setTemplateBrowserOpen}
         title="Browse email templates"
-        description="Choose a template to edit."
         getMeta={(item) => item.published_version
           ? `Version ${item.published_version}`
           : "Not published"}
@@ -672,8 +671,6 @@ export function EmailTemplateEditorPage() {
         <ModalContent size="md">
           <ModalHeader
             title="Template details"
-            description="Manage this template's name, category, and availability."
-            descriptionVisuallyHidden
           />
           <ModalBody className="space-y-4">
             <div className="space-y-2">

@@ -515,7 +515,6 @@ export function InboxPage() {
                                         icon={Inbox}
                                         kind={queryCount > 0 ? 'results' : 'passive'}
                                         title={searchQuery ? 'No matches' : 'No conversations'}
-                                        description={queryCount > 0 ? undefined : 'Customer conversations appear here.'}
                                         actionLabel={queryCount > 0 ? 'Clear filters' : undefined}
                                         onAction={queryCount > 0 ? () => {
                                             setSearchQuery('');

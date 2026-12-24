@@ -113,7 +113,6 @@ export function CreateDealModal({
         <ModalHeader
           icon={DollarSign}
           title="Create deal"
-          description="Add a new opportunity to your pipeline"
         />
 
         <Form {...form}>

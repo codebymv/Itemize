@@ -113,7 +113,7 @@ export default function ResetPassword() {
         icon={CheckCircle}
         tone="success"
         title="Password reset"
-        description="You can now log in with your new password. Taking you to login..."
+        description="Taking you to sign in..."
       >
         {backToLogin}
       </AuthCard>
@@ -121,7 +121,7 @@ export default function ResetPassword() {
   }
 
   return (
-    <AuthCard title="Set new password" description="Your new password must be different from previous ones">
+    <AuthCard title="Set new password" description="It must be different from your current password.">
       <form onSubmit={handleSubmit}>
         <CardContent className="space-y-4">
           <div className="space-y-2">

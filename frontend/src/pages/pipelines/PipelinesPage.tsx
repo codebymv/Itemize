@@ -598,7 +598,6 @@ export function PipelinesPage() {
           <EmptyState
             icon={TrendingUp}
             title="No pipelines yet"
-            description="Create a pipeline to track deals."
             actionLabel="New pipeline"
             onAction={() => {
               setEditingPipeline(null);

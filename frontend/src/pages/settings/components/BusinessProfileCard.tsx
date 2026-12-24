@@ -80,7 +80,7 @@ export const BusinessProfileCard: React.FC<BusinessProfileCardProps> = ({
             icon={Building}
             kind="inline"
             title="No businesses yet"
-            description="Add the identity customers will see on estimates and invoices."
+            description="Customers see this on estimates and invoices."
             actionLabel="Add business"
             onAction={() => onAddBusiness()}
           />

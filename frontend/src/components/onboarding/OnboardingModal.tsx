@@ -10,7 +10,6 @@ export type OnboardingTip = string | { text: string; needs: string };
 
 export interface OnboardingStep {
   title: string;
-  description: string;
   image?: string;
   tips?: OnboardingTip[];
   /** The whole step is about this tool. */
@@ -20,7 +19,6 @@ export interface OnboardingStep {
 
 export interface OnboardingContent {
   title: string;
-  description: string;
   steps: OnboardingStep[];
   version: string;
   completeLabel?: string;
@@ -96,10 +94,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
         size="lg"
         onKeyDown={handleKeyDown}
       >
-        <ModalHeader
-          title={currentStepContent.title}
-          description={currentStepContent.description}
-        />
+        <ModalHeader title={currentStepContent.title} />
 
         <ModalBody className="py-4 sm:py-6">
 {/* Step indicator */}

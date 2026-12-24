@@ -173,7 +173,7 @@ export function ActivityTimeline({
           icon={ActivityIcon}
           kind="inline"
           title={empty?.title || 'No activity yet'}
-          description={empty?.description || 'Activity appears here.'}
+          description={empty?.description}
         />
       </Card>
     )

@@ -23,29 +23,38 @@ type ModalContentProps = React.ComponentPropsWithoutRef<typeof DialogContent> & 
   size?: keyof typeof modalWidths
 }
 
+/** Lets the header say whether it has a description, so the dialog never points at a missing one. */
+const SetDescribed = React.createContext<((described: boolean) => void) | null>(null)
+
 const ModalContent = React.forwardRef<
   React.ElementRef<typeof DialogContent>,
   ModalContentProps
->(({ className, size = 'md', ...props }, ref) => (
-  <DialogContent
-    ref={ref}
-    className={cn(
-      'flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-h-[90dvh]',
-      modalWidths[size],
-      className,
-    )}
-    {...props}
-  />
-))
+>(({ className, size = 'md', ...props }, ref) => {
+  const [described, setDescribed] = React.useState(true)
+  return (
+    <SetDescribed.Provider value={setDescribed}>
+      <DialogContent
+        ref={ref}
+        className={cn(
+          'flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-h-[90dvh]',
+          modalWidths[size],
+          className,
+        )}
+        {...(described ? {} : { 'aria-describedby': undefined })}
+        {...props}
+      />
+    </SetDescribed.Provider>
+  )
+})
 ModalContent.displayName = 'ModalContent'
 
 interface ModalHeaderProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title'> {
   title: React.ReactNode
-  description: React.ReactNode
+  /** Only for something the title and the form don't already say: a cost, a limit, a consequence, whose record it is. */
+  description?: React.ReactNode
   icon?: LucideIcon
   leading?: React.ReactNode
   actions?: React.ReactNode
-  descriptionVisuallyHidden?: boolean
 }
 
 function ModalHeader({
@@ -54,10 +63,13 @@ function ModalHeader({
   icon: Icon,
   leading,
   actions,
-  descriptionVisuallyHidden = false,
   className,
   ...props
 }: ModalHeaderProps) {
+  const setDescribed = React.useContext(SetDescribed)
+  const described = Boolean(description)
+  React.useLayoutEffect(() => setDescribed?.(described), [setDescribed, described])
+
   return (
     <DialogHeader
       className={cn('shrink-0 border-b px-6 py-4 pr-12 text-left', className)}
@@ -70,11 +82,7 @@ function ModalHeader({
             {Icon ? <Icon className="h-5 w-5 shrink-0 text-icon-accent" /> : null}
             <span className="min-w-0 break-words">{title}</span>
           </DialogTitle>
-          <DialogDescription
-            className={cn('mt-1', descriptionVisuallyHidden && 'sr-only')}
-          >
-            {description}
-          </DialogDescription>
+          {described ? <DialogDescription className="mt-1">{description}</DialogDescription> : null}
         </div>
         {actions ? <div className="shrink-0">{actions}</div> : null}
       </div>

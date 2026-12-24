@@ -5,13 +5,11 @@ import { OnboardingModal, type OnboardingContent } from './OnboardingModal';
 
 const content: OnboardingContent = {
   title: 'Build your workspace',
-  description: 'Choose what fits your work.',
   version: '3.0',
   completeLabel: 'Choose a format',
   steps: [
     {
       title: 'Choose what belongs on your canvas',
-      description: 'Mix different content types or use only what you need.',
       tips: ['Lists', 'Notes'],
     },
   ],
@@ -85,8 +83,8 @@ describe('OnboardingModal', () => {
     const tour: OnboardingContent = {
       ...content,
       steps: [
-        { title: 'Choose', description: 'Mix formats.', tips: ['Lists', { text: 'Vaults', needs: 'vault' }] },
-        { title: 'Communicate', description: 'Send emails.', needs: 'messaging' },
+        { title: 'Choose', tips: ['Lists', { text: 'Vaults', needs: 'vault' }] },
+        { title: 'Communicate', needs: 'messaging' },
       ],
     };
     const show = (keys: string[]) => render(

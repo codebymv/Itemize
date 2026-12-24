@@ -26,27 +26,12 @@ import {
 import { useOrganization } from '@/hooks/useOrganization';
 import { useLaunch } from '@/contexts/launch-access';
 
-const STEP_COPY: Record<string, { label: string; description: string }> = {
-  first_contact: {
-    label: 'Add a client',
-    description: 'Give your first estimate a real recipient',
-  },
-  first_list: {
-    label: 'Add something to your workspace',
-    description: 'Choose the content that fits',
-  },
-  first_workspace_item: {
-    label: 'Add something to your workspace',
-    description: 'Choose the content that fits',
-  },
-  first_artifact: {
-    label: 'Create an estimate',
-    description: 'Turn the work into a clear price for your client',
-  },
-  first_send: {
-    label: 'Send it to your client',
-    description: 'Share it and start tracking the response',
-  },
+const STEP_LABEL: Record<string, string> = {
+  first_contact: 'Add a client',
+  first_list: 'Add something to your workspace',
+  first_workspace_item: 'Add something to your workspace',
+  first_artifact: 'Create an estimate',
+  first_send: 'Send it to your client',
 };
 
 const STEP_ICON = {
@@ -124,11 +109,6 @@ export function GetStartedCard() {
                   ? 'Set up your first estimate'
                   : 'Get your first client approval'}
             </CardTitle>
-            {!isBusinessJourney && (
-              <p className="text-sm text-muted-foreground">
-                Begin with one useful piece of work.
-              </p>
-            )}
             <div className="mt-2 flex items-center gap-2 @[35rem]:mt-0 @[35rem]:shrink-0">
               <Progress value={percent} className="h-2 w-40 sm:w-56" />
               <span className="text-xs text-muted-foreground">
@@ -177,10 +157,6 @@ function GetStartedRow({
   iconClass: string;
   onOpen: () => void;
 }) {
-  const copy = STEP_COPY[step.id] ?? {
-    label: step.id,
-    description: '',
-  };
   const Icon = STEP_ICON[step.id as keyof typeof STEP_ICON] ?? Circle;
 
   const content = (
@@ -197,25 +173,14 @@ function GetStartedRow({
       ) : (
         <Circle className="h-5 w-5 shrink-0 text-muted-foreground" />
       )}
-      <div
-        className="min-w-0 flex-1 @[35rem]:flex @[35rem]:items-baseline @[35rem]:justify-between @[35rem]:gap-6"
-        data-get-started-copy
+      <p
+        className={cn(
+          'min-w-0 flex-1 text-sm font-medium',
+          step.completed && 'line-through text-muted-foreground',
+        )}
       >
-        <p
-          className={cn(
-            'shrink-0 text-sm font-medium',
-            step.completed && 'line-through text-muted-foreground',
-          )}
-        >
-          {copy.label}
-        </p>
-        <p
-          className="mt-0.5 text-xs text-muted-foreground @[35rem]:ml-auto @[35rem]:mt-0 @[35rem]:whitespace-nowrap @[35rem]:text-right"
-          data-get-started-description
-        >
-          {copy.description}
-        </p>
-      </div>
+        {STEP_LABEL[step.id] ?? step.id}
+      </p>
       {isCurrent ? (
         <Button type="button" size="sm" onClick={onOpen} className="shrink-0">
           {STEP_ACTION[step.id] ?? 'Continue'}

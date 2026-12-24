@@ -5,10 +5,8 @@ const searchableCopy = (featureKey: string) => {
   const content = ONBOARDING_CONTENT[featureKey];
   return [
     content.title,
-    content.description,
     ...content.steps.flatMap((step) => [
       step.title,
-      step.description,
       ...(step.tips ?? []).map((tip) => (typeof tip === 'string' ? tip : tip.text)),
     ]),
   ].join(' ').toLowerCase();

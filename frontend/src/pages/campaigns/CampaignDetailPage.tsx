@@ -1679,7 +1679,6 @@ export function CampaignDetailPage() {
                 icon={UserRound}
                 kind="inline"
                 title="No recipient records"
-                description="Delivery records will appear as the campaign processes recipients."
                 className="py-10"
               />
             ) : (
@@ -1903,7 +1902,7 @@ export function CampaignDetailPage() {
         <ModalContent size="md">
           <ModalHeader
             title="Send a test email"
-            description="Send the current saved campaign content to one address. This does not enroll a recipient or change campaign statistics."
+            description="Sends the saved version. Campaign statistics are not affected."
           />
           <ModalBody className="space-y-2">
             <Label htmlFor="campaign-test-email">Destination email</Label>
@@ -1941,7 +1940,6 @@ export function CampaignDetailPage() {
           open={templateBrowserOpen}
           onOpenChange={setTemplateBrowserOpen}
           title="Choose a campaign template"
-          description="Active templates available to this organization."
           activeOnly
           getMeta={(template) => `${template.variables.length} variable${template.variables.length === 1 ? "" : "s"}`}
           selectedId={form.templateId}

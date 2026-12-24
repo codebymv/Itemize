@@ -65,7 +65,7 @@ export const BusinessFormDialog: React.FC<BusinessFormDialogProps> = ({
         <ModalHeader
           icon={Building}
           title={editingBusiness ? 'Edit business' : 'Add business'}
-          description="This identity appears on customer-facing estimates and invoices."
+          description="Customers see this on estimates and invoices."
         />
         <ModalBody className="grid gap-4">
           <div className="space-y-2">

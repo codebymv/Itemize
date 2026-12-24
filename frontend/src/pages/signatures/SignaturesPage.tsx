@@ -321,10 +321,9 @@ export function SignaturesPage() {
           >
             <StatCard
               title="Invalid"
-              badgeText="Invalid"
+              badgeText="Cancelled or expired"
               value={stats.invalid}
               icon={XCircle}
-              description="Not completed"
               colorTheme="red"
               isLoading={loading}
             />
@@ -333,7 +332,6 @@ export function SignaturesPage() {
               badgeText="Drafts"
               value={stats.draft}
               icon={FileText}
-              description="In preparation"
               colorTheme="theme"
               isLoading={loading}
             />
@@ -342,7 +340,6 @@ export function SignaturesPage() {
               badgeText="Active"
               value={stats.active}
               icon={Send}
-              description="Sent or underway"
               colorTheme="orange"
               isLoading={loading}
             />
@@ -351,7 +348,6 @@ export function SignaturesPage() {
               badgeText="Completed"
               value={stats.completed}
               icon={CheckCircle}
-              description="All collected"
               colorTheme="green"
               isLoading={loading}
             />
@@ -377,9 +373,6 @@ export function SignaturesPage() {
                   icon={FileSignature}
                   kind={queryCount > 0 ? 'results' : 'collection'}
                   title={stats.total === 0 ? 'No documents yet' : 'No documents match your search'}
-                  description={stats.total === 0
-                    ? 'Create a document to start collecting signatures.'
-                    : undefined}
                   actionLabel={queryCount > 0 ? 'Clear filters' : 'New document'}
                   onAction={queryCount > 0
                     ? () => { setSearchQuery(''); setStatusFilter('all'); }

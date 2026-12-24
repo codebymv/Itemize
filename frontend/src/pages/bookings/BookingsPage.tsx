@@ -239,7 +239,6 @@ export function BookingsPage() {
                             icon={CalendarCheck2}
                             kind={searchQuery.trim() || statusFilter !== 'all' ? 'results' : 'passive'}
                             title={searchQuery.trim() || statusFilter !== 'all' ? 'No matching bookings' : 'No bookings yet'}
-                            description={searchQuery.trim() || statusFilter !== 'all' ? undefined : 'Bookings will appear here when customers schedule appointments.'}
                             actionLabel={searchQuery.trim() || statusFilter !== 'all' ? 'Clear filters' : calendars.some(calendar => calendar.is_active) ? 'New booking' : 'View calendars'}
                             onAction={searchQuery.trim() || statusFilter !== 'all'
                                 ? () => { setSearchQuery(''); setStatusFilter('all'); }

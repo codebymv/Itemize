@@ -64,7 +64,6 @@ export function TemplateSelectorDialog({
             open={open}
             onOpenChange={onOpenChange}
             title="Choose an operational template"
-            description="Itemize communications and system email templates."
             items={browserTemplates}
             loading={loading}
             onSelect={template => onSelectTemplate(template)}

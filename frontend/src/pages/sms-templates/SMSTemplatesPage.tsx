@@ -176,15 +176,15 @@ export function SMSTemplatesPage() {
   >
     {!loadError && <FramedSection title="Overview" icon={PieChart} className="mb-6">
       <ResponsiveCardRail label="SMS template summary" desktopColumns="md:grid-cols-2 lg:grid-cols-4" className="responsive-stat-summary mb-0">
-      <StatCard title="Total SMS templates" badgeText="Total" value={stats.total} icon={MessageSquare} description={`${stats.total} reusable`} colorTheme="theme" isLoading={loading} />
-      <StatCard title="Available SMS templates" badgeText="Available" value={stats.active} icon={MessageSquare} description="Ready for new sends" colorTheme="theme" isLoading={loading} />
-      <StatCard title="Unavailable SMS templates" badgeText="Unavailable" value={stats.inactive} icon={MessageSquare} description="Not selectable" colorTheme="orange" isLoading={loading} />
-      <StatCard title="SMS template categories" badgeText="Categories" value={stats.categories} icon={FolderOpen} description="Catalog groups" colorTheme="theme" isLoading={loading} />
+      <StatCard title="Total SMS templates" badgeText="Total" value={stats.total} icon={MessageSquare} colorTheme="theme" isLoading={loading} />
+      <StatCard title="Available SMS templates" badgeText="Available" value={stats.active} icon={MessageSquare} colorTheme="theme" isLoading={loading} />
+      <StatCard title="Unavailable SMS templates" badgeText="Unavailable" value={stats.inactive} icon={MessageSquare} colorTheme="orange" isLoading={loading} />
+      <StatCard title="SMS template categories" badgeText="Categories" value={stats.categories} icon={FolderOpen} colorTheme="theme" isLoading={loading} />
       </ResponsiveCardRail>
     </FramedSection>}
     <Card><CardContent flush>{loading ? <div className="space-y-4 p-6">{Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-20 w-full" />)}</div>
       : loadError ? <ErrorState title="SMS templates unavailable" description={loadError} icon={MessageSquare} onAction={() => void templatesQuery.refetch()} className="p-12" />
-      : templates.length === 0 ? <EmptyState icon={MessageSquare} kind={hasQuery ? 'results' : 'collection'} title={hasQuery ? 'No matching SMS templates' : 'No SMS templates yet'} description={hasQuery ? undefined : 'Create a reusable template for campaign messages.'} actionLabel={hasQuery ? 'Clear filters' : 'New template'} onAction={hasQuery ? clearQuery : () => navigate('/sms-templates/new')} className="p-12" />
+      : templates.length === 0 ? <EmptyState icon={MessageSquare} kind={hasQuery ? 'results' : 'collection'} title={hasQuery ? 'No matching SMS templates' : 'No SMS templates yet'} actionLabel={hasQuery ? 'Clear filters' : 'New template'} onAction={hasQuery ? clearQuery : () => navigate('/sms-templates/new')} className="p-12" />
       : <div className="divide-y">{templates.map(template => {
         const visual = getCatalogStatusVisual(template.is_active);
         const characterCount = template.message.length;

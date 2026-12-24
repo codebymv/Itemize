@@ -96,7 +96,7 @@ function TaskPanel({organizationId,contactId,taskId,createRequested=false,onClos
         </li>)}</ul>}
         {!taskId && <div className="flex items-center gap-3"><Button variant="outline" disabled={locked||!query.data.pageInfo.hasPreviousPage} onClick={()=>setPage(p=>p-1)}>Previous</Button><span className="text-sm">Page {page} · {query.data.pageInfo.total} tasks</span><Button variant="outline" disabled={locked||!query.data.pageInfo.hasNextPage} onClick={()=>setPage(p=>p+1)}>Next</Button></div>}
       </>}
-      <Dialog open={modal} onOpenChange={open=>{if(!open&&!locked){setCreating(false);setEditing(null);setError('');}}}><ModalContent size="md"><ModalHeader title={editing?'Edit follow-up':'New follow-up'} description="Choose the next action, its owner and when it is due."/>
+      <Dialog open={modal} onOpenChange={open=>{if(!open&&!locked){setCreating(false);setEditing(null);setError('');}}}><ModalContent size="md"><ModalHeader title={editing?'Edit follow-up':'New follow-up'}/>
         <form className="flex min-h-0 flex-1 flex-col" onSubmit={e=>{e.preventDefault();void save();}}><ModalBody className="space-y-4">{errorBox}<fieldset disabled={locked} className="space-y-4">
           <div><Label htmlFor="task-title">Title</Label><Input id="task-title" required maxLength={255} value={form.title} onChange={e=>setForm({...form,title:e.target.value})}/></div>
           <div><Label htmlFor="task-description">Details</Label><Textarea id="task-description" maxLength={4000} value={form.description} onChange={e=>setForm({...form,description:e.target.value})}/></div>

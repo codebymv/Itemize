@@ -357,11 +357,11 @@ export function CampaignsPage() {
       {!loadError && (
         <FramedSection title="Overview" icon={PieChart} className="mb-6">
           <ResponsiveCardRail label="Campaign status summary" desktopColumns="md:grid-cols-2 lg:grid-cols-5" className="responsive-stat-summary mb-0">
-            <StatCard title="Campaigns needing attention" badgeText="Not completed" value={stats.failed} icon={XCircle} description={`${stats.failed} failed or cancelled`} colorTheme="red" isLoading={loading} />
-            <StatCard title="Total campaigns" badgeText="Total" value={stats.total} icon={Megaphone} description={`${stats.total} configured`} colorTheme="theme" isLoading={loading} />
-            <StatCard title="Draft campaigns" badgeText="Draft" value={stats.draft} icon={CAMPAIGN_SUMMARY_VISUALS.draft.icon} description="Being prepared" colorTheme={CAMPAIGN_SUMMARY_VISUALS.draft.theme} isLoading={loading} />
-            <StatCard title="Campaigns in progress" badgeText="In progress" value={stats.inProgress} icon={CAMPAIGN_SUMMARY_VISUALS.inProgress.icon} description="Scheduled, sending, or paused" colorTheme={CAMPAIGN_SUMMARY_VISUALS.inProgress.theme} isLoading={loading} />
-            <StatCard title="Delivered campaigns" badgeText="Delivered" value={stats.delivered} icon={CAMPAIGN_SUMMARY_VISUALS.delivered.icon} description="Successfully sent" colorTheme={CAMPAIGN_SUMMARY_VISUALS.delivered.theme} isLoading={loading} />
+            <StatCard title="Campaigns needing attention" badgeText="Failed or cancelled" value={stats.failed} icon={XCircle} colorTheme="red" isLoading={loading} />
+            <StatCard title="Total campaigns" badgeText="Total" value={stats.total} icon={Megaphone} colorTheme="theme" isLoading={loading} />
+            <StatCard title="Draft campaigns" badgeText="Draft" value={stats.draft} icon={CAMPAIGN_SUMMARY_VISUALS.draft.icon} colorTheme={CAMPAIGN_SUMMARY_VISUALS.draft.theme} isLoading={loading} />
+            <StatCard title="Campaigns in progress" badgeText="In progress" value={stats.inProgress} icon={CAMPAIGN_SUMMARY_VISUALS.inProgress.icon} colorTheme={CAMPAIGN_SUMMARY_VISUALS.inProgress.theme} isLoading={loading} />
+            <StatCard title="Delivered campaigns" badgeText="Delivered" value={stats.delivered} icon={CAMPAIGN_SUMMARY_VISUALS.delivered.icon} colorTheme={CAMPAIGN_SUMMARY_VISUALS.delivered.theme} isLoading={loading} />
           </ResponsiveCardRail>
         </FramedSection>
       )}
@@ -377,7 +377,6 @@ export function CampaignsPage() {
               icon={Megaphone}
               kind={hasQuery ? 'results' : 'collection'}
               title={hasQuery ? 'No matching campaigns' : 'No campaigns yet'}
-              description={hasQuery ? 'Try a different search or clear the current filters.' : 'Create a campaign draft to begin preparing your message.'}
               actionLabel={hasQuery ? 'Clear filters' : 'New campaign'}
               onAction={hasQuery ? clearQuery : () => navigate('/campaigns/new')}
               className="p-12"

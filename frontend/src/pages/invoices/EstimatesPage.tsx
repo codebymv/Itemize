@@ -312,7 +312,6 @@ function WorkspaceEstimates({ organization }: { organization: ReturnType<typeof 
                             icon={FileText}
                             kind={headerQueryCount > 0 ? 'results' : 'collection'}
                             title={headerQueryCount > 0 ? 'No matching estimates' : 'No estimates yet'}
-                            description={headerQueryCount > 0 ? undefined : 'Create an estimate to price work for a customer.'}
                             actionLabel={headerQueryCount > 0 ? 'Clear filters' : 'Create estimate'}
                             onAction={headerQueryCount > 0
                                 ? () => { setSearchQuery(''); setActiveTab('all'); }

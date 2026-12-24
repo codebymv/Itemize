@@ -164,15 +164,15 @@ export function EmailTemplatesPage() {
   >
     {!loadError && <FramedSection title="Overview" icon={PieChart} className="mb-6">
       <ResponsiveCardRail label="Email template summary" desktopColumns="md:grid-cols-2 lg:grid-cols-4" className="responsive-stat-summary mb-0">
-      <StatCard title="Total email templates" badgeText="Total" value={stats.total} icon={FileText} description={`${stats.total} reusable`} colorTheme="theme" isLoading={loading} />
-      <StatCard title="Available email templates" badgeText="Available" value={stats.active} icon={Mail} description="Ready for new sends" colorTheme="theme" isLoading={loading} />
-      <StatCard title="Unavailable email templates" badgeText="Unavailable" value={stats.inactive} icon={FileText} description="Not selectable" colorTheme="orange" isLoading={loading} />
-      <StatCard title="Email template categories" badgeText="Categories" value={stats.categories} icon={FolderOpen} description="Catalog groups" colorTheme="theme" isLoading={loading} />
+      <StatCard title="Total email templates" badgeText="Total" value={stats.total} icon={FileText} colorTheme="theme" isLoading={loading} />
+      <StatCard title="Available email templates" badgeText="Available" value={stats.active} icon={Mail} colorTheme="theme" isLoading={loading} />
+      <StatCard title="Unavailable email templates" badgeText="Unavailable" value={stats.inactive} icon={FileText} colorTheme="orange" isLoading={loading} />
+      <StatCard title="Email template categories" badgeText="Categories" value={stats.categories} icon={FolderOpen} colorTheme="theme" isLoading={loading} />
       </ResponsiveCardRail>
     </FramedSection>}
     <Card><CardContent flush>{loading ? <div className="space-y-4 p-6">{Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-20 w-full" />)}</div>
       : loadError ? <ErrorState title="Email templates unavailable" description={loadError} icon={FileText} onAction={() => void templatesQuery.refetch()} className="p-12" />
-      : templates.length === 0 ? <EmptyState icon={FileText} kind={hasQuery ? 'results' : 'collection'} title={hasQuery ? 'No matching email templates' : 'No email templates yet'} description={hasQuery ? undefined : 'Create a reusable template for campaign and automation emails.'} actionLabel={hasQuery ? 'Clear filters' : 'New template'} onAction={hasQuery ? clearQuery : () => navigate('/email-templates/new')} className="p-12" />
+      : templates.length === 0 ? <EmptyState icon={FileText} kind={hasQuery ? 'results' : 'collection'} title={hasQuery ? 'No matching email templates' : 'No email templates yet'} actionLabel={hasQuery ? 'Clear filters' : 'New template'} onAction={hasQuery ? clearQuery : () => navigate('/email-templates/new')} className="p-12" />
       : <div className="divide-y">{templates.map(template => {
         const visual = getCatalogStatusVisual(template.is_active);
         const working = isTemplatePending(template.id);

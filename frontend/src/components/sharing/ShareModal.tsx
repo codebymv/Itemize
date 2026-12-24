@@ -42,7 +42,6 @@ interface ShareModalProps<TId extends string | number = string | number> {
 const shareConfig = {
   note: {
     label: 'Note',
-    description: 'Create a shareable link for your note',
     icon: StickyNote,
     iconClassName: 'text-muted-foreground',
     shareHelp: 'Anyone with this link can view this note',
@@ -52,7 +51,6 @@ const shareConfig = {
   },
   list: {
     label: 'List',
-    description: 'Create a shareable link for your list',
     icon: CheckSquare,
     iconClassName: 'text-muted-foreground',
     shareHelp: 'Anyone with this link can view this list',
@@ -62,7 +60,6 @@ const shareConfig = {
   },
   whiteboard: {
     label: 'Whiteboard',
-    description: 'Create a shareable link for your whiteboard',
     icon: Palette,
     iconClassName: 'text-muted-foreground',
     shareHelp: 'Anyone with this link can view this whiteboard',
@@ -72,7 +69,6 @@ const shareConfig = {
   },
   wireframe: {
     label: 'Wireframe',
-    description: 'Create a shareable link for your wireframe',
     icon: GitBranch,
     iconClassName: 'text-muted-foreground',
     shareHelp: 'Anyone with this link can view this wireframe',
@@ -82,7 +78,6 @@ const shareConfig = {
   },
   vault: {
     label: 'Vault',
-    description: 'Create an encrypted share link.',
     icon: KeyRound,
     iconClassName: 'text-icon-accent',
     shareHelp: 'Anyone with the full URL, including the #fragment, can read a snapshot of this vault. Itemize cannot recover a link copied without the fragment.',
@@ -249,8 +244,6 @@ export const ShareModal = <TId extends string | number>({
         <ModalHeader
           icon={Share2}
           title={`Share ${config.label.toLowerCase()}`}
-          description={config.description}
-          descriptionVisuallyHidden
         />
 
         <ModalBody className="space-y-4">

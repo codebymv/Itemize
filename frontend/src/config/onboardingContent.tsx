@@ -23,13 +23,11 @@ import {
 export const ONBOARDING_CONTENT: Record<string, OnboardingContent> = {
   canvas: {
     title: "Build your workspace",
-    description: "Choose content and arrange it on one canvas.",
     version: "3.0",
     completeLabel: "Choose a format",
     steps: [
       {
         title: "Choose what belongs on your canvas",
-        description: "Mix the content formats your work needs.",
         icon: <Layout className="h-12 w-12 text-primary" />,
         tips: [
           "Lists — track tasks and repeatable work",
@@ -41,7 +39,6 @@ export const ONBOARDING_CONTENT: Record<string, OnboardingContent> = {
       },
       {
         title: "Arrange it around the way you work",
-        description: "Move, resize, search, and filter as work changes.",
         icon: <Palette className="h-12 w-12 text-primary" />,
         tips: [
           "Drag items anywhere on the canvas",
@@ -55,12 +52,10 @@ export const ONBOARDING_CONTENT: Record<string, OnboardingContent> = {
 
 lists: {
     title: "Welcome to Lists",
-    description: "Create and manage lists with powerful organization features",
     version: "1.0",
     steps: [
       {
         title: "Create Lists",
-        description: "Add, organize, and complete list items.",
         icon: <CheckSquare className="h-12 w-12 text-primary" />,
         tips: [
           "Click 'New List' to create a list",
@@ -71,7 +66,6 @@ lists: {
       },
       {
         title: "Categories & Colors",
-        description: "Use categories and colors to organize your lists visually.",
         icon: <Palette className="h-12 w-12 text-primary" />,
         tips: [
           "Assign categories like 'Work', 'Personal', 'Shopping'",
@@ -85,12 +79,10 @@ lists: {
 
   notes: {
     title: "Welcome to Notes",
-    description: "Capture and format ideas in rich-text notes.",
     version: "1.0",
     steps: [
       {
         title: "Create Notes",
-        description: "Format text, add links, and use categories.",
         icon: <StickyNote className="h-12 w-12 text-primary" />,
         tips: [
           "Click 'New Note' to start writing",
@@ -101,7 +93,6 @@ lists: {
       },
       {
         title: "Sticky Note Style",
-        description: "Arrange colorful notes anywhere on your canvas.",
         icon: <Palette className="h-12 w-12 text-primary" />,
         tips: [
           "Choose from multiple colors",
@@ -115,12 +106,10 @@ lists: {
 
   whiteboards: {
     title: "Welcome to Whiteboards",
-    description: "Visual brainstorming and diagramming space for your ideas",
     version: "1.0",
     steps: [
       {
         title: "Draw & Sketch",
-        description: "Draw diagrams, flowcharts, and visual ideas.",
         icon: <Palette className="h-12 w-12 text-primary" />,
         tips: [
           "Use drawing tools to sketch",
@@ -134,12 +123,10 @@ lists: {
 
   contacts: {
     title: "Welcome to CRM",
-    description: "Manage your customer relationships and contacts in one place",
     version: "1.0",
     steps: [
       {
         title: "Contact Management",
-        description: "Keep customer details and history together.",
         icon: <Users className="h-12 w-12 text-primary" />,
         tips: [
           "Add contacts with full details",
@@ -151,7 +138,6 @@ lists: {
       {
         title: "Communication",
         needs: 'messaging',
-        description: "Send emails and track all communications with your contacts.",
         icon: <Mail className="h-12 w-12 text-primary" />,
         tips: [
           "Send emails directly from CRM",
@@ -165,12 +151,10 @@ lists: {
 
   pipelines: {
     title: "Welcome to Pipelines",
-    description: "Track deals and opportunities through your sales process",
     version: "1.0",
     steps: [
       {
         title: "Sales Pipeline",
-        description: "Visualize your sales process with customizable pipeline stages.",
         icon: <TrendingUp className="h-12 w-12 text-primary" />,
         tips: [
           "Drag deals between stages",
@@ -184,13 +168,11 @@ lists: {
 
   invoices: {
     title: "Explore Sales & Payments",
-    description: "Price work, bill clients, and track payments.",
     version: "2.0",
     completeLabel: "Explore sales tools",
     steps: [
       {
         title: "Price and bill your work",
-        description: "Quote a job, invoice it and reuse your prices.",
         icon: <FileText className="h-12 w-12 text-primary" />,
         tips: [
           "Estimates — propose a price and record approval",
@@ -202,7 +184,6 @@ lists: {
       },
       {
         title: "Track what gets paid",
-        description: "Track document status, payments, and overdue balances.",
         icon: <TrendingUp className="h-12 w-12 text-primary" />,
         tips: [
           "See draft, sent, paid, and overdue work",
@@ -216,12 +197,10 @@ lists: {
 
   automations: {
     title: "Welcome to Automations",
-    description: "Automate repetitive tasks and workflows to save time",
     version: "1.0",
     steps: [
       {
         title: "Workflow Builder",
-        description: "Create powerful automations with our visual workflow builder.",
         icon: <Zap className="h-12 w-12 text-primary" />,
         tips: [
           "Drag and drop to build workflows",
@@ -232,7 +211,6 @@ lists: {
       },
       {
         title: "Common Automations",
-        description: "Automate email sequences, task assignments, and more.",
         icon: <Mail className="h-12 w-12 text-primary" />,
         tips: [
           "Auto-respond to new contacts",
@@ -246,13 +224,11 @@ lists: {
 
   calendars: {
     title: "Explore Scheduling",
-    description: "Set availability, accept bookings, and connect calendars.",
     version: "2.0",
     completeLabel: "Explore scheduling",
     steps: [
       {
         title: "Make your time bookable",
-        description: "Set availability, duration, and booking rules.",
         icon: <Calendar className="h-12 w-12 text-primary" />,
         tips: [
           "Calendars — define availability and booking rules",
@@ -263,7 +239,6 @@ lists: {
       },
       {
         title: "Keep your calendars connected",
-        description: "Keep availability aligned with external calendars.",
         icon: <CalendarCheck className="h-12 w-12 text-primary" />,
         tips: [
           "Calendar integrations — connect supported providers",
@@ -277,12 +252,10 @@ lists: {
 
   dashboard: {
     title: "Welcome to Your Dashboard",
-    description: "Your central hub for insights and quick access to all features",
     version: "1.0",
     steps: [
       {
         title: "Overview",
-        description: "See metrics, activity, and updates at a glance.",
         icon: <Layout className="h-12 w-12 text-primary" />,
         tips: [
           "View recent items and activity",
@@ -296,13 +269,11 @@ lists: {
 
   inbox: {
     title: "Explore Communications",
-    description: "Bring customer conversations into one inbox.",
     version: "2.0",
     completeLabel: "Explore communications",
     steps: [
       {
         title: "Bring conversations together",
-        description: "Keep messages, replies, and follow-ups together.",
         icon: <Inbox className="h-12 w-12 text-primary" />,
         tips: [
           "Inbox — review and reply to conversations",
@@ -313,7 +284,6 @@ lists: {
       },
       {
         title: "Meet customers where they reach you",
-        description: "Configure each channel within one workflow.",
         icon: <MessageCircle className="h-12 w-12 text-primary" />,
         tips: [
           "Customize the website chat experience",
@@ -327,13 +297,11 @@ lists: {
 
   campaigns: {
     title: "Explore Campaigns",
-    description: "Build audiences, messages, and campaigns together.",
     version: "2.0",
     completeLabel: "Explore campaigns",
     steps: [
       {
         title: "Reach the right audience",
-        description: "Target the right contacts and segments.",
         icon: <Send className="h-12 w-12 text-primary" />,
         tips: [
           "Segments — define reusable audiences",
@@ -344,7 +312,6 @@ lists: {
       },
       {
         title: "Learn from every send",
-        description: "Use engagement to improve the next send.",
         icon: <TrendingUp className="h-12 w-12 text-primary" />,
         tips: [
           "Track delivery before judging engagement",
@@ -358,13 +325,11 @@ lists: {
 
   pages: {
     title: "Explore Pages & Forms",
-    description: "Publish pages and collect structured responses.",
     version: "2.0",
     completeLabel: "Explore pages and forms",
     steps: [
       {
         title: "Publish a focused destination",
-        description: "Present an offer with one clear next step.",
         icon: <Globe className="h-12 w-12 text-primary" />,
         tips: [
           "Start with a page structure that fits the goal",
@@ -375,7 +340,6 @@ lists: {
       },
       {
         title: "Collect the information you need",
-        description: "Collect inquiries, intake, and feedback.",
         icon: <ClipboardList className="h-12 w-12 text-primary" />,
         tips: [
           "Forms — choose fields and validation rules",
@@ -389,12 +353,10 @@ lists: {
 
   forms: {
     title: "Welcome to Forms",
-    description: "Collect lead and customer information.",
     version: "1.0",
     steps: [
       {
         title: "Form Builder",
-        description: "Use flexible fields and conditional logic.",
         icon: <ClipboardList className="h-12 w-12 text-primary" />,
         tips: [
           "Drag and drop field types",
@@ -408,12 +370,10 @@ lists: {
 
   bookings: {
     title: "Welcome to Bookings",
-    description: "View and manage all your scheduled appointments",
     version: "1.0",
     steps: [
       {
         title: "Booking Management",
-        description: "See all upcoming and past appointments at a glance.",
         icon: <CalendarCheck className="h-12 w-12 text-primary" />,
         tips: [
           "View bookings by status",
@@ -427,12 +387,10 @@ lists: {
 
   chat_widget: {
     title: "Welcome to Chat Widget",
-    description: "Add live chat to your website to engage visitors in real-time",
     version: "1.0",
     steps: [
       {
         title: "Live Chat Setup",
-        description: "Configure your chat widget and embed it on your website.",
         icon: <MessageCircle className="h-12 w-12 text-primary" />,
         tips: [
           "Customize colors and messages",
@@ -446,12 +404,10 @@ lists: {
 
   social: {
     title: "Welcome to Social",
-    description: "Connect your social media accounts and manage conversations",
     version: "1.0",
     steps: [
       {
         title: "Social Channels",
-        description: "Manage Facebook and Instagram messages together.",
         icon: <Share2 className="h-12 w-12 text-primary" />,
         tips: [
           "Connect Facebook pages",
@@ -465,13 +421,11 @@ lists: {
 
   reputation: {
     title: "Explore Reputation",
-    description: "Request, monitor, and publish customer reviews.",
     version: "2.0",
     completeLabel: "Explore reputation",
     steps: [
       {
         title: "Build a repeatable review loop",
-        description: "Collect feedback and reuse your strongest reviews.",
         icon: <Star className="h-12 w-12 text-primary" />,
         tips: [
           "Reviews — monitor feedback in one place",

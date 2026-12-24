@@ -1403,11 +1403,6 @@ export function ContentsPage() {
                   ? "No matches"
                   : "No content"
               }
-              description={
-                allItemsCount > 0 && hasActiveFilters
-                  ? undefined
-                  : "Get started by creating content."
-              }
               className="p-12"
               action={
                 allItemsCount > 0 && hasActiveFilters ? (

@@ -318,10 +318,10 @@ export function FormsPage() {
             {!loadError && (
                 <FramedSection title="Overview" icon={PieChart} className="mb-6">
                     <ResponsiveCardRail label="Form status summary" desktopColumns="md:grid-cols-2 lg:grid-cols-4" className="responsive-stat-summary mb-0">
-                        <StatCard title="Archived forms" badgeText="Archived" value={stats.archived} icon={Archive} description={`${stats.archived} unavailable`} colorTheme="red" isLoading={loading} />
-                        <StatCard title="Total forms" badgeText="Total" value={stats.total} icon={FileText} description={`${stats.total} configured`} colorTheme="theme" isLoading={loading} />
-                        <StatCard title="Draft forms" badgeText="Draft" value={stats.draft} icon={Pencil} description={`${stats.draft} being prepared`} colorTheme="theme" isLoading={loading} />
-                        <StatCard title="Published forms" badgeText="Published" value={stats.published} icon={Eye} description={`${stats.published} live`} colorTheme="green" isLoading={loading} />
+                        <StatCard title="Archived forms" badgeText="Archived" value={stats.archived} icon={Archive} colorTheme="red" isLoading={loading} />
+                        <StatCard title="Total forms" badgeText="Total" value={stats.total} icon={FileText} colorTheme="theme" isLoading={loading} />
+                        <StatCard title="Draft forms" badgeText="Draft" value={stats.draft} icon={Pencil} colorTheme="theme" isLoading={loading} />
+                        <StatCard title="Published forms" badgeText="Published" value={stats.published} icon={Eye} colorTheme="green" isLoading={loading} />
                     </ResponsiveCardRail>
                 </FramedSection>
             )}
@@ -337,7 +337,6 @@ export function FormsPage() {
                                 icon={FileText}
                                 kind={hasQuery ? 'results' : 'collection'}
                                 title={hasQuery ? 'No matching forms' : 'No forms yet'}
-                                description={hasQuery ? undefined : 'Create a form to start collecting responses.'}
                                 actionLabel={hasQuery ? 'Clear filters' : 'New form'}
                                 onAction={hasQuery ? clearQuery : handleCreateForm}
                                 className="p-12"

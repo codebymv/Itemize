@@ -232,7 +232,6 @@ export default function SignatureTemplatesPage() {
                 badgeText="Total"
                 value={stats.total}
                 icon={FileSignature}
-                description="Reusable document setups"
                 colorTheme="theme"
                 isLoading={loading}
               />
@@ -241,16 +240,14 @@ export default function SignatureTemplatesPage() {
                 badgeText="Ready"
                 value={stats.ready}
                 icon={CheckCircle}
-                description="Ready to send"
                 colorTheme="green"
                 isLoading={loading}
               />
               <StatCard
                 title="Setup needed"
-                badgeText="Setup"
+                badgeText="Setup needed"
                 value={stats.needsFile}
                 icon={AlertCircle}
-                description="PDF, roles, or fields needed"
                 colorTheme="orange"
                 isLoading={loading}
               />
@@ -275,9 +272,6 @@ export default function SignatureTemplatesPage() {
                   icon={FileSignature}
                   kind={queryCount > 0 ? 'results' : 'collection'}
                   title={templates.length === 0 ? 'No templates yet' : 'No templates match your search'}
-                  description={templates.length === 0
-                    ? 'Create a reusable template for signature requests.'
-                    : undefined}
                   actionLabel={queryCount > 0 ? 'Clear filters' : 'New template'}
                   onAction={queryCount > 0
                     ? () => { setSearchQuery(''); setReadinessFilter('all'); }

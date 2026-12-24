@@ -1027,7 +1027,6 @@ function DraftDocumentEditor({
                   icon={Users}
                   kind="inline"
                   title="No recipients yet"
-                  description="Add someone who needs to sign or approve."
                 />
               ) : (
                 recipients.map((recipient, index) => (
@@ -1238,7 +1237,6 @@ function ReadOnlyDocumentDetail({
             badgeText="Recipients"
             value={summary.total}
             icon={Users}
-            description="Assigned to this request"
             colorTheme="theme"
           />
           <StatCard
@@ -1246,7 +1244,6 @@ function ReadOnlyDocumentDetail({
             badgeText="Waiting"
             value={summary.waiting}
             icon={Clock}
-            description="Sent or underway"
             colorTheme="orange"
           />
           <StatCard
@@ -1254,15 +1251,13 @@ function ReadOnlyDocumentDetail({
             badgeText="Signed"
             value={summary.signed}
             icon={CheckCircle}
-            description="Signatures collected"
             colorTheme="green"
           />
           <StatCard
             title="Recipients needing attention"
-            badgeText="Attention"
+            badgeText="Declined or failed"
             value={summary.attention}
             icon={AlertCircle}
-            description="Declined or failed"
             colorTheme="red"
           />
         </ResponsiveCardRail>
@@ -1356,7 +1351,6 @@ function ReadOnlyDocumentDetail({
               icon={Users}
               kind="inline"
               title="No recipient records"
-              description="Delivery records will appear after recipients are added."
               className="py-10"
             />
           ) : (

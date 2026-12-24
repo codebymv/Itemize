@@ -1043,9 +1043,9 @@ detail dialogs. This anatomy is a behavioral contract, not optional styling.
   for forms with paired fields, `xl` (896px) for previews beside a form, and
   `studio` for editors that need the whole screen.
 - The header and footer remain visible; only `ModalBody` scrolls.
-- Every modal has a concise sentence-case title and a description in the
-  accessibility tree. Use `descriptionVisuallyHidden` when visible supporting
-  copy would merely repeat context already present in the interface.
+- Every modal has a concise sentence-case title that says what it does. Add a
+  description only for something the title and form don't say: a cost, a limit,
+  a consequence, or whose record it is. Never one that repeats the title.
 - Titles wrap. They are never truncated, because a clipped name cannot be
   checked before the action.
 - On phones header actions move below the title and footer buttons stack with

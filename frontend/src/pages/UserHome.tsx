@@ -277,7 +277,6 @@ const UserHome = () => {
             <EmptyState
               icon={CheckSquare}
               title="No lists yet"
-              description="Organize tasks, notes, and more with lists."
               actionLabel="Create list"
               onAction={() => setShowCreateModal(true)}
             />
