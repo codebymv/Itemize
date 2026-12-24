@@ -321,7 +321,7 @@ export function SignaturesPage() {
           >
             <StatCard
               title="Invalid"
-              badgeText="Cancelled or expired"
+              badgeText="Invalid"
               value={stats.invalid}
               icon={XCircle}
               colorTheme="red"
