@@ -1139,6 +1139,10 @@ export class InvoicesRepository {
     return result.rows[0] ? Number(result.rows[0].id) : null;
   }
 
+  /**
+   * A line is taxed at the invoice's own rate when it has one, otherwise at the
+   * line's. Converted estimates and repeat invoices carry their tax on the lines.
+   */
   private async totals(
     client: PoolClient,
     items: InvoiceItemValues[],
@@ -1155,12 +1159,17 @@ export class InvoicesRepository {
       `WITH lines AS (
          SELECT COALESCE(SUM(
            (item->>'quantity')::numeric * (item->>'unitPrice')::numeric
-         ), 0)::numeric AS subtotal
+         ), 0)::numeric AS subtotal,
+         COALESCE(SUM(
+           (item->>'quantity')::numeric * (item->>'unitPrice')::numeric *
+           CASE WHEN $2::numeric > 0 THEN $2::numeric
+                ELSE COALESCE((item->>'taxRate')::numeric, 0) END / 100
+         ), 0)::numeric AS tax_amount
          FROM jsonb_array_elements($1::jsonb) item
        ), amounts AS (
          SELECT
            ROUND(subtotal, 2) AS subtotal,
-           ROUND(subtotal * $2::numeric / 100, 2) AS tax_amount,
+           ROUND(tax_amount, 2) AS tax_amount,
            ROUND(CASE
              WHEN $3::text = 'percent'
                THEN subtotal * $4::numeric / 100

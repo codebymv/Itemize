@@ -143,6 +143,8 @@ export function InvoiceEditorPage() {
     const isNew = id === 'new' || !id;
 
     const [initialized, setInitialized] = useState(false);
+    // Tax set line by line, as on an estimate, instead of one rate for the invoice.
+    const [taxPerLine, setTaxPerLine] = useState(false);
     const { organizationId, organization, error: organizationError } = useOrganization();
     const defaultBusinessId = typeof organization?.settings.defaultBusinessId === 'number'
         ? organization.settings.defaultBusinessId
@@ -322,12 +324,14 @@ export function InvoiceEditorPage() {
             updateLineItem(lineItemId, { product_id: undefined });
             return;
         }
+        const productTaxRate = taxRate > 0 ? 0 : product.tax_rate || 0;
+        if (productTaxRate > 0) setTaxPerLine(true);
         updateLineItem(lineItemId, {
             product_id: product.id,
             name: product.name,
             description: product.description || '',
             unit_price: product.price,
-            tax_rate: product.tax_rate || 0,
+            tax_rate: productTaxRate,
         });
     };
 
@@ -487,6 +491,8 @@ export function InvoiceEditorPage() {
         setLoadedInvoice(data.invoice);
 
         const invoice = data.invoice ?? copySource;
+        const invoiceTaxed = (invoice?.tax_rate ?? 0) > 0;
+        setTaxPerLine(!invoiceTaxed && Boolean(invoice?.items?.some(item => item.tax_rate > 0)));
         if (invoice) {
             if (data.invoice) loadInvoiceData(invoice);
             else startInvoice(invoice);
@@ -505,7 +511,7 @@ export function InvoiceEditorPage() {
                     description: item.description || '',
                     quantity: item.quantity,
                     unit_price: item.unit_price,
-                    tax_rate: item.tax_rate || 0,
+                    tax_rate: invoiceTaxed ? 0 : item.tax_rate || 0,
                 })));
             }
         } else {
@@ -1068,6 +1074,7 @@ export function InvoiceEditorPage() {
                     lineItems={lineItems}
                     organizationId={organizationId}
                     currency={currency}
+                    showTaxRate={taxPerLine}
                     onAddLineItem={addLineItem}
                     onRemoveLineItem={removeLineItem}
                     onUpdateLineItem={updateLineItem}
@@ -1112,7 +1119,12 @@ export function InvoiceEditorPage() {
                         </div>
 
                         {/* Add Tax */}
-                        {taxRate > 0 ? (
+                        {taxPerLine ? (
+                            <div className="flex justify-between text-sm">
+                                <span>Tax</span>
+                                <span>{formatCurrency(taxAmount, currency)}</span>
+                            </div>
+                        ) : taxRate > 0 ? (
                             <div className="flex items-center justify-between text-sm">
                                 <div className="flex items-center gap-2">
                                     <span>Tax</span>

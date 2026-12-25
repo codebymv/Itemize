@@ -444,8 +444,12 @@ export class RecurringInvoicesRepository {
         tax_rate: string;
       }>(
         `SELECT CASE WHEN p.id IS NULL THEN NULL ELSE ii.product_id END AS product_id,
-                ii.name, ii.description, ii.quantity, ii.unit_price, ii.tax_rate
+                ii.name, ii.description, ii.quantity, ii.unit_price,
+                -- A template taxes by line, so the invoice's own rate moves onto them.
+                CASE WHEN i.tax_rate > 0 THEN i.tax_rate ELSE ii.tax_rate END AS tax_rate
          FROM invoice_items ii
+         JOIN invoices i
+           ON i.id = ii.invoice_id AND i.organization_id = ii.organization_id
          LEFT JOIN products p
            ON p.id = ii.product_id AND p.organization_id = ii.organization_id
          WHERE ii.invoice_id = $1 AND ii.organization_id = $2

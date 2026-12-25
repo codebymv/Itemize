@@ -115,7 +115,8 @@ export function useInvoiceSave({
           description: item.description,
           quantity: item.quantity,
           unit_price: item.unit_price,
-          tax_rate: 0, // Individual item tax not used, using invoice-level tax
+          // An invoice's own rate replaces the rates on its lines.
+          tax_rate: data.tax_rate > 0 ? 0 : item.tax_rate,
         })),
       };
 

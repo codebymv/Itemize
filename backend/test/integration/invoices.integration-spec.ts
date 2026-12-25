@@ -2033,6 +2033,43 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
     expect((await convert(id)).body.errors[0].extensions.code).toBe('CONFLICT');
   });
 
+  it('keeps the tax a client accepted when the converted invoice is edited', async () => {
+    const source = await graphql(memberToken, organizationId, estimateMutation, { input: {
+      ...estimateInput(), discountType: null, discountValue: '0',
+      items: [
+        { name: 'Deck repair', quantity: '1', unitPrice: '1000.00', taxRate: '10' },
+        { name: 'Permit', quantity: '1', unitPrice: '80.00', taxRate: '0' },
+      ],
+    } });
+    expect(source.body.errors).toBeUndefined();
+    const estimateId = Number(source.body.data.createEstimate.id);
+    await request(app.getHttpServer()).post(await deliver(estimateId, 'line-tax') + '/accept').expect(200);
+    const converted = await convert(estimateId);
+    expect(converted.body.errors).toBeUndefined();
+    const id = Number(converted.body.data.convertEstimateToInvoice.invoiceId);
+    const totals = 'subtotal taxRate taxAmount total amountDue items { name taxRate taxAmount }';
+    const agreed = {
+      subtotal: '1080.00', taxAmount: '100.00', total: '1180.00', amountDue: '1180.00',
+      items: [{ name: 'Deck repair', taxAmount: '100.00' }, { name: 'Permit', taxAmount: '0.00' }],
+    };
+    const before = await graphql(memberToken, organizationId,
+      `query View($id: Int!) { invoice(id: $id) { ${totals} } }`, { id }, false);
+    expect(before.body.data.invoice).toMatchObject(agreed);
+
+    // What the editor sends when only the phone number changed.
+    const saved = await graphql(memberToken, organizationId,
+      `mutation Update($id: Int!, $input: UpdateInvoiceInput!) { updateInvoice(id: $id, input: $input) { ${totals} } }`,
+      { id, input: {
+        customerPhone: '555-0199', taxRate: '0', discountType: 'fixed', discountValue: '0',
+        items: [
+          { name: 'Deck repair', quantity: '1', unitPrice: '1000', taxRate: '10' },
+          { name: 'Permit', quantity: '1', unitPrice: '80', taxRate: '0' },
+        ],
+      } });
+    expect(saved.body.errors).toBeUndefined();
+    expect(saved.body.data.updateInvoice).toMatchObject(agreed);
+  });
+
   it('converts an estimate once and converges concurrent retries on one invoice', async () => {
     await pool.query(
       `INSERT INTO payment_settings (
@@ -3142,11 +3179,11 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
       nextRunDate: '2026-07-21',
       status: 'active',
       subtotal: '25.00',
-      taxAmount: '1.25',
+      taxAmount: '2.06',
       discountAmount: '1.00',
       discountType: 'fixed',
       discountValue: '1.00',
-      total: '25.25',
+      total: '26.06',
       notes: 'Copied source notes',
       paymentTerms: '14',
       items: [{
@@ -3154,7 +3191,7 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
         name: 'Consulting',
         quantity: '2.00',
         unitPrice: '12.50',
-        taxRate: '5.00',
+        taxRate: '8.25',
       }],
     });
     const replayedClone = await graphql(
@@ -3220,7 +3257,7 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
     expect(detail.body.data.recurringInvoice).toMatchObject({
       id: templateId,
       sourceInvoiceId: sourceId,
-      total: '25.25',
+      total: '26.06',
     });
     const hidden = await graphql(
       outsiderToken,

@@ -14,6 +14,11 @@ vi.mock('@/services/invoicesApi', () => ({
   getInvoice: api.getInvoice, createInvoice: api.createInvoice, updateInvoice: api.updateInvoice,
   sendInvoice: vi.fn(), downloadInvoicePdf: vi.fn(), getProducts: vi.fn().mockResolvedValue([]),
 }));
+vi.mock('./components/ProductCatalogPicker', () => ({
+  ProductCatalogPicker: ({ label, onSelect }: { label: string; onSelect: (product: object) => void }) => (
+    <button type="button" onClick={() => onSelect({ id: 5, name: 'Sealant', price: 50, tax_rate: 6 })}>{label}</button>
+  ),
+}));
 vi.mock('@/hooks/useOrganization', () => ({ useOrganization: () => ({ organizationId: 42, organization: { name: 'Alder Studio', settings: {} } }) }));
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock('@/contexts/launch-access', () => ({ useLaunch: () => ({ has: () => false, waiting: () => false }) }));
@@ -119,5 +124,73 @@ describe('InvoiceEditorPage', () => {
     fireEvent.change(await screen.findByDisplayValue('Two visits'), { target: { value: '' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(api.updateInvoice).toHaveBeenCalledWith(9, expect.objectContaining({ notes: '' }), 42));
+  });
+
+  // A converted estimate and a repeat invoice carry their tax on the lines, with no rate of their own.
+  const lineTaxed = {
+    ...paid, status: 'draft', currency: 'USD', amount_paid: 0, amount_due: 1180, tax_rate: 0, tax_amount: 100, subtotal: 1080, total: 1180,
+    items: [
+      { name: 'Deck repair', description: '', quantity: 1, unit_price: 1000, tax_rate: 10 },
+      { name: 'Permit', description: '', quantity: 1, unit_price: 80, tax_rate: 0 },
+    ],
+  };
+  const row = (label: string) => screen.getByText(label, { selector: 'span' }).parentElement;
+
+  it('shows and keeps the tax on the lines when something else is edited', async () => {
+    api.bootstrap.mockResolvedValue({ contacts: [], businesses: [], settings, invoice: lineTaxed, referencedBy: [] });
+    visit('/invoices/9');
+    expect(await screen.findByLabelText('Tax rate for Deck repair')).toHaveValue(10);
+    expect(row('Tax')).toHaveTextContent('$100.00');
+    expect(screen.getAllByText('$1,180.00').length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: 'Add tax' })).toBeNull();
+
+    fireEvent.change(screen.getByDisplayValue('Two visits'), { target: { value: 'Side gate is open' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(api.updateInvoice).toHaveBeenCalledTimes(1));
+    expect(api.updateInvoice.mock.calls[0][1]).toMatchObject({
+      tax_rate: 0, items: [{ name: 'Deck repair', tax_rate: 10 }, { name: 'Permit', tax_rate: 0 }],
+    });
+  });
+
+  it('keeps the tax on the lines when such an invoice is duplicated', async () => {
+    api.getInvoice.mockResolvedValue(lineTaxed);
+    visit('/invoices/new?copy=9');
+    fireEvent.click(await screen.findByRole('button', { name: 'Create invoice' }));
+    await waitFor(() => expect(api.createInvoice).toHaveBeenCalledTimes(1));
+    expect(api.createInvoice.mock.calls[0][0]).toMatchObject({ tax_rate: 0, items: [{ tax_rate: 10 }, { tax_rate: 0 }] });
+  });
+
+  it('keeps the tax column while a rate is retyped', async () => {
+    api.bootstrap.mockResolvedValue({ contacts: [], businesses: [], settings, invoice: lineTaxed, referencedBy: [] });
+    visit('/invoices/9');
+    fireEvent.change(await screen.findByLabelText('Tax rate for Deck repair'), { target: { value: '' } });
+    expect(row('Tax')).toHaveTextContent('$0.00');
+    fireEvent.change(screen.getByLabelText('Tax rate for Deck repair'), { target: { value: '8' } });
+    expect(row('Tax')).toHaveTextContent('$80.00');
+  });
+
+  it("charges a product's own tax, as an estimate does", async () => {
+    visit('/invoices/new');
+    fireEvent.click(await screen.findByRole('button', { name: 'Product for line 1' }));
+    expect(screen.getByLabelText('Tax rate for Sealant')).toHaveValue(6);
+    fireEvent.click(screen.getByRole('button', { name: 'Create invoice' }));
+    await waitFor(() => expect(api.createInvoice).toHaveBeenCalledTimes(1));
+    expect(api.createInvoice.mock.calls[0][0]).toMatchObject({ tax_rate: 0, items: [{ name: 'Sealant', tax_rate: 6 }] });
+  });
+
+  it("never taxes twice: an invoice's own rate replaces the rates on its lines", async () => {
+    const both = { ...lineTaxed, tax_rate: 5, tax_amount: 54, total: 1134, amount_due: 1134 };
+    api.bootstrap.mockResolvedValue({ contacts: [], businesses: [], settings, invoice: both, referencedBy: [] });
+    visit('/invoices/9');
+    expect(await screen.findByLabelText('Tax rate')).toHaveValue(5);
+    expect(screen.queryByLabelText('Tax rate for Deck repair')).toBeNull();
+    expect(screen.getByText('$54.00')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Product for Permit' }));
+    expect(screen.queryByLabelText('Tax rate for Sealant')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove tax' }));
+    expect(screen.queryByText('$100.00')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(api.updateInvoice).toHaveBeenCalledTimes(1));
+    expect(api.updateInvoice.mock.calls[0][1]).toMatchObject({ tax_rate: 0, items: [{ tax_rate: 0 }, { name: 'Sealant', tax_rate: 0 }] });
   });
 });

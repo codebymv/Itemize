@@ -28,35 +28,49 @@ interface InvoiceCalculations {
   total: number;
 }
 
+/**
+ * The rate one line is taxed at: the invoice's own rate when it has one,
+ * otherwise the line's. The server totals invoices by the same rule.
+ */
+export const effectiveTaxRate = (invoiceRate: number, lineRate: number): number =>
+  invoiceRate > 0 ? invoiceRate : lineRate;
+
+export function calculateInvoiceTotals({
+  lineItems,
+  taxRate,
+  discountType,
+  discountValue,
+}: UseInvoiceCalculationsParams): InvoiceCalculations {
+  let subtotal = 0;
+  let taxAmount = 0;
+  for (const item of lineItems) {
+    const amount = item.quantity * item.unit_price;
+    subtotal += amount;
+    taxAmount += amount * (effectiveTaxRate(taxRate, item.tax_rate) / 100);
+  }
+
+  // Either a fixed amount or a percentage of the subtotal
+  const discountAmount =
+    discountType === 'percent'
+      ? subtotal * (discountValue / 100)
+      : discountValue;
+
+  return {
+    subtotal,
+    taxAmount,
+    discountAmount,
+    total: subtotal + taxAmount - discountAmount,
+  };
+}
+
 export function useInvoiceCalculations({
   lineItems,
   taxRate,
   discountType,
   discountValue,
 }: UseInvoiceCalculationsParams): InvoiceCalculations {
-  return useMemo(() => {
-    // Calculate subtotal from all line items
-    const subtotal = lineItems.reduce((sum, item) => {
-      return sum + item.quantity * item.unit_price;
-    }, 0);
-
-    // Calculate tax from global tax rate
-    const taxAmount = subtotal * (taxRate / 100);
-
-    // Calculate discount (either fixed amount or percentage of subtotal)
-    const discountAmount =
-      discountType === 'percent'
-        ? subtotal * (discountValue / 100)
-        : discountValue;
-
-    // Calculate final total
-    const total = subtotal + taxAmount - discountAmount;
-
-    return {
-      subtotal,
-      taxAmount,
-      discountAmount,
-      total,
-    };
-  }, [lineItems, taxRate, discountType, discountValue]);
+  return useMemo(
+    () => calculateInvoiceTotals({ lineItems, taxRate, discountType, discountValue }),
+    [lineItems, taxRate, discountType, discountValue],
+  );
 }
