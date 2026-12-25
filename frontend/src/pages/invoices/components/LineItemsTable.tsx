@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { LabelText } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { ProductCatalogPicker } from './ProductCatalogPicker';
+import { QuantityInput } from './QuantityInput';
 
 export interface LineItem {
   id: string;
@@ -117,16 +118,9 @@ export function LineItemsTable({
               {/* Quantity */}
               <div className="space-y-2 lg:col-span-2">
                 <LabelText className="text-xs text-muted-foreground lg:hidden">Quantity</LabelText>
-                <Input
-                  type="number"
-                  min="1"
-                  value={item.quantity || ''}
-                  onChange={(e) =>
-                    onUpdateLineItem(item.id, {
-                      quantity:
-                        e.target.value === '' ? 1 : parseInt(e.target.value),
-                    })
-                  }
+                <QuantityInput
+                  value={item.quantity}
+                  onValueChange={(quantity) => onUpdateLineItem(item.id, { quantity })}
                   className="h-9 text-center"
                   aria-label={`Quantity for ${item.name || `line ${index + 1}`}`}
                 />

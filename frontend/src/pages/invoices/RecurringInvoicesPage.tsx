@@ -66,6 +66,7 @@ import {
 import { recurringInvoiceQueryKeys } from '@/services/recurringInvoiceQueryKeys';
 import { getRecurringInvoicePreviewBootstrapViaGraphql } from '@/services/recurringInvoicePreviewGraphql';
 import { useOrganization } from '@/hooks/useOrganization';
+import { QuantityInput } from './components/QuantityInput';
 import { InvoicePreviewCard } from './components/InvoicePreviewCard';
 import { PageLayout } from '@/components/layout/PageLayout';
 import {
@@ -1124,12 +1125,10 @@ export function RecurringInvoicesPage() {
                                             />
                                         </div>
                                         <div className="w-20">
-                                            <Input
-                                                type="number"
-                                                placeholder="Qty"
-                                                min="1"
-                                                value={item.quantity || ''}
-                                                onChange={(e) => updateLineItem(item.id, { quantity: e.target.value === '' ? 1 : parseInt(e.target.value) })}
+                                            <QuantityInput
+                                                aria-label={`Quantity for ${item.name || `line ${index + 1}`}`}
+                                                value={item.quantity}
+                                                onValueChange={(quantity) => updateLineItem(item.id, { quantity })}
                                             />
                                         </div>
                                         <div className="w-24">
