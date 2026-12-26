@@ -39,7 +39,9 @@ import { PageLayout } from '@/components/layout/PageLayout';
 import { Crown } from 'lucide-react';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import { MissingPage, PartBoundary } from '@/components/feedback/PartBoundary';
+import { storage } from '@/lib/storage';
 import { trackUnsavedWork } from '@/lib/unsavedWork';
+import { AskMoneyAhead } from '@/pages/dashboard/AskMoneyAhead';
 
 // Pages - Static imports for critical pages only
 import NotFound from "./pages/NotFound";
@@ -57,7 +59,8 @@ const RecoverAccount = React.lazy(() => import("./pages/RecoverAccount"));
 
 // Pages - Lazy loaded for code splitting (reduces initial bundle size)
 // Only signed-in routes need the workspace navigation, trials and notification center.
-const AppShell = React.lazy(() => import("./components/layout/AppShell"));
+const loadAppShell = () => import("./components/layout/AppShell");
+const AppShell = React.lazy(loadAppShell);
 const UserHome = React.lazy(() => import("./pages/UserHome"));
 const DocsPage = React.lazy(() => import("./pages/DocsPage"));
 const StatusPage = React.lazy(() => import("./pages/StatusPage"));
@@ -73,8 +76,14 @@ const SharedWhiteboardPage = React.lazy(() => import("./pages/SharedWhiteboardPa
 const SharedWireframePage = React.lazy(() => import("./pages/SharedWireframePage"));
 const SharedVaultPage = React.lazy(() => import("./pages/SharedVaultPage"));
 const CanvasPage = React.lazy(() => import("./pages/canvas"));
-const FullDashboard = React.lazy(() => import("./pages/DashboardPage"));
-const WorkspaceDashboard = React.lazy(() => import("./pages/dashboard/WorkspaceDashboard"));
+const loadDashboard = () => import("./pages/DashboardPage");
+const DashboardPage = React.lazy(loadDashboard);
+/** Someone who was signed in here gets the dashboard's files while the server is asked who they are, not after it.
+ * From an effect, so the question goes out first: starting that much code takes a phone half a second. */
+const loadDashboardEarly = () => {
+  if (window.location.pathname !== '/dashboard' || !storage.getItem('itemize_user')) return;
+  for (const load of [loadAppShell, loadDashboard]) load().catch(() => undefined);
+};
 const SettingsPage = React.lazy(() => import("./pages/SettingsPage"));
 const AdminPage = React.lazy(() => import("./pages/AdminPage"));
 const ContactsPage = React.lazy(() => import("./pages/contacts/ContactsPage"));
@@ -250,12 +259,6 @@ const AuthenticatedLayout = ({ children, notice }: { children: React.ReactNode; 
   );
 };
 
-// The full dashboard reads reporting and payment data. Without both, the workspace gets the client-work view.
-const DashboardPage = () => {
-  const access = useLaunch();
-  return access.has('analytics') && access.has('manualPayments') ? <FullDashboard /> : <WorkspaceDashboard />;
-};
-
 const EntitledRoute = ({ requiredPlan = 'starter' }: { requiredPlan?: Plan }) => {
   const { subscription, isLoading, isSubscribed, isLapsed, tierLevel, planName, error } = useSubscriptionState();
   const { pathname } = useLocation();
@@ -388,6 +391,8 @@ const AppContent = () => {
     window.scrollTo(0, 0);
   }, [location.hash, location.pathname, location.search]);
 
+  useEffect(loadDashboardEarly, []);
+
   // Determine if this is a public route (no sidebar)
   const publicRoutes = ['/home', '/status', '/login', '/register', '/verify-email', '/forgot-password', '/reset-password', '/recover-account', '/legal/terms', '/legal/privacy'];
   const isPublicRoute = publicRoutes.includes(location.pathname) ||
@@ -406,6 +411,7 @@ const AppContent = () => {
   return (
     <>
     <PageTitle />
+    <AskMoneyAhead />
     <Routes>
       {/* Root path redirects based on authentication */}
       <Route path="/" element={<RootRedirect />} />

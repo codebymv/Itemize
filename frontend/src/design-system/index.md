@@ -808,7 +808,8 @@ for persistent source-load failures and classify its scope:
 
 All persistent failures use a red semantic icon treatment, `role="alert"`, an
 assertive live region, sentence-case copy, and a 44px recovery action. The
-button remains blue because retry is constructive, not destructive. Expose a
+button remains blue because retry is constructive, not destructive. Inside a
+card that keeps its own main action, `Try again` is the outline button. Expose a
 short user-safe explanation; never display stack traces, raw response objects,
 or implementation language such as “initialization failed.”
 

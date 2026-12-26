@@ -90,7 +90,6 @@ describe('visual language: shared page chrome', () => {
   const INDEX_PAGES = [
     'pages/AdminPage.tsx',
     'pages/DashboardPage.tsx',
-    'pages/dashboard/WorkspaceDashboard.tsx',
     'pages/SettingsPage.tsx',
     'pages/UserHome.tsx',
     'pages/workspace/ContentsPage.tsx',

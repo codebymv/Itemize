@@ -1,6 +1,7 @@
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronDown, Phone } from 'lucide-react';
+import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { formatCurrency } from '@/pages/invoices/utils/invoiceFormatters';
 import { returnLabel } from '@/pages/invoices/utils/emailReturn';
@@ -12,7 +13,12 @@ const EMAILS = 2;
 const UNNAMED = 'Unknown';
 
 export const linkClass = 'touch-target-mobile inline-flex items-center rounded-sm text-icon-accent underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-disabled:opacity-60';
-const stepClass = 'touch-target-mobile relative z-10 -my-2 inline-flex items-center justify-end gap-1.5 justify-self-end rounded-sm text-icon-accent underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-disabled:opacity-60 sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:my-0 sm:h-9 sm:min-w-[5.5rem] sm:justify-center sm:self-center sm:rounded-md sm:border sm:border-input sm:px-2 sm:text-sm sm:text-foreground sm:no-underline sm:hover:bg-accent';
+/** The shared outline button. A phone has no room for its frame, so there it is a link under the amount. */
+const stepClass = cn(
+  buttonVariants({ variant: 'outline', size: 'toolbar' }),
+  'touch-target-mobile relative z-10 justify-self-end aria-disabled:opacity-60 sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:min-w-[5.5rem] sm:self-center',
+  'max-sm:-my-2 max-sm:h-auto max-sm:justify-end max-sm:gap-1.5 max-sm:border-0 max-sm:bg-transparent max-sm:px-0 max-sm:text-base max-sm:font-normal max-sm:text-icon-accent max-sm:underline max-sm:underline-offset-4',
+);
 /** The whole row opens it; the next step is its own target on top. */
 const rowTarget = 'after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-sm focus-visible:after:ring-2 focus-visible:after:ring-ring';
 
@@ -34,6 +40,46 @@ export function ShowMore({ count, step, busy, onShow }: { count: number; step: n
   );
 }
 
+/** One list, on the light surface the other cards of the dashboard put their rows on. */
+const panelClass = 'min-w-0 rounded-lg border bg-background px-4';
+const headingClass = 'border-b py-3 text-sm font-semibold @[48rem]:py-2';
+const rowClass = 'py-2.5 @[48rem]:py-1.5';
+
+export function ListPanel({ title, after, children }: { title: string; after?: ReactNode; children: ReactNode }) {
+  return (
+    <section className={panelClass}>
+      <h3 className={headingClass}>{title}</h3>
+      <ul className="divide-y">{children}</ul>
+      {after && <div className="border-t py-1">{after}</div>}
+    </section>
+  );
+}
+
+/** A list that asks for nothing: one line with its number and its sum, which opens the rows. */
+export interface Quiet { open: boolean; onToggle: () => void }
+export function QuietList({ title, count, sums, apart = false, open, onToggle, children }: {
+  title: string; count: number; sums: Sum[]; children: ReactNode;
+  /** Not part of the figure above it, so a line comes between. */
+  apart?: boolean;
+} & Quiet) {
+  const listId = useId();
+  return (
+    <section className={cn('min-w-0 rounded-lg border bg-background px-4 @[64rem]:rounded-none @[64rem]:border-x-0 @[64rem]:border-b-0 @[64rem]:bg-transparent @[64rem]:px-0', !apart && '@[64rem]:border-t-0')}>
+      <h3>
+        <button type="button" aria-expanded={open} aria-controls={listId} onClick={onToggle}
+          className="touch-target-mobile flex min-h-9 w-full flex-wrap items-center justify-between gap-x-3 rounded-sm py-1 text-left text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <span className="flex items-center gap-1 whitespace-nowrap">
+            {title}<span className="font-normal text-muted-foreground">{count}</span>
+            <ChevronDown aria-hidden="true" className={cn('h-4 w-4 shrink-0 text-muted-foreground transition-transform', open && 'rotate-180')} />
+          </span>
+          <Sums sums={sums} />
+        </button>
+      </h3>
+      <ul id={listId} hidden={!open} className="divide-y border-t">{children}</ul>
+    </section>
+  );
+}
+
 interface DebtorProps {
   debtor: MoneyDeskDebtor;
   asOfDate: string;
@@ -41,9 +87,11 @@ interface DebtorProps {
   onRemind?: (invoice: MoneyDeskInvoice) => void;
   /** The invoice whose window is on its way. */
   opening: number | null;
+  /** Under the figure there is only room for two lines: name and amount, then the rest. */
+  narrow?: boolean;
 }
 
-function DebtorRow({ debtor, asOfDate, onRemind, opening }: DebtorProps) {
+function DebtorRow({ debtor, asOfDate, onRemind, opening, narrow = false }: DebtorProps) {
   const [open, setOpen] = useState(false);
   const listId = useId();
   const name = debtor.name ?? UNNAMED;
@@ -53,9 +101,11 @@ function DebtorRow({ debtor, asOfDate, onRemind, opening }: DebtorProps) {
   // Someone who isn't late needs nothing yet, unless the email came back.
   const call = debtor.late && !returned ? dialable(debtor.phone) : null;
   const remind = debtor.late && !returned && onRemind;
+  // On a phone the line under the name may use the room of the step that isn't there.
+  const noStep = !returned && !call && !remind;
   return (
-    <li className="py-2.5">
-      <div className="relative grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 sm:grid-cols-[minmax(0,1fr)_auto_minmax(7.5rem,auto)]">
+    <li className={rowClass}>
+      <div className={cn('relative grid grid-cols-[minmax(0,1fr)_auto] gap-x-4', !narrow && 'sm:grid-cols-[minmax(0,1fr)_auto_minmax(6rem,auto)]')}>
         {single
           ? <Link to={`/invoices/${first.id}`} className={cn('self-end break-words font-semibold sm:col-start-1', rowTarget)}>{name}</Link>
           : (
@@ -65,14 +115,14 @@ function DebtorRow({ debtor, asOfDate, onRemind, opening }: DebtorProps) {
               <ChevronDown aria-hidden="true" className={cn('h-4 w-4 shrink-0 text-muted-foreground transition-transform', open && 'rotate-180')} />
             </button>
           )}
-        <span className="self-end text-right text-lg font-semibold tabular-nums sm:col-start-3 sm:row-span-2 sm:row-start-1 sm:self-center">{oneAmount(debtor.owed, debtor.currency)}</span>
-        <span className="min-w-0 self-center break-words text-sm text-muted-foreground sm:col-start-1">
+        <span className={cn('self-end text-right font-semibold tabular-nums', !narrow && 'text-lg sm:col-start-3 sm:row-span-2 sm:row-start-1 sm:self-center')}>{oneAmount(debtor.owed, debtor.currency)}</span>
+        <span className={cn('min-w-0 self-center break-words text-sm text-muted-foreground', !narrow && 'sm:col-span-1 sm:col-start-1', noStep && 'col-span-2')}>
           <span className={cn(debtor.late && 'text-destructive')}>{lateOrDue(first, debtor.late, asOfDate)}</span>
-          {single ? ` · ${first.number}` : ` · ${debtor.invoices.length} invoices`}
+          {' · '}<span className="whitespace-nowrap">{single ? first.number : `${debtor.invoices.length} invoices`}</span>
           {returned && <span className="text-destructive"> · Email came back</span>}
-          {debtor.late && debtor.phone && <span className="hidden whitespace-nowrap xl:inline"> · {debtor.phone}</span>}
+          {debtor.late && debtor.phone && <span className="hidden whitespace-nowrap @[80rem]:inline"> · {debtor.phone}</span>}
         </span>
-        {returned && <Link to={`/invoices/${returned.id}`} aria-label={`Check the email, ${name}`} className={stepClass}>Check</Link>}
+        {returned && <Link to={`/invoices/${returned.id}`} aria-label={`Check the email, ${name}`} className={narrow ? cn(linkClass, 'relative z-10 justify-self-end') : stepClass}>Check</Link>}
         {/* A phone calls; a desk writes. */}
         {call && <a href={call} aria-label={`Call ${name}`} className={cn(stepClass, 'md:hidden')}><Phone aria-hidden="true" className="h-4 w-4" />Call</a>}
         {remind && (
@@ -100,38 +150,32 @@ function DebtorRow({ debtor, asOfDate, onRemind, opening }: DebtorProps) {
 }
 
 /** Late, or not due yet. The heading has the server's figure, and the rows under it add up to it. */
-export function PileRows({ title, late = false, pile, folded = false, more, ...row }: {
+export function PileRows({ title, late = false, pile, alone = false, quiet, more, ...row }: {
   title: string;
+  /** The only list. The figure beside it is its sum and carries its name. */
+  alone?: boolean;
   late?: boolean;
   pile: Pile;
-  /** On a phone only: nothing has to be done about these, so they make room for the work that is waiting. */
-  folded?: boolean;
+  /** Nothing has to be done about these, so next to work that is waiting they take one line. */
+  quiet?: Quiet;
   more: { step: number; busy: boolean; onShow: () => void };
-} & Omit<DebtorProps, 'debtor'>) {
-  const [open, setOpen] = useState(false);
-  const listId = useId();
-  if (pile.sums.length === 0) return null;
-  return (
-    <section className="border-b">
-      {folded && (
-        <h3 className={cn('md:hidden', open && 'border-b')}>
-          <button type="button" aria-expanded={open} aria-controls={listId} onClick={() => setOpen(!open)}
-            className="flex min-h-12 w-full items-center justify-between gap-4 py-2 text-left font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            <span className="flex items-center gap-1 whitespace-nowrap">{title}<ChevronDown aria-hidden="true" className={cn('h-4 w-4 shrink-0 text-muted-foreground transition-transform', open && 'rotate-180')} /></span>
-            <Sums sums={pile.sums} />
-          </button>
-        </h3>
+} & Omit<DebtorProps, 'debtor' | 'narrow'>) {
+  const rows = (
+    <>
+      {pile.debtors.map((debtor) => <DebtorRow key={debtor.key} debtor={debtor} narrow={Boolean(quiet)} {...row} />)}
+      {pile.more && (
+        <li className="flex items-center justify-between gap-4 py-1">
+          <ShowMore count={pile.more.count} {...more} />
+          <Sums sums={pile.more.sums} />
+        </li>
       )}
-      <h3 className={cn('flex items-baseline justify-between gap-4 border-b py-2 font-semibold', late && 'text-destructive', folded && 'max-md:hidden')}>{title}<Sums sums={pile.sums} /></h3>
-      <ul id={listId} className={cn('divide-y', folded && !open && 'max-md:hidden')}>
-        {pile.debtors.map((debtor) => <DebtorRow key={debtor.key} debtor={debtor} {...row} />)}
-        {pile.more && (
-          <li className="flex items-center justify-between gap-4 py-1">
-            <ShowMore count={pile.more.count} {...more} />
-            <Sums sums={pile.more.sums} />
-          </li>
-        )}
-      </ul>
+    </>
+  );
+  if (quiet) return <QuietList title={title} count={pile.debtors.length + (pile.more?.count ?? 0)} sums={pile.sums} {...quiet}>{rows}</QuietList>;
+  return (
+    <section className={panelClass} aria-label={alone ? title : undefined}>
+      {!alone && <h3 className={cn(headingClass, 'flex items-baseline justify-between gap-4', late && 'text-destructive')}>{title}<Sums sums={pile.sums} /></h3>}
+      <ul className="divide-y">{rows}</ul>
     </section>
   );
 }
@@ -142,7 +186,7 @@ export function EmailStrip({ emails }: { emails: MoneyDesk['returnedEmails'] }) 
   if (emails.length === 0) return null;
   const shown = all ? emails.length : rowsToShow(emails.length, EMAILS);
   return (
-    <section aria-label="Emails that came back" className="mb-6 rounded-lg border border-destructive/50 px-4 py-1.5">
+    <section aria-label="Emails that came back" className="mb-4 rounded-lg border border-destructive/50 bg-background px-4 py-1.5">
       <ul>
         {emails.slice(0, shown).map(({ invoiceId, invoiceNumber, name, emailReturn }) => (
           <li key={invoiceId} className="flex items-center justify-between gap-4 py-1">
@@ -176,7 +220,7 @@ export function MoveRow({ move: { kind, document }, action, making, onMakeInvoic
   const name = document.name ?? UNNAMED;
   const page = `/${MOVES[kind].pages}/${document.id}`;
   return (
-    <li className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-2.5">
+    <li className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-2.5 @[48rem]:py-1.5">
       <Link to={page} className={cn('break-words font-semibold', rowTarget)}>{name}</Link>
       <span className="text-right font-semibold tabular-nums">{oneAmount(document.amount, document.currency)}</span>
       <span className="min-w-0 break-words text-sm text-muted-foreground">{MOVES[kind].says}</span>
@@ -193,7 +237,7 @@ const day = (at: string) => new Date(at).toLocaleDateString('en-US', { month: 's
 /** An estimate out with a customer. An open page is something the app saw; the opposite is not, so it isn't said. */
 export function AskedRow({ estimate }: { estimate: MoneyDeskDocument }) {
   return (
-    <li className="relative grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 py-2.5">
+    <li className="relative grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 py-2.5 @[48rem]:py-1.5">
       <Link to={`/estimates/${estimate.id}`} className={cn('break-words font-semibold', rowTarget)}>{estimate.name ?? UNNAMED}</Link>
       <span className="text-right font-semibold tabular-nums">{oneAmount(estimate.amount, estimate.currency)}</span>
       <span className="text-sm text-muted-foreground">

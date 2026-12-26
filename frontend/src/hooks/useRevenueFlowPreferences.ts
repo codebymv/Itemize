@@ -9,6 +9,13 @@ export type RevenueFlowSeries = typeof REVENUE_FLOW_SERIES[number];
 export type RevenueFlowSize = typeof REVENUE_FLOW_SIZES[number];
 export type RevenueFlowContext = 'dashboard' | 'payments';
 
+/** The room the chart takes, also before it is there. */
+export const REVENUE_FLOW_HEIGHT_CLASSES: Record<RevenueFlowSize, string> = {
+  compact: 'h-[200px]',
+  standard: 'h-[280px]',
+  expanded: 'h-[360px]',
+};
+
 export interface RevenueFlowPreferences {
   visibleSeries: RevenueFlowSeries[];
   sizes: Record<RevenueFlowContext, RevenueFlowSize>;

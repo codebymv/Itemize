@@ -1,27 +1,22 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { ReactNode } from 'react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import type { EstimateDesk, MoneyDesk, MoneyDeskDebtor, MoneyDeskDocument } from '@/services/moneyDeskGraphql';
-import { WorkspaceDashboard } from './WorkspaceDashboard';
+import { OwedCard } from './OwedCard';
+import { askAhead } from './moneyAhead';
 
 const fixture = vi.hoisted(() => ({
-  organization: { organizationId: 1, organization: { name: 'Northside Plumbing', role: 'owner' }, error: null as unknown },
+  role: 'owner', startsBelow: false,
   tools: new Set<string>(), closed: new Set<string>(), lapsed: false,
   money: vi.fn(), estimates: vi.fn(), invoice: vi.fn(), send: vi.fn(), convert: vi.fn(), toast: vi.fn(),
 }));
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: fixture.toast }) }));
-vi.mock('@/hooks/useOrganization', () => ({ useOrganization: () => fixture.organization }));
 vi.mock('@/contexts/SubscriptionContext', () => ({ useSubscriptionState: () => ({ isLapsed: fixture.lapsed }) }));
 vi.mock('@/contexts/launch-access', () => ({
   useLaunch: () => ({ loading: false, error: null, has: (tool: string) => fixture.tools.has(tool), waiting: () => false, allows: (page: string) => !fixture.closed.has(page) }),
-}));
-vi.mock('@/components/layout/PageLayout', () => ({
-  PageLayout: ({ children, headerTools }: { children: ReactNode; headerTools?: { primaryAction?: ReactNode; secondaryAction?: ReactNode } }) =>
-    <main><div data-testid="header">{headerTools?.secondaryAction}{headerTools?.primaryAction}</div>{children}</main>,
 }));
 vi.mock('@/pages/invoices/components/SendInvoiceModal', () => ({
   SendInvoiceModal: ({ mode, invoiceNumber, customerEmail, senderName, onSend, sending }: { mode: string; invoiceNumber: string; customerEmail: string; senderName: string; sending: boolean; onSend: (options: object) => void }) => (
@@ -54,23 +49,32 @@ const desk = (over: Partial<MoneyDesk> = {}): MoneyDesk => ({
   drafts: { total: 1, rows: [paper(40, 'Omar Farouk')] }, ...over,
 });
 const papers = (over: Partial<EstimateDesk> = {}): EstimateDesk => ({
-  hasEstimates: true, approved: { total: 1, rows: [paper(50, 'Nadia Khan')] }, drafts: { total: 1, rows: [paper(70, 'Iris Lam')] }, waiting: { total: 1, rows: [paper(60, 'Sam Whitlock', { sentAt: '2026-12-19T18:00:00Z' })] }, ...over,
+  hasEstimates: true, approved: { total: 1, rows: [paper(50, 'Nadia Khan')] }, drafts: { total: 1, rows: [paper(70, 'Iris Lam')] }, waiting: { total: 1, rows: [paper(60, 'Sam Whitlock', { sentAt: '2026-12-19T18:00:00Z' })] },
+  waitingSums: [{ currency: 'USD', amount: '100.00' }], ...over,
 });
 
 function Where() { const { pathname } = useLocation(); return <output aria-label="page">{pathname}</output>; }
 const newClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const show = (client = newClient()) => render(
+const show = (client = newClient(), userId = 'lena') => render(
   <QueryClientProvider client={client}>
-    <MemoryRouter initialEntries={['/dashboard']}><TooltipProvider><WorkspaceDashboard /><Where /></TooltipProvider></MemoryRouter>
+    <MemoryRouter initialEntries={['/dashboard']}><TooltipProvider>
+      <main><OwedCard organizationId={1} userId={userId} organization={{ name: 'Northside Plumbing', role: fixture.role } as never} startsBelow={fixture.startsBelow} /></main><Where />
+    </TooltipProvider></MemoryRouter>
   </QueryClientProvider>,
 );
 const page = () => screen.getByRole('status', { name: 'page' });
 const text = () => screen.getByRole('main').textContent ?? '';
+const line = (title: string) => screen.getByRole('button', { name: new RegExp(`^${title}`) });
 /** Money and estimates are two questions, and either answer can come first. Grey blocks stand where one is still missing. */
 const loaded = () => waitFor(() => expect(document.querySelector('.animate-pulse')).toBeNull());
 
 beforeEach(() => {
-  fixture.organization = { organizationId: 1, organization: { name: 'Northside Plumbing', role: 'owner' }, error: null };
+  // The shared setup has a storage that keeps nothing.
+  const kept = new Map<string, string>();
+  vi.mocked(localStorage.getItem).mockImplementation((key) => kept.get(key) ?? null);
+  vi.mocked(localStorage.setItem).mockImplementation((key, value) => { kept.set(key, value); });
+  fixture.role = 'owner';
+  fixture.startsBelow = false;
   fixture.tools = new Set(['invoiceDelivery', 'estimateDelivery', 'bulk']);
   fixture.closed = new Set();
   fixture.lapsed = false;
@@ -80,9 +84,104 @@ beforeEach(() => {
 });
 afterEach(() => { vi.useRealTimers(); });
 
+describe('the answer asked for while the plan was loading', () => {
+  it('is used, so the money is asked for once, and again on the next visit', async () => {
+    askAhead(1, 'lena');
+    const visit = show();
+    await loaded();
+    expect(screen.getByText('$5,330.00')).toBeInTheDocument();
+    expect(fixture.money.mock.calls).toEqual([[1, { customers: 6, drafts: 6 }]]);
+    expect(fixture.estimates.mock.calls).toEqual([[1, 6]]);
+    visit.unmount();
+    show();
+    await loaded();
+    expect(fixture.money).toHaveBeenCalledTimes(2);
+    expect(fixture.estimates).toHaveBeenCalledTimes(2);
+  });
+
+  it('is in the first picture of the card when it is here already, and is still asked for once per visit', async () => {
+    askAhead(1, 'lena');
+    await new Promise((resolve) => setTimeout(resolve));
+    const visit = show();
+    expect(screen.getByText('$5,330.00')).toBeInTheDocument();
+    expect(screen.queryByText('Loading')).toBeNull();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(fixture.money).toHaveBeenCalledTimes(1);
+    expect(fixture.estimates).toHaveBeenCalledTimes(1);
+    visit.unmount();
+    fixture.money.mockResolvedValueOnce(desk({ totals: [{ late: true, currency: 'USD', owed: '12.00', customers: 1 }] }));
+    show();
+    expect(await screen.findByText('$12.00')).toBeInTheDocument();
+    expect(fixture.money).toHaveBeenCalledTimes(2);
+    expect(fixture.estimates).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([['another workspace', 2, 'lena'], ['another person', 1, 'mara']])('is never shown for %s', async (_whose, workspace, person) => {
+    fixture.money.mockResolvedValueOnce(desk({ totals: [{ late: true, currency: 'USD', owed: '77777.00', customers: 1 }], debtors: [debtor(77, 'Not Yours', true, '77777.00')] }));
+    askAhead(workspace, person);
+    show();
+    await loaded();
+    expect(screen.getByText('$5,330.00')).toBeInTheDocument();
+    expect(text()).not.toMatch(/77,777|Not Yours/);
+    expect(fixture.money).toHaveBeenLastCalledWith(1, { customers: 6, drafts: 6 }, expect.any(AbortSignal));
+  });
+
+  it('is asked again when nobody came for it in time', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-26T18:00:00Z') });
+    fixture.money.mockResolvedValueOnce(desk({ totals: [{ late: true, currency: 'USD', owed: '1.00', customers: 1 }] }));
+    askAhead(1, 'lena');
+    await Promise.resolve();
+    vi.setSystemTime(new Date('2026-12-26T18:00:31Z'));
+    show();
+    await loaded();
+    expect(screen.getByText('$5,330.00')).toBeInTheDocument();
+    expect(fixture.money).toHaveBeenCalledTimes(2);
+  });
+
+  it('that failed says so in the card, and "Try again" asks for itself', async () => {
+    fixture.money.mockRejectedValueOnce(new Error('down'));
+    askAhead(1, 'lena');
+    show();
+    await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('$5,330.00')).toBeInTheDocument();
+    expect(fixture.money).toHaveBeenCalledTimes(2);
+  });
+});
+
+it('keeps the room it took last time while the figures are missing, so that nothing below it moves', async () => {
+  const size = { width: 900, height: 412 };
+  const measured: Array<() => void> = [];
+  const Untouched = window.ResizeObserver;
+  window.ResizeObserver = class { constructor(seen: ResizeObserverCallback) { measured.push(() => seen([], this)); } observe() {} unobserve() {} disconnect() {} };
+  const width = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(() => size.width);
+  const height = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(() => size.height);
+  const kept = () => document.querySelector<HTMLElement>('[style*="min-height"]')?.style.minHeight;
+  try {
+    const first = show();
+    expect(kept()).toBeUndefined();
+    await loaded();
+    measured.forEach((measure) => measure());
+    // Leaving the page is no height.
+    size.height = 0;
+    measured.forEach((measure) => measure());
+    first.unmount();
+    const second = show();
+    expect(kept()).toBe('412px');
+    await loaded();
+    expect(kept()).toBeUndefined();
+    second.unmount();
+    size.width = 700;
+    show();
+    expect(kept()).toBeUndefined();
+    await loaded();
+  } finally { window.ResizeObserver = Untouched; width.mockRestore(); height.mockRestore(); }
+});
+
 it('says who owes what, and each row says so to a screen reader too', async () => {
   show();
   await loaded();
+  await userEvent.click(line('Not due yet'));
+  await userEvent.click(line('Waiting for a yes'));
   expect(screen.getByText('$5,330.00')).toBeInTheDocument();
   expect(screen.getByRole('heading', { level: 2, name: 'Owed to you' })).toBeInTheDocument();
   expect(screen.getByRole('heading', { level: 3, name: /^Late ?\$3,490\.00$/ })).toBeInTheDocument();
@@ -102,6 +201,110 @@ it('says who owes what, and each row says so to a screen reader too', async () =
   expect(screen.getByRole('link', { name: 'Sam Whitlock' })).toHaveAttribute('href', '/estimates/60');
   expect(text()).toContain('Sent Dec 19');
   expect(text()).not.toMatch(/Welcome back|undefined|null|NaN/);
+});
+
+it('says one invoice once: the sum carries the name of its only list', async () => {
+  fixture.money.mockResolvedValue(desk({ totals: [{ late: false, currency: 'USD', owed: '450.00', customers: 1 }], debtors: [debtor(1, 'Dana Reyes', false, '450.00')], returnedEmails: [], drafts: none }));
+  fixture.estimates.mockResolvedValue(papers({ approved: none, drafts: none, waiting: none }));
+  show();
+  await loaded();
+  expect(within(screen.getByRole('region', { name: 'Not due yet' })).getByRole('link', { name: 'Dana Reyes' })).toBeInTheDocument();
+  expect(screen.getAllByText('Not due yet')).toHaveLength(1);
+  expect(screen.getAllByText('$450.00')).toHaveLength(2);
+});
+
+/** What the card fills with the colour the person picked. */
+const filled = () => screen.getAllByRole('button').filter((button) => button.classList.contains('bg-primary')).map((button) => button.textContent);
+
+it.each(['money', 'estimates', 'money and estimates'])('keeps that one main action when this did not load: %s', async (parts) => {
+  for (const part of parts.split(' and ') as ('money' | 'estimates')[]) fixture[part].mockRejectedValue(new Error('down'));
+  show();
+  await loaded();
+  expect(filled()).toEqual(['New estimate']);
+  expect(screen.getByRole('button', { name: 'Try again' })).toHaveClass('interaction-button--neutral', 'border-input');
+  // The title says it all: no line under it.
+  expect(screen.getByRole('alert').querySelector('p')).toBeNull();
+});
+
+it('has one main action, in the colour the person picked, and the shared outline for the rest', async () => {
+  const { unmount } = show();
+  await loaded();
+  expect(filled()).toEqual(['New estimate']);
+  for (const name of ['New invoice', 'Remind Tom Becker about INV-9']) expect(screen.getByRole('button', { name })).toHaveClass('interaction-button--neutral', 'border-input');
+  unmount();
+  // Without estimates an invoice is where work starts.
+  fixture.closed = new Set(['/estimates']);
+  show();
+  await loaded();
+  expect(filled()).toEqual(['New invoice']);
+});
+
+describe('with several lists', () => {
+  it('gives what asks for nothing one line each, and opens it in place by keyboard', async () => {
+    show();
+    await loaded();
+    expect(line('Not due yet')).toHaveTextContent(/^Not due yet1\$1,840\.00$/);
+    expect(line('Waiting for a yes')).toHaveTextContent(/^Waiting for a yes1\$100\.00$/);
+    expect(screen.queryByRole('link', { name: 'Greg Nolan' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Sam Whitlock' })).toBeNull();
+    // What asks for something keeps its rows.
+    expect(screen.getByRole('button', { name: 'Remind Tom Becker about INV-9' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Omar Farouk' })).toBeInTheDocument();
+    line('Not due yet').focus();
+    await userEvent.keyboard('{Enter}');
+    expect(line('Not due yet')).toHaveAttribute('aria-expanded', 'true');
+    expect(line('Not due yet')).toHaveFocus();
+    expect(within(document.getElementById(line('Not due yet').getAttribute('aria-controls')!)!).getByRole('link', { name: 'Greg Nolan' })).toBeInTheDocument();
+    expect(line('Waiting for a yes')).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('remembers what this person left open, and nobody else\'s choice', async () => {
+    const first = show(newClient(), 'lena');
+    await loaded();
+    await userEvent.click(line('Waiting for a yes'));
+    first.unmount();
+    const other = show(newClient(), 'ada');
+    await loaded();
+    expect(line('Waiting for a yes')).toHaveAttribute('aria-expanded', 'false');
+    other.unmount();
+    show(newClient(), 'lena');
+    await loaded();
+    expect(line('Waiting for a yes')).toHaveAttribute('aria-expanded', 'true');
+    expect(line('Not due yet')).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(line('Waiting for a yes'));
+    expect(line('Waiting for a yes')).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('counts and adds up all of them, also the ones it was not sent', async () => {
+    fixture.money.mockResolvedValue(desk({ totals: [{ late: true, currency: 'USD', owed: '500.00', customers: 1 }, { late: false, currency: 'USD', owed: '9000.00', customers: 40 }],
+      debtors: [debtor(9, 'Tom Becker', true, '500.00'), ...Array.from({ length: 6 }, (_, index) => debtor(100 + index, `Customer ${index}`, false, '10.00'))], returnedEmails: [] }));
+    fixture.estimates.mockResolvedValue(papers({ waiting: { total: 12, rows: Array.from({ length: 6 }, (_, index) => paper(500 + index, `Asked ${index}`)) },
+      waitingSums: [{ currency: 'USD', amount: '7000.50' }, { currency: 'EUR', amount: '20.00' }] }));
+    show();
+    await loaded();
+    expect(line('Not due yet')).toHaveTextContent(/^Not due yet40\$9,000\.00$/);
+    expect(line('Waiting for a yes')).toHaveTextContent(/^Waiting for a yes12\$7,000\.50 \+ €20\.00$/);
+    await userEvent.click(line('Waiting for a yes'));
+    expect(screen.getAllByRole('link', { name: /^Asked/ })).toHaveLength(3);
+    expect(screen.getByRole('button', { name: 'Show 9 more' })).toBeInTheDocument();
+  });
+
+  it('leaves the rows open when nothing else asks for anything, and when there are only two', async () => {
+    const quiet = { returnedEmails: [], drafts: none };
+    fixture.money.mockResolvedValue(desk({ totals: [{ late: false, currency: 'USD', owed: '30.00', customers: 3 }], debtors: [1, 2, 3].map((id) => debtor(id, `Customer ${id}`, false, '10.00')), ...quiet }));
+    fixture.estimates.mockResolvedValue(papers({ approved: none, drafts: none }));
+    const first = show();
+    await loaded();
+    expect(screen.getAllByRole('link', { name: /^Customer/ })).toHaveLength(3);
+    expect(line('Waiting for a yes')).toHaveAttribute('aria-expanded', 'false');
+    first.unmount();
+    fixture.money.mockResolvedValue(desk({ totals: [{ late: true, currency: 'USD', owed: '10.00', customers: 1 }], debtors: [debtor(1, 'Dana Reyes', true, '10.00')], ...quiet }));
+    show();
+    await loaded();
+    expect(screen.getByRole('link', { name: 'Dana Reyes' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Sam Whitlock' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Waiting/ })).toBeNull();
+  });
 });
 
 it('opens a customer with several invoices in place, by keyboard', async () => {
@@ -171,13 +374,14 @@ it('says how many more there are and what they owe, and shows them in place', as
     totals: [{ late: true, currency: 'USD', owed: '700.70', customers: 70 }], debtors: all.slice(0, customers), returnedEmails: [],
   }));
   show();
-  const more = await screen.findByRole('button', { name: 'Show 50 of 62 more' });
-  expect(more.parentElement).toHaveTextContent('$620.62');
-  expect(screen.getAllByRole('link', { name: /^Customer/ })).toHaveLength(8);
+  const more = await screen.findByRole('button', { name: 'Show 50 of 67 more' });
+  expect(more.parentElement).toHaveTextContent('$670.67');
+  expect(screen.getAllByRole('link', { name: /^Customer/ })).toHaveLength(3);
   await userEvent.click(more);
-  expect(await screen.findByRole('button', { name: 'Show 12 more' })).toBeInTheDocument();
-  expect(screen.getAllByRole('link', { name: /^Customer/ })).toHaveLength(58);
-  expect(screen.getAllByText('$700.70')).toHaveLength(2);
+  expect(await screen.findByRole('button', { name: 'Show 15 more' })).toBeInTheDocument();
+  expect(screen.getAllByRole('link', { name: /^Customer/ })).toHaveLength(55);
+  // The sum above is the sum of this list, so it is said once.
+  expect(screen.getAllByText('$700.70')).toHaveLength(1);
 });
 
 describe('two questions, and either answer can come first', () => {
@@ -209,19 +413,18 @@ describe('two questions, and either answer can come first', () => {
   });
   const newAccount = desk({ hasInvoices: false, totals: [], debtors: [], returnedEmails: [], drafts: none });
 
-  it('money first: it can be used at once, and the work waits for the estimates', async () => {
+  it('money first: the sum is there at once, and the lists wait for the estimates', async () => {
     const estimates = hold<EstimateDesk>(fixture.estimates);
     show();
     const rows = watchRows();
     expect(await screen.findByText('$5,330.00')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Remind Tom Becker about INV-9' })).toBeEnabled();
-    expect(screen.getByRole('status', { name: '' })).toHaveTextContent('Loading estimates');
-    expect(text()).not.toMatch(/Omar Farouk|Waiting|Unable/);
+    expect(screen.getByText('Loading')).toHaveAttribute('role', 'status');
+    expect(text()).not.toMatch(/Tom Becker|Omar Farouk|Waiting|Unable/);
     estimates.give(papers());
     await loaded();
     rows.stop();
     expect(rows.seen).toEqual([['Nadia Khan', 'Omar Farouk', 'Iris Lam']]);
-    expect(rowsUnder('Waiting for a yes')).toEqual(['Sam Whitlock']);
+    expect(line('Waiting for a yes')).toHaveTextContent('$100.00');
     expect(text()).not.toContain('Loading');
   });
 
@@ -232,7 +435,7 @@ describe('two questions, and either answer can come first', () => {
     await waitFor(() => expect(fixture.estimates).toHaveBeenCalled());
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(text()).not.toMatch(/Nadia Khan|Waiting|Nothing right now|Unable|\$/);
-    expect(within(screen.getByTestId('header')).getByRole('button', { name: 'New estimate' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'New estimate' })).toBeEnabled();
     money.give(desk());
     await loaded();
     rows.stop();
@@ -247,34 +450,34 @@ describe('two questions, and either answer can come first', () => {
     expect(rowsUnder('Waiting on you')).toEqual([]);
     answer.refuse(new Error('down'));
     await loaded();
-    expect(screen.getByText(late === 'money' ? 'Unable to load what you are owed' : 'Unable to load your estimates')).toBeInTheDocument();
+    expect(screen.getByText(late === 'money' ? 'Unable to load your invoices' : 'Unable to load your estimates')).toBeInTheDocument();
     expect(rowsUnder('Waiting on you')).toEqual(late === 'money' ? ['Nadia Khan', 'Iris Lam'] : ['Omar Farouk']);
   });
 
   it.each([
-    ['money', 'a new account', { hasEstimates: false, approved: none, drafts: none, waiting: none }, 'Make your first estimate'],
-    ['estimates', 'a new account', { hasEstimates: false, approved: none, drafts: none, waiting: none }, 'Make your first estimate'],
-    ['money', 'an account with estimates only', papers(), 'Nothing right now'],
-    ['estimates', 'an account with estimates only', papers(), 'Nothing right now'],
-  ] as const)('%s first, %s: says neither before it knows which', async (first, _who, estimateAnswer, expected) => {
-    const either = /Make your first|Nothing right now/;
+    ['money', 'a new account', { hasEstimates: false, approved: none, drafts: none, waiting: none }, false],
+    ['estimates', 'a new account', { hasEstimates: false, approved: none, drafts: none, waiting: none }, false],
+    ['money', 'an account with estimates only', papers(), true],
+    ['estimates', 'an account with estimates only', papers(), true],
+  ] as const)('%s first, %s: leaves the start to the get-started card until there is something', async (first, _who, estimateAnswer, comes) => {
+    fixture.startsBelow = true;
     const money = hold<MoneyDesk>(fixture.money);
     const estimates = hold<EstimateDesk>(fixture.estimates);
     show();
     const said = new Set<string>();
-    const observer = new MutationObserver(() => { const now = text().match(either)?.[0]; if (now) said.add(now); });
+    const observer = new MutationObserver(() => { if (text()) said.add(text().match(/Nothing right now|Loading/)?.[0] ?? 'the card'); });
     observer.observe(document.body, { childList: true, subtree: true });
+    expect(text()).toBe('');
     const answers = [() => money.give(newAccount), () => estimates.give(estimateAnswer as EstimateDesk)];
     if (first === 'estimates') answers.reverse();
     answers[0]();
     await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(text()).not.toMatch(either);
-    expect(screen.getByText('Loading')).toBeInTheDocument();
     answers[1]();
-    await loaded();
+    await waitFor(() => expect(fixture.estimates).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 50));
     observer.disconnect();
-    expect(text()).toContain(expected);
-    expect([...said]).toEqual([expected.match(either)![0]]);
+    if (comes) expect(text()).toContain('Nothing right now');
+    else { expect(text()).toBe(''); expect([...said]).toEqual([]); }
   });
 
   it.each(['money', 'estimates'] as const)('%s first after "Show more": the rows under a finger stay where they are', async (first) => {
@@ -289,8 +492,8 @@ describe('two questions, and either answer can come first', () => {
     const rows = watchRows();
     const money = hold<MoneyDesk>(fixture.money);
     const estimates = hold<EstimateDesk>(fixture.estimates);
-    await userEvent.click(screen.getByRole('button', { name: 'Show 14 more' }));
-    expect(rowsUnder('Waiting on you').slice(0, 5)).toEqual(['Approved 0', 'Approved 1', 'Approved 2', 'Approved 3', 'Approved 4']);
+    await userEvent.click(screen.getByRole('button', { name: 'Show 16 more' }));
+    expect(rowsUnder('Waiting on you').slice(0, 3)).toEqual(['Approved 0', 'Approved 1', 'Approved 2']);
     expect(screen.getByRole('button', { name: 'Loading...' })).toHaveAttribute('aria-disabled', 'true');
     const answers = [() => money.give(moneyFor(9)), () => estimates.give(estimatesFor(9))];
     if (first === 'estimates') answers.reverse();
@@ -347,14 +550,14 @@ describe('never a wrong zero', () => {
     fixture.estimates.mockReturnValue(new Promise(() => {}));
     show();
     expect(await screen.findByText('Loading')).toHaveAttribute('role', 'status');
-    expect(text()).not.toMatch(/\$|Nothing right now|Make your first/);
+    expect(text()).not.toMatch(/\$|Nothing right now/);
   });
 
   it('keeps the estimates when the invoices fail', async () => {
     fixture.money.mockRejectedValue(failed);
     show();
     await loaded();
-    expect(screen.getByText('Unable to load what you are owed')).toBeInTheDocument();
+    expect(screen.getByText('Unable to load your invoices')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Nadia Khan' })).toBeInTheDocument();
     expect(text()).not.toMatch(/Nothing right now|\$0/);
     fixture.money.mockResolvedValue(desk());
@@ -371,12 +574,11 @@ describe('never a wrong zero', () => {
   });
 
   it('doesn\'t call an account new when one of the two failed', async () => {
+    fixture.startsBelow = true;
     fixture.money.mockResolvedValue(desk({ hasInvoices: false, totals: [], debtors: [], returnedEmails: [], drafts: none }));
     fixture.estimates.mockRejectedValue(failed);
     show();
-    await loaded();
-    expect(screen.getByText('Unable to load your estimates')).toBeInTheDocument();
-    expect(text()).not.toContain('Make your first');
+    expect(await screen.findByText('Unable to load your estimates')).toBeInTheDocument();
   });
 
   it('says it once when both fail, and work can still be started', async () => {
@@ -385,8 +587,14 @@ describe('never a wrong zero', () => {
     show();
     await loaded();
     expect(screen.getAllByRole('alert')).toHaveLength(1);
-    expect(text()).not.toMatch(/Owed to you|\$/);
-    expect(within(screen.getByTestId('header')).getByRole('button', { name: 'New estimate' })).toBeInTheDocument();
+    expect(screen.getByText('Unable to load what you are owed')).toBeInTheDocument();
+    expect(text()).not.toContain('$');
+    expect(screen.getByRole('button', { name: 'New estimate' })).toBeInTheDocument();
+    fixture.money.mockResolvedValue(desk());
+    fixture.estimates.mockResolvedValue(papers());
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('$5,330.00')).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Nadia Khan' })).toBeInTheDocument();
   });
 
   it('takes the old figures away when they can\'t be confirmed any more', async () => {
@@ -396,7 +604,7 @@ describe('never a wrong zero', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Remind Tom Becker about INV-9' }));
     fixture.money.mockRejectedValue(failed);
     await userEvent.click(await screen.findByRole('button', { name: 'Send it' }));
-    expect(await screen.findByText('Unable to load what you are owed')).toBeInTheDocument();
+    expect(await screen.findByText('Unable to load your invoices')).toBeInTheDocument();
     expect(text()).not.toContain('$5,330.00');
   });
 });
@@ -407,13 +615,12 @@ describe('who sees what', () => {
     fixture.estimates.mockResolvedValue({ hasEstimates: false, approved: none, drafts: none, waiting: none });
   };
 
-  it('starts a new account with its first estimate', async () => {
+  it('lets a new account that put the get-started card away start here', async () => {
     empty();
     show();
-    const start = within((await screen.findByRole('heading', { name: 'Make your first estimate' })).closest('section')!);
-    expect(start.getByRole('link', { name: 'Bring your customers from a file' })).toHaveAttribute('href', '/contacts');
-    expect(text()).not.toMatch(/Owed to you|\$/);
-    await userEvent.click(start.getByRole('button', { name: 'New estimate' }));
+    expect(await screen.findByText('Nothing right now')).toBeInTheDocument();
+    expect(text()).not.toContain('$');
+    await userEvent.click(screen.getByRole('button', { name: 'New estimate' }));
     // The router lets React finish a page change when it has time, so the address can follow a moment later.
     await waitFor(() => expect(page()).toHaveTextContent('/estimates/new'));
   });
@@ -427,7 +634,7 @@ describe('who sees what', () => {
     expect(waiting.getByRole('link', { name: 'Iris Lam' })).toHaveAttribute('href', '/estimates/70');
     expect(waiting.getByText('Estimate not sent yet')).toBeInTheDocument();
     expect(text()).toContain('Nothing right now');
-    expect(text()).not.toMatch(/Make your first|Waiting for a yes/);
+    expect(text()).not.toContain('Waiting for a yes');
     await userEvent.click(waiting.getByRole('link', { name: 'Check and send, Iris Lam' }));
     await waitFor(() => expect(page()).toHaveTextContent('/estimates/70'));
   });
@@ -436,18 +643,18 @@ describe('who sees what', () => {
     const all = Array.from({ length: 12 }, (_, index) => paper(200 + index, `Draft ${index}`));
     fixture.estimates.mockImplementation(async (_organization: number, limit: number) => papers({ drafts: { total: 12, rows: all.slice(0, limit) } }));
     show();
-    const more = await screen.findByRole('button', { name: 'Show 9 more' });
-    expect(screen.getAllByRole('link', { name: /^Draft/ })).toHaveLength(3);
+    const more = await screen.findByRole('button', { name: 'Show 11 more' });
+    expect(screen.getAllByRole('link', { name: /^Draft/ })).toHaveLength(1);
     await userEvent.click(more);
     await waitFor(() => expect(screen.getAllByRole('link', { name: /^Draft/ })).toHaveLength(12));
     expect(screen.queryByRole('button', { name: /^Show/ })).toBeNull();
   });
 
-  it('starts a new account without estimates with its first invoice', async () => {
+  it('offers no estimate where there are none', async () => {
     empty();
     fixture.closed = new Set(['/estimates']);
     show();
-    expect(await screen.findByRole('heading', { name: 'Make your first invoice' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'New invoice' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'New estimate' })).toBeNull();
     expect(fixture.estimates).not.toHaveBeenCalled();
   });
@@ -461,7 +668,7 @@ describe('who sees what', () => {
     expect(text()).not.toMatch(/Late|Not due yet|Waiting|\$/);
   });
 
-  it.each([['a read-only member', () => { fixture.organization.organization.role = 'viewer'; }], ['an ended trial', () => { fixture.lapsed = true; }]])(
+  it.each([['a read-only member', () => { fixture.role = 'viewer'; }], ['an ended trial', () => { fixture.lapsed = true; }]])(
     'lets %s read everything and offers nothing that would be refused', async (_who, make) => {
       make();
       show();
@@ -481,13 +688,6 @@ describe('who sees what', () => {
     expect(screen.getByRole('link', { name: 'Open, Omar Farouk' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open, Iris Lam' })).toHaveAttribute('href', '/estimates/70');
     expect(screen.queryByRole('button', { name: /^Remind/ })).toBeNull();
-  });
-
-  it('goes to the contacts where there are no invoices', async () => {
-    fixture.closed = new Set(['/invoices']);
-    show();
-    await waitFor(() => expect(page()).toHaveTextContent('/contacts'));
-    expect(fixture.money).not.toHaveBeenCalled();
   });
 
   it('names a customer nobody named, and shows long names and sums whole', async () => {

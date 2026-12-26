@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   CheckCircle2,
   Circle,
@@ -20,6 +20,7 @@ import {
 } from '@/services/getStartedGraphql';
 import {
   getOrganizationBootstrapViaGraphql,
+  getStartedStaleTime,
   organizationBootstrapQueryKey,
   type OrganizationBootstrap,
 } from '@/services/organizationBootstrapGraphql';
@@ -52,7 +53,7 @@ const STEP_ACTION: Record<string, string> = {
 
 export function GetStartedCard() {
   const navigate = useNavigate();
-  const { organizationId } = useOrganization();
+  const { organizationId, organization } = useOrganization();
   const queryClient = useQueryClient();
   const access = useLaunch();
   const queryKey = organizationBootstrapQueryKey(organizationId);
@@ -65,7 +66,7 @@ export function GetStartedCard() {
       signal,
     ),
     enabled: !!organizationId,
-    staleTime: 5 * 60 * 1000,
+    staleTime: getStartedStaleTime,
     select: (bootstrap) => bootstrap.getStartedProgress,
   });
 
@@ -78,7 +79,8 @@ export function GetStartedCard() {
     },
   });
 
-  if (isLoading || !data || data.dismissed) return null;
+  // Someone who may only read can't take any of these steps.
+  if (isLoading || !data || data.dismissed || organization?.role === 'viewer') return null;
 
   // A step this workspace cannot take is left out, so the list can always be finished.
   const steps = data.steps.filter((step) => access.allows(step.href)
@@ -95,7 +97,7 @@ export function GetStartedCard() {
   const isBusinessJourney = steps.some((step) => step.id === 'first_contact');
 
   return (
-    <Card className="@container mb-6">
+    <Card className="@container mb-8">
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between gap-3">
           <div className={cn(
@@ -134,6 +136,7 @@ export function GetStartedCard() {
             key={step.id}
             step={step}
             isCurrent={step.id === nextStep?.id}
+            fromFile={step.id === 'first_contact' && !step.completed && access.has('bulk')}
             iconBgClass={iconBgClass}
             iconClass={iconClass}
             onOpen={() => navigate(step.href)}
@@ -147,12 +150,15 @@ export function GetStartedCard() {
 function GetStartedRow({
   step,
   isCurrent,
+  fromFile,
   iconBgClass,
   iconClass,
   onOpen,
 }: {
   step: GetStartedStep;
   isCurrent: boolean;
+  /** Customers can be brought from a file instead of typed. */
+  fromFile: boolean;
   iconBgClass: string;
   iconClass: string;
   onOpen: () => void;
@@ -164,7 +170,6 @@ function GetStartedRow({
       className={cn(
         'flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left',
         isCurrent && 'border border-primary/30 bg-theme-tint/70 dark:border-primary/40 dark:bg-theme-tint/30',
-        !step.completed && !isCurrent && 'opacity-55',
         step.completed && 'opacity-70',
       )}
     >
@@ -173,16 +178,18 @@ function GetStartedRow({
       ) : (
         <Circle className="h-5 w-5 shrink-0 text-muted-foreground" />
       )}
-      <p
-        className={cn(
-          'min-w-0 flex-1 text-sm font-medium',
-          step.completed && 'line-through text-muted-foreground',
+      <div className="min-w-0 flex-1 text-sm">
+        <p className={cn('font-medium', step.completed && 'line-through text-muted-foreground')}>
+          {STEP_LABEL[step.id] ?? step.id}
+        </p>
+        {fromFile && (
+          <Link to="/contacts" className="relative mt-1 inline-block text-balance rounded-sm text-icon-accent underline underline-offset-4 after:absolute after:-inset-2">
+            Bring your customers from a file
+          </Link>
         )}
-      >
-        {STEP_LABEL[step.id] ?? step.id}
-      </p>
-      {isCurrent ? (
-        <Button type="button" size="sm" onClick={onOpen} className="shrink-0">
+      </div>
+      {!step.completed ? (
+        <Button type="button" size="sm" variant={isCurrent ? 'default' : 'outline'} onClick={onOpen} className="shrink-0">
           {STEP_ACTION[step.id] ?? 'Continue'}
         </Button>
       ) : (

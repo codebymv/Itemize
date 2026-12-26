@@ -26,6 +26,13 @@ export const organizationBootstrapQueryKey = (
   organizationId: number | null | undefined,
 ) => ['organization-bootstrap', organizationId] as const;
 
+/** Kept for a while, except where the next step can be taken a moment from now: that is asked again. */
+export const getStartedStaleTime = (query: { state: { data?: OrganizationBootstrap } }) => {
+  const progress = query.state.data?.getStartedProgress;
+  const open = progress && !progress.dismissed && progress.completedCount < progress.totalCount;
+  return open ? 10_000 : 5 * 60 * 1000;
+};
+
 const organizationBootstrapQuery = `
   query OrganizationBootstrap {
     billingStatus { ${billingStatusFields} }

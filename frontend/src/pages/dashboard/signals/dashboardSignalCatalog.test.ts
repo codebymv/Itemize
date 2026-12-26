@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { CommunicationStats, ConversionRates, PipelineDealAge } from '@/services/analyticsApi';
+import type { CommunicationStats, ConversionRates, DashboardAnalytics, PipelineDealAge } from '@/services/analyticsApi';
 import type { RevenueFlow } from '@/services/invoicePaymentsApi';
 import {
   buildDashboardSignals,
@@ -104,6 +104,17 @@ describe('dashboard signal catalog', () => {
       compactValue: '$9.2K',
       supportingText: 'USD',
     });
+  });
+
+  it('says so when more money went back this month than came in', () => {
+    const month = (amount: number) => buildDashboardSignals({
+      analytics: { contacts: {}, deals: {}, bookings: {}, tasks: {}, pipelines: {}, invoiceMetrics: { pending: 1, overdue: 4, countThisMonth: 1, paidThisMonth: amount, paidThisMonthByCurrency: [{ currency: 'USD', amount }], recentInvoices: [] } } as unknown as DashboardAnalytics,
+    } as Parameters<typeof buildDashboardSignals>[0]);
+    const about = (signals: ReturnType<typeof month>) => ['invoices-paid-month', 'invoices-overdue']
+      .map((id) => signals.find((signal) => signal.id === id))
+      .map((signal) => [signal?.title, signal?.value, signal?.supportingText]);
+    expect(about(month(3321))).toEqual([['Payments received', '$3,321', '1 invoice this month'], ['Overdue invoices', '4', '$3,321 paid this month']]);
+    expect(about(month(-150))).toEqual([['Payments received', '-$150', 'More refunded than paid'], ['Overdue invoices', '4', '-$150 this month after refunds']]);
   });
 
   it('keeps optional failed sources visibly unavailable', () => {

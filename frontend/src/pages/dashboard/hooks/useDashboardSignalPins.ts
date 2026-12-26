@@ -6,6 +6,7 @@ import {
   isDashboardSignalId,
   MAX_PINNED_DASHBOARD_SIGNALS,
   MIN_PINNED_DASHBOARD_SIGNALS,
+  STARTER_DASHBOARD_SIGNAL_IDS,
   type DashboardSignalId,
 } from '../signals/dashboardSignalCatalog';
 
@@ -37,9 +38,12 @@ const loadPins = (key: string): DashboardSignalId[] => {
 export function useDashboardSignalPins({
   organizationId,
   userId,
+  offered,
 }: {
   organizationId?: number | null;
   userId?: string | null;
+  /** What this workspace has. A pin it doesn't have would leave a hole. */
+  offered: readonly DashboardSignalId[];
 }) {
   const storageKey = useMemo(
     () => dashboardSignalStorageKey(organizationId, userId),
@@ -61,8 +65,16 @@ export function useDashboardSignalPins({
     savePinnedSignalIds([...DEFAULT_DASHBOARD_SIGNAL_IDS]);
   }, [savePinnedSignalIds]);
 
+  const shownSignalIds = useMemo(() => {
+    const isOffered = (id: DashboardSignalId) => offered.includes(id);
+    const shown = pinnedSignalIds.filter(isOffered);
+    if (shown.length === pinnedSignalIds.length) return pinnedSignalIds;
+    const untouched = pinnedSignalIds.join() === DEFAULT_DASHBOARD_SIGNAL_IDS.join();
+    return untouched || shown.length === 0 ? STARTER_DASHBOARD_SIGNAL_IDS.filter(isOffered) : shown;
+  }, [offered, pinnedSignalIds]);
+
   return {
-    pinnedSignalIds,
+    pinnedSignalIds: shownSignalIds,
     savePinnedSignalIds,
     resetPinnedSignalIds,
   };

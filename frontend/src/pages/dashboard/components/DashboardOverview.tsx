@@ -364,7 +364,7 @@ function OverviewSignalPickerBody({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All modules</SelectItem>
-                {DASHBOARD_SIGNAL_GROUPS.map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}
+                {DASHBOARD_SIGNAL_GROUPS.filter((item) => signals.some((signal) => signal.source === item)).map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>

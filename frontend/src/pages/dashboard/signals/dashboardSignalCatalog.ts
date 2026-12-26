@@ -74,6 +74,16 @@ export const DEFAULT_DASHBOARD_SIGNAL_IDS: DashboardSignalId[] = [
   'signatures-awaiting',
 ];
 
+/** Where a new workspace starts: money first, and only what it has. */
+export const STARTER_DASHBOARD_SIGNAL_IDS: DashboardSignalId[] = [
+  'invoices-overdue',
+  'invoices-pending',
+  'invoices-paid-month',
+  'contacts-new-month',
+  'tasks-overdue',
+  'revenue-net',
+];
+
 /** Three rows of three at the widest layout, so the last row is never ragged. */
 export const MAX_PINNED_DASHBOARD_SIGNALS = 9;
 export const MIN_PINNED_DASHBOARD_SIGNALS = 1;
@@ -96,6 +106,8 @@ export interface DashboardSignal {
   catalogDescription: string;
   source: DashboardSignalGroup;
   route: string;
+  /** The page its number comes from, when that isn't the one it opens. */
+  countedOn?: string;
   icon: LucideIcon;
   theme: StatTheme;
   value: string;
@@ -134,6 +146,7 @@ interface SignalDefinition {
   catalogDescription: string;
   source: DashboardSignalGroup;
   route: string;
+  countedOn?: string;
   icon: LucideIcon;
   theme: StatTheme;
   resolve: (context: SignalContext) => Pick<
@@ -155,6 +168,13 @@ const paidThisMonth = (metrics: DashboardAnalytics['invoiceMetrics']) =>
   metrics?.paidThisMonthByCurrency?.length
     ? metrics.paidThisMonthByCurrency
     : [{ currency: 'USD', amount: metrics?.paidThisMonth ?? 0 }];
+
+/** More can go back in a month than came in: last month's payment, refunded in this one. Then it says so. */
+const paidText = (metrics: DashboardAnalytics['invoiceMetrics']) => {
+  const paid = paidThisMonth(metrics);
+  const sums = paid.map(({ amount, currency }) => formatCurrency(amount, currency)).join(' + ');
+  return paid.some(({ amount }) => amount < 0) ? `${sums} this month after refunds` : `${sums} paid this month`;
+};
 
 const formatCurrency = (value: number, currency: string) => formatMoney(value, {
   locale: 'en-US',
@@ -247,16 +267,16 @@ const definitions: SignalDefinition[] = [
   },
   {
     id: 'bookings-upcoming', title: 'Upcoming bookings', source: 'Scheduling', route: '/bookings', icon: CalendarDays, theme: 'orange',
-    catalogDescription: 'Bookings approaching during the current week.',
-    resolve: ({ analytics, loading }) => ({ value: number(analytics?.bookings.upcomingThisWeek), supportingText: `${number(analytics?.bookings.upcomingToday)} today`, timeframe: 'This week', status: loading.analytics ? 'loading' : 'ready', numericValue: analytics?.bookings.upcomingThisWeek ?? 0 }),
+    catalogDescription: 'Bookings in the next 7 days.',
+    resolve: ({ analytics, loading }) => ({ value: number(analytics?.bookings.upcomingThisWeek), supportingText: `${number(analytics?.bookings.upcomingToday)} today`, timeframe: '7 days', status: loading.analytics ? 'loading' : 'ready', numericValue: analytics?.bookings.upcomingThisWeek ?? 0 }),
   },
   {
     id: 'bookings-today', title: "Today's bookings", source: 'Scheduling', route: '/bookings', icon: CalendarCheck, theme: 'orange',
     catalogDescription: 'Bookings requiring attention today.',
-    resolve: ({ analytics, loading }) => ({ value: number(analytics?.bookings.upcomingToday), supportingText: `${number(analytics?.bookings.upcomingThisWeek)} this week`, timeframe: 'Today', status: loading.analytics ? 'loading' : 'ready', numericValue: analytics?.bookings.upcomingToday ?? 0 }),
+    resolve: ({ analytics, loading }) => ({ value: number(analytics?.bookings.upcomingToday), supportingText: `${number(analytics?.bookings.upcomingThisWeek)} in the next 7 days`, timeframe: 'Today', status: loading.analytics ? 'loading' : 'ready', numericValue: analytics?.bookings.upcomingToday ?? 0 }),
   },
   {
-    id: 'tasks-overdue', title: 'Overdue tasks', source: 'Workspace', route: '/canvas', icon: AlertCircle, theme: 'red',
+    id: 'tasks-overdue', title: 'Overdue tasks', source: 'Contacts', route: '/contacts?view=follow-ups', icon: AlertCircle, theme: 'red',
     catalogDescription: 'Tasks past their due date and still unresolved.',
     resolve: ({ analytics, loading }) => { const value = analytics?.tasks.overdue ?? 0; return { value: number(value), supportingText: `${number(analytics?.tasks.pending)} pending`, timeframe: 'Current', status: loading.analytics ? 'loading' : 'ready', numericValue: value, requiresAttention: value > 0 }; },
   },
@@ -273,18 +293,18 @@ const definitions: SignalDefinition[] = [
   {
     id: 'invoices-overdue', title: 'Overdue invoices', source: 'Sales & Payments', route: '/invoices', icon: AlertCircle, theme: 'red',
     catalogDescription: 'Invoices past due and requiring intervention.',
-    resolve: ({ analytics, loading }) => { const value = analytics?.invoiceMetrics?.overdue ?? 0; return { value: number(value), supportingText: `${paidThisMonth(analytics?.invoiceMetrics).map(({ amount, currency }) => formatCurrency(amount, currency)).join(' + ')} paid this month`, timeframe: 'Current', status: loading.analytics ? 'loading' : 'ready', numericValue: value, requiresAttention: value > 0 }; },
+    resolve: ({ analytics, loading }) => { const value = analytics?.invoiceMetrics?.overdue ?? 0; return { value: number(value), supportingText: paidText(analytics?.invoiceMetrics), timeframe: 'Current', status: loading.analytics ? 'loading' : 'ready', numericValue: value, requiresAttention: value > 0 }; },
   },
   {
-    id: 'invoices-paid-month', title: 'Invoice payments', source: 'Sales & Payments', route: '/invoices', icon: DollarSign, theme: 'green',
-    catalogDescription: 'Invoice value paid during the current month.',
+    id: 'invoices-paid-month', title: 'Payments received', source: 'Sales & Payments', route: '/invoices', icon: DollarSign, theme: 'green',
+    catalogDescription: 'Payments received after refunds during the current month.',
     resolve: ({ analytics, loading }) => {
       const value = analytics?.invoiceMetrics?.paidThisMonth ?? 0;
       const paid = paidThisMonth(analytics?.invoiceMetrics);
       return {
         value: paid.map(({ amount, currency }) => formatCurrency(amount, currency)).join(' + '),
         compactValue: paid.map(({ amount, currency }) => formatCompactMoney(amount, { locale: 'en-US', currency, maximumFractionDigits: 1 })).join(' + '),
-        supportingText: `${number(analytics?.invoiceMetrics?.countThisMonth)} invoices this month`,
+        supportingText: paid.some(({ amount }) => amount < 0) ? 'More refunded than paid' : `${number(analytics?.invoiceMetrics?.countThisMonth)} ${analytics?.invoiceMetrics?.countThisMonth === 1 ? 'invoice' : 'invoices'} this month`,
         timeframe: 'This month',
         status: loading.analytics ? 'loading' : 'ready',
         numericValue: value,
@@ -312,7 +332,7 @@ const definitions: SignalDefinition[] = [
     resolve: ({ revenue, loading, errors }) => ({ ...currencySummary(revenueValues(revenue, summary => summary.netReceived), 'No received payments'), timeframe: periodLabel(revenue?.period), status: optionalStatus(revenue, loading.revenue, errors.revenue) }),
   },
   {
-    id: 'revenue-booked', title: 'Booked sales', source: 'Sales & Payments', route: '/invoices/payments', icon: DollarSign, theme: 'theme',
+    id: 'revenue-booked', title: 'Booked sales', source: 'Sales & Payments', route: '/invoices/payments', countedOn: '/pipelines', icon: DollarSign, theme: 'theme',
     catalogDescription: 'Sales booked during the selected performance period.',
     resolve: ({ revenue, loading, errors }) => ({ ...currencySummary(revenueValues(revenue, summary => summary.bookedSales), 'No booked sales'), timeframe: periodLabel(revenue?.period), status: optionalStatus(revenue, loading.revenue, errors.revenue) }),
   },

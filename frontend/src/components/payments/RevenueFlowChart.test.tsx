@@ -124,6 +124,17 @@ describe('RevenueFlowChart', () => {
     expect(screen.getByRole('button', { name: 'Revenue series, 1 of 3 visible' })).toBeInTheDocument();
   });
 
+  it('offers no booked sales to a workspace without deals', () => {
+    render(
+      <>
+        <RevenueFlowChart data={flow} context="dashboard" size="compact" booked={false} visibleSeries={['netReceived', 'refunds']} onVisibleSeriesChange={vi.fn()} />
+        <RevenueFlowSeriesControls booked={false} visibleSeries={['netReceived', 'refunds']} onVisibleSeriesChange={vi.fn()} variant="direct" />
+      </>,
+    );
+    expect(screen.getByRole('button', { name: 'Revenue series, 2 of 2 visible' })).toHaveTextContent('Series 2/2');
+    expect(screen.queryByText(/booked sales/i)).not.toBeInTheDocument();
+  });
+
   it('keeps only the compact series menu in the chart surface', () => {
     render(
       <RevenueFlowChart

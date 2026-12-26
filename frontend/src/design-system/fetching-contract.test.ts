@@ -11,7 +11,7 @@ describe('fetching contract', () => {
     const service = read('services/analyticsGraphql.ts');
 
     expect(hook.match(/useQuery\(/g)).toHaveLength(1);
-    expect(hook).toContain("['dashboard-snapshot', organizationId, period]");
+    expect(hook).toContain("['dashboard-snapshot', organizationId, period, parts]");
     expect(hook).toContain('queryFn: ({ signal })');
     expect(service).toContain('query DashboardSnapshot(');
     expect(service).toContain('dashboardAnalytics');

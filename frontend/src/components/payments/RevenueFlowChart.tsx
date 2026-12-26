@@ -22,10 +22,11 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import type {
-  RevenueFlowContext,
-  RevenueFlowSeries,
-  RevenueFlowSize,
+import {
+  REVENUE_FLOW_HEIGHT_CLASSES,
+  type RevenueFlowContext,
+  type RevenueFlowSeries,
+  type RevenueFlowSize,
 } from '@/hooks/useRevenueFlowPreferences';
 import { cn } from '@/lib/utils';
 import type {
@@ -58,12 +59,6 @@ const SERIES_OPTIONS: Array<{
     activeClassName: 'data-[state=on]:border-red-700 data-[state=on]:bg-red-500/20 data-[state=on]:text-red-800 data-[state=on]:ring-1 data-[state=on]:ring-red-500/30 dark:data-[state=on]:border-red-400 dark:data-[state=on]:bg-red-400/20 dark:data-[state=on]:text-red-200',
   },
 ];
-
-const SIZE_HEIGHT_CLASSES: Record<RevenueFlowSize, string> = {
-  compact: 'h-[200px]',
-  standard: 'h-[280px]',
-  expanded: 'h-[360px]',
-};
 
 const METHOD_LABELS: Record<string, string> = {
   card: 'Card',
@@ -142,16 +137,20 @@ export function RevenueFlowSeriesControls({
   onVisibleSeriesChange,
   variant,
   className,
+  booked = true,
 }: {
   visibleSeries: RevenueFlowSeries[];
   onVisibleSeriesChange: (series: RevenueFlowSeries[]) => void;
   variant: 'direct' | 'menu';
   className?: string;
+  /** Booked sales are won deals. A workspace without deals has no such line. */
+  booked?: boolean;
 }) {
+  const options = booked ? SERIES_OPTIONS : SERIES_OPTIONS.filter((option) => option.id !== 'bookedSales');
   const groupId = useId();
   const toggleSeries = (series: RevenueFlowSeries, checked: boolean) => {
     const next = checked
-      ? SERIES_OPTIONS.map((option) => option.id).filter((id) => visibleSeries.includes(id) || id === series)
+      ? options.map((option) => option.id).filter((id) => visibleSeries.includes(id) || id === series)
       : visibleSeries.filter((id) => id !== series);
     if (next.length > 0) onVisibleSeriesChange(next);
   };
@@ -165,15 +164,15 @@ export function RevenueFlowSeriesControls({
               type="button"
               variant="outline"
               size="compact"
-              aria-label={`Revenue series, ${visibleSeries.length} of ${SERIES_OPTIONS.length} visible`}
+              aria-label={`Revenue series, ${visibleSeries.length} of ${options.length} visible`}
             >
               <ListFilter aria-hidden="true" />
-              Series {visibleSeries.length}/{SERIES_OPTIONS.length}
+              Series {visibleSeries.length}/{options.length}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
             <DropdownMenuLabel>Series</DropdownMenuLabel>
-            {SERIES_OPTIONS.map((option) => {
+            {options.map((option) => {
               const checked = visibleSeries.includes(option.id);
               return (
                 <DropdownMenuCheckboxItem
@@ -206,7 +205,7 @@ export function RevenueFlowSeriesControls({
         if (next.length > 0) onVisibleSeriesChange(next as RevenueFlowSeries[]);
       }}
     >
-      {SERIES_OPTIONS.map((option) => {
+      {options.map((option) => {
         const active = visibleSeries.includes(option.id);
         return (
           <ToggleGroupItem
@@ -237,6 +236,7 @@ function CurrencyRevenueFlow({
   visibleSeries,
   onVisibleSeriesChange,
   showCurrency,
+  booked,
 }: {
   trend: RevenueFlowCurrency;
   flow: RevenueFlow;
@@ -245,6 +245,7 @@ function CurrencyRevenueFlow({
   visibleSeries: RevenueFlowSeries[];
   onVisibleSeriesChange: (series: RevenueFlowSeries[]) => void;
   showCurrency: boolean;
+  booked: boolean;
 }) {
   const chartData = trend.buckets.map((bucket) => ({
     ...bucket,
@@ -276,6 +277,7 @@ function CurrencyRevenueFlow({
               visibleSeries={visibleSeries}
               onVisibleSeriesChange={onVisibleSeriesChange}
               variant="menu"
+              booked={booked}
               className="revenue-flow-series-compact mb-3"
             />
             <div
@@ -318,7 +320,7 @@ function CurrencyRevenueFlow({
                     },
                   },
                 }}
-                className={cn('w-full', SIZE_HEIGHT_CLASSES[size])}
+                className={cn('w-full', REVENUE_FLOW_HEIGHT_CLASSES[size])}
               >
                 <ComposedChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                   <CartesianGrid
@@ -416,6 +418,7 @@ export function RevenueFlowChart({
   size,
   visibleSeries,
   onVisibleSeriesChange,
+  booked = true,
 }: {
   data?: RevenueFlow | null;
   isLoading?: boolean;
@@ -423,8 +426,9 @@ export function RevenueFlowChart({
   size: RevenueFlowSize;
   visibleSeries: RevenueFlowSeries[];
   onVisibleSeriesChange: (series: RevenueFlowSeries[]) => void;
+  booked?: boolean;
 }) {
-  if (isLoading) return <Skeleton className={cn('w-full', SIZE_HEIGHT_CLASSES[size])} />;
+  if (isLoading) return <Skeleton className={cn('w-full', REVENUE_FLOW_HEIGHT_CLASSES[size])} />;
   if (!data?.currencies.length) {
     return (
       <div className="flex h-[200px] items-center justify-center text-sm text-muted-foreground">
@@ -444,6 +448,7 @@ export function RevenueFlowChart({
           visibleSeries={visibleSeries}
           onVisibleSeriesChange={onVisibleSeriesChange}
           showCurrency={data.currencies.length > 1}
+          booked={booked}
         />
       ))}
     </div>

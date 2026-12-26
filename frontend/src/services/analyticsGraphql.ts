@@ -287,10 +287,17 @@ export type DashboardPeriod = '7days' | '30days' | '90days';
 
 export interface DashboardSnapshot {
   analytics: DashboardAnalytics;
-  conversions: ConversionRates;
-  communications: CommunicationStats;
-  pipelineDealAge: PipelineDealAge;
-  revenue: RevenueFlow;
+  conversions?: ConversionRates;
+  communications?: CommunicationStats;
+  pipelineDealAge?: PipelineDealAge;
+  revenue?: RevenueFlow;
+}
+
+/** What this workspace has. A part it doesn't have is not asked for: the server would refuse it, and the whole answer with it. */
+export interface DashboardParts {
+  sales: boolean;
+  messages: boolean;
+  payments: boolean;
 }
 
 const dashboardSnapshotQuery = `
@@ -298,12 +305,15 @@ const dashboardSnapshotQuery = `
     $conversionPeriod: ConversionAnalyticsPeriod!
     $communicationPeriod: CommunicationAnalyticsPeriod!
     $paymentPeriod: PaymentPeriod!
+    $sales: Boolean!
+    $messages: Boolean!
+    $payments: Boolean!
   ) {
     dashboardAnalytics { ${dashboardAnalyticsFields} }
-    conversionRates(period: $conversionPeriod) { ${conversionRatesFields} }
-    communicationStats(period: $communicationPeriod) { ${communicationStatsFields} }
-    pipelineDealAge { ${pipelineDealAgeFields} }
-    revenueFlow(period: $paymentPeriod) { ${revenueFlowFields} }
+    conversionRates(period: $conversionPeriod) @include(if: $sales) { ${conversionRatesFields} }
+    communicationStats(period: $communicationPeriod) @include(if: $messages) { ${communicationStatsFields} }
+    pipelineDealAge @include(if: $sales) { ${pipelineDealAgeFields} }
+    revenueFlow(period: $paymentPeriod) @include(if: $payments) { ${revenueFlowFields} }
   }
 `;
 
@@ -315,27 +325,29 @@ const dashboardSnapshotQuery = `
 export const getDashboardSnapshotViaGraphql = async (
   period: DashboardPeriod,
   organizationId: number,
+  parts: DashboardParts,
   signal?: AbortSignal,
 ): Promise<DashboardSnapshot> => {
   const data = await graphqlRequest<
     {
       dashboardAnalytics: GraphqlDashboardAnalytics;
-      conversionRates: ConversionRates;
-      communicationStats: CommunicationStats;
-      pipelineDealAge: PipelineDealAge;
-      revenueFlow: GraphqlRevenueFlow;
+      conversionRates?: ConversionRates;
+      communicationStats?: CommunicationStats;
+      pipelineDealAge?: PipelineDealAge;
+      revenueFlow?: GraphqlRevenueFlow;
     },
     {
       conversionPeriod: (typeof conversionPeriods)[DashboardPeriod];
       communicationPeriod: (typeof communicationPeriods)[DashboardPeriod];
       paymentPeriod: string;
-    }
+    } & DashboardParts
   >(
     dashboardSnapshotQuery,
     {
       conversionPeriod: conversionPeriods[period],
       communicationPeriod: communicationPeriods[period],
       paymentPeriod: PAYMENT_PERIOD_ENUM[period],
+      ...parts,
     },
     organizationId,
     signal,
@@ -346,7 +358,7 @@ export const getDashboardSnapshotViaGraphql = async (
     conversions: data.conversionRates,
     communications: data.communicationStats,
     pipelineDealAge: data.pipelineDealAge,
-    revenue: mapRevenueFlow(data.revenueFlow, period),
+    revenue: data.revenueFlow && mapRevenueFlow(data.revenueFlow, period),
   };
 };
 

@@ -104,7 +104,7 @@ describe('dashboard analytics GraphQL adapter', () => {
       },
     });
 
-    await expect(getDashboardSnapshotViaGraphql('30days', 4)).resolves.toMatchObject({
+    await expect(getDashboardSnapshotViaGraphql('30days', 4, { sales: true, messages: true, payments: true })).resolves.toMatchObject({
       analytics: { contacts: { recentContacts: [{ id: '3' }] } },
       conversions,
       communications,
@@ -119,6 +119,9 @@ describe('dashboard analytics GraphQL adapter', () => {
         conversionPeriod: 'DAYS_30',
         communicationPeriod: 'DAYS_30',
         paymentPeriod: 'LAST_30_DAYS',
+        sales: true,
+        messages: true,
+        payments: true,
       },
       4,
       undefined,
@@ -127,6 +130,20 @@ describe('dashboard analytics GraphQL adapter', () => {
     expect(query).toContain('dashboardAnalytics');
     expect(query).toContain('revenueFlow');
     expect(query).toContain('communicationStats');
+  });
+
+  it('leaves out of the question what this workspace cannot use', async () => {
+    vi.mocked(graphqlRequest).mockResolvedValue({ dashboardAnalytics: dashboard });
+    const snapshot = await getDashboardSnapshotViaGraphql('30days', 4, { sales: false, messages: false, payments: false });
+    expect(snapshot.analytics.contacts.recentContacts[0].id).toBe('3');
+    expect(snapshot.revenue).toBeUndefined();
+    expect(snapshot.conversions).toBeUndefined();
+    const [query, variables] = vi.mocked(graphqlRequest).mock.calls[0];
+    expect(variables).toMatchObject({ sales: false, messages: false, payments: false });
+    const asked = { conversionRates: 'sales', pipelineDealAge: 'sales', communicationStats: 'messages', revenueFlow: 'payments' };
+    for (const [field, part] of Object.entries(asked)) {
+      expect(query.match(new RegExp(`\\b${field}[^{]*`))?.[0], field).toContain(`@include(if: $${part})`);
+    }
   });
 
   it('maps legacy period values to typed GraphQL enum variables', async () => {

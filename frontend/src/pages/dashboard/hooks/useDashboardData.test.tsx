@@ -47,6 +47,8 @@ const snapshot = {
   revenue: { period: '30days' },
 } as dashboardGraphql.DashboardSnapshot;
 
+const parts = { sales: true, messages: true, payments: true };
+
 describe('useDashboardData', () => {
   let queryClient: QueryClient;
 
@@ -72,7 +74,7 @@ describe('useDashboardData', () => {
 
   it('loads the complete route read model with one request', async () => {
     const { result } = renderHook(
-      () => useDashboardData({ organizationId: 7 }),
+      () => useDashboardData({ organizationId: 7, parts }),
       { wrapper },
     );
 
@@ -83,6 +85,7 @@ describe('useDashboardData', () => {
     expect(dashboardGraphql.getDashboardSnapshotViaGraphql).toHaveBeenCalledWith(
       '30days',
       7,
+      parts,
       expect.any(AbortSignal),
     );
   });
@@ -90,24 +93,50 @@ describe('useDashboardData', () => {
   it('uses the selected performance period as part of the snapshot key', async () => {
     const { rerender } = renderHook(
       ({ period }: { period: dashboardGraphql.DashboardPeriod }) => (
-        useDashboardData({ organizationId: 7, period })
+        useDashboardData({ organizationId: 7, period, parts })
       ),
       { initialProps: { period: '7days' as dashboardGraphql.DashboardPeriod }, wrapper },
     );
 
     await waitFor(() => expect(
       dashboardGraphql.getDashboardSnapshotViaGraphql,
-    ).toHaveBeenCalledWith('7days', 7, expect.any(AbortSignal)));
+    ).toHaveBeenCalledWith('7days', 7, parts, expect.any(AbortSignal)));
 
     rerender({ period: '90days' });
     await waitFor(() => expect(
       dashboardGraphql.getDashboardSnapshotViaGraphql,
-    ).toHaveBeenCalledWith('90days', 7, expect.any(AbortSignal)));
+    ).toHaveBeenCalledWith('90days', 7, parts, expect.any(AbortSignal)));
     expect(dashboardGraphql.getDashboardSnapshotViaGraphql).toHaveBeenCalledTimes(2);
   });
 
+  it('never pairs a period or a workspace with the figures of the one before', async () => {
+    type Asked = { organizationId: number; period: dashboardGraphql.DashboardPeriod };
+    const drawn: { asked: Asked; analytics?: DashboardAnalytics; isLoading: boolean }[] = [];
+    const figures = (organizationId: number, period: string) => ({ ...emptyAnalytics, contacts: { ...emptyAnalytics.contacts, total: organizationId * 100 + Number.parseInt(period, 10) } });
+    vi.mocked(dashboardGraphql.getDashboardSnapshotViaGraphql).mockImplementation(async (period, organizationId) => (
+      { ...snapshot, analytics: figures(organizationId, period) }
+    ));
+    const { result, rerender } = renderHook((asked: Asked) => {
+      const data = useDashboardData({ ...asked, parts });
+      drawn.push({ asked, analytics: data.analytics, isLoading: data.isLoadingAnalytics });
+      return data;
+    }, { initialProps: { organizationId: 7, period: '30days' }, wrapper });
+
+    for (const asked of [{ organizationId: 7, period: '90days' }, { organizationId: 8, period: '90days' }] as Asked[]) {
+      await waitFor(() => expect(result.current.analytics).toBeDefined());
+      rerender(asked);
+    }
+    await waitFor(() => expect(result.current.analytics).toEqual(figures(8, '90days')));
+
+    for (const { asked, analytics, isLoading } of drawn) {
+      // Either the right figures or a placeholder: no wrong ones, and no empty ones that would read as zero.
+      if (analytics) expect(analytics).toEqual(figures(asked.organizationId, asked.period));
+      else expect(isLoading).toBe(true);
+    }
+  });
+
   it('does not fetch before organization scope is available', () => {
-    renderHook(() => useDashboardData({}), { wrapper });
+    renderHook(() => useDashboardData({ parts }), { wrapper });
     expect(dashboardGraphql.getDashboardSnapshotViaGraphql).not.toHaveBeenCalled();
   });
 });

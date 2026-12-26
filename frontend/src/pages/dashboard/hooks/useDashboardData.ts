@@ -3,6 +3,7 @@
  * Consolidates multiple API calls with React Query
  */
 
+import { useDeferredValue, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type {
   DashboardAnalytics,
@@ -12,6 +13,7 @@ import type {
 } from '@/services/analyticsApi';
 import {
   getDashboardSnapshotViaGraphql,
+  type DashboardParts,
   type DashboardPeriod,
 } from '@/services/analyticsGraphql';
 import type { RevenueFlow } from '@/services/invoicePaymentsApi';
@@ -19,6 +21,7 @@ import type { RevenueFlow } from '@/services/invoicePaymentsApi';
 interface UseDashboardDataParams {
   organizationId?: number;
   period?: DashboardPeriod;
+  parts: DashboardParts;
 }
 
 interface UseDashboardDataReturn {
@@ -87,22 +90,31 @@ export function hasMeaningfulDashboardActivity(
 export function useDashboardData({
   organizationId,
   period = '30days',
+  parts,
 }: UseDashboardDataParams): UseDashboardDataReturn {
-  const {
-    data,
-    isLoading,
-    error,
-    refetch,
-  } = useQuery({
-    queryKey: ['dashboard-snapshot', organizationId, period],
+  const queryKey = ['dashboard-snapshot', organizationId, period, parts];
+  const answer = useQuery({
+    queryKey,
     queryFn: ({ signal }) => getDashboardSnapshotViaGraphql(
       period,
       organizationId as number,
+      parts,
       signal,
     ),
     enabled: !!organizationId,
     staleTime: 5 * 60 * 1000,
   });
+  const { refetch } = answer;
+
+  // These figures fill most of the page. A slow phone draws them after what is owed, not in the same go.
+  const of = JSON.stringify(queryKey);
+  const now = useMemo(
+    () => ({ of, data: answer.data, isLoading: answer.isLoading, error: answer.error }),
+    [of, answer.data, answer.isLoading, answer.error],
+  );
+  const deferred = useDeferredValue(now);
+  // Another period or workspace is never drawn with the figures of the one before.
+  const { data, isLoading, error } = deferred.of === of ? deferred : now;
 
   const refetchAll = () => {
     void refetch();
