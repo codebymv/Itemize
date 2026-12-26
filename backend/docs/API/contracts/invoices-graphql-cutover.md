@@ -71,8 +71,8 @@ State transitions are service methods with explicit preconditions, not arbitrary
 
 | Aggregate | Required transition rules to preserve and characterize |
 | --- | --- |
-| Invoice | Draft and sent invoices are editable. Sending moves draft to sent; explicit resend may also permit sent, viewed, partial, or overdue. Successful payments produce partial or paid. The overdue job considers sent, viewed, and partial. Paid invoices are not editable. |
-| Estimate | Draft and sent estimates are editable and sendable. Sending a draft marks it sent. Conversion marks the source accepted and links exactly one invoice. Accepted/declined terminal behavior must be characterized before schema finalization. |
+| Invoice | Draft and sent invoices are editable. Sending moves draft to sent; explicit resend may also permit sent, viewed, partial, or overdue. Successful payments produce partial or paid. The overdue job considers sent, viewed, and partial. Late means that the due date is before `organization_deadline_day`: the date in the organization's saved time zone, or in UTC-12 when none is saved. The list, its totals and filter, `Invoice.asOfDate`, the dashboard and the job all use it. Paid invoices are not editable. |
+| Estimate | Draft and sent estimates are editable and sendable. Sending a draft marks it sent. It expires by the same `organization_deadline_day` as an invoice turns overdue, and its public link ends with that day. Conversion marks the source accepted and links exactly one invoice. Accepted/declined terminal behavior must be characterized before schema finalization. |
 | Recurring template | Active templates may pause; paused templates may resume. Generation locks the schedule, produces at most one invoice for a run, advances `nextRunDate` once, and moves to completed when its terminal condition is reached. |
 | Payment | Only documented provider/manual states are accepted. Only a successful payment changes invoice paid/due/status fields. A provider event or payment reference is applied at most once. |
 

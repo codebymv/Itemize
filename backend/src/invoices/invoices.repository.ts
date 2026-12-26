@@ -1,3 +1,4 @@
+import { businessToday, deadlineDay, shownInvoiceStatus } from '../common/business-day.sql';
 import type { DocumentStatusSummary } from '../common/document-summary';
 import { invoiceEmailReturnSql, type InvoiceEmailReturnRow } from './invoice-email-return';
 import { eligibleOrganization } from '../launch/policy';
@@ -43,6 +44,7 @@ export type InvoiceRow = {
   sent_at: Date | null;
   viewed_at: Date | null;
   email_return?: InvoiceEmailReturnRow | null;
+  as_of_date: string;
   paid_at: Date | null;
   is_recurring: boolean;
   recurring_interval: string | null;
@@ -252,6 +254,7 @@ const selection = `
   i.notes, i.terms_and_conditions, i.stripe_invoice_id,
   i.stripe_payment_intent_id, i.stripe_hosted_invoice_url, i.stripe_pdf_url,
   ${invoiceEmailReturnSql('i')} AS email_return,
+  organization_deadline_day(i.organization_id)::text AS as_of_date,
   i.sent_at, i.viewed_at, i.paid_at, i.is_recurring, i.recurring_interval,
   i.parent_invoice_id, i.is_recurring_source, i.recurring_template_id,
   (SELECT recurring.id
@@ -290,8 +293,8 @@ export class InvoicesRepository {
        FROM (
          SELECT CASE
                   WHEN status IN ('draft', 'paid') THEN status::text
-                  WHEN status = 'overdue' OR due_date < CURRENT_DATE THEN 'overdue'
-                  WHEN due_date <= CURRENT_DATE + 30 THEN 'dueWithin30'
+                  WHEN status = 'overdue' OR due_date < ${deadlineDay('$1')} THEN 'overdue'
+                  WHEN due_date <= ${deadlineDay('$1')} + 30 THEN 'dueWithin30'
                 END AS status,
                 currency, CASE WHEN status IN ('draft', 'paid') THEN total ELSE amount_due END AS amount
          FROM invoices
@@ -313,7 +316,7 @@ export class InvoicesRepository {
       clauses.push("i.status IN ('sent', 'viewed', 'partial', 'overdue')");
     } else if (criteria.status !== undefined) {
       values.push(criteria.status);
-      clauses.push(`i.status = $${values.length}`);
+      clauses.push(`${shownInvoiceStatus('i', deadlineDay('$1'))} = $${values.length}`);
     }
     if (criteria.contactId !== undefined) {
       values.push(criteria.contactId);
@@ -330,7 +333,7 @@ export class InvoicesRepository {
     }
     const where = clauses.join(' AND ');
     const count = await this.pool.query<{ total: string; today: string }>(
-      `SELECT COUNT(*) AS total, CURRENT_DATE::text AS today FROM invoices i WHERE ${where}`,
+      `SELECT COUNT(*) AS total, ${deadlineDay('$1')}::text AS today FROM invoices i WHERE ${where}`,
       values,
     );
     values.push(criteria.pageSize, criteria.offset);
@@ -448,10 +451,10 @@ export class InvoicesRepository {
       if (Number(totals.total) < 0) return { kind: 'negative-total' };
       const dates = await client.query<{ issue_date: string; due_date: string }>(
         `SELECT
-           COALESCE($2::date, CURRENT_DATE)::text AS issue_date,
+           COALESCE($2::date, ${businessToday('$1')})::text AS issue_date,
            COALESCE(
              $3::date,
-             CURRENT_DATE + COALESCE(
+             ${businessToday('$1')} + COALESCE(
                (SELECT default_payment_terms FROM payment_settings
                 WHERE organization_id = $1),
                30
@@ -539,7 +542,7 @@ export class InvoicesRepository {
       }>(
         `SELECT status, tax_rate, discount_type, discount_value, amount_paid,
                 currency, issue_date::text, due_date::text,
-                due_date < CURRENT_DATE AND amount_due > 0 AS late
+                due_date < ${deadlineDay('$2')} AND amount_due > 0 AS late
          FROM invoices
          WHERE id = $1 AND organization_id = $2
          FOR UPDATE`,
@@ -594,7 +597,7 @@ export class InvoicesRepository {
         // With more time to pay it goes back to where it was before it ran late.
         parameters.push(values.dueDate);
         assignments.push(`status = CASE
-          WHEN $${parameters.length}::date < CURRENT_DATE THEN status
+          WHEN $${parameters.length}::date < ${deadlineDay('$2')} THEN status
           WHEN amount_paid > 0 THEN 'partial'
           WHEN viewed_at IS NOT NULL THEN 'viewed'
           ELSE 'sent' END`);

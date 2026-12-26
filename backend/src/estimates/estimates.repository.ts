@@ -1,3 +1,4 @@
+import { businessToday, deadlineDay } from '../common/business-day.sql';
 import type { DocumentStatusSummary } from '../common/document-summary';
 import { eligibleOrganization } from '../launch/policy';
 import { approvalMethod, effectiveStatus } from './estimate-approval.sql';
@@ -23,6 +24,7 @@ export type EstimateRow = {
   customer_address: string | null;
   issue_date: string;
   valid_until: string;
+  as_of_date: string;
   subtotal: string;
   tax_amount: string;
   discount_amount: string;
@@ -215,7 +217,8 @@ export type EstimateCriteria = {
   offset: number;
 };
 
-const listStatus = `CASE WHEN e.status = 'sent' AND e.valid_until < CURRENT_DATE
+/** For queries whose first parameter is the organization. */
+const listStatus = `CASE WHEN e.status = 'sent' AND e.valid_until < ${deadlineDay('$1')}
   THEN 'expired' ELSE ${effectiveStatus('e')} END`;
 
 const termsLocked = `e.status <> 'draft' OR EXISTS (
@@ -225,7 +228,8 @@ const termsLocked = `e.status <> 'draft' OR EXISTS (
 const selection = `
   e.id, e.organization_id, e.estimate_number, e.contact_id, e.business_id,
   e.customer_name, e.customer_email, e.customer_phone, e.customer_address,
-  e.issue_date::text, e.valid_until::text, e.subtotal, e.tax_amount,
+  e.issue_date::text, e.valid_until::text, organization_deadline_day(e.organization_id)::text AS as_of_date,
+  e.subtotal, e.tax_amount,
   e.discount_amount, e.discount_type, e.discount_value, e.total, e.currency,
   ${effectiveStatus('e')} AS status, ${approvalMethod('e')} AS approval_method,
   (${termsLocked}) AS terms_locked, e.notes, e.terms_and_conditions, e.sent_at, e.viewed_at,
@@ -294,7 +298,7 @@ export class EstimatesRepository {
     }
     const where = clauses.join(' AND ');
     const count = await this.pool.query<{ total: string; today: string }>(
-      `SELECT COUNT(*) AS total, CURRENT_DATE::text AS today FROM estimates e WHERE ${where}`,
+      `SELECT COUNT(*) AS total, ${deadlineDay('$1')}::text AS today FROM estimates e WHERE ${where}`,
       values,
     );
     values.push(criteria.pageSize, criteria.offset);
@@ -407,9 +411,9 @@ export class EstimatesRepository {
       const totals = await documentTotals(client, values.items, values);
       if (Number(totals.total) < 0) return { kind: 'negative-total' };
       const dates = await client.query<{ issue_date: string; valid_until: string }>(
-        `SELECT CURRENT_DATE::text AS issue_date,
-                COALESCE($1::date, CURRENT_DATE + 30)::text AS valid_until`,
-        [values.validUntil],
+        `SELECT ${businessToday('$2')}::text AS issue_date,
+                COALESCE($1::date, ${businessToday('$2')} + 30)::text AS valid_until`,
+        [values.validUntil, organizationId],
       );
       if (dates.rows[0].valid_until < dates.rows[0].issue_date) {
         return { kind: 'invalid-date-order' };
@@ -420,7 +424,7 @@ export class EstimatesRepository {
            organization_id, estimate_number, contact_id, business_id, customer_name,
            customer_email, customer_phone, customer_address, valid_until,
            subtotal, tax_amount, discount_amount, discount_type,
-           discount_value, total, notes, terms_and_conditions, created_by, currency
+           discount_value, total, notes, terms_and_conditions, created_by, currency, issue_date
          ) VALUES (
            $1, $2, $3,
            (
@@ -439,7 +443,7 @@ export class EstimatesRepository {
            $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14,
            $15, $16, $17,
            COALESCE($18::varchar, (SELECT default_currency FROM payment_settings
-             WHERE organization_id = $1), 'USD')
+             WHERE organization_id = $1), 'USD'), $19
          ) RETURNING id`,
         [
           organizationId, estimateNumber, values.contactId,
@@ -447,7 +451,7 @@ export class EstimatesRepository {
           values.customerAddress, dates.rows[0].valid_until, totals.subtotal,
           totals.taxAmount, totals.discountAmount, values.discountType,
           values.discountValue, totals.total, values.notes,
-          values.termsAndConditions, userId, values.currency ?? null,
+          values.termsAndConditions, userId, values.currency ?? null, dates.rows[0].issue_date,
         ],
       );
       const estimateId = Number(inserted.rows[0].id);
@@ -705,11 +709,11 @@ export class EstimatesRepository {
         `INSERT INTO invoices (
            organization_id, invoice_number, contact_id,
            customer_name, customer_email, customer_phone, customer_address,
-           due_date, subtotal, tax_amount, discount_amount, discount_type,
+           issue_date, due_date, subtotal, tax_amount, discount_amount, discount_type,
            discount_value, total, amount_due, notes, terms_and_conditions,
            created_by, currency, business_id
          ) VALUES (
-           $1, $2, $3, $4, $5, $6, $7, CURRENT_DATE + 30, $8, $9, $10,
+           $1, $2, $3, $4, $5, $6, $7, ${businessToday('$1')}, ${businessToday('$1')} + 30, $8, $9, $10,
            $11, $12, $13, $13, $14, $15, $16, $17, $18
          )
          RETURNING id`,
@@ -900,7 +904,7 @@ export class EstimatesRepository {
       await client.query(
         `INSERT INTO estimate_public_capabilities (
            organization_id, estimate_id, delivery_id, token_hash, expires_at
-         ) VALUES ($1, $2, $3, $4, ($5::date + 1)::timestamptz)`,
+         ) VALUES ($1, $2, $3, $4, organization_day_end($1, $5::date))`,
         [
           organizationId,
           estimateId,

@@ -41,8 +41,8 @@ const owners: Owner[] = [
     `SELECT CASE WHEN next_run_date < ${earliestAutomaticRun} THEN 'held' ELSE 'queued' END AS status,
        next_run_date::timestamptz AS due, NULL::timestamptz AS lease FROM recurring_invoice_templates
        WHERE status='active' AND (end_date IS NULL OR end_date >= CURRENT_DATE)`,
-    scheduled('invoices','(due_date + 1)',"status IN ('sent','viewed','partial') AND due_date < CURRENT_DATE AND amount_due > 0"),
-    scheduled('estimates','(valid_until + 1)',"status='sent' AND valid_until < CURRENT_DATE"),
+    scheduled('invoices','organization_day_end(organization_id,due_date)',"status IN ('sent','viewed','partial') AND due_date <= CURRENT_DATE AND due_date < organization_deadline_day(organization_id) AND amount_due > 0"),
+    scheduled('estimates','organization_day_end(organization_id,valid_until)',"status='sent' AND valid_until <= CURRENT_DATE AND valid_until < organization_deadline_day(organization_id)"),
   ] },
   { flag: 'TRIAL_REMINDER_NEST_JOBS_ENABLED', interval: daily, streams: [stream('trial_reminder_deliveries')] },
   { flag: 'REPUTATION_REQUEST_DELIVERY_SCHEDULER_ENABLED', interval: 30000, cadence: 'REPUTATION_REQUEST_DELIVERY_INTERVAL_MS', streams: [stream('review_request_deliveries')] },

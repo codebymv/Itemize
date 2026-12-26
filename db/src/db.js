@@ -40,6 +40,7 @@ const {
 } = require('./db_workspace_creation_receipt_migrations');
 
 const { runCategoryContractMigration } = require('./db_category_contract_migrations');
+const { runOrganizationDayMigration } = require('./db_organization_day_migrations');
 const {
   runCategoryCreationReceiptMigration,
 } = require('./db_category_creation_receipt_migrations');
@@ -1205,6 +1206,7 @@ const initializeDatabase = async (pool) => {
     await runMigrationOnce(pool, 'deal_stage_indexes_v1', addDealsIndexes);
     await runMigrationOnce(pool, 'estimate_approvals_v1', runEstimateApprovalMigration);
     await runMigrationOnce(pool, 'operations_health_v1', runOperationsMigration);
+    await runMigrationOnce(pool, 'organization_day_v1', runOrganizationDayMigration);
     await runMigrationOnce(pool, 'launch_policy_v1', runLaunchMigration);
     await runMigrationOnce(pool, 'invoice_payment_holds_v1', runPaymentHoldMigration);
     await runMigrationOnce(pool, 'launch_card_evidence_v1', async (database) => {

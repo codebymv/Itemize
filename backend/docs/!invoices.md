@@ -28,7 +28,7 @@ Your logo appears on estimates, invoices, their PDFs and the emails your clients
 
 On a paid plan, open the menu beside an unpaid invoice and choose **Send Reminder**. The message already names the balance and due date, and the invoice is attached. Read it, change it if you like, then send. Reminders go out only when you send them.
 
-**Resend** sends the same invoice again. **Duplicate** starts a new draft from it, dated today. On an overdue invoice you can still change the due date and the notes. With a later due date it is no longer overdue. A paid invoice can no longer be changed, so duplicate it when you need a new version.
+**Resend** sends the same invoice again. **Duplicate** starts a new draft from it, dated today. On an overdue invoice you can still change the due date and the notes. With a later due date it is no longer overdue. An invoice turns overdue at midnight in the time zone saved under **Settings**, **Organization**. While none is saved there, that happens some hours later, once the day is over everywhere. A paid invoice can no longer be changed, so duplicate it when you need a new version.
 
 Estimates have the same **Resend**, **Duplicate** and **Download PDF** choices.
 

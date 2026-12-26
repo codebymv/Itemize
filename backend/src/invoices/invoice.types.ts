@@ -200,6 +200,10 @@ export class Invoice {
   @Field(() => GraphQLISODateTime, { nullable: true })
   viewedAt: Date | null;
 
+  /** The day its due date is measured against, by the business's own clock. */
+  @Field()
+  asOfDate: string;
+
   /** Set when the latest email with this invoice, or a copy of it, came back. */
   @Field(() => InvoiceEmailReturn, { nullable: true })
   emailReturn: InvoiceEmailReturn | null;

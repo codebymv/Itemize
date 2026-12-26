@@ -1,8 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Pool, PoolClient, QueryResult } from 'pg';
+import { deadlineDay, shownInvoiceStatus } from '../common/business-day.sql';
 import { PG_POOL } from '../database/database.module';
 
 type Row = Record<string, unknown>;
+
+/** Late here is late in the invoice list: the organization is $1, the moment asked about $2. */
+const invoiceStatus = shownInvoiceStatus('invoice', deadlineDay('$1', '$2::timestamptz'));
 
 export interface DashboardSnapshotRows {
   asOf: Date;
@@ -137,14 +141,14 @@ export class AnalyticsRepository {
         JOIN contacts c ON c.id = ca.contact_id AND c.organization_id = $1
         ORDER BY ca.created_at DESC, ca.id DESC LIMIT 10`, [organizationId]);
       const invoiceMetrics = await this.one(client, `
-        SELECT COUNT(*) FILTER (WHERE status IN ('sent', 'viewed', 'partial')) AS pending,
-          COUNT(*) FILTER (WHERE status = 'overdue') AS overdue,
+        SELECT COUNT(*) FILTER (WHERE ${invoiceStatus} IN ('sent', 'viewed', 'partial')) AS pending,
+          COUNT(*) FILTER (WHERE ${invoiceStatus} = 'overdue') AS overdue,
           COALESCE(SUM(total) FILTER (WHERE paid_at IS NOT NULL
             AND DATE_TRUNC('month', paid_at AT TIME ZONE 'UTC') =
                 DATE_TRUNC('month', $2::timestamptz AT TIME ZONE 'UTC')), 0) AS paid_this_month,
           COUNT(*) FILTER (WHERE DATE_TRUNC('month', created_at AT TIME ZONE 'UTC') =
             DATE_TRUNC('month', $2::timestamptz AT TIME ZONE 'UTC')) AS invoice_count_this_month
-        FROM invoices WHERE organization_id = $1`, parameters);
+        FROM invoices invoice WHERE organization_id = $1`, parameters);
       const invoicesPaid = await this.many(client, `
         SELECT COALESCE(NULLIF(UPPER(TRIM(currency)), ''), 'USD') AS currency, SUM(total) AS amount
         FROM invoices
@@ -153,9 +157,9 @@ export class AnalyticsRepository {
               DATE_TRUNC('month', $2::timestamptz AT TIME ZONE 'UTC')
         GROUP BY 1 ORDER BY SUM(total) DESC, 1`, parameters);
       const recentInvoices = await this.many(client, `
-        SELECT id, invoice_number, total, status
-        FROM invoices WHERE organization_id = $1
-        ORDER BY created_at DESC, id DESC LIMIT 5`, [organizationId]);
+        SELECT id, invoice_number, total, ${invoiceStatus} AS status
+        FROM invoices invoice WHERE organization_id = $1
+        ORDER BY created_at DESC, id DESC LIMIT 5`, parameters);
       const signatureMetrics = await this.one(client, `
         SELECT COUNT(*) FILTER (WHERE status IN ('sent', 'in_progress')) AS awaiting_signatures,
           COUNT(*) FILTER (WHERE status = 'completed' AND

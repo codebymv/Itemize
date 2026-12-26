@@ -70,9 +70,11 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
     );
     [memberId, outsiderId] = users.rows.map((row) => Number(row.id));
     const organizations = await pool.query<{ id: number }>(
-      `INSERT INTO organizations (name, slug, plan, subscription_status)
-       VALUES ('Invoice Primary', $1, 'starter', 'active'),
-              ('Invoice Other', $2, 'starter', 'active')
+      // These tests take the database's date for today, so the businesses keep its time zone.
+      `INSERT INTO organizations (name, slug, plan, subscription_status, settings)
+       SELECT name, slug, 'starter', 'active', jsonb_build_object('timezone', current_setting('TimeZone'))
+       FROM (VALUES (1, 'Invoice Primary', $1), (2, 'Invoice Other', $2)) AS business(position, name, slug)
+       ORDER BY position
        RETURNING id`,
       [`invoice-primary-${suffix}`, `invoice-other-${suffix}`],
     );

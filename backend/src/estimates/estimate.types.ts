@@ -100,6 +100,10 @@ export class Estimate {
   @Field()
   validUntil: string;
 
+  /** The day it is measured against, by the business's own clock. */
+  @Field()
+  asOfDate: string;
+
   @Field()
   subtotal: string;
 

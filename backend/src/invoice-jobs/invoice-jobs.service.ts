@@ -172,7 +172,8 @@ export class InvoiceJobsService {
       `UPDATE invoices
        SET status = 'overdue', updated_at = CURRENT_TIMESTAMP
        WHERE status IN ('sent', 'viewed', 'partial')
-       AND due_date < CURRENT_DATE
+       -- No clock is more than a day ahead of the database's, so this spares asking for each zone.
+       AND due_date <= CURRENT_DATE AND due_date < organization_deadline_day(organization_id)
        AND amount_due > 0
        RETURNING id, invoice_number, organization_id`,
     );
@@ -369,7 +370,7 @@ export class InvoiceJobsService {
       `UPDATE estimates
        SET status = 'expired', updated_at = CURRENT_TIMESTAMP
        WHERE status = 'sent'
-       AND valid_until < CURRENT_DATE
+       AND valid_until <= CURRENT_DATE AND valid_until < organization_deadline_day(organization_id)
        RETURNING id, estimate_number, organization_id`,
     );
     if (result.rows.length > 0) {

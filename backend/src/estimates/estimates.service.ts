@@ -460,6 +460,7 @@ export class EstimatesService {
       customerAddress: row.customer_address,
       issueDate: row.issue_date,
       validUntil: row.valid_until,
+      asOfDate: row.as_of_date,
       subtotal: row.subtotal,
       taxAmount: row.tax_amount,
       discountAmount: row.discount_amount,
