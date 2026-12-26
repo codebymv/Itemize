@@ -192,15 +192,22 @@ describe('One clock for "late"', () => {
       expect(seen.data.estimates.asOfDate).toBe(await dateIn(zone));
       expect(seen.data.expired.nodes).toEqual(expired ? [{ id: estimateId }] : []);
 
-      await pool.query("UPDATE estimates SET customer_email = 'customer@example.test' WHERE id = $1", [estimateId]);
-      const sent = await app.get(EstimatesRepository)
-        .prepareEmailDelivery(id, userId, estimateId, `clock-${++count}`);
-      expect(sent.kind).toBe('created');
-      const link = await pool.query(
-        `SELECT (expires_at AT TIME ZONE $2)::text AS ends FROM estimate_public_capabilities WHERE estimate_id = $1`,
-        [estimateId, zone]);
-      const next = new Date(Date.parse(until) + 86_400_000).toISOString().slice(0, 10);
-      expect(link.rows).toEqual([{ ends: `${next} 00:00:00` }]);
+      const send = async (sentId: number) => {
+        await pool.query("UPDATE estimates SET customer_email = 'customer@example.test' WHERE id = $1", [sentId]);
+        const { kind } = await app.get(EstimatesRepository)
+          .prepareEmailDelivery(id, userId, sentId, `clock-${++count}`);
+        const links = await pool.query(
+          `SELECT (expires_at AT TIME ZONE $2)::text AS ends FROM estimate_public_capabilities WHERE estimate_id = $1`,
+          [sentId, zone]);
+        return { kind, links: links.rows };
+      };
+      // Where the day is over, nothing goes out and no link is made.
+      if (expired) expect(await send(estimateId)).toEqual({ kind: 'date-passed', links: [] });
+      // One that ends today can be opened until the business's own midnight.
+      const today = await dateIn(zone);
+      const next = new Date(Date.parse(today) + 86_400_000).toISOString().slice(0, 10);
+      expect(await send(expired ? await estimate(id, today) : estimateId))
+        .toEqual({ kind: 'created', links: [{ ends: `${next} 00:00:00` }] });
     }
   });
 
