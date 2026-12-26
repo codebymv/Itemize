@@ -88,11 +88,9 @@ describe('AppSidebar first-run disclosure', () => {
     renderSidebar();
 
     expect(await screen.findByRole('button', { name: 'More tools' })).toBeInTheDocument();
-    expect(screen.getByText('Dashboard')).toBeInTheDocument();
-    expect(screen.getByText('Workspace')).toBeInTheDocument();
-    expect(screen.getByText('Contacts')).toBeInTheDocument();
-    expect(screen.getByText('Sales & Payments')).toBeInTheDocument();
-    expect(screen.getByText('Documents')).toBeInTheDocument();
+    for (const title of ['Dashboard', 'Estimates', 'Invoices', 'Payments', 'Contacts', 'Workspace', 'Products', 'Documents']) {
+      expect(screen.getByText(title), title).toBeInTheDocument();
+    }
     expect(screen.queryByText('Automations')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'More tools' }));
@@ -147,7 +145,7 @@ describe('AppSidebar first-run disclosure', () => {
     renderSidebar('/settings/integrations');
 
     expect(await screen.findByText('Integrations')).toBeInTheDocument();
-    expect(screen.getByText('Payments')).toBeInTheDocument();
+    expect(screen.getByText('Payment settings')).toBeInTheDocument();
   });
 
   it('deep-links Free users from Unlock business tools to the expanded plans section', async () => {

@@ -132,7 +132,7 @@ export function PaymentsPage() {
     const { currentUser } = useAuthState();
     const [searchParams, setSearchParams] = useSearchParams();
     const { toast } = useToast();
-    // Route-aware onboarding (will show 'invoices' onboarding for all Sales & Payments routes)
+    // Route-aware onboarding ('invoices' stands for estimates, payments and products too)
     const {
         showModal: showOnboarding,
         handleComplete: handleOnboardingComplete,
@@ -455,9 +455,9 @@ export function PaymentsPage() {
         return (
             <PageLayout
                 title="PAYMENTS"
-                icon={<DollarSign className="h-5 w-5 flex-shrink-0 text-icon-accent" />}
+                icon={<CreditCard className="h-5 w-5 flex-shrink-0 text-icon-accent" />}
             >
-                <OrganizationErrorState title="Unable to load payments" icon={DollarSign} />
+                <OrganizationErrorState title="Unable to load payments" icon={CreditCard} />
             </PageLayout>
         );
     }
@@ -465,7 +465,7 @@ export function PaymentsPage() {
     return (
         <PageLayout
             title="PAYMENTS"
-            icon={<DollarSign className="h-5 w-5 flex-shrink-0 text-icon-accent" />}
+            icon={<CreditCard className="h-5 w-5 flex-shrink-0 text-icon-accent" />}
             headerTools={{
                 search: (
                     <HeaderSearch

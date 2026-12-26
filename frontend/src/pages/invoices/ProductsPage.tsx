@@ -113,7 +113,7 @@ const PAGE_SIZE = 20;
 export function ProductsPage() {
     const { toast } = useToast();
     const queryClient = useQueryClient();
-    // Route-aware onboarding (will show 'invoices' onboarding for all Sales & Payments routes)
+    // Route-aware onboarding ('invoices' stands for estimates, payments and products too)
     const {
         showModal: showOnboarding,
         handleComplete: handleOnboardingComplete,

@@ -25,4 +25,17 @@ describe('SettingsNav', () => {
     ).not.toBeNull();
     expect(screen.queryByText('Settings section')).not.toBeInTheDocument();
   });
+
+  it('heads the settings for payments differently from the page with the payments', () => {
+    render(
+      <MemoryRouter initialEntries={['/payment-settings']}>
+        <SettingsShellNavigation />
+        <SettingsNav />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('PAYMENT SETTINGS');
+    expect(screen.getByRole('combobox', { name: 'Settings section' })).toHaveTextContent('PAYMENT SETTINGS');
+    expect(screen.getByRole('link', { name: 'Payments', current: 'page' })).toBeInTheDocument();
+  });
 });

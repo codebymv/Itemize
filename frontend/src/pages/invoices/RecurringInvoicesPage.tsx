@@ -133,7 +133,7 @@ export function RecurringInvoicesPage() {
     const queryClient = useQueryClient();
     const [searchParams] = useSearchParams();
     const { toast } = useToast();
-    // Route-aware onboarding (will show 'invoices' onboarding for all Sales & Payments routes)
+    // Route-aware onboarding ('invoices' stands for estimates, payments and products too)
     const {
         showModal: showOnboarding,
         handleComplete: handleOnboardingComplete,

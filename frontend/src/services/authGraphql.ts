@@ -3,6 +3,7 @@ import {
   graphqlPublicRequest,
   graphqlRequest,
 } from '@/services/graphqlClient';
+import { deviceTimeZone } from '@/lib/deviceTimeZone';
 import type { ThemeColor } from '@/lib/themeColor';
 
 export type AuthGraphqlUser = {
@@ -75,9 +76,10 @@ export const registerViaGraphql = async (
   signupMode: SignupMode = 'FREE',
   invitationToken?: string,
 ) => {
+  const timezone = deviceTimeZone();
   const data = await graphqlPublicRequest<
     { register: { success: boolean; message: string; email?: string } },
-    { input: { email: string; password: string; name?: string; signupMode: SignupMode; invitationToken?: string } }
+    { input: { email: string; password: string; name?: string; signupMode: SignupMode; invitationToken?: string; timezone?: string } }
   >(
     `mutation Register($input: RegisterInput!) {
       register(input: $input) { success message email }
@@ -89,6 +91,7 @@ export const registerViaGraphql = async (
         ...(name ? { name } : {}),
         signupMode,
         ...(invitationToken ? { invitationToken } : {}),
+        ...(timezone ? { timezone } : {}),
       },
     },
   );
@@ -198,14 +201,16 @@ export const loginWithGoogleAccessTokenViaGraphql = async (
   accessToken: string,
   signupMode: SignupMode = 'FREE',
 ) => {
+  // A first sign-in makes the account. For one that exists the server leaves its time zone alone.
+  const timezone = deviceTimeZone();
   const data = await graphqlPublicRequest<
     { loginWithGoogleAccessToken: { success: boolean; user: AuthGraphqlUser } },
-    { input: { accessToken: string; signupMode: SignupMode } }
+    { input: { accessToken: string; signupMode: SignupMode; timezone?: string } }
   >(
     `mutation LoginWithGoogle($input: GoogleAccessTokenInput!) {
       loginWithGoogleAccessToken(input: $input) { ${SESSION_FIELDS} }
     }`,
-    { input: { accessToken, signupMode } },
+    { input: { accessToken, signupMode, ...(timezone ? { timezone } : {}) } },
   );
   return data.loginWithGoogleAccessToken;
 };

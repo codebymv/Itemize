@@ -111,9 +111,12 @@ const settingsNav = [
   { title: 'Account', path: '/settings', icon: User },
   { title: 'Organization', path: '/organization-settings', icon: Building },
   { title: 'Preferences', path: '/preferences', icon: Wrench },
-  { title: 'Payments', path: '/payment-settings', icon: CreditCard },
+  // Beside the other sections one word will do. On its own it would read like the page with the payments.
+  { title: 'Payments', heading: 'Payment settings', path: '/payment-settings', icon: CreditCard },
   { title: 'Integrations', path: '/settings/integrations', icon: Plug },
 ];
+
+const settingsHeading = (item: (typeof settingsNav)[number]) => (item.heading ?? item.title).toUpperCase();
 
 // Sections this workspace is offered. Nothing is left out while that is still being checked.
 function useSettingsNav() {
@@ -162,7 +165,7 @@ export function SettingsShellNavigation() {
 
   return (
     <div className="min-w-0">
-      <h1 className="sr-only">{activeItem.title.toUpperCase()}</h1>
+      <h1 className="sr-only">{settingsHeading(activeItem)}</h1>
       <Select value={activeItem.path} onValueChange={(value) => navigate(value)}>
         <SelectTrigger
           aria-label="Settings section"
@@ -174,8 +177,9 @@ export function SettingsShellNavigation() {
               className="h-5 w-5 shrink-0 text-icon-accent"
               data-settings-section-icon={activeItem.title}
             />
-            <span className="text-lg font-semibold italic text-foreground">
-              {activeItem.title.toUpperCase()}
+            {/* The two-word heading would reach under the save button on a narrow phone. */}
+            <span className={cn('font-semibold italic text-foreground', activeItem.heading ? 'text-base sm:text-lg' : 'text-lg')}>
+              {settingsHeading(activeItem)}
             </span>
           </span>
         </SelectTrigger>
@@ -810,7 +814,7 @@ export function SettingsPage() {
 
   return (
     <PageLayout
-      title={activeNavItem.title.toUpperCase()}
+      title={settingsHeading(activeNavItem)}
       icon={<ActivePageIcon className="h-5 w-5 text-icon-accent flex-shrink-0" />}
       headerTools={saveButton ? { primaryAction: saveButton } : undefined}
       compactNavigation={<SettingsShellNavigation />}

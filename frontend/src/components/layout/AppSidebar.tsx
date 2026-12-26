@@ -30,7 +30,6 @@ import {
     Users,
     Settings,
     HelpCircle,
-    Activity,
     ChevronLeft,
     ChevronRight,
     Kanban,
@@ -40,7 +39,10 @@ import {
     MessageSquare,
     Megaphone,
     Star,
+    FileText,
     Receipt,
+    CreditCard,
+    Package,
     Search,
     FileSignature,
     Ellipsis,
@@ -70,11 +72,32 @@ interface NavItem {
     }[];
 }
 
+// First what a job goes through, in the order it happens. Then the tools around it.
 const mainNavItems: NavItem[] = [
     {
         title: 'Dashboard',
         icon: LayoutDashboard,
         path: '/dashboard',
+    },
+    {
+        title: 'Estimates',
+        icon: FileText,
+        path: '/estimates',
+    },
+    {
+        title: 'Invoices',
+        icon: Receipt,
+        path: '/invoices',
+    },
+    {
+        title: 'Payments',
+        icon: CreditCard,
+        path: '/invoices/payments',
+    },
+    {
+        title: 'Contacts',
+        icon: Users,
+        path: '/contacts',
     },
     {
         title: 'Workspace',
@@ -83,37 +106,14 @@ const mainNavItems: NavItem[] = [
         items: getWorkspaceDestinations(false),
     },
     {
-        title: 'Contacts',
-        icon: Users,
-        path: '/contacts',
+        title: 'Products',
+        icon: Package,
+        path: '/products',
     },
     {
         title: 'Pipelines',
         icon: Kanban,
         path: '/pipelines',
-    },
-    {
-        title: 'Sales & Payments',
-        icon: Receipt,
-        path: '/invoices',
-        items: [
-            {
-                title: 'Invoices',
-                path: '/invoices',
-            },
-            {
-                title: 'Estimates',
-                path: '/estimates',
-            },
-            {
-                title: 'Payments',
-                path: '/invoices/payments',
-            },
-            {
-                title: 'Products',
-                path: '/products',
-            },
-        ],
     },
     {
         title: 'Documents',
@@ -234,9 +234,12 @@ const mainNavItems: NavItem[] = [
 
 const FIRST_RUN_PRIMARY_NAV = new Set([
     'Dashboard',
-    'Workspace',
+    'Estimates',
+    'Invoices',
+    'Payments',
     'Contacts',
-    'Sales & Payments',
+    'Workspace',
+    'Products',
     'Documents',
 ]);
 
@@ -259,7 +262,7 @@ const secondaryNavItems: NavItem[] = [
                 path: '/preferences',
             },
             {
-                title: 'Payments',
+                title: 'Payment settings',
                 path: '/payment-settings',
             },
             {
@@ -272,11 +275,6 @@ const secondaryNavItems: NavItem[] = [
         title: 'Help',
         icon: HelpCircle,
         path: '/help',
-    },
-    {
-        title: 'Status',
-        icon: Activity,
-        path: '/status',
     },
 ];
 
@@ -366,14 +364,14 @@ export function AppSidebar() {
     const filteredSecondaryNavItems = offered(secondaryNavItems);
     const homePath = access.home(isSubscribed ? '/dashboard' : workspaceLanding.path);
 
-    const isNavItemActive = React.useCallback((item: NavItem) => (
-        location.pathname === item.path
-        || (item.path !== '/' && location.pathname.startsWith(item.path))
-        || Boolean(item.items?.some((subItem) => (
-            location.pathname === subItem.path
-            || location.pathname.startsWith(`${subItem.path}/`)
-        )))
-    ), [location.pathname]);
+    // One item is lit at a time: the one with the longest path that leads here, so the
+    // payments page (/invoices/payments) doesn't light up Invoices too.
+    const pathsOf = (item: NavItem) => [item.path, ...(item.items ?? []).map((subItem) => subItem.path)];
+    const activePath = [...filteredMainNavItems, ...moreToolsItems, ...filteredSecondaryNavItems]
+        .flatMap(pathsOf)
+        .filter((path) => location.pathname === path || location.pathname.startsWith(`${path}/`))
+        .sort((a, b) => b.length - a.length)[0];
+    const isNavItemActive = (item: NavItem) => activePath !== undefined && pathsOf(item).includes(activePath);
 
     const isMoreToolsRouteActive = moreToolsItems.some(isNavItemActive);
 
@@ -409,9 +407,9 @@ export function AppSidebar() {
     };
 
     // On a phone a group opens inside the menu, because leaving for its first page closes the menu
-    // before the others can be seen. Sales starts open: it holds what is needed most.
+    // before the others can be seen.
     const groupState = (item: NavItem, isActive: boolean) => (isMobile ? {
-        open: phoneGroups[item.title] ?? (isActive || item.title === 'Sales & Payments'),
+        open: phoneGroups[item.title] ?? isActive,
         onOpenChange: (open: boolean) => setPhoneGroups((groups) => ({ ...groups, [item.title]: open })),
     } : {
         open: isActive,
@@ -600,7 +598,8 @@ export function AppSidebar() {
             <SidebarContent>
                 <SidebarGroup className={cn(isCollapsed && "w-full flex items-center justify-center")}>
                     <SidebarGroupContent className={cn(isCollapsed && "w-full flex items-center justify-center")}>
-                        <SidebarMenu className={cn("gap-3", isCollapsed && "w-full items-center")}>
+                        {/* With every tool in it the menu stands closer together, so all of it is in sight on a laptop. */}
+                        <SidebarMenu className={cn(filteredMainNavItems.length > 10 ? "gap-0.5" : "gap-3", isCollapsed && "w-full items-center")}>
                             {filteredMainNavItems.map(renderMainNavItem)}
                             {moreToolsItems.length > 0 && (
                                 <Collapsible
@@ -648,16 +647,14 @@ export function AppSidebar() {
                         <SidebarGroupContent className={cn(isCollapsed && "w-full flex items-center justify-center")}>
                             <SidebarMenu className={cn("gap-2", isCollapsed && "w-full items-center")}>
                                 {filteredSecondaryNavItems.map((item) => {
-                                    const isActive = location.pathname === item.path ||
-                                        (item.path !== '/' && location.pathname.startsWith(item.path)) ||
-                                        (item.items?.some(sub => location.pathname === sub.path || location.pathname.startsWith(sub.path + '/')));
+                                    const isActive = isNavItemActive(item);
 
                                     if (item.items && item.items.length > 0) {
                                         return (
                                             <Collapsible
                                                 key={item.title}
                                                 asChild
-                                                {...groupState(item, !!isActive)}
+                                                {...groupState(item, isActive)}
                                                 className="group/collapsible"
                                             >
                                                 <SidebarMenuItem className={cn(isCollapsed && "flex justify-center")}>

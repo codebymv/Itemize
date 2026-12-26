@@ -12,6 +12,7 @@ import {
   deleteViewerAccountViaGraphql,
   changePasswordViaGraphql,
   loginViaGraphql,
+  loginWithGoogleAccessTokenViaGraphql,
   logoutViaGraphql,
   registerViaGraphql,
   requestPasswordResetViaGraphql,
@@ -21,6 +22,8 @@ import {
   verifyEmailViaGraphql,
 } from './authGraphql';
 
+const device = vi.hoisted(() => ({ zone: undefined as string | undefined }));
+vi.mock('@/lib/deviceTimeZone', () => ({ deviceTimeZone: () => device.zone }));
 vi.mock('@/services/graphqlClient', () => ({
   graphqlMutationRequest: vi.fn(),
   graphqlPublicRequest: vi.fn(),
@@ -28,7 +31,7 @@ vi.mock('@/services/graphqlClient', () => ({
 }));
 
 describe('authentication GraphQL adapter', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => { vi.clearAllMocks(); device.zone = undefined; });
   afterEach(() => vi.unstubAllEnvs());
 
   it('maps login, current-user, and logout operations', async () => {
@@ -147,6 +150,26 @@ describe('authentication GraphQL adapter', () => {
       expect.stringContaining('mutation ResendVerificationEmail'),
       { input: { email: 'new@example.com' } },
     );
+  });
+
+  it('tells the server the time zone of the device when an account may be made', async () => {
+    device.zone = 'America/Phoenix';
+    vi.mocked(graphqlPublicRequest)
+      .mockResolvedValueOnce({ register: { success: true } })
+      .mockResolvedValueOnce({ loginWithGoogleAccessToken: { success: true, user: { uid: 8 } } });
+
+    await registerViaGraphql('new@example.com', 'StrongPass1');
+    expect(graphqlPublicRequest).toHaveBeenLastCalledWith(expect.stringContaining('mutation Register'),
+      { input: { email: 'new@example.com', password: 'StrongPass1', signupMode: 'FREE', timezone: 'America/Phoenix' } });
+    await loginWithGoogleAccessTokenViaGraphql('google-token', 'TRIAL');
+    expect(graphqlPublicRequest).toHaveBeenLastCalledWith(expect.stringContaining('mutation LoginWithGoogle'),
+      { input: { accessToken: 'google-token', signupMode: 'TRIAL', timezone: 'America/Phoenix' } });
+  });
+
+  it('signs up all the same when the device names no time zone', async () => {
+    vi.mocked(graphqlPublicRequest).mockResolvedValue({ loginWithGoogleAccessToken: { success: true, user: { uid: 8 } } });
+    await loginWithGoogleAccessTokenViaGraphql('google-token');
+    expect(graphqlPublicRequest).toHaveBeenLastCalledWith(expect.any(String), { input: { accessToken: 'google-token', signupMode: 'FREE' } });
   });
 
   it('maps recovery plus protected password and profile mutations', async () => {

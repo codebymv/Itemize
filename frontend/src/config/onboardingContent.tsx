@@ -167,7 +167,7 @@ lists: {
   },
 
   invoices: {
-    title: "Explore Sales & Payments",
+    title: "Estimates, invoices and payments",
     version: "2.0",
     completeLabel: "Explore sales tools",
     steps: [

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppSidebar } from './AppSidebar';
@@ -50,6 +50,12 @@ const FENCED_GROUPS = [
   'Reputation',
 ];
 
+/** What a job goes through, in the order it happens. */
+const CORE = ['Dashboard', 'Estimates', 'Invoices', 'Payments', 'Contacts', 'Workspace', 'Products'];
+/** Every item of the menu itself, top to bottom, without what is folded into a group. */
+const topLevel = () => [...document.querySelectorAll<HTMLElement>('[data-sidebar="menu-button"]')]
+  .map((button) => within(button).getByText(/\w/).textContent);
+
 const renderSidebar = (access: LaunchAccess, initialPath = '/dashboard') => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -81,27 +87,42 @@ describe('AppSidebar in a workspace with a limited set of tools', () => {
   it('lists only the tools the workspace is offered and drops the groups left empty', () => {
     renderSidebar(projectAccess(LAUNCH_SET));
 
-    for (const title of ['Dashboard', 'Workspace', 'Contacts', 'Sales & Payments', 'Settings', 'Help', 'Status']) {
-      expect(screen.getByText(title), title).toBeInTheDocument();
-    }
+    expect(topLevel()).toEqual([...CORE, 'Settings', 'Help']);
     for (const title of FENCED_GROUPS) {
       expect(screen.queryByText(title), title).not.toBeInTheDocument();
     }
     expect(screen.queryByRole('button', { name: 'More tools' })).not.toBeInTheDocument();
   });
 
-  it('keeps the offered pages of a group and leaves out the rest', () => {
-    renderSidebar(projectAccess(LAUNCH_SET), '/invoices');
+  it('leaves out each of the sales pages on its own', () => {
+    renderSidebar(projectAccess(LAUNCH_SET.filter((tool) => tool !== 'estimates')));
 
-    for (const title of ['Invoices', 'Estimates', 'Payments', 'Products']) {
-      expect(screen.getByText(title), title).toBeInTheDocument();
-    }
+    expect(topLevel()).toEqual([...CORE.filter((title) => title !== 'Estimates'), 'Settings', 'Help']);
+  });
+
+  it.each([
+    ['/estimates', 'Estimates'], ['/estimates/12', 'Estimates'], ['/estimates/new', 'Estimates'],
+    ['/invoices', 'Invoices'], ['/invoices/7', 'Invoices'], ['/invoices/recurring', 'Invoices'],
+    ['/invoices/payments', 'Payments'], ['/products', 'Products'], ['/contacts/3', 'Contacts'], ['/help/invoices', 'Help'],
+  ])('lights up one item on %s: %s', (path, title) => {
+    renderSidebar(projectAccess(['legacy']), path);
+
+    expect(screen.getAllByRole('link', { current: 'page' }).map((link) => link.textContent)).toEqual([title]);
+    expect(document.querySelectorAll('[data-sidebar="menu-button"][data-active="true"]')).toHaveLength(1);
+  });
+
+  it('tells the money that came in from the settings for it', () => {
+    renderSidebar(projectAccess(LAUNCH_SET), '/payment-settings');
+
+    expect(screen.getByRole('link', { name: 'Payments' })).toHaveAttribute('href', '/invoices/payments');
+    expect(screen.getByRole('link', { name: 'Payment settings', current: 'page' })).toHaveAttribute('href', '/payment-settings');
+    expect(document.querySelectorAll('[data-sidebar="menu-button"][data-active="true"]')).toHaveLength(1);
   });
 
   it('leaves the integrations page out of settings when no connection is offered', () => {
     renderSidebar(projectAccess(LAUNCH_SET), '/settings');
 
-    for (const title of ['Account', 'Organization', 'Preferences', 'Payments']) {
+    for (const title of ['Account', 'Organization', 'Preferences', 'Payment settings']) {
       expect(screen.getByText(title), title).toBeInTheDocument();
     }
     expect(screen.queryByText('Integrations')).not.toBeInTheDocument();
@@ -127,7 +148,7 @@ describe('AppSidebar in a workspace with a limited set of tools', () => {
     renderSidebar(projectAccess(LAUNCH_SET));
 
     await waitFor(() => expect(getOrganizationBootstrapViaGraphql).toHaveBeenCalled());
-    expect(screen.getByText('Sales & Payments')).toBeInTheDocument();
+    expect(topLevel()).toEqual([...CORE, 'Settings', 'Help']);
     expect(screen.queryByText('Documents')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'More tools' })).not.toBeInTheDocument();
   });
@@ -170,8 +191,6 @@ describe('AppSidebar in a workspace with a limited set of tools', () => {
   it('shows the full navigation in an unrestricted workspace', () => {
     renderSidebar(projectAccess(['legacy', 'invited']));
 
-    for (const title of ['Dashboard', 'Workspace', 'Contacts', 'Sales & Payments', ...FENCED_GROUPS]) {
-      expect(screen.getByText(title), title).toBeInTheDocument();
-    }
+    expect(topLevel()).toEqual([...CORE, ...FENCED_GROUPS, 'Settings', 'Help']);
   });
 });

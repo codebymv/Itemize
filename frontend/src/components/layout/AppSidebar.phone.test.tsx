@@ -36,12 +36,13 @@ const closed = () => waitFor(() => expect(screen.queryByRole('dialog')).toBeNull
 describe('AppSidebar on a phone', () => {
   beforeEach(() => setSearchOpen.mockReset());
 
-  it('reaches Estimates with one tap in the open menu', async () => {
-    await openMenu();
-    await userEvent.click(screen.getByRole('link', { name: 'Estimates' }));
-    await arrivedAt('/estimates');
-    await closed();
-  });
+  it.each([['Estimates', '/estimates'], ['Invoices', '/invoices'], ['Payments', '/invoices/payments'], ['Products', '/products']])(
+    'reaches %s with one tap in the open menu', async (name, path) => {
+      await openMenu();
+      await userEvent.click(screen.getByRole('link', { name }));
+      await arrivedAt(path);
+      await closed();
+    });
 
   it('opens a group inside the menu instead of leaving for its first page', async () => {
     await openMenu();
