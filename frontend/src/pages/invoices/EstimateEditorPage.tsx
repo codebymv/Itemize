@@ -909,13 +909,9 @@ export function EstimateEditorPage() {
                                 <span>Subtotal</span>
                                 <span>{formatCurrency(subtotal, currency)}</span>
                             </div>
-                            <div className="flex justify-between text-sm">
-                                <span>Tax</span>
-                                <span>{formatCurrency(taxAmount, currency)}</span>
-                            </div>
 
                             {discountValue > 0 ? (
-                                <div className="flex items-center justify-between gap-3 text-sm">
+                                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
                                     <div className="flex min-w-0 items-center gap-2">
                                         <span>Discount</span>
                                         <Select
@@ -948,7 +944,7 @@ export function EstimateEditorPage() {
                                             <Trash2 className="h-3 w-3 text-muted-foreground hover:text-destructive" />
                                         </Button>
                                     </div>
-                                    <span>-{formatCurrency(discountAmount, currency)}</span>
+                                    <span className="ml-auto">-{formatCurrency(discountAmount, currency)}</span>
                                 </div>
                             ) : (
                                 <Button
@@ -962,6 +958,11 @@ export function EstimateEditorPage() {
                                     Add a discount
                                 </Button>
                             )}
+
+                            <div className="flex justify-between text-sm">
+                                <span>Tax</span>
+                                <span>{formatCurrency(taxAmount, currency)}</span>
+                            </div>
 
                             <Separator />
 

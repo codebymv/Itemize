@@ -3,6 +3,7 @@ import { Pool, PoolClient } from 'pg';
 import { PG_POOL } from '../database/database.module';
 import { eligibleOrganization } from '../launch/policy';
 import { earliestAutomaticRun, recurringTermDays } from './schedule';
+import { documentTotals } from '../invoices/document-totals';
 
 export type RecurringInvoiceItemValues = {
   productId: number | null;
@@ -332,9 +333,7 @@ export class RecurringInvoicesRepository {
       }
       const discount = this.discount(values.discountType, values.discountValue);
       if (!discount) return { kind: 'invalid-discount' };
-      const totals = await this.totals(
-        client, values.items, values.discountType, values.discountValue,
-      );
+      const totals = await documentTotals(client, values.items, values);
       if (Number(totals.total) < 0) return { kind: 'negative-total' };
       const inserted = await client.query<{ id: number }>(
         `INSERT INTO recurring_invoice_templates (
@@ -469,9 +468,9 @@ export class RecurringInvoicesRepository {
       if (!this.discount(invoice.discount_type, invoice.discount_value)) {
         return { kind: 'invalid-discount' };
       }
-      const totals = await this.totals(
-        client, items, invoice.discount_type, invoice.discount_value,
-      );
+      const totals = await documentTotals(client, items, {
+        discountType: invoice.discount_type, discountValue: invoice.discount_value,
+      });
       if (Number(totals.total) < 0) return { kind: 'negative-total' };
       const inserted = await client.query<{ id: number }>(
         `INSERT INTO recurring_invoice_templates (
@@ -573,7 +572,7 @@ export class RecurringInvoicesRepository {
         values.discountValue !== undefined
       ) {
         const items = values.items ?? this.itemValues(current.items);
-        const totals = await this.totals(client, items, discountType, discountValue);
+        const totals = await documentTotals(client, items, { discountType, discountValue });
         if (Number(totals.total) < 0) return { kind: 'negative-total' };
         if (values.items !== undefined) {
           set('items', JSON.stringify(this.storedItems(values.items)), '::jsonb');
@@ -1057,51 +1056,6 @@ export class RecurringInvoicesRepository {
       }
     }
     return null;
-  }
-
-  private async totals(
-    client: PoolClient,
-    items: RecurringInvoiceItemValues[],
-    discountType: string | null,
-    discountValue: string,
-  ) {
-    const result = await client.query<{
-      subtotal: string;
-      tax_amount: string;
-      discount_amount: string;
-      total: string;
-    }>(
-      `WITH lines AS (
-         SELECT
-           COALESCE(SUM(
-             (item->>'quantity')::numeric * (item->>'unitPrice')::numeric
-           ), 0) AS subtotal,
-           COALESCE(SUM(
-             (item->>'quantity')::numeric * (item->>'unitPrice')::numeric *
-             (item->>'taxRate')::numeric / 100
-           ), 0) AS tax_amount
-         FROM jsonb_array_elements($1::jsonb) item
-       ), amounts AS (
-         SELECT ROUND(subtotal, 2) AS subtotal,
-                ROUND(tax_amount, 2) AS tax_amount,
-                ROUND(CASE
-                  WHEN $2::text = 'percent' THEN subtotal * $3::numeric / 100
-                  WHEN $2::text = 'fixed' THEN $3::numeric
-                  ELSE 0
-                END, 2) AS discount_amount
-         FROM lines
-       )
-       SELECT subtotal::text, tax_amount::text, discount_amount::text,
-              ROUND(subtotal + tax_amount - discount_amount, 2)::text AS total
-       FROM amounts`,
-      [JSON.stringify(items), discountType, discountValue],
-    );
-    return {
-      subtotal: result.rows[0].subtotal,
-      taxAmount: result.rows[0].tax_amount,
-      discountAmount: result.rows[0].discount_amount,
-      total: result.rows[0].total,
-    };
   }
 
   private discount(type: string | null, value: string): boolean {

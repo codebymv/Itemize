@@ -234,16 +234,16 @@ export function InlineInvoicePreview({
                         <span>Subtotal</span>
                         <span>{formatCurrency(subtotal)}</span>
                     </div>
-                    {taxAmount > 0 && (
-                        <div className="invoice-preview-total-row" style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', fontSize: '14px' }}>
-                            <span>Tax</span>
-                            <span>{formatCurrency(taxAmount)}</span>
-                        </div>
-                    )}
                     {discountAmount > 0 && (
                         <div className="invoice-preview-total-row" style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', fontSize: '14px' }}>
                             <span>Discount</span>
                             <span>-{formatCurrency(discountAmount)}</span>
+                        </div>
+                    )}
+                    {taxAmount > 0 && (
+                        <div className="invoice-preview-total-row" style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', fontSize: '14px' }}>
+                            <span>Tax</span>
+                            <span>{formatCurrency(taxAmount)}</span>
                         </div>
                     )}
                     <div style={{ borderTop: '1px solid #e5e7eb', margin: '8px 0' }} />

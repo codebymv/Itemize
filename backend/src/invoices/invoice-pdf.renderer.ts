@@ -392,10 +392,10 @@ export class PdfLibInvoiceRenderer implements InvoicePdfRenderer {
     const totalsLeft = 370;
     const totalsRight = PAGE_WIDTH - MARGIN;
     const totalRows: Array<[string, number]> = [['Subtotal', number(invoice.subtotal)]];
-    if (number(invoice.tax_amount) > 0) totalRows.push(['Tax', number(invoice.tax_amount)]);
     if (number(invoice.discount_amount) > 0) {
       totalRows.push(['Discount', -number(invoice.discount_amount)]);
     }
+    if (number(invoice.tax_amount) > 0) totalRows.push(['Tax', number(invoice.tax_amount)]);
     for (const [label, value] of totalRows) {
       page.drawText(label, { x: totalsLeft, y, size: 9, font: regular, color: TOKENS.body });
       drawRight(page, money(value, currency), totalsRight, y, regular, 9, TOKENS.body);

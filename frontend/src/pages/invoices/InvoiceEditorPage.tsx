@@ -1118,6 +1118,60 @@ export function InvoiceEditorPage() {
                             <span>{formatCurrency(subtotal, currency)}</span>
                         </div>
 
+                        {/* Add Discount */}
+                        {discountValue > 0 ? (
+                            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
+                                <div className="flex items-center gap-2">
+                                    <span>Discount</span>
+                                    <Select
+                                        value={discountType}
+                                        onValueChange={(v) => setDiscountType(v as 'fixed' | 'percent')}
+                                    >
+                                        <SelectTrigger aria-label="Discount type" className="w-16 h-7 text-xs">
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="fixed">$</SelectItem>
+                                            <SelectItem value="percent">%</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                    <Input
+                                        type="number"
+                                        min="0"
+                                        aria-label="Discount"
+                                        className="w-16 h-7 text-sm"
+                                        value={discountValue || ''}
+                                        onChange={(e) => setDiscountValue(parseFloat(e.target.value) || 0)}
+                                    />
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className="h-6 w-6"
+                                        onClick={() => setDiscountValue(0)}
+                                        aria-label="Remove discount"
+                                    >
+                                        <Trash2 className="h-3 w-3 text-muted-foreground hover:text-destructive" />
+                                    </Button>
+                                </div>
+                                <span className="ml-auto">-{formatCurrency(discountAmount, currency)}</span>
+                            </div>
+                        ) : (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="compact"
+                                className="text-icon-accent"
+                                onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    setDiscountValue(0.01);
+                                }}
+                            >
+                                <Plus className="h-3 w-3" />
+                                Add a discount
+                            </Button>
+                        )}
+
                         {/* Add Tax */}
                         {taxPerLine ? (
                             <div className="flex justify-between text-sm">
@@ -1175,60 +1229,6 @@ export function InvoiceEditorPage() {
                             </div>
                         )}
                         
-                        {/* Add Discount */}
-                        {discountValue > 0 ? (
-                            <div className="flex items-center justify-between text-sm">
-                                <div className="flex items-center gap-2">
-                                    <span>Discount</span>
-                                    <Select
-                                        value={discountType}
-                                        onValueChange={(v) => setDiscountType(v as 'fixed' | 'percent')}
-                                    >
-                                        <SelectTrigger aria-label="Discount type" className="w-16 h-7 text-xs">
-                                            <SelectValue />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="fixed">$</SelectItem>
-                                            <SelectItem value="percent">%</SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                    <Input
-                                        type="number"
-                                        min="0"
-                                        aria-label="Discount"
-                                        className="w-16 h-7 text-sm"
-                                        value={discountValue || ''}
-                                        onChange={(e) => setDiscountValue(parseFloat(e.target.value) || 0)}
-                                    />
-                                    <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        className="h-6 w-6"
-                                        onClick={() => setDiscountValue(0)}
-                                        aria-label="Remove discount"
-                                    >
-                                        <Trash2 className="h-3 w-3 text-muted-foreground hover:text-destructive" />
-                                    </Button>
-                                </div>
-                                <span>-{formatCurrency(discountAmount, currency)}</span>
-                            </div>
-                        ) : (
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="compact"
-                                className="text-icon-accent"
-                                onClick={(e) => {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    setDiscountValue(0.01);
-                                }}
-                            >
-                                <Plus className="h-3 w-3" />
-                                Add a discount
-                            </Button>
-                        )}
-
                         <Separator />
 
                         {/* Total with Currency */}

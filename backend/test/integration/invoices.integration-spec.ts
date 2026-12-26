@@ -353,10 +353,10 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
       status: 'draft',
       subtotal: '25.00',
       taxRate: '8.25',
-      taxAmount: '2.06',
+      taxAmount: '1.98',
       discountAmount: '1.00',
-      total: '26.06',
-      amountDue: '26.06',
+      total: '25.98',
+      amountDue: '25.98',
       items: [{
         productId,
         quantity: '2.00',
@@ -394,7 +394,7 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
     expect(persisted.rows[0]).toMatchObject({
       id,
       invoice_number: created.body.data.createInvoice.invoiceNumber,
-      total: '26.06',
+      total: '25.98',
     });
 
     const listed = await graphql(
@@ -620,7 +620,7 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
       success: true, emailSent: true, replayed: false, status: 'SENT',
     });
     expect(invoicePaymentLinkProvider.getOrCreate).toHaveBeenCalledWith(
-      expect.objectContaining({ invoiceId: id, amountDue: '26.06' }),
+      expect.objectContaining({ invoiceId: id, amountDue: '25.98' }),
     );
     expect(invoiceEmailProvider.send).toHaveBeenCalledWith(expect.objectContaining({
       to: 'ada@example.com',
@@ -902,7 +902,7 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
     });
     expect(invoicePaymentLinkProvider.getOrCreate).toHaveBeenCalledWith(
       expect.objectContaining({
-        invoiceId: id, organizationId, amountDue: '26.06',
+        invoiceId: id, organizationId, amountDue: '25.98',
         existingSessionId: null,
       }),
     );
@@ -1579,9 +1579,9 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
       contactId,
       status: 'draft',
       subtotal: '25.00',
-      taxAmount: '2.00',
+      taxAmount: '1.92',
       discountAmount: '1.00',
-      total: '26.00',
+      total: '25.92',
       items: [{ productId, taxAmount: '2.00', total: '27.00' }],
     });
     const id = Number(created.body.data.createEstimate.id);
@@ -1621,7 +1621,7 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
     expect(detail.body.errors).toBeUndefined();
     expect(detail.body.data.estimate).toMatchObject({
       estimateNumber: created.body.data.createEstimate.estimateNumber,
-      total: '26.00',
+      total: '25.92',
       items: [{ productId, taxAmount: '2.00', total: '27.00' }],
     });
     const updated = await graphql(
@@ -2070,6 +2070,38 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
     expect(saved.body.data.updateInvoice).toMatchObject(agreed);
   });
 
+  it('taxes what is left after a discount, the same on an estimate, its invoice and a repeat invoice', async () => {
+    const totals = 'subtotal discountAmount taxAmount total';
+    // Only the $100 repair is taxed, and half of the $50 comes off it.
+    const work = {
+      discountType: 'fixed', discountValue: '50',
+      items: [
+        { name: 'Repair', quantity: '1', unitPrice: '100', taxRate: '10' },
+        { name: 'Permit', quantity: '1', unitPrice: '100', taxRate: '0' },
+      ],
+    };
+    const agreed = { subtotal: '200.00', discountAmount: '50.00', taxAmount: '7.50', total: '157.50' };
+    const source = await graphql(memberToken, organizationId, estimateMutation, { input: { ...estimateInput(), ...work } });
+    expect(source.body.data.createEstimate).toMatchObject(agreed);
+    const estimateId = Number(source.body.data.createEstimate.id);
+    await request(app.getHttpServer()).post(await deliver(estimateId, 'discount-tax') + '/accept').expect(200);
+    const id = Number((await convert(estimateId)).body.data.convertEstimateToInvoice.invoiceId);
+    const save = (input: object) => graphql(memberToken, organizationId,
+      `mutation Update($id: Int!, $input: UpdateInvoiceInput!) { updateInvoice(id: $id, input: $input) { ${totals} } }`,
+      { id, input: { ...work, ...input } });
+    expect((await save({ taxRate: '0' })).body.data.updateInvoice).toEqual(agreed);
+    // With a rate of its own, the invoice taxes all of the $150 that is left.
+    expect((await save({ taxRate: '10' })).body.data.updateInvoice).toEqual({ ...agreed, taxAmount: '15.00', total: '165.00' });
+    // A free job owes no tax, and a discount can't be more than the work.
+    expect((await save({ taxRate: '10', discountType: 'percent', discountValue: '100' })).body.data.updateInvoice)
+      .toEqual({ subtotal: '200.00', discountAmount: '200.00', taxAmount: '0.00', total: '0.00' });
+    expect((await save({ taxRate: '10', discountValue: '201' })).body.errors[0].message)
+      .toBe('Discount cannot make the invoice total negative');
+
+    const repeat = await graphql(memberToken, organizationId, recurringMutation, { input: { ...recurringInput(), ...work } });
+    expect(repeat.body.data.createRecurringInvoice).toMatchObject(agreed);
+  });
+
   it('converts an estimate once and converges concurrent retries on one invoice', async () => {
     await pool.query(
       `INSERT INTO payment_settings (
@@ -2129,7 +2161,7 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
       reprice(estimateId), request(app.getHttpServer()).post(link + '/accept').expect(200),
     ]);
     expect(edit.body.errors[0].extensions.code).toBe('CONFLICT');
-    expect(accepted.body.data.estimate.total).toBe('26.00');
+    expect(accepted.body.data.estimate.total).toBe('25.92');
     const [first, second] = await Promise.all([
       graphql(
         memberToken, organizationId, conversionMutation, { id: estimateId },
@@ -2179,12 +2211,12 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
       issued_today: true,
       due_in_thirty_days: true,
       subtotal: '25.00',
-      tax_amount: '2.00',
+      tax_amount: '1.92',
       discount_amount: '1.00',
       discount_type: 'fixed',
       discount_value: '1.00',
-      total: '26.00',
-      amount_due: '26.00',
+      total: '25.92',
+      amount_due: '25.92',
       notes: 'Converted notes',
       terms_and_conditions: 'Converted terms',
       created_by: memberId,
@@ -2237,7 +2269,7 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
     expect(persistedInvoice.rows[0]).toMatchObject({
       id: invoiceId,
       invoice_number: 'CONV-00051',
-      total: '26.00',
+      total: '25.92',
     });
 
     const assets = new InvoicePdfBrandAssets();
@@ -2251,7 +2283,7 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
     const printed = invoicePdfRenderer.render.mock.calls[0][0].invoice;
     expect(Number(printed.total)).toBe(Number(accepted.body.data.estimate.total));
     expect(Number(printed.subtotal)).toBe(25);
-    expect(Number(printed.tax_amount)).toBe(2);
+    expect(Number(printed.tax_amount)).toBe(1.92);
     expect(Number(printed.discount_amount)).toBe(1);
     expect(printed.items[0].name).toBe('Consulting');
     expect(Number(printed.items[0].unit_price)).toBe(12.5);
@@ -2443,7 +2475,7 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
       estimate: {
         number: created.body.data.createEstimate.estimateNumber,
         status: 'sent',
-        total: '26.00',
+        total: '25.92',
       },
       customer: { name: 'Ada <script>alert(1)</script>' },
       business: { name: 'Settings Studio' },
@@ -2492,7 +2524,7 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
         response: 'accepted',
         estimateNumber: created.body.data.createEstimate.estimateNumber,
         customerName: 'Ada <script>alert(1)</script>',
-        total: '26.00',
+        total: '25.92',
         currency: 'USD',
         businessName: 'Settings Studio',
         recipientName: 'Invoice Member',
@@ -2803,9 +2835,9 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
       status: 'active',
       nextRunDate: '2026-07-20',
       subtotal: '25.00',
-      taxAmount: '2.00',
+      taxAmount: '1.92',
       discountAmount: '1.00',
-      total: '26.00',
+      total: '25.92',
       items: [{ productId, unitPrice: '12.50', taxRate: '8' }],
     });
     const id = Number(created.body.data.createRecurringInvoice.id);
@@ -2868,9 +2900,9 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
       templateName: 'Weekly Consulting',
       frequency: 'weekly',
       subtotal: '25.00',
-      taxAmount: '2.00',
+      taxAmount: '1.80',
       discountAmount: '2.50',
-      total: '24.50',
+      total: '24.30',
     });
     const pause = await graphql(
       memberToken,
@@ -3179,11 +3211,11 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
       nextRunDate: '2026-07-21',
       status: 'active',
       subtotal: '25.00',
-      taxAmount: '2.06',
+      taxAmount: '1.98',
       discountAmount: '1.00',
       discountType: 'fixed',
       discountValue: '1.00',
-      total: '26.06',
+      total: '25.98',
       notes: 'Copied source notes',
       paymentTerms: '14',
       items: [{
@@ -3257,7 +3289,7 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
     expect(detail.body.data.recurringInvoice).toMatchObject({
       id: templateId,
       sourceInvoiceId: sourceId,
-      total: '26.06',
+      total: '25.98',
     });
     const hidden = await graphql(
       outsiderToken,
@@ -3668,7 +3700,7 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
     expect(converted.body.errors).toBeUndefined();
     const invoiceId = Number(converted.body.data.convertEstimateToInvoice.invoiceId);
 
-    for (const amount of ['10.00', '16.00']) {
+    for (const amount of ['10.00', '15.92']) {
       const paid = await graphql(memberToken, organizationId, `mutation Pay(
         $id: Int!, $input: RecordInvoicePaymentInput!, $key: String!
       ) { recordInvoicePayment(invoiceId: $id, input: $input, idempotencyKey: $key) {
@@ -3703,8 +3735,8 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
       name: 'Consulting', quantity: 2, unit_price: 12.5, tax_amount: 2, total: 27,
     })]);
     expect(invoice.items).toEqual(estimate.items);
-    expect(invoice).toMatchObject({ total: 26, amount_paid: 26, amount_due: 0 });
-    expect(invoice.payments).toEqual([10, 16].map(amount => ({
+    expect(invoice).toMatchObject({ total: 25.92, amount_paid: 25.92, amount_due: 0 });
+    expect(invoice.payments).toEqual([10, 15.92].map(amount => ({
       id: expect.any(Number),
       amount,
       currency: 'USD',

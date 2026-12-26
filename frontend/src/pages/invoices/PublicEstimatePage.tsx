@@ -34,6 +34,7 @@ import {
   PublicEstimateData,
 } from '@/services/publicEstimatesApi';
 import { useSingleFlightAction } from '@/hooks/useSingleFlightAction';
+import { lineAmount } from './hooks/useInvoiceCalculations';
 
 const date = (value: string): string => {
   const parsed = new Date(`${value.slice(0, 10)}T00:00:00`);
@@ -251,7 +252,7 @@ export default function PublicEstimatePage() {
                     </div>
                     <div className="text-right">
                       <dt className="text-xs uppercase tracking-wider text-muted-foreground">Amount</dt>
-                      <dd className="mt-1 font-medium tabular-nums">{currency.format(Number(item.total))}</dd>
+                      <dd className="mt-1 font-medium tabular-nums">{currency.format(lineAmount({ quantity: Number(item.quantity), unit_price: Number(item.unit_price) }))}</dd>
                     </div>
                   </dl>
                 </article>
@@ -279,7 +280,7 @@ export default function PublicEstimatePage() {
                       </td>
                       <td className="px-4 py-4 text-right tabular-nums">{Number(item.quantity).toLocaleString()}</td>
                       <td className="px-4 py-4 text-right tabular-nums">{currency.format(Number(item.unit_price))}</td>
-                      <td className="px-6 py-4 text-right font-medium tabular-nums sm:px-8">{currency.format(Number(item.total))}</td>
+                      <td className="px-6 py-4 text-right font-medium tabular-nums sm:px-8">{currency.format(lineAmount({ quantity: Number(item.quantity), unit_price: Number(item.unit_price) }))}</td>
                     </tr>
                   ))}
                 </tbody>

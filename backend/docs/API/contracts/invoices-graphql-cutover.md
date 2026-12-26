@@ -50,7 +50,7 @@ For an invoice:
 1. Validate positive quantity, non-negative unit price, and bounded tax/discount rates as decimal strings.
 2. Calculate each line base amount from quantity and unit price using decimal arithmetic.
 3. Preserve the current invoice-level tax behavior for invoices and per-line tax behavior for estimates and recurring templates until a product decision deliberately unifies them.
-4. Apply either a percentage or fixed discount, never both. A discount cannot produce a negative total.
+4. Apply either a percentage or fixed discount, never both, before tax: tax is owed on the discounted price, with the discount spread over the lines by their amounts. A discount cannot produce a negative total.
 5. Round at an explicitly tested boundary using the currency's supported scale; store the persisted decimal values returned to clients.
 6. Derive `amountPaid` from successful payments and `amountDue` from the stored total and successful payments inside the same transaction.
 

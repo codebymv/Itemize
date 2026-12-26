@@ -241,16 +241,16 @@ export function InvoicePreviewCard({
                             <span>Subtotal</span>
                             <span>{formatCurrency(subtotal)}</span>
                         </div>
-                        {taxAmount > 0 && (
-                            <div className="flex justify-between">
-                                <span>Tax</span>
-                                <span>{formatCurrency(taxAmount)}</span>
-                            </div>
-                        )}
                         {discountAmount > 0 && (
                             <div className="flex justify-between">
                                 <span>Discount</span>
                                 <span>-{formatCurrency(discountAmount)}</span>
+                            </div>
+                        )}
+                        {taxAmount > 0 && (
+                            <div className="flex justify-between">
+                                <span>Tax</span>
+                                <span>{formatCurrency(taxAmount)}</span>
                             </div>
                         )}
                         <Separator className="bg-gray-200" />

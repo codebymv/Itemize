@@ -6,6 +6,7 @@ import { clientEmailAllowance, recordEmailUsage } from '../billing/email-allowan
 import { paidEntitlementSql } from '../billing/paid-entitlement.sql';
 import { PG_POOL } from '../database/database.module';
 import { senderSettings } from './sender-settings';
+import { documentTotals } from './document-totals';
 
 export type InvoiceRow = {
   id: number;
@@ -439,13 +440,7 @@ export class InvoicesRepository {
       const effectiveValues = { ...values, businessId };
       const reference = await this.references(client, organizationId, effectiveValues);
       if (reference) return reference;
-      const totals = await this.totals(
-        client,
-        values.items,
-        values.taxRate,
-        values.discountType,
-        values.discountValue,
-      );
+      const totals = await documentTotals(client, values.items, values);
       if (Number(totals.total) < 0) return { kind: 'negative-total' };
       const dates = await client.query<{ issue_date: string; due_date: string }>(
         `SELECT
@@ -601,15 +596,13 @@ export class InvoicesRepository {
           ELSE 'sent' END`);
       }
       if (values.items !== undefined) {
-        const totals = await this.totals(
-          client,
-          values.items,
-          values.taxRate ?? locked.rows[0].tax_rate,
-          values.discountType === undefined
+        const totals = await documentTotals(client, values.items, {
+          taxRate: values.taxRate ?? locked.rows[0].tax_rate,
+          discountType: values.discountType === undefined
             ? locked.rows[0].discount_type
             : values.discountType,
-          values.discountValue ?? locked.rows[0].discount_value,
-        );
+          discountValue: values.discountValue ?? locked.rows[0].discount_value,
+        });
         if (Number(totals.total) < 0) return { kind: 'negative-total' };
         set('subtotal', totals.subtotal);
         set('tax_amount', totals.taxAmount);
@@ -1137,58 +1130,6 @@ export class InvoicesRepository {
       [organizationId],
     );
     return result.rows[0] ? Number(result.rows[0].id) : null;
-  }
-
-  /**
-   * A line is taxed at the invoice's own rate when it has one, otherwise at the
-   * line's. Converted estimates and repeat invoices carry their tax on the lines.
-   */
-  private async totals(
-    client: PoolClient,
-    items: InvoiceItemValues[],
-    taxRate: string,
-    discountType: string | null,
-    discountValue: string,
-  ) {
-    const result = await client.query<{
-      subtotal: string;
-      tax_amount: string;
-      discount_amount: string;
-      total: string;
-    }>(
-      `WITH lines AS (
-         SELECT COALESCE(SUM(
-           (item->>'quantity')::numeric * (item->>'unitPrice')::numeric
-         ), 0)::numeric AS subtotal,
-         COALESCE(SUM(
-           (item->>'quantity')::numeric * (item->>'unitPrice')::numeric *
-           CASE WHEN $2::numeric > 0 THEN $2::numeric
-                ELSE COALESCE((item->>'taxRate')::numeric, 0) END / 100
-         ), 0)::numeric AS tax_amount
-         FROM jsonb_array_elements($1::jsonb) item
-       ), amounts AS (
-         SELECT
-           ROUND(subtotal, 2) AS subtotal,
-           ROUND(tax_amount, 2) AS tax_amount,
-           ROUND(CASE
-             WHEN $3::text = 'percent'
-               THEN subtotal * $4::numeric / 100
-             WHEN $3::text = 'fixed' THEN $4::numeric
-             ELSE 0
-           END, 2) AS discount_amount
-         FROM lines
-       )
-       SELECT subtotal::text, tax_amount::text, discount_amount::text,
-              ROUND(subtotal + tax_amount - discount_amount, 2)::text AS total
-       FROM amounts`,
-      [JSON.stringify(items), taxRate, discountType, discountValue],
-    );
-    return {
-      subtotal: result.rows[0].subtotal,
-      taxAmount: result.rows[0].tax_amount,
-      discountAmount: result.rows[0].discount_amount,
-      total: result.rows[0].total,
-    };
   }
 
   private async amountDue(

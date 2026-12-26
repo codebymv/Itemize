@@ -36,12 +36,20 @@ export const effectiveTaxRate = (invoiceRate: number, lineRate: number): number 
   invoiceRate > 0 ? invoiceRate : lineRate;
 
 /** Quantities, prices and rates have two decimals. Whole hundredths add up without drifting. */
-const hundredths = (value: number): number => Math.round((Number(value) || 0) * 100);
+const hundredths = (value: number): bigint => BigInt(Math.round((Number(value) || 0) * 100));
+
+/** `amount / parts` to the nearest whole number, halves away from zero as the database does. */
+const divide = (amount: bigint, parts: bigint): number => {
+  const half = amount < BigInt(0) ? -parts : parts;
+  return Number((amount * BigInt(2) + half) / (parts * BigInt(2)));
+};
 
 /**
- * What an invoice, an estimate or a repeat invoice adds up to. As on the server,
- * the subtotal, the tax and the discount are each rounded to the cent and the
- * total is made of those, so the screen shows what will be saved.
+ * What an invoice, an estimate or a repeat invoice adds up to. Tax is owed on what
+ * the customer pays, so the discount comes off first, spread over the lines by their
+ * amounts. As on the server (document-totals.ts), the subtotal, the discount and the
+ * tax are each rounded to the cent and the total is made of those, so the screen
+ * shows what will be saved.
  */
 export function calculateInvoiceTotals({
   lineItems,
@@ -49,27 +57,38 @@ export function calculateInvoiceTotals({
   discountType,
   discountValue,
 }: UseInvoiceCalculationsParams): InvoiceCalculations {
-  let amounts = 0;
-  let taxes = 0;
+  let amounts = BigInt(0);
+  let taxes = BigInt(0);
   for (const item of lineItems) {
     const amount = hundredths(item.quantity) * hundredths(item.unit_price);
     amounts += amount;
     taxes += amount * hundredths(effectiveTaxRate(taxRate, item.tax_rate));
   }
 
-  const subtotal = Math.round(amounts / 100);
-  const tax = Math.round(taxes / 1_000_000);
-  const discount = discountType === 'percent'
-    ? Math.round((amounts * hundredths(discountValue)) / 1_000_000)
-    : hundredths(discountValue);
+  const cent = BigInt(100);
+  const whole = BigInt(10_000);
+  // The part of each amount that is still charged: `charged` out of `full`.
+  const percent = discountType === 'percent';
+  const full = percent ? whole : amounts;
+  const charged = full - hundredths(discountValue) * (percent ? BigInt(1) : cent);
+
+  const subtotal = divide(amounts, cent);
+  const discount = percent
+    ? divide(amounts * hundredths(discountValue), whole * cent)
+    : Number(hundredths(discountValue));
+  const tax = amounts > BigInt(0) ? divide(taxes * charged, full * whole * cent) : 0;
 
   return {
     subtotal: subtotal / 100,
     taxAmount: tax / 100,
     discountAmount: discount / 100,
-    total: (subtotal + tax - discount) / 100,
+    total: (subtotal - discount + tax) / 100,
   };
 }
+
+/** What one line shows: quantity times price, before tax, so the lines add up to the subtotal. */
+export const lineAmount = ({ quantity, unit_price }: Pick<LineItem, 'quantity' | 'unit_price'>): number =>
+  divide(hundredths(quantity) * hundredths(unit_price), BigInt(100)) / 100;
 
 export function useInvoiceCalculations({
   lineItems,

@@ -104,6 +104,24 @@ describe('PublicEstimatePage', () => {
     expect(setTheme).toHaveBeenCalledWith('dark');
   });
 
+  it('shows line amounts that add up to the subtotal, then the discount, then the tax', async () => {
+    api.getPublicEstimate.mockResolvedValue({
+      ...estimate,
+      estimate: { ...estimate.estimate, subtotal: '200.00', discount_amount: '50.00', tax_amount: '15.00', total: '165.00' },
+      // The stored line total has the line's own tax in it.
+      items: [{ ...estimate.items[0], quantity: '2', tax_rate: '10.00', tax_amount: '20.00', total: '220.00' }],
+    });
+    const { container } = renderPage();
+    await screen.findByText('Analytical Studio');
+
+    expect(screen.queryByText('$220.00')).not.toBeInTheDocument();
+    // Phone list, table and subtotal.
+    expect(screen.getAllByText('$200.00')).toHaveLength(3);
+    const totals = [...container.querySelectorAll('dl')].at(-1)!;
+    expect([...totals.children].map((row) => row.textContent))
+      .toEqual(['Subtotal$200.00', 'Discount−$50.00', 'Tax$15.00', 'Total$165.00']);
+  });
+
   it('keeps recipient acceptance behind explicit confirmation', async () => {
     renderPage();
     await screen.findByText('Analytical Studio');

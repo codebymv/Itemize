@@ -12,7 +12,7 @@ import { LabelText } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { ProductCatalogPicker } from './ProductCatalogPicker';
 import { QuantityInput } from './QuantityInput';
-import { calculateInvoiceTotals } from '../hooks/useInvoiceCalculations';
+import { lineAmount } from '../hooks/useInvoiceCalculations';
 
 export interface LineItem {
   id: string;
@@ -178,7 +178,7 @@ export function LineItemsTable({
                 <span className="text-xs font-normal text-muted-foreground lg:hidden">Amount</span>
                 <span>
                   {/* Before tax, so the lines add up to the subtotal. */}
-                  {formatCurrency(calculateInvoiceTotals({ lineItems: [item], taxRate: 0, discountType: 'fixed', discountValue: 0 }).subtotal)}
+                  {formatCurrency(lineAmount(item))}
                 </span>
               </div>
 

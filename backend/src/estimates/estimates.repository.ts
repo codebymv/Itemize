@@ -9,6 +9,7 @@ import { PG_POOL } from '../database/database.module';
 import type { InvoicePdfSnapshot } from '../invoices/invoice-delivery.providers';
 import { senderSettings } from '../invoices/sender-settings';
 import { estimateDeliveryTokenHash } from './estimate-public.token';
+import { documentTotals } from '../invoices/document-totals';
 
 export type EstimateRow = {
   id: number;
@@ -403,12 +404,7 @@ export class EstimatesRepository {
       }
       const reference = await this.references(client, organizationId, values);
       if (reference) return reference;
-      const totals = await this.totals(
-        client,
-        values.items,
-        values.discountType,
-        values.discountValue,
-      );
+      const totals = await documentTotals(client, values.items, values);
       if (Number(totals.total) < 0) return { kind: 'negative-total' };
       const dates = await client.query<{ issue_date: string; valid_until: string }>(
         `SELECT CURRENT_DATE::text AS issue_date,
@@ -524,12 +520,7 @@ export class EstimatesRepository {
         if (values[key] !== undefined) set(column, values[key]);
       }
       if (values.items !== undefined) {
-        const totals = await this.totals(
-          client,
-          values.items,
-          discountType,
-          discountValue,
-        );
+        const totals = await documentTotals(client, values.items, { discountType, discountValue });
         if (Number(totals.total) < 0) return { kind: 'negative-total' };
         set('subtotal', totals.subtotal);
         set('tax_amount', totals.taxAmount);
@@ -1119,52 +1110,6 @@ export class EstimatesRepository {
       }
     }
     return null;
-  }
-
-  private async totals(
-    client: PoolClient,
-    items: EstimateItemValues[],
-    discountType: string | null,
-    discountValue: string,
-  ) {
-    const result = await client.query<{
-      subtotal: string;
-      tax_amount: string;
-      discount_amount: string;
-      total: string;
-    }>(
-      `WITH lines AS (
-         SELECT
-           COALESCE(SUM(
-             (item->>'quantity')::numeric * (item->>'unitPrice')::numeric
-           ), 0) AS subtotal,
-           COALESCE(SUM(
-             (item->>'quantity')::numeric * (item->>'unitPrice')::numeric *
-             (item->>'taxRate')::numeric / 100
-           ), 0) AS tax_amount
-         FROM jsonb_array_elements($1::jsonb) item
-       ), amounts AS (
-         SELECT ROUND(subtotal, 2) AS subtotal,
-                ROUND(tax_amount, 2) AS tax_amount,
-                ROUND(CASE
-                  WHEN $2::text = 'percent'
-                    THEN subtotal * $3::numeric / 100
-                  WHEN $2::text = 'fixed' THEN $3::numeric
-                  ELSE 0
-                END, 2) AS discount_amount
-         FROM lines
-       )
-       SELECT subtotal::text, tax_amount::text, discount_amount::text,
-              ROUND(subtotal + tax_amount - discount_amount, 2)::text AS total
-       FROM amounts`,
-      [JSON.stringify(items), discountType, discountValue],
-    );
-    return {
-      subtotal: result.rows[0].subtotal,
-      taxAmount: result.rows[0].tax_amount,
-      discountAmount: result.rows[0].discount_amount,
-      total: result.rows[0].total,
-    };
   }
 
   private async allocateNumber(

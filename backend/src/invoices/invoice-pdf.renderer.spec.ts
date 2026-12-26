@@ -136,6 +136,23 @@ describe('PdfLibInvoiceRenderer', () => {
     }
   });
 
+  it('takes the discount off before the tax, in the order it is worked out', async () => {
+    const drawn: string[] = [];
+    const drawText = PDFPage.prototype.drawText;
+    const spy = jest.spyOn(PDFPage.prototype, 'drawText').mockImplementation(function draw(this: PDFPage, value, options) {
+      drawn.push(value);
+      return drawText.call(this, value, options);
+    });
+    try {
+      const { invoice } = snapshot();
+      await renderer.render({ settings: {}, invoice: { ...invoice, subtotal: 200, discount_amount: 50, tax_amount: 15, total: 165 } });
+      const labels = ['Subtotal', 'Discount', 'Tax', 'Total'];
+      expect(drawn.filter((value) => labels.includes(value))).toEqual(labels);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it('titles an estimate as an estimate and leaves invoice wording off it', async () => {
     const drawn: string[] = [];
     const drawText = PDFPage.prototype.drawText;
