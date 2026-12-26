@@ -1,11 +1,11 @@
+import { refusedAs } from './refusal';
+
 /** A calendar day some days after another. No clock is asked: both are the business's own days. */
 export function daysAfter(day: string, days: number): string {
     const date = new Date(`${day.slice(0, 10)}T00:00:00Z`);
     date.setUTCDate(date.getUTCDate() + days);
     return date.toISOString().slice(0, 10);
 }
-
-const refusedAs = (error: unknown): unknown => (error instanceof Error && 'reason' in error ? error.reason : undefined);
 
 /** The server won't send an estimate whose day has passed. */
 export const isDatePassed = (error: unknown): boolean => refusedAs(error) === 'ESTIMATE_DATE_PASSED';

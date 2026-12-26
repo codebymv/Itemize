@@ -157,6 +157,22 @@ describe('core invoice GraphQL adapter', () => {
     expect(asked).toEqual([true, false, true, false]);
   });
 
+  it('goes by what was paid while the server does not say yet which invoices can be deleted', async () => {
+    vi.mocked(graphqlRequest)
+      .mockRejectedValueOnce(new Error('Cannot query field "deletable" on type "Invoice".'))
+      .mockResolvedValueOnce({
+        invoices: {
+          nodes: [
+            graphqlInvoice({ deletable: undefined, amountPaid: '0.00' }),
+            graphqlInvoice({ deletable: undefined, amountPaid: '10.00' }),
+          ],
+          pageInfo: { page: 1, pageSize: 50, total: 2, totalPages: 1 },
+        },
+      });
+    await expect(getInvoicesViaGraphql({}, 4)).resolves
+      .toMatchObject({ invoices: [{ deletable: true }, { deletable: false }] });
+  });
+
   it('maps nested detail fields and normalizes payment strings', async () => {
     vi.mocked(graphqlRequest).mockResolvedValue({
       invoice: graphqlInvoice({

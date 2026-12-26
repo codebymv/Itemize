@@ -99,6 +99,7 @@ import { exportInvoicesCsv } from './utils/exportLedger';
 import { getPaidAgeLabel } from './invoiceRowMetadata';
 import { customerMayMiss, returnLabel } from './utils/emailReturn';
 import { daysPastDeadline, formatCurrency, getContactName } from './utils/invoiceFormatters';
+import { keptBecause } from './utils/refusal';
 import { InvoiceViewSelect, type InvoiceView } from './components/InvoiceViewSelect';
 import { ExpandedRowActionLabel, ExpandedRowActions } from '@/components/ui/expanded-row';
 
@@ -124,6 +125,7 @@ interface Invoice {
     amount_paid: number;
     amount_refunded: number;
     amount_due: number;
+    deletable: boolean;
     due_date: string;
     sent_at?: string;
     email_return?: InvoiceEmailReturn;
@@ -478,14 +480,17 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
         }
     };
 
-    const confirmDelete = async (): Promise<boolean> => {
+    const confirmDelete = async () => {
         if (!organizationId || !invoiceToDelete) return false;
         try {
             await deleteInvoice(invoiceToDelete.id, organizationId);
             await fetchInvoices();
             return true;
         } catch (error) {
-            return false;
+            const refused = keptBecause(error, invoiceToDelete.invoice_number);
+            if (!refused) return false;
+            await fetchInvoices();
+            return { refused };
         }
     };
 
@@ -790,13 +795,17 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                                                                         <Repeat className="h-4 w-4 mr-2" />Make Recurring
                                                                     </DropdownMenuItem>
                                                                 )}
-                                                                <DropdownMenuSeparator />
-                                                                <DropdownMenuItem
-                                                                    onClick={(e) => handleDeleteClick(invoice, e)}
-                                                                    variant="destructive"
-                                                                >
-                                                                    <Trash2 className="h-4 w-4 mr-2" />Delete
-                                                                </DropdownMenuItem>
+                                                                {invoice.deletable && (
+                                                                    <>
+                                                                        <DropdownMenuSeparator />
+                                                                        <DropdownMenuItem
+                                                                            onClick={(e) => handleDeleteClick(invoice, e)}
+                                                                            variant="destructive"
+                                                                        >
+                                                                            <Trash2 className="h-4 w-4 mr-2" />Delete
+                                                                        </DropdownMenuItem>
+                                                                    </>
+                                                                )}
                                                             </DropdownMenuContent>
                                                         </DropdownMenu>
                                                     </>
@@ -980,15 +989,17 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                                                             <ExpandedRowActionLabel full="Make Recurring" compact="Recur" />
                                                         </Button>
                                                     )}
-                                                    <Button
-                                                        size="sm"
-                                                        variant="destructiveOutline"
-                                                        className="text-xs sm:text-sm"
-                                                        onClick={(e) => handleDeleteClick(invoice, e)}
-                                                    >
-                                                        <Trash2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                                                        <ExpandedRowActionLabel full="Delete invoice" compact="Delete" />
-                                                    </Button>
+                                                    {invoice.deletable && (
+                                                        <Button
+                                                            size="sm"
+                                                            variant="destructiveOutline"
+                                                            className="text-xs sm:text-sm"
+                                                            onClick={(e) => handleDeleteClick(invoice, e)}
+                                                        >
+                                                            <Trash2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                                                            <ExpandedRowActionLabel full="Delete invoice" compact="Delete" />
+                                                        </Button>
+                                                    )}
                                                 </ExpandedRowActions>
                                                 {loadingPreview ? (
                                                     <div className="flex items-center justify-center py-12">

@@ -16,6 +16,7 @@ const fixture = vi.hoisted(() => ({
     page: vi.fn(),
     preview: vi.fn(),
     send: vi.fn(),
+    remove: vi.fn(),
 }));
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: fixture.toast }) }));
 vi.mock('@/hooks/useOrganization', () => ({
@@ -34,7 +35,9 @@ vi.mock('./components/SendInvoiceModal', () => ({
     SendInvoiceModal: ({ senderName, mode }: { senderName?: string; mode?: string }) => <p data-mode={mode}>Signed by {senderName}</p>,
 }));
 vi.mock('@/services/graphqlClient', () => ({ graphqlRequest: fixture.overview }));
-vi.mock('@/services/invoicesApi', () => ({ getInvoices: fixture.page, getInvoice: fixture.preview }));
+vi.mock('@/services/invoicesApi', () => ({
+    getInvoices: fixture.page, getInvoice: fixture.preview, deleteInvoice: fixture.remove,
+}));
 vi.mock('@/services/estimatesApi', () => ({ getEstimates: fixture.page, getEstimate: fixture.preview, sendEstimate: fixture.send }));
 
 beforeEach(() => {
@@ -162,10 +165,10 @@ const outstanding = {
     id: 4, invoice_number: 'INV-4', estimate_number: 'EST-4', status: 'sent', currency: 'USD', updated_at: '2026-12-01',
     total: 25, amount_due: 25, amount_paid: 0, amount_refunded: 0, due_date: '2031-01-31', valid_until: '2031-01-31',
 };
-const openMenu = async (Page: typeof InvoicesPage, name: string) => {
+const openMenu = async (Page: typeof InvoicesPage, name: string, row: object = {}) => {
     fixture.has = true;
     fixture.page.mockResolvedValue({
-        invoices: [outstanding], estimates: [outstanding],
+        invoices: [{ ...outstanding, ...row }], estimates: [outstanding],
         pagination: { page: 1, limit: 20, total: 1, totalPages: 1, asOfDate: '2031-01-01' },
     });
     render(<QueryClientProvider client={new QueryClient()}><MemoryRouter>
@@ -179,6 +182,49 @@ it('offers a reminder for an invoice that is out and still owed', async () => {
     await openMenu(InvoicesPage, 'Invoice actions');
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Send Reminder' }));
     expect(await screen.findByText('Signed by Northside Plumbing')).toHaveAttribute('data-mode', 'reminder');
+});
+
+it.each([
+    ['offers to delete an invoice that never had a payment', true],
+    ['has no Delete on an invoice that ever had a payment', false],
+])('%s', async (_what, deletable) => {
+    fixture.preview.mockResolvedValue({ ...outstanding, items: [] });
+    await openMenu(InvoicesPage, 'Invoice actions', { deletable });
+    expect(await screen.findByRole('menuitem', { name: 'Download PDF' })).toBeInTheDocument();
+    expect(screen.queryAllByRole('menuitem', { name: 'Delete' })).toHaveLength(Number(deletable));
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(screen.getByRole('button', { name: 'Expand invoice preview INV-4' }));
+    expect(await screen.findByRole('button', { name: /Download/ })).toBeInTheDocument();
+    expect(screen.queryAllByRole('button', { name: /Delete/ })).toHaveLength(Number(deletable));
+});
+
+it.each([
+    ['INVOICE_HAS_PAYMENT', "INV-4 has a payment, so it can't be deleted."],
+    ['INVOICE_CARD_PAGE_OPEN', 'Your customer may be paying INV-4 by card right now, so it can\'t be deleted yet. Try again in a few minutes.'],
+])('says why an invoice stays when the server answers %s', async (reason, description) => {
+    fixture.remove.mockReset().mockRejectedValue(Object.assign(new Error('No'), { reason }));
+    await openMenu(InvoicesPage, 'Invoice actions', { deletable: true });
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+    fixture.page.mockResolvedValue({
+        invoices: [{ ...outstanding, deletable: false, status: 'paid', amount_paid: 25, amount_due: 0 }],
+        pagination: { page: 1, limit: 20, total: 1, totalPages: 1, asOfDate: '2031-01-01' },
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete Invoice' }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(fixture.remove).toHaveBeenCalledExactlyOnceWith(4, 1);
+    expect(fixture.toast).toHaveBeenCalledExactlyOnceWith({ title: 'Invoice not deleted', description, variant: 'destructive' });
+    await userEvent.click(await screen.findByRole('button', { name: 'Invoice actions' }));
+    expect(await screen.findByRole('menuitem', { name: 'Download PDF' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Delete' })).toBeNull();
+});
+
+it('keeps the window open when deleting an invoice simply failed', async () => {
+    fixture.remove.mockReset().mockRejectedValue(new Error('No connection'));
+    await openMenu(InvoicesPage, 'Invoice actions', { deletable: true });
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete Invoice' }));
+    await waitFor(() => expect(fixture.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Error' })));
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
 });
 
 it('resends a sent estimate and duplicates it from its menu', async () => {

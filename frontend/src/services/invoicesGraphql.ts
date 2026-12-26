@@ -46,6 +46,7 @@ export type GraphqlInvoice = {
   total: string;
   amountPaid: string;
   amountRefunded?: string;
+  deletable?: boolean;
   amountDue: string;
   currency: string;
   status: Invoice['status'];
@@ -116,7 +117,7 @@ const legacyCoreFields = `
 
 const coreFields = `
   ${legacyCoreFields}
-  isRecurringSource recurringTemplateId recurringSourceTemplateId asOfDate amountRefunded
+  isRecurringSource recurringTemplateId recurringSourceTemplateId asOfDate amountRefunded deletable
   emailReturn { to addresses cause at reachedCustomer arrivedBefore }
 `;
 
@@ -179,7 +180,8 @@ const legacyInvoiceQuery = `
 export const isInvoiceSchemaMismatch = (error: unknown): boolean => {
   if (!(error instanceof Error)) return false;
   return error.message.includes('Cannot query field') && (
-    error.message.includes('amountRefunded')
+    error.message.includes('deletable')
+    || error.message.includes('amountRefunded')
     || error.message.includes('isRecurringSource')
     || error.message.includes('recurringTemplateId')
     || error.message.includes('recurringSourceTemplateId')
@@ -233,6 +235,7 @@ export const mapInvoice = (invoice: GraphqlInvoice): Invoice => ({
   amount_paid: Number(invoice.amountPaid),
   amount_refunded: Number(invoice.amountRefunded ?? 0),
   amount_due: Number(invoice.amountDue),
+  deletable: invoice.deletable ?? Number(invoice.amountPaid) === 0,
   currency: invoice.currency,
   status: invoice.status,
   ...optional<Invoice, 'payment_terms'>('payment_terms', invoice.paymentTerms),

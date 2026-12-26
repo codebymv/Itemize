@@ -108,6 +108,8 @@ export interface Invoice {
     amount_paid: number;
     amount_refunded: number;
     amount_due: number;
+    /** An invoice that ever had a payment stays. */
+    deletable: boolean;
     currency: string;
     status: 'draft' | 'sent' | 'viewed' | 'paid' | 'partial' | 'overdue' | 'cancelled' | 'refunded';
     payment_terms?: string;

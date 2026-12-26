@@ -279,8 +279,11 @@ export interface DeleteDialogProps {
   open: boolean;
   /** Callback when open state changes */
   onOpenChange: (open: boolean) => void;
-  /** Async function to execute on confirm. Return true for success, false for failure */
-  onConfirm: () => Promise<boolean | void>;
+  /**
+   * Async function to execute on confirm. Return true for success, false for failure, and
+   * `refused` with the reason when the item has to stay: asking again wouldn't change that.
+   */
+  onConfirm: () => Promise<boolean | void | { refused: string }>;
   
   // Item configuration
   /** Predefined item type for automatic configuration */
@@ -359,6 +362,15 @@ export function DeleteDialog({
     setIsLoading(true);
     try {
       const result = await onConfirm();
+      if (typeof result === 'object') {
+        toast({
+          title: `${config.typeLabel} not deleted`,
+          description: result.refused,
+          variant: 'destructive',
+        });
+        onOpenChange(false);
+        return;
+      }
       // Treat undefined/void as success, false as failure
       const success = result !== false;
       
