@@ -33,7 +33,7 @@ export class AnalyticsService {
 
     return {
       asOf: snapshot.asOf,
-      reportingTimezone: 'UTC',
+      reportingTimezone: snapshot.timeZone,
       contacts: {
         total: this.count(snapshot.contacts.total, 'contacts.total'),
         active: this.count(snapshot.contacts.active, 'contacts.active'),
@@ -107,7 +107,7 @@ export class AnalyticsService {
         pending: this.count(snapshot.invoiceMetrics.pending, 'invoiceMetrics.pending'),
         overdue: this.count(snapshot.invoiceMetrics.overdue, 'invoiceMetrics.overdue'),
         paidThisMonth: this.number(
-          snapshot.invoiceMetrics.paid_this_month,
+          snapshot.invoicesPaid[0]?.amount ?? 0,
           'invoiceMetrics.paidThisMonth',
         ),
         paidThisMonthByCurrency: snapshot.invoicesPaid.map((row) => ({

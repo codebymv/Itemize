@@ -10,7 +10,7 @@ describe('AnalyticsRepository', () => {
     client = {
       query: jest.fn().mockImplementation(async (text: string) => {
         if (text.includes('SELECT CURRENT_TIMESTAMP AS as_of')) {
-          return { rows: [{ as_of: asOf }] };
+          return { rows: [{ as_of: asOf, time_zone: 'America/Phoenix' }] };
         }
         return { rows: [] };
       }),
@@ -42,6 +42,13 @@ describe('AnalyticsRepository', () => {
     });
     expect(temporalCalls.length).toBeGreaterThan(0);
     for (const call of temporalCalls) expect(call[1]).toEqual([7, asOf]);
+    // Months, weeks and days follow the workspace's calendar, so none of them may name another one.
+    const calendarCalls = queryCalls.filter((call) => Array.isArray(call[1]) && call[1].length === 3);
+    expect(calendarCalls.length).toBeGreaterThan(0);
+    for (const call of calendarCalls) {
+      expect(call[1]).toEqual([7, asOf, 'America/Phoenix']);
+      expect(String(call[0])).not.toContain("'UTC'");
+    }
     expect(client.query).toHaveBeenLastCalledWith('COMMIT');
     expect(client.release).toHaveBeenCalledTimes(1);
   });

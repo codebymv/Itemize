@@ -75,6 +75,25 @@ describe('GetStartedService', () => {
     });
   });
 
+  it('counts the client as added when a customer was typed onto an estimate or invoice', async () => {
+    const madeAt = new Date('2026-08-02T00:00:00.000Z');
+    const typed = {
+      plan: 'starter', contacts: 0, workspaceItems: 0, first_artifact_at: madeAt, first_artifact_type: 'invoice' as const, artifact_sent_at: null,
+    };
+    repository.findMilestones.mockResolvedValue([]);
+    repository.isDismissed.mockResolvedValue(false);
+    repository.liveState.mockResolvedValue(typed);
+    await expect(service.progress(4, 7)).resolves.toMatchObject({
+      completedCount: 2,
+      steps: [{ id: 'first_contact', completed: true, completedAt: madeAt }, { id: 'first_artifact', completed: true }, { id: 'first_send', completed: false }],
+    });
+    // No contact was made, so none is recorded.
+    expect(repository.insertMilestone).not.toHaveBeenCalled();
+
+    repository.liveState.mockResolvedValue({ ...typed, first_artifact_at: null, first_artifact_type: null });
+    await expect(service.progress(4, 7)).resolves.toMatchObject({ completedCount: 0, steps: [{ completed: false, completedAt: null }, {}, {}] });
+  });
+
   it('preserves completion from the legacy list-only workspace step', async () => {
     const completedAt = new Date('2026-08-01T00:00:00.000Z');
     repository.findMilestones.mockResolvedValue([

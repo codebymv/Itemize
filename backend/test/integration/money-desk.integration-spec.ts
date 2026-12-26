@@ -65,7 +65,7 @@ describe('The first screen', () => {
       drafts { total rows { id name amount currency } }
     } }`, { customers, drafts }, id)).moneyDesk;
   const estimateDesk = async (limit = 100, id = organizationId) => (await answer(`query($limit: Int!) { estimateDesk(limit: $limit) {
-    hasEstimates approved { total rows { id name amount } } drafts { total rows { id name amount } } waiting { total rows { id name viewedAt sentAt } } } }`, { limit }, id)).estimateDesk;
+    hasEstimates waitingSums { currency amount } approved { total rows { id name amount } } drafts { total rows { id name amount } } waiting { total rows { id name viewedAt sentAt } } } }`, { limit }, id)).estimateDesk;
   /** The invoice list that is live today, page by page. */
   const listed = async (status: string): Promise<Row[]> => {
     const rows: Row[] = [];
@@ -210,6 +210,77 @@ describe('The first screen', () => {
     expect((await desk(0, -5)).debtors).toHaveLength(2);
   });
 
+  describe('the figures below it', () => {
+    const figures = async (id = organizationId) => (await answer(`query { dashboardAnalytics { reportingTimezone contacts { newThisMonth newThisWeek }
+      invoiceMetrics { countThisMonth paidThisMonth paidThisMonthByCurrency { currency amount } } } }`, {}, id)).dashboardAnalytics;
+    const paidAt = (amount: number, moment: string, status = 'succeeded') => pool.query(
+      `INSERT INTO payments (organization_id, amount, currency, payment_method, status, paid_at) VALUES ($1, $2, 'USD', 'cash', $3, ${moment}) RETURNING id`, [organizationId, amount, status]);
+    /** The moment a month or a week began on the workspace's own calendar. */
+    const began = (unit: string, zone: string) => `(DATE_TRUNC('${unit}', NOW() AT TIME ZONE '${zone}') AT TIME ZONE '${zone}')`;
+
+    it('count the same payments and refunds as the revenue flow', async () => {
+      await pool.query('DELETE FROM payment_settings WHERE stripe_account_id = $1', [account]);
+      await pool.query(`INSERT INTO payment_settings (organization_id, stripe_account_id, stripe_connected) VALUES ($1, $2, true)`, [organizationId, account]);
+      // Part paid and some of it back, paid and all of it back, paid in full, and one without an invoice.
+      await refund(await pay((await invoice(-3, work('1000.00'))).id, '500.25'), 100);
+      await refund(await pay((await invoice(-3, work('300.00'))).id, '300.00'), 300);
+      await pay((await invoice(3, work('1050.10'))).id, '1050.10');
+      await paidAt(40, 'NOW()');
+      // Neither came in.
+      await paidAt(900, 'NOW()', 'failed');
+      await paidAt(800, 'NOW()', 'pending');
+      expect((await pool.query('SELECT DISTINCT status FROM payments WHERE organization_id = $1 ORDER BY 1', [organizationId])).rows.map((row) => row.status))
+        .toEqual(['failed', 'pending', 'refunded', 'succeeded']);
+      const { revenueFlow } = await answer('query { revenueFlow(period: LAST_7_DAYS) { currencies { currency summary { grossReceived refunds netReceived } } } }');
+      expect(revenueFlow.currencies).toEqual([{ currency: 'USD', summary: { grossReceived: '1890.35', refunds: '400.00', netReceived: '1490.35' } }]);
+      expect((await figures()).invoiceMetrics).toMatchObject({ paidThisMonth: 1490.35, paidThisMonthByCurrency: [{ currency: 'USD', amount: 1490.35 }] });
+    });
+
+    it.each([FIRST, LAST])('begin every month and week on the workspace\'s own calendar, in %s', async (zone) => {
+      organizationId = await organization({ timezone: zone });
+      for (const [index, moment] of [began('month', zone), `${began('month', zone)} - INTERVAL '1 minute'`].entries()) {
+        await paidAt(index === 0 ? 10 : 100, moment);
+        const { id } = await invoice(5, work('1'));
+        await pool.query(`UPDATE invoices SET created_at = ${moment} WHERE id = $1`, [id]);
+        await pool.query(`INSERT INTO contacts (organization_id, first_name, email, created_at) VALUES ($1, 'Month', $2, ${moment})`, [organizationId, `month-${index}@example.test`]);
+      }
+      const seen = await figures();
+      expect(seen).toMatchObject({ reportingTimezone: zone, contacts: { newThisMonth: 1 }, invoiceMetrics: { countThisMonth: 1, paidThisMonth: 10 } });
+      await pool.query('DELETE FROM contacts WHERE organization_id = $1', [organizationId]);
+      for (const [index, moment] of [began('week', zone), `${began('week', zone)} - INTERVAL '1 minute'`].entries()) {
+        await pool.query(`INSERT INTO contacts (organization_id, first_name, email, created_at) VALUES ($1, 'Week', $2, ${moment})`, [organizationId, `week-${index}@example.test`]);
+      }
+      expect((await figures()).contacts.newThisWeek).toBe(1);
+    });
+
+    it('go below zero when more went back this month than came in', async () => {
+      const { rows: [payment] } = await paidAt(500, `${began('month', 'America/Phoenix')} - INTERVAL '1 day'`);
+      await paidAt(50, 'NOW()');
+      await pool.query(`INSERT INTO payment_refunds (organization_id, payment_id, idempotency_key, amount, currency, status, completed_at) VALUES ($1, $2, $3, 200, 'USD', 'succeeded', NOW())`,
+        [organizationId, payment.id, randomUUID()]);
+      expect((await figures()).invoiceMetrics).toMatchObject({ paidThisMonth: -150, paidThisMonthByCurrency: [{ currency: 'USD', amount: -150 }] });
+    });
+
+    it('open to a new workspace, and to nobody who may not open its invoices and payments', async () => {
+      const capabilities = process.env.ITEMIZE_DEFAULT_CAPABILITIES;
+      try {
+        const id = await organization({}, { launch_legacy: false }, 'viewer');
+        process.env.ITEMIZE_DEFAULT_CAPABILITIES = 'private,settings,export,crm,estimates,invoices,manualPayments';
+        expect((await figures(id)).invoiceMetrics).toEqual({ countThisMonth: 0, paidThisMonth: 0, paidThisMonthByCurrency: [] });
+        expect((await ask('query { conversionRates { asOf } }', {}, id)).errors).toBeDefined();
+        for (const without of ['private,crm,estimates,manualPayments', 'private,crm,estimates,invoices']) {
+          process.env.ITEMIZE_DEFAULT_CAPABILITIES = without;
+          const refused = await ask('query { dashboardAnalytics { invoiceMetrics { paidThisMonth } } }', {}, id);
+          expect(refused.errors).toBeDefined();
+          expect(refused.data?.dashboardAnalytics ?? null).toBeNull();
+        }
+      } finally {
+        if (capabilities === undefined) delete process.env.ITEMIZE_DEFAULT_CAPABILITIES;
+        else process.env.ITEMIZE_DEFAULT_CAPABILITIES = capabilities;
+      }
+    });
+  });
+
   it('puts one customer together, keeps late and new apart, and never mixes strangers or currencies', async () => {
     const dana = await contact('Dana', 'Reyes', '(520) 555-0152');
     await invoice(-30, work('100'), { contactId: dana, customerName: 'Dana Reyes' });
@@ -277,6 +348,11 @@ describe('The first screen', () => {
     expect(seen.waiting.total).toBe(sent.pageInfo.total);
     expect(draft.nodes.map((row: { id: number }) => row.id).sort()).toEqual([...drafts].sort());
     expect(accepted.nodes.filter((row: { convertedInvoiceId: number | null }) => !row.convertedInvoiceId).map((row: { id: number }) => row.id)).toEqual([approved]);
+    // The sum is of all of them, not of the rows asked for. Another currency is another sum.
+    await pool.query(`UPDATE estimates SET currency = 'EUR' WHERE organization_id = $1 AND customer_name IN ('Valid today', 'Ran out yesterday')`, [organizationId]);
+    await estimate('Waits too', 'sent', 20);
+    expect((await estimateDesk(1)).waitingSums).toEqual([{ currency: 'USD', amount: '200.00' }, { currency: 'EUR', amount: '100.00' }]);
+    await pool.query(`DELETE FROM estimates WHERE organization_id = $1 AND customer_name = 'Waits too'`, [organizationId]);
     expect(await estimateDesk(1)).toMatchObject({ drafts: { total: 2, rows: [{ name: 'Draft of last month' }] }, waiting: { total: 2, rows: [{ name: 'Waits longest' }] } });
   });
 
@@ -316,7 +392,7 @@ describe('The first screen', () => {
   describe('who may see it', () => {
     it('is empty for a new account, and says that there is nothing at all', async () => {
       expect(await desk()).toMatchObject({ hasInvoices: false, totals: [], debtors: [], returnedEmails: [], drafts: { total: 0, rows: [] } });
-      expect(await estimateDesk()).toEqual({ hasEstimates: false, approved: { total: 0, rows: [] }, drafts: { total: 0, rows: [] }, waiting: { total: 0, rows: [] } });
+      expect(await estimateDesk()).toEqual({ hasEstimates: false, approved: { total: 0, rows: [] }, drafts: { total: 0, rows: [] }, waiting: { total: 0, rows: [] }, waitingSums: [] });
       const { id } = await invoice(-1, work('10'));
       await pay(id, '10');
       expect(await desk()).toMatchObject({ hasInvoices: true, totals: [] });
@@ -327,7 +403,7 @@ describe('The first screen', () => {
         input: { customerName: 'Iris Lam', items: [{ name: 'Paint the fence', quantity: '1', unitPrice: '480.50' }] }, key: randomUUID() });
       expect(createEstimate.status).toBe('draft');
       expect(await desk()).toMatchObject({ hasInvoices: false, totals: [], drafts: { total: 0 } });
-      expect(await estimateDesk()).toEqual({ hasEstimates: true, approved: { total: 0, rows: [] }, waiting: { total: 0, rows: [] },
+      expect(await estimateDesk()).toEqual({ hasEstimates: true, approved: { total: 0, rows: [] }, waiting: { total: 0, rows: [] }, waitingSums: [],
         drafts: { total: 1, rows: [{ id: createEstimate.id, name: 'Iris Lam', amount: '480.50' }] } });
     });
 

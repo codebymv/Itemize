@@ -117,10 +117,13 @@ export class GetStartedService {
           href: firstArtifactHref,
         };
       }
+      // A customer can be typed straight onto an estimate or invoice, without a contact.
+      const completedAt = completed.get(step.id)
+        ?? (step.id === 'first_contact' ? live.first_artifact_at : null);
       return {
         id: step.id,
-        completed: completed.has(step.id),
-        completedAt: completed.get(step.id) ?? null,
+        completed: completedAt != null,
+        completedAt,
         href: step.href,
       };
     });

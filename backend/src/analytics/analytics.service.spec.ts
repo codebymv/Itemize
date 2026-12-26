@@ -10,6 +10,7 @@ import {
 
 const snapshot = (extra: Partial<DashboardSnapshotRows> = {}): DashboardSnapshotRows => ({
   asOf: new Date('2026-07-20T18:00:00.000Z'),
+  timeZone: 'America/Phoenix',
   contacts: {
     total: '2', active: '1',
     new_this_month: '1', new_this_week: '1',
@@ -42,7 +43,7 @@ const snapshot = (extra: Partial<DashboardSnapshotRows> = {}): DashboardSnapshot
     created_at: new Date('2026-07-20T17:00:00.000Z'), contact_id: 3,
   }],
   invoiceMetrics: {
-    pending: '1', overdue: '0', paid_this_month: '0', invoice_count_this_month: '1',
+    pending: '1', overdue: '0', invoice_count_this_month: '1',
   },
   invoicesPaid: [{ currency: 'EUR', amount: '100.25' }],
   recentInvoices: [{ id: 12, invoice_number: null, total: '20.50', status: 'sent' }],
@@ -77,7 +78,7 @@ describe('AnalyticsService', () => {
     repository.dashboardSnapshot.mockResolvedValue(snapshot());
     await expect(service.dashboard(4)).resolves.toMatchObject({
       asOf: new Date('2026-07-20T18:00:00.000Z'),
-      reportingTimezone: 'UTC',
+      reportingTimezone: 'America/Phoenix',
       contacts: {
         total: 2,
         active: 1,

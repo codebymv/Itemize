@@ -132,7 +132,8 @@ describe('Analytics GraphQL PostgreSQL contract', () => {
       `INSERT INTO bookings (
          organization_id, calendar_id, title, start_time, end_time, timezone, status
        ) VALUES
-         ($1, $2, 'Upcoming', NOW() + INTERVAL '2 hours', NOW() + INTERVAL '3 hours', 'UTC', 'confirmed'),
+         -- Still today, also when the tests run late in the evening.
+         ($1, $2, 'Upcoming', LEAST(NOW() + INTERVAL '2 hours', (DATE_TRUNC('day', NOW() AT TIME ZONE 'UTC') + INTERVAL '1 day - 1 second') AT TIME ZONE 'UTC'), NOW() + INTERVAL '3 hours', 'UTC', 'confirmed'),
          ($1, $2, 'Cancelled future', NOW() + INTERVAL '2 hours', NOW() + INTERVAL '3 hours', 'UTC', 'cancelled')`,
       [organizationId, Number(calendar.rows[0].id)],
     );

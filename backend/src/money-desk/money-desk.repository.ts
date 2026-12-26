@@ -21,7 +21,7 @@ export type MoneyDeskRow = {
   drafts: DocumentRows;
   hasInvoices: boolean;
 };
-export type EstimateDeskRow = { approved: DocumentRows; drafts: DocumentRows; waiting: DocumentRows; hasEstimates: boolean };
+export type EstimateDeskRow = { approved: DocumentRows; drafts: DocumentRows; waiting: DocumentRows; waitingSums: { currency: string; amount: string }[]; hasEstimates: boolean };
 
 /** The name the document lists show: the one on the document, then the contact's. */
 const customerName = (document: string): string => `COALESCE(NULLIF(TRIM(${document}.customer_name), ''),
@@ -116,6 +116,8 @@ export class MoneyDeskRepository {
          WHERE status IN ('draft', 'sent', 'accepted')
        )
        SELECT ${part('accepted')} AS approved, ${part('draft')} AS drafts, ${part('sent')} AS waiting,
+         ${list(`SELECT jsonb_agg(jsonb_build_object('currency', currency, 'amount', amount::text) ORDER BY estimates DESC, currency)
+           FROM (SELECT currency, SUM(total) AS amount, COUNT(*) AS estimates FROM estimate WHERE status = 'sent' GROUP BY currency) sums`)} AS "waitingSums",
          EXISTS (SELECT 1 FROM estimates WHERE organization_id = $1) AS "hasEstimates"`,
       [organizationId, documents],
     );

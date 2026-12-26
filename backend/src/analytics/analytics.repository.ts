@@ -1,7 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Pool, PoolClient, QueryResult } from 'pg';
 import { deadlineDay, shownInvoiceStatus } from '../common/business-day.sql';
-import { givenBack } from '../common/invoice-balance';
 import { PG_POOL } from '../database/database.module';
 
 type Row = Record<string, unknown>;
@@ -9,8 +8,13 @@ type Row = Record<string, unknown>;
 /** Late here is late in the invoice list: the organization is $1, the moment asked about $2. */
 const invoiceStatus = shownInvoiceStatus('invoice', deadlineDay('$1', '$2::timestamptz'));
 
+/** "This month", "this week" and "today" on the dashboard are the workspace's own, in $3. The week starts on Monday. */
+const sameAsNow = (unit: 'month' | 'week' | 'day', moment: string) =>
+  `DATE_TRUNC('${unit}', ${moment} AT TIME ZONE $3::text) = DATE_TRUNC('${unit}', $2::timestamptz AT TIME ZONE $3::text)`;
+
 export interface DashboardSnapshotRows {
   asOf: Date;
+  timeZone: string;
   contacts: Row;
   recentContacts: Row[];
   contactGrowth: Row[];
@@ -69,19 +73,22 @@ export class AnalyticsRepository {
     const client = await this.pool.connect();
     try {
       await client.query('BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY');
-      const captured = await client.query<{ as_of: Date }>(
-        'SELECT CURRENT_TIMESTAMP AS as_of',
+      const captured = await client.query<{ as_of: Date; time_zone: string }>(
+        `SELECT CURRENT_TIMESTAMP AS as_of, COALESCE(organization_time_zone($1), 'UTC') AS time_zone`,
+        [organizationId],
       );
       const asOf = captured.rows[0]?.as_of;
       if (!(asOf instanceof Date)) throw new Error('Database did not return an analytics snapshot timestamp');
+      const timeZone = captured.rows[0].time_zone;
       const parameters = [organizationId, asOf];
+      const calendar = [...parameters, timeZone];
 
       const contacts = await this.one(client, `
         SELECT COUNT(*) AS total,
           COUNT(*) FILTER (WHERE status = 'active') AS active,
-          COUNT(*) FILTER (WHERE created_at >= $2::timestamptz - INTERVAL '30 days') AS new_this_month,
-          COUNT(*) FILTER (WHERE created_at >= $2::timestamptz - INTERVAL '7 days') AS new_this_week
-        FROM contacts WHERE organization_id = $1`, parameters);
+          COUNT(*) FILTER (WHERE ${sameAsNow('month', 'created_at')}) AS new_this_month,
+          COUNT(*) FILTER (WHERE ${sameAsNow('week', 'created_at')}) AS new_this_week
+        FROM contacts WHERE organization_id = $1`, calendar);
       const recentContacts = await this.many(client, `
         SELECT id, first_name, last_name, email
         FROM contacts
@@ -124,8 +131,8 @@ export class AnalyticsRepository {
             AND start_time <= $2::timestamptz + INTERVAL '7 days') AS upcoming_this_week,
           COUNT(*) FILTER (WHERE status IN ('pending', 'confirmed')
             AND start_time >= $2::timestamptz
-            AND start_time <= $2::timestamptz + INTERVAL '1 day') AS upcoming_today
-        FROM bookings WHERE organization_id = $1`, parameters);
+            AND ${sameAsNow('day', 'start_time')}) AS upcoming_today
+        FROM bookings WHERE organization_id = $1`, calendar);
       const tasks = await this.one(client, `
         SELECT COUNT(*) AS total,
           COUNT(*) FILTER (WHERE status = 'pending') AS pending,
@@ -144,37 +151,36 @@ export class AnalyticsRepository {
       const invoiceMetrics = await this.one(client, `
         SELECT COUNT(*) FILTER (WHERE ${invoiceStatus} IN ('sent', 'viewed', 'partial')) AS pending,
           COUNT(*) FILTER (WHERE ${invoiceStatus} = 'overdue') AS overdue,
-          COALESCE(SUM(total - ${givenBack('invoice')}) FILTER (WHERE paid_at IS NOT NULL
-            AND DATE_TRUNC('month', paid_at AT TIME ZONE 'UTC') =
-                DATE_TRUNC('month', $2::timestamptz AT TIME ZONE 'UTC')), 0) AS paid_this_month,
-          COUNT(*) FILTER (WHERE DATE_TRUNC('month', created_at AT TIME ZONE 'UTC') =
-            DATE_TRUNC('month', $2::timestamptz AT TIME ZONE 'UTC')) AS invoice_count_this_month
-        FROM invoices invoice WHERE organization_id = $1`, parameters);
+          COUNT(*) FILTER (WHERE ${sameAsNow('month', 'created_at')}) AS invoice_count_this_month
+        FROM invoices invoice WHERE organization_id = $1`, calendar);
+      // Counted like the revenue flow beside it: the money that came in, part payments too, less what went back.
       const invoicesPaid = await this.many(client, `
-        SELECT COALESCE(NULLIF(UPPER(TRIM(currency)), ''), 'USD') AS currency,
-          SUM(total - ${givenBack('invoice')}) AS amount
-        FROM invoices invoice
-        WHERE organization_id = $1 AND paid_at IS NOT NULL
-          AND DATE_TRUNC('month', paid_at AT TIME ZONE 'UTC') =
-              DATE_TRUNC('month', $2::timestamptz AT TIME ZONE 'UTC')
-        GROUP BY 1 ORDER BY 2 DESC, 1`, parameters);
+        SELECT COALESCE(NULLIF(UPPER(TRIM(currency)), ''), 'USD') AS currency, SUM(amount) AS amount
+        FROM (
+          SELECT currency, amount, paid_at AS moment FROM payments
+          WHERE organization_id = $1 AND status IN ('succeeded', 'refunded')
+          UNION ALL
+          SELECT currency, -amount, completed_at FROM payment_refunds
+          WHERE organization_id = $1 AND status = 'succeeded'
+        ) money
+        WHERE ${sameAsNow('month', 'moment')} AND moment <= $2::timestamptz
+        GROUP BY 1 ORDER BY 2 DESC, 1`, calendar);
       const recentInvoices = await this.many(client, `
         SELECT id, invoice_number, total, ${invoiceStatus} AS status
         FROM invoices invoice WHERE organization_id = $1
         ORDER BY created_at DESC, id DESC LIMIT 5`, parameters);
       const signatureMetrics = await this.one(client, `
         SELECT COUNT(*) FILTER (WHERE status IN ('sent', 'in_progress')) AS awaiting_signatures,
-          COUNT(*) FILTER (WHERE status = 'completed' AND
-            DATE_TRUNC('week', completed_at AT TIME ZONE 'UTC') =
-            DATE_TRUNC('week', $2::timestamptz AT TIME ZONE 'UTC')) AS signed_this_week,
+          COUNT(*) FILTER (WHERE status = 'completed' AND ${sameAsNow('week', 'completed_at')}) AS signed_this_week,
           COUNT(*) AS total_signatures
-        FROM signature_documents WHERE organization_id = $1`, parameters);
+        FROM signature_documents WHERE organization_id = $1`, calendar);
       const recentSignatures = await this.many(client, `
         SELECT id, title, status, created_at
         FROM signature_documents WHERE organization_id = $1
         ORDER BY created_at DESC, id DESC LIMIT 5`, [organizationId]);
       const workspaceMetrics = await this.one(client, `
-        SELECT 0 AS active_items,
+        SELECT (SELECT COUNT(*) FROM lists WHERE organization_id = $1 AND archived_at IS NULL)
+            + (SELECT COUNT(*) FROM notes WHERE organization_id = $1 AND archived_at IS NULL) AS active_items,
           (SELECT COUNT(*) FROM lists WHERE organization_id = $1) AS lists_count,
           (SELECT COUNT(*) FROM notes WHERE organization_id = $1) AS notes_count`, [organizationId]);
       const recentWorkspace = await this.many(client, `
@@ -186,7 +192,7 @@ export class AnalyticsRepository {
 
       await client.query('COMMIT');
       return {
-        asOf, contacts, recentContacts, contactGrowth, deals, dealsByStage, bookings, tasks,
+        asOf, timeZone, contacts, recentContacts, contactGrowth, deals, dealsByStage, bookings, tasks,
         pipelines, recentActivity, invoiceMetrics, invoicesPaid, recentInvoices,
         signatureMetrics, recentSignatures, workspaceMetrics, recentWorkspace,
       };

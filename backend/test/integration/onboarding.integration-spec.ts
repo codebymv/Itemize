@@ -180,6 +180,19 @@ describe('Onboarding GraphQL PostgreSQL contract', () => {
       ],
     });
 
+    // Sent before sends were recorded as events, and its customer never became a contact.
+    await pool.query(`UPDATE estimates SET status = 'sent', sent_at = NOW() WHERE id = $1`, [estimateId]);
+    await pool.query(`DELETE FROM get_started_milestones WHERE organization_id = $1`, [organizationId]);
+    const sentEarlier = await query(
+      memberToken,
+      `{ getStartedProgress { completedCount steps { ${fields} } } }`,
+    ).expect(200);
+    expect(sentEarlier.body.data.getStartedProgress).toMatchObject({
+      completedCount: 3,
+      steps: [{ id: 'first_contact', completed: true }, { completed: true }, { id: 'first_send', completed: true }],
+    });
+    await pool.query(`UPDATE estimates SET status = 'draft', sent_at = NULL WHERE id = $1`, [estimateId]);
+
     await pool.query(
       `INSERT INTO activation_events (
          organization_id, user_id, event_name, artifact_type, artifact_id,

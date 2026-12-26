@@ -46,7 +46,7 @@ backfill, not a drive-by.
 | Name | Kind | Write hook | Live backfill | UI |
 | --- | --- | --- | --- | --- |
 | `workspace_ready` | live only | none (org exists at signup) | org row present | shown, always complete |
-| `first_contact` | event + live | `ContactsService.create`; also `ContactTransfersRepository` import | `COUNT(contacts) WHERE organization_id` > 0 | shown |
+| `first_contact` | event + live | `ContactsService.create`; also `ContactTransfersRepository` import | `COUNT(contacts) WHERE organization_id` > 0, or a first estimate or invoice, because its customer is typed onto it | shown |
 | `first_list` | event + live | `WorkspaceContentService.createList` after org stamp | lists for this org (see list gap) | shown |
 | `first_invoice` | event + live | `InvoicesService.create` (draft counts) | `COUNT(invoices) WHERE organization_id` > 0 | folded |
 | `first_deal` | event + live | `DealsService.create` | `COUNT(deals) WHERE organization_id` > 0 | folded |

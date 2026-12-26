@@ -90,10 +90,15 @@ export class GetStartedRepository {
          ) AS "workspaceItems",
          artifact.created_at AS first_artifact_at,
          artifact.artifact_type AS first_artifact_type,
-         (SELECT MIN(event.occurred_at)
-            FROM activation_events event
-           WHERE event.organization_id = $1
-             AND event.event_name = 'artifact_sent') AS artifact_sent_at
+         LEAST(
+           (SELECT MIN(event.occurred_at)
+              FROM activation_events event
+             WHERE event.organization_id = $1
+               AND event.event_name = 'artifact_sent'),
+           -- Sent before sends were recorded as events.
+           (SELECT MIN(sent_at) FROM invoices WHERE organization_id = $1 AND status <> 'draft'),
+           (SELECT MIN(sent_at)::timestamptz FROM estimates WHERE organization_id = $1 AND status <> 'draft')
+         ) AS artifact_sent_at
        FROM organizations organization
        LEFT JOIN LATERAL (
          SELECT candidate.artifact_type, candidate.created_at

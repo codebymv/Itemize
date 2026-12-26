@@ -140,6 +140,15 @@ export class MoneyDesk {
 }
 
 @ObjectType()
+export class MoneyDeskSum {
+  @Field()
+  currency: string;
+
+  @Field()
+  amount: string;
+}
+
+@ObjectType()
 export class EstimateDesk {
   /** Approved, and no invoice made from it yet. */
   @Field(() => MoneyDeskDocuments)
@@ -152,6 +161,10 @@ export class EstimateDesk {
   /** Out with a customer who can still say yes. */
   @Field(() => MoneyDeskDocuments)
   waiting: MoneyDeskDocuments;
+
+  /** What all of the waiting ones come to, also the ones past the rows asked for. */
+  @Field(() => [MoneyDeskSum])
+  waitingSums: MoneyDeskSum[];
 
   @Field()
   hasEstimates: boolean;

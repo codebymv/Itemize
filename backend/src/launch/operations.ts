@@ -103,7 +103,9 @@ export const graphqlRules: Record<string, Classified> = {
   ClientTasks: { default: need('crm') },
   Deals: { default: need('pipeline') },
   Pipelines: { default: need('pipeline') },
-  Analytics: { default: need('analytics') },
+  // The dashboard everyone opens on reads this one: figures of the workspace's own rows. Money is among them,
+  // so it asks for the invoices and the payments too. The reports stay `analytics`.
+  Analytics: { default: need('analytics'), operations: { dashboardAnalytics: need('crm', 'invoices', 'manualPayments') } },
 
   // Estimates, invoices and payments.
   Estimates: { default: need('estimates'), operations: { sendEstimate: need('estimates', 'estimateDelivery') } },
