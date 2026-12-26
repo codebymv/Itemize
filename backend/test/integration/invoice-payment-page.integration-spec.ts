@@ -502,7 +502,7 @@ describe('The page an invoice is paid from', () => {
     finish(session.id);
     await refund(session.id, 100);
     expect((await notify(session.id)).handled).toBe(true);
-    expect(await balance(credited.id)).toEqual({ status: 'partial', amount_paid: '452.00', amount_due: '100.00' });
+    expect(await balance(credited.id)).toEqual({ status: 'paid', amount_paid: '452.00', amount_due: '0.00' });
   });
 
   it('opens the hold again when Stripe says the refund failed after all, but not one a person closed', async () => {
@@ -532,15 +532,41 @@ describe('The page an invoice is paid from', () => {
     await refund(session.id, 100, { status: 'pending' });
     expect((await open(token)).body.data).toMatchObject({ state: 'paid', refund: null });
     await refund(session.id, 100);
-    expect(await balance(id)).toEqual({ status: 'partial', amount_paid: '452.00', amount_due: '100.00' });
+    expect(await balance(id)).toEqual({ status: 'paid', amount_paid: '452.00', amount_due: '0.00' });
     expect((await open(token)).body.data).toMatchObject({
-      state: 'part_refunded', refund: { paid: '552.00', refunded: '100.00', at: expect.any(String) },
+      state: 'paid', refund: { paid: '552.00', refunded: '100.00', at: expect.any(String) },
     });
-    expect(await pressed(token, '100.00')).toMatchObject({ outcome: 'changed', page: { state: 'part_refunded' } });
+    expect(await pressed(token, '100.00')).toMatchObject({ outcome: 'changed', page: { state: 'paid' } });
     expect(await checkout.start(organizationId, id, { amount: '100.00', currency: 'USD' }, 'x')).toEqual({ kind: 'changed' });
     expect(stripe.of(id)).toHaveLength(1);
     await refund(session.id, 452, { id: `re_rest${id}` });
     expect((await open(token)).body.data.state).toBe('refunded');
+  });
+
+  it('takes the part that was never paid after money went back: 1,000, 500 paid, 100 back, 500 by card', async () => {
+    const { id, token } = await invoice('500.00');
+    await pressed(token, '500.00');
+    const [first] = stripe.of(id);
+    finish(first.id);
+    await pool.query('UPDATE invoices SET subtotal = 1000, total = 1000 WHERE id = $1', [id]);
+    await notify(first.id);
+    await refund(first.id, 100);
+    expect((await open(token)).body.data).toMatchObject({
+      state: 'due', invoice: { total: '1000.00', amountPaid: '400.00', amountDue: '500.00' },
+      refund: { paid: '500.00', refunded: '100.00' },
+    });
+    // Not the money that went back, only what was never paid.
+    expect((await pressed(token, '600.00')).outcome).toBe('changed');
+    expect((await pressed(token, '500.00')).outcome).toBe('checkout');
+    const second = stripe.of(id)[1];
+    expect(second).toMatchObject({ amount: '500.00', status: 'open' });
+    // Another refund meanwhile doesn't close the page the customer is on: the sum is the same.
+    await refund(first.id, 50, { id: `re_more${id}` });
+    expect(await checkout.closeDue(10, id)).toEqual({ closed: 0 });
+    finish(second.id);
+    expect((await notify(second.id)).handled).toBe(true);
+    expect(await balance(id)).toEqual({ status: 'paid', amount_paid: '850.00', amount_due: '0.00' });
+    expect((await open(token)).body.data).toMatchObject({ state: 'paid', refund: { paid: '1000.00', refunded: '150.00' } });
   });
 
   it('makes no second card page while the first can\'t be checked', async () => {

@@ -1,4 +1,5 @@
 import { businessToday, deadlineDay, shownInvoiceStatus } from '../common/business-day.sql';
+import { givenBack } from '../common/invoice-balance';
 import type { DocumentStatusSummary } from '../common/document-summary';
 import { invoiceEmailReturnSql, type InvoiceEmailReturnRow } from './invoice-email-return';
 import { eligibleOrganization } from '../launch/policy';
@@ -30,6 +31,8 @@ export type InvoiceRow = {
   discount_value: string;
   total: string;
   amount_paid: string;
+  /** Of what was paid, the part that went back to the customer. It is not in amount_paid. */
+  amount_refunded: string;
   amount_due: string;
   currency: string;
   status: string;
@@ -221,6 +224,7 @@ const selection = `
   i.customer_name, i.customer_email, i.customer_phone, i.customer_address,
   i.issue_date::text, i.due_date::text, i.subtotal, i.tax_rate, i.tax_amount,
   i.discount_amount, i.discount_type, i.discount_value, i.total, i.amount_paid,
+  ${givenBack('i')} AS amount_refunded,
   i.amount_due, i.currency, i.status, i.payment_terms, i.payment_instructions,
   i.notes, i.terms_and_conditions, i.stripe_invoice_id,
   i.stripe_payment_intent_id, i.stripe_hosted_invoice_url, i.stripe_pdf_url,
@@ -264,10 +268,13 @@ export class InvoicesRepository {
        FROM (
          SELECT CASE
                   WHEN status IN ('draft', 'paid') THEN status::text
+                  WHEN amount_due <= 0 THEN NULL
                   WHEN status = 'overdue' OR due_date < ${deadlineDay('$1')} THEN 'overdue'
                   WHEN due_date <= ${deadlineDay('$1')} + 30 THEN 'dueWithin30'
                 END AS status,
-                currency, CASE WHEN status IN ('draft', 'paid') THEN total ELSE amount_due END AS amount
+                currency,
+                CASE status WHEN 'draft' THEN total
+                  WHEN 'paid' THEN total - ${givenBack('invoices')} ELSE amount_due END AS amount
          FROM invoices
          WHERE organization_id = $1 AND status IN ('draft', 'paid', 'sent', 'viewed', 'partial', 'overdue')
        ) documents
@@ -506,13 +513,14 @@ export class InvoicesRepository {
         discount_type: string | null;
         discount_value: string;
         amount_paid: string;
+        given_back: string;
         currency: string;
         issue_date: string;
         due_date: string;
         late: boolean;
       }>(
         `SELECT status, tax_rate, discount_type, discount_value, amount_paid,
-                currency, issue_date::text, due_date::text,
+                ${givenBack('invoices')}::text AS given_back, currency, issue_date::text, due_date::text,
                 due_date < ${deadlineDay('$2')} AND amount_due > 0 AS late
          FROM invoices
          WHERE id = $1 AND organization_id = $2
@@ -533,7 +541,7 @@ export class InvoicesRepository {
       if (
         values.currency !== undefined &&
         values.currency !== locked.rows[0].currency &&
-        Number(locked.rows[0].amount_paid) > 0
+        Number(locked.rows[0].amount_paid) + Number(locked.rows[0].given_back) > 0
       ) {
         return { kind: 'currency-locked' };
       }
@@ -569,7 +577,7 @@ export class InvoicesRepository {
         parameters.push(values.dueDate);
         assignments.push(`status = CASE
           WHEN $${parameters.length}::date < ${deadlineDay('$2')} THEN status
-          WHEN amount_paid > 0 THEN 'partial'
+          WHEN amount_paid + ${givenBack('invoices')} > 0 THEN 'partial'
           WHEN viewed_at IS NOT NULL THEN 'viewed'
           ELSE 'sent' END`);
       }
@@ -588,7 +596,9 @@ export class InvoicesRepository {
         set('total', totals.total);
         set(
           'amount_due',
-          await this.amountDue(client, totals.total, locked.rows[0].amount_paid),
+          await this.amountDue(
+            client, totals.total, locked.rows[0].amount_paid, locked.rows[0].given_back,
+          ),
         );
         await this.replaceItems(client, organizationId, invoiceId, values.items);
       }
@@ -947,10 +957,11 @@ export class InvoicesRepository {
     client: PoolClient,
     total: string,
     amountPaid: string,
+    givenBackAmount: string,
   ): Promise<string> {
     const result = await client.query<{ amount_due: string }>(
-      `SELECT GREATEST($1::numeric - $2::numeric, 0)::text AS amount_due`,
-      [total, amountPaid],
+      `SELECT GREATEST($1::numeric - $2::numeric - $3::numeric, 0)::text AS amount_due`,
+      [total, amountPaid, givenBackAmount],
     );
     return result.rows[0].amount_due;
   }

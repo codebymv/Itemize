@@ -13,8 +13,10 @@ export const businessToday = (organization: string): string =>
 
 /**
  * The status an invoice is shown with. The nightly job writes 'overdue' down, and an
- * invoice that has run late since then counts as overdue already.
+ * invoice that has run late since then counts as overdue already. One that asks for nothing
+ * can't be late.
  */
 export const shownInvoiceStatus = (alias: string, day: string): string =>
   `CASE WHEN ${alias}.status IN ('sent', 'viewed', 'partial') AND ${alias}.due_date < ${day}
+       AND ${alias}.amount_due > 0
      THEN 'overdue' ELSE ${alias}.status END`;

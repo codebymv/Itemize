@@ -584,6 +584,7 @@ export class InvoicesService {
       discountValue: row.discount_value,
       total: row.total,
       amountPaid: row.amount_paid,
+      amountRefunded: row.amount_refunded,
       amountDue: row.amount_due,
       currency: row.currency,
       status: row.status,

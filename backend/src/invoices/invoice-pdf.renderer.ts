@@ -412,10 +412,19 @@ export class PdfLibInvoiceRenderer implements InvoicePdfRenderer {
     drawRight(page, money(invoice.total, currency), totalsRight, y,
       bold, 14, TOKENS.foreground);
     y -= 23;
-    const amountPaid = number(invoice.amount_paid);
+    // Everything the customer paid counts, so the lines add up. What went back is said, not added again.
+    const givenBack = number(invoice.amount_refunded);
+    const amountPaid = number(invoice.amount_paid) + givenBack;
     if (amountPaid > 0) {
       page.drawText('Paid', { x: totalsLeft, y, size: 9, font: regular, color: TOKENS.muted });
       drawRight(page, money(-amountPaid, currency), totalsRight, y, regular, 9, TOKENS.muted);
+      if (givenBack > 0) {
+        y -= 13;
+        page.drawText(givenBack < amountPaid
+          ? `${money(givenBack, currency)} of it was refunded` : 'All of it was refunded', {
+          x: totalsLeft, y, size: 8, font: regular, color: TOKENS.muted,
+        });
+      }
       y -= 18;
       page.drawText('Amount Due', {
         x: totalsLeft, y, size: 10, font: semibold, color: TOKENS.foreground,

@@ -194,8 +194,7 @@ export class InvoicePaymentPageRepository {
                   WHERE settings.organization_id = invoice.organization_id AND settings.stripe_connected) AS stripe_account_id,
                 invoice.status IN (${payable}) AND invoice.amount_due > 0
                   AND invoice.amount_due = $3::numeric
-                  AND UPPER(COALESCE(invoice.currency, 'USD')) = UPPER($4)
-                  AND NOT EXISTS (SELECT 1 ${refunded('invoice')}) AS unchanged,
+                  AND UPPER(COALESCE(invoice.currency, 'USD')) = UPPER($4) AS unchanged,
                 EXISTS (SELECT 1 ${heldPayment('invoice.id', `(SELECT account.stripe_account_id
                   FROM payment_settings account WHERE account.organization_id = invoice.organization_id)`)}) AS held
          FROM invoices invoice

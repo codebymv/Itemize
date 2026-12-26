@@ -158,8 +158,13 @@ export class Invoice {
   @Field()
   total: string;
 
+  /** What the business has of this invoice now, without what it gave back. */
   @Field()
   amountPaid: string;
+
+  /** Given back to the customer. It is not in amountPaid, and it is not in amountDue either. */
+  @Field()
+  amountRefunded: string;
 
   @Field()
   amountDue: string;

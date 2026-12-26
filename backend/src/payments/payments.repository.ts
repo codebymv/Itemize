@@ -1,3 +1,4 @@
+import { creditInvoice, InvoiceBalance, isLaterRefundStatus, settleRefunds } from '../common/invoice-balance';
 import { eligibleOrganization } from '../launch/policy';
 import { Inject, Injectable } from '@nestjs/common';
 import { Pool, PoolClient } from 'pg';
@@ -41,12 +42,6 @@ export type RecordPaymentValues = {
   notes: string | null;
 };
 
-export type InvoiceBalanceRow = {
-  amount_paid: string;
-  amount_due: string;
-  status: string;
-};
-
 type LockedInvoiceRow = {
   id: number;
   contact_id: number | null;
@@ -60,7 +55,7 @@ export type RecordPaymentOutcome =
   | {
       kind: 'recorded';
       payment: PaymentRow;
-      invoice: InvoiceBalanceRow | null;
+      invoice: InvoiceBalance | null;
       replayed: boolean;
     }
   | { kind: 'invoice-not-found' }
@@ -85,7 +80,7 @@ export type RefundPreparation =
 
 export type RefundCompletion = {
   payment: PaymentRow;
-  invoice: InvoiceBalanceRow | null;
+  invoice: InvoiceBalance | null;
   refundStatus: string;
 };
 
@@ -697,9 +692,9 @@ export class PaymentsRepository {
           replay.result_payment_id,
         );
         if (!payment) return { kind: 'result-unavailable' };
-        let invoiceBalance: InvoiceBalanceRow | null = null;
+        let invoiceBalance: InvoiceBalance | null = null;
         if (payment.invoice_id !== null && payment.status === PaymentStatus.SUCCEEDED) {
-          const currentInvoice = await client.query<InvoiceBalanceRow>(
+          const currentInvoice = await client.query<InvoiceBalance>(
             `SELECT amount_paid,amount_due,status
              FROM invoices
              WHERE id=$1 AND organization_id=$2`,
@@ -761,31 +756,11 @@ export class PaymentsRepository {
         ],
       );
 
-      let invoiceBalance: InvoiceBalanceRow | null = null;
+      let invoiceBalance: InvoiceBalance | null = null;
       if (invoice && values.status === PaymentStatus.SUCCEEDED) {
-        const updated = await client.query<InvoiceBalanceRow>(
-          `UPDATE invoices
-           SET amount_paid = COALESCE(amount_paid, 0) + $1::numeric,
-               amount_due = GREATEST(
-                 0,
-                 total - (COALESCE(amount_paid, 0) + $1::numeric)
-               ),
-               status = CASE
-                 WHEN total - (COALESCE(amount_paid, 0) + $1::numeric) <= 0
-                 THEN 'paid'
-                 ELSE 'partial'
-               END,
-               paid_at = CASE
-                 WHEN total - (COALESCE(amount_paid, 0) + $1::numeric) <= 0
-                 THEN COALESCE(paid_at, CURRENT_TIMESTAMP)
-                 ELSE paid_at
-               END,
-               updated_at = CURRENT_TIMESTAMP
-           WHERE id = $2 AND organization_id = $3
-           RETURNING amount_paid, amount_due, status`,
-          [values.amount, invoice.id, organizationId],
-        );
-        invoiceBalance = updated.rows[0];
+        const credited = await creditInvoice(client, organizationId, invoice.id, values.amount);
+        if (!credited) throw new Error('Invoice disappeared inside transaction');
+        invoiceBalance = credited;
         if (invoiceBalance.status === 'paid' && invoice.status !== 'paid') {
           await client.query(
             `INSERT INTO workflow_triggers (
@@ -939,23 +914,46 @@ export class PaymentsRepository {
     },
   ): Promise<RefundCompletion> {
     return this.transaction(async (client) => {
-      const updated = await client.query<{ payment_id: number; amount: string }>(
-        `UPDATE payment_refunds
-         SET stripe_refund_id=$3,status=$4::varchar,provider_failure_code=$5,
-              provider_failure_message=$6,
-              completed_at=CASE WHEN $4::varchar='succeeded' THEN CURRENT_TIMESTAMP ELSE completed_at END,
-             updated_at=CURRENT_TIMESTAMP
-         WHERE id=$1 AND organization_id=$2
-         RETURNING payment_id,amount`,
-        [refundId, organizationId, provider.refundId, provider.status,
-          provider.failureCode, provider.failureMessage],
+      await client.query(
+        `SELECT 1 FROM payments
+         WHERE id=(SELECT payment_id FROM payment_refunds WHERE id=$1 AND organization_id=$2)
+         FOR UPDATE`,
+        [refundId, organizationId],
       );
-      const paymentId = Number(updated.rows[0]?.payment_id);
-      if (!paymentId) throw new Error('Refund request disappeared before completion');
-      const invoice = await this.recalculateRefundBalances(client, organizationId, paymentId);
+      const { rows: [request] } = await client.query<{ payment_id: number; amount: string; status: string }>(
+        'SELECT payment_id,amount,status FROM payment_refunds WHERE id=$1 AND organization_id=$2',
+        [refundId, organizationId],
+      );
+      if (!request) throw new Error('Refund request disappeared before completion');
+      const paymentId = Number(request.payment_id);
+      // Stripe's own message can be here before its answer. It then made a record of its own.
+      const told = await client.query<{
+        status: string; completed_at: Date | null; provider_failure_code: string | null;
+      }>(
+        `DELETE FROM payment_refunds
+         WHERE stripe_refund_id=$1 AND payment_id=$2 AND id<>$3
+         RETURNING status,completed_at,provider_failure_code`,
+        [provider.refundId, paymentId, refundId],
+      );
+      const known = told.rows[0]?.status ?? request.status;
+      const status = isLaterRefundStatus(provider.status, known) ? provider.status : known;
+      await client.query(
+        `UPDATE payment_refunds
+         SET stripe_refund_id=$2,status=$3::varchar,
+             provider_failure_code=COALESCE($4,provider_failure_code),
+             provider_failure_message=COALESCE($5,provider_failure_message),
+             completed_at=CASE WHEN $3::varchar='succeeded'
+               THEN COALESCE(completed_at,$6::timestamptz,CURRENT_TIMESTAMP) ELSE completed_at END,
+             updated_at=CURRENT_TIMESTAMP
+         WHERE id=$1`,
+        [refundId, provider.refundId, status,
+          provider.failureCode ?? told.rows[0]?.provider_failure_code ?? null, provider.failureMessage,
+          told.rows[0]?.completed_at ?? null],
+      );
+      const invoice = await settleRefunds(client, organizationId, paymentId);
       const payment = await this.findByIdWith(client, organizationId, paymentId);
       if (!payment) throw new Error('Payment disappeared after refund completion');
-      if (provider.status === 'succeeded') {
+      if (status === 'succeeded') {
         const recipient = await client.query<{ user_id: number }>(
           `SELECT member.user_id
            FROM organization_members member
@@ -968,7 +966,7 @@ export class PaymentsRepository {
         if (recipient.rows[0]) {
           const formatted = new Intl.NumberFormat('en-US', {
             style: 'currency', currency: payment.currency,
-          }).format(Number(updated.rows[0].amount));
+          }).format(Number(request.amount));
           await this.notifications.createWithClient(client, {
             organizationId,
             recipientUserId: Number(recipient.rows[0].user_id),
@@ -980,7 +978,7 @@ export class PaymentsRepository {
               refundId: provider.refundId,
               paymentId,
               invoiceNumber: payment.invoice_number,
-              amount: updated.rows[0].amount,
+              amount: request.amount,
               currency: payment.currency,
             },
             category: 'billing',
@@ -991,7 +989,7 @@ export class PaymentsRepository {
           });
         }
       }
-      return { payment, invoice, refundStatus: provider.status };
+      return { payment, invoice, refundStatus: status };
     });
   }
 
@@ -1033,74 +1031,6 @@ export class PaymentsRepository {
       [paymentId, organizationId],
     );
     return result.rows[0] ?? null;
-  }
-
-  private async recalculateRefundBalances(
-    client: PoolClient,
-    organizationId: number,
-    paymentId: number,
-  ): Promise<InvoiceBalanceRow | null> {
-    const payment = await client.query<{ invoice_id: number | null }>(
-      `UPDATE payments payment
-       SET refund_amount=summary.refunded,
-           stripe_refund_id=summary.latest_refund_id,
-           refund_reason=summary.latest_reason,
-           refunded_at=CASE WHEN summary.refunded > 0 THEN summary.latest_completed_at ELSE NULL END,
-           status=CASE
-             WHEN summary.refunded >= payment.amount THEN 'refunded'
-             ELSE 'succeeded'
-           END,
-           updated_at=CURRENT_TIMESTAMP
-       FROM (
-         SELECT COALESCE(SUM(amount) FILTER (WHERE status='succeeded'),0) AS refunded,
-                (ARRAY_AGG(stripe_refund_id ORDER BY completed_at DESC NULLS LAST, id DESC)
-                  FILTER (WHERE status='succeeded'))[1] AS latest_refund_id,
-                (ARRAY_AGG(reason ORDER BY completed_at DESC NULLS LAST, id DESC)
-                  FILTER (WHERE status='succeeded'))[1] AS latest_reason,
-                MAX(completed_at) FILTER (WHERE status='succeeded') AS latest_completed_at
-         FROM payment_refunds
-         WHERE organization_id=$1 AND payment_id=$2
-       ) summary
-       WHERE payment.id=$2 AND payment.organization_id=$1
-       RETURNING payment.invoice_id`,
-      [organizationId, paymentId],
-    );
-    const invoiceId = payment.rows[0]?.invoice_id;
-    if (!invoiceId) return null;
-    const invoice = await client.query<InvoiceBalanceRow>(
-      `WITH balance AS (
-         SELECT COALESCE(SUM(GREATEST(0,p.amount-COALESCE(p.refund_amount,0)))
-                   FILTER (WHERE p.status IN ('succeeded','refunded')),0) AS net_paid
-         FROM payments p
-         WHERE p.organization_id=$1 AND p.invoice_id=$2
-       )
-       UPDATE invoices invoice
-       SET amount_paid=balance.net_paid,
-           amount_due=CASE
-             WHEN balance.net_paid <= 0 THEN 0
-             ELSE GREATEST(0,invoice.total-balance.net_paid)
-           END,
-           status=CASE
-             WHEN balance.net_paid <= 0 THEN 'refunded'
-             WHEN invoice.total-balance.net_paid <= 0 THEN 'paid'
-             ELSE 'partial'
-           END,
-           paid_at=CASE WHEN invoice.total-balance.net_paid <= 0 THEN invoice.paid_at ELSE NULL END,
-           updated_at=CURRENT_TIMESTAMP
-       FROM balance
-       WHERE invoice.id=$2 AND invoice.organization_id=$1
-       RETURNING invoice.amount_paid,invoice.amount_due,invoice.status`,
-      [organizationId, invoiceId],
-    );
-    if (invoice.rows[0]?.status === 'refunded') {
-      await client.query(
-        `UPDATE invoice_payment_link_intents
-         SET status='refunded',updated_at=CURRENT_TIMESTAMP
-         WHERE organization_id=$1 AND invoice_id=$2 AND status='paid'`,
-        [organizationId, invoiceId],
-      );
-    }
-    return invoice.rows[0] ?? null;
   }
 
   private revenueBucketUnit(

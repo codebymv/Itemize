@@ -38,6 +38,8 @@ Use **Add tax** to set a rate for the invoice. For example, 11% of $5,000 is $55
 
 Record payments you’ve already received to update the balance. Recording a manual payment does not move money. Review the paid, outstanding and overdue amounts before following up.
 
+What you give back on a card payment isn’t owed again. A paid invoice stays paid. On a part-paid invoice, only the part that was never paid is still due.
+
 ## Export your records
 
 Choose **Export CSV** on Invoices or Payments. The file holds every row that matches your search and filters, ready for a spreadsheet or your accountant.

@@ -16,11 +16,6 @@ export type PaymentPageState =
   /** A card payment arrived that doesn't fit the invoice, and people are looking at it. */
   | 'in_review'
   | 'paid'
-  /**
-   * Some of the money went back. What the invoice counts as due then includes that money,
-   * so nobody is asked for it here.
-   */
-  | 'part_refunded'
   | 'refunded'
   | 'cancelled'
   | 'nothing_due';
@@ -108,7 +103,6 @@ export class InvoicePaymentPageService {
     if (row.status === 'cancelled') return 'cancelled';
     if (cents(row.amount_due) <= 0) return 'nothing_due';
     if (row.held) return 'in_review';
-    if (row.refund) return 'part_refunded';
     return row.card_payments ? 'due' : 'due_no_card';
   }
 

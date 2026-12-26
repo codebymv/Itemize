@@ -136,6 +136,31 @@ describe('PdfLibInvoiceRenderer', () => {
     }
   });
 
+  it('says what was refunded beside what was paid, and asks only for the part that was never paid', async () => {
+    const drawn: string[] = [];
+    const drawText = PDFPage.prototype.drawText;
+    const spy = jest.spyOn(PDFPage.prototype, 'drawText').mockImplementation(function draw(this: PDFPage, value, options) {
+      drawn.push(value);
+      return drawText.call(this, value, options);
+    });
+    const sums = async (over: Record<string, unknown>) => {
+      drawn.length = 0;
+      const { invoice } = snapshot();
+      await renderer.render({ settings: {}, invoice: { ...invoice, currency: 'USD', subtotal: 1000, total: 1000, ...over } });
+      return drawn.slice(drawn.indexOf('Total'), drawn.indexOf('Amount Due') + 2);
+    };
+    try {
+      expect(await sums({ amount_paid: '400.00', amount_refunded: '100.00', amount_due: '500.00' })).toEqual(
+        ['Total', '$1,000.00', 'Paid', '-$500.00', '$100.00 of it was refunded', 'Amount Due', '$500.00']);
+      expect(await sums({ amount_paid: '0.00', amount_refunded: '1000.00', amount_due: '0.00' })).toEqual(
+        ['Total', '$1,000.00', 'Paid', '-$1,000.00', 'All of it was refunded', 'Amount Due', '$0.00']);
+      expect(await sums({ amount_paid: '400.00', amount_due: '600.00' })).toEqual(
+        ['Total', '$1,000.00', 'Paid', '-$400.00', 'Amount Due', '$600.00']);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it('takes the discount off before the tax, in the order it is worked out', async () => {
     const drawn: string[] = [];
     const drawText = PDFPage.prototype.drawText;
