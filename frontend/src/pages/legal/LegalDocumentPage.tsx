@@ -37,7 +37,7 @@ const TERMS_SECTIONS = [
 const PRIVACY_SECTIONS = [
   {
     heading: '1. Information we collect',
-    body: 'We collect account details you provide (such as name, email, and organization), workspace content you create (notes, lists, files, contacts, invoices, and similar records), usage data needed to operate the Service, and payment information processed by our payment providers. We do not store full payment card numbers on Itemize servers.',
+    body: 'We collect account details you provide (such as name, email, and organization), workspace content you create (notes, lists, files, contacts, invoices, and similar records), usage data needed to operate the Service, payment information processed by our payment providers, and the time zone your device reports when you sign up, so that due dates follow your day. We do not store full payment card numbers on Itemize servers.',
   },
   {
     heading: '2. How we use information',
