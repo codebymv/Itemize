@@ -134,7 +134,7 @@ export class InvoicesResolver {
     @Args('input') input: CreateInvoicePaymentLinkInput,
   ): Promise<InvoicePaymentLinkResult> {
     return this.paymentLinks.create(
-      this.organizationId(), this.userId(), id, input.idempotencyKey,
+      this.organizationId(), id, input.idempotencyKey,
     );
   }
 

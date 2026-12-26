@@ -26,7 +26,7 @@ describe('InvoiceEmailPreviewService', () => {
     expect(result.html).toContain('<title>Invoice INV-00001</title>');
     expect(result.html).toContain('Hello\nInvoice attached.');
     expect(result.html).toContain('https://app.example.test/cover.png');
-    expect(result.html).toContain('Pay now');
+    expect(result.html).toContain('Pay invoice');
     expect(result.html).toContain('height:4px;background:#2563eb');
     expect(result.html).not.toContain('Unsubscribe');
     expect(result.html).not.toContain('Your invoice PDF');
@@ -46,7 +46,7 @@ describe('InvoiceEmailPreviewService', () => {
     expect(result.html).toContain('&lt;/title&gt;&lt;script&gt;alert(1)&lt;/script&gt;');
     expect(result.html).not.toContain('<script>alert(1)</script>');
     expect(result.html).toContain('https://itemize.cloud/cover.png');
-    expect(result.html).not.toContain('Pay now');
+    expect(result.html).not.toContain('Pay invoice');
   });
 
   it('shows the client the business the invoice is from', async () => {

@@ -6,7 +6,7 @@ import Stripe from 'stripe';
 import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/configure-app';
 import { PG_POOL } from '../../src/database/database.module';
-import { InvoicesRepository } from '../../src/invoices/invoices.repository';
+import { InvoicePaymentPageRepository } from '../../src/invoices/invoice-payment-page.repository';
 import { PaymentHoldsService } from '../../src/payment-holds/payment-holds.service';
 
 describe('Stripe invoice webhook retained HTTP contract', () => {
@@ -18,7 +18,7 @@ describe('Stripe invoice webhook retained HTTP contract', () => {
   let invoiceId: number;
   let rollbackInvoiceId: number;
   let expiredInvoiceId: number;
-  let invoices: InvoicesRepository;
+  let pages: InvoicePaymentPageRepository;
   const account = 'acct_TestMerchant';
   async function issue(id: number, event: string, amount: number, owner: string | null = account) {
     await pool.query(`INSERT INTO invoice_payment_link_intents
@@ -117,7 +117,7 @@ describe('Stripe invoice webhook retained HTTP contract', () => {
     });
     configureApp(app);
     await app.init();
-    invoices = moduleRef.get(InvoicesRepository);
+    pages = moduleRef.get(InvoicePaymentPageRepository);
   });
 
   afterAll(async () => {
@@ -327,15 +327,10 @@ describe('Stripe invoice webhook retained HTTP contract', () => {
       stripe_hosted_invoice_url: null,
     });
 
-    const fresh = await invoices.preparePaymentLink(
-      organizationId,
-      userId,
-      expiredInvoiceId,
-      'expired-retry',
-    );
-    expect(fresh.kind).toBe('created');
-    if (fresh.kind === 'created') {
-      await pool.query('DELETE FROM invoice_payment_link_intents WHERE id = $1', [fresh.intent.id]);
+    const fresh = await pages.claim(organizationId, expiredInvoiceId, { amount: '15.00', currency: 'USD' });
+    expect(fresh).toMatchObject({ kind: 'claimed', earlier: [] });
+    if (fresh.kind === 'claimed') {
+      await pool.query('DELETE FROM invoice_payment_link_intents WHERE id = $1', [fresh.claim.id]);
     }
 
     const paid = completed(

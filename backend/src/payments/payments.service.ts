@@ -22,6 +22,7 @@ import {
   RecordPaymentInput,
   RefundPaymentInput,
 } from './payment.inputs';
+import { InvoiceCheckoutService } from '../invoices/invoice-checkout.service';
 import { StripeRefundProvider } from './stripe-refund.provider';
 import {
   paymentRecordingFingerprint,
@@ -48,6 +49,7 @@ export class PaymentsService {
   constructor(
     private readonly payments: PaymentsRepository,
     private readonly stripeRefunds: StripeRefundProvider,
+    private readonly checkout: InvoiceCheckoutService,
   ) {}
 
   async list(
@@ -262,6 +264,7 @@ export class PaymentsService {
       prepared.refundId,
       provider,
     );
+    if (completed.payment.invoice_id !== null) this.checkout.closeOutdated(completed.payment.invoice_id);
     return {
       payment: this.map(completed.payment),
       invoice: completed.invoice === null ? null : {
@@ -308,6 +311,8 @@ export class PaymentsService {
         { field: 'idempotencyKey', reason: 'IDEMPOTENCY_RESULT_UNAVAILABLE' },
       );
     }
+    // Paid another way: a card page that is still open must not take the same money again.
+    if (outcome.payment.invoice_id !== null) this.checkout.closeOutdated(outcome.payment.invoice_id);
     return {
       payment: this.map(outcome.payment),
       invoice: outcome.invoice === null

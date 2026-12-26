@@ -225,6 +225,7 @@ export const httpRules: Record<string, Classified> = {
   InvoiceLogoFiles: { default: 'open' },
   PublicSigning: { default: 'open' },
   InvoicePaymentResult: { default: 'open' },
+  InvoicePaymentPage: { default: 'open' },
   CampaignUnsubscribe: { default: 'open' },
 
   // Publishers and integrations. Each checks the organization in its own query.

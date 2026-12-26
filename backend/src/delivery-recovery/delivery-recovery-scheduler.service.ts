@@ -2,6 +2,7 @@ import { workerPulse } from '../admin-operations/worker-health';
 import { Injectable, Logger, OnApplicationBootstrap, BeforeApplicationShutdown } from '@nestjs/common';
 import { CampaignSendService } from '../campaign-delivery/campaign-send.service';
 import { CampaignTestEmailService } from '../campaign-delivery/campaign-test-email.service';
+import { InvoiceCheckoutService } from '../invoices/invoice-checkout.service';
 import { InvoiceEmailDeliveryService } from '../invoices/invoice-email-delivery.service';
 import { InvoiceLogoCleanupService } from '../invoice-logo-cleanup/invoice-logo-cleanup.service';
 
@@ -20,6 +21,7 @@ export class DeliveryRecoverySchedulerService implements OnApplicationBootstrap,
     private readonly testEmails: CampaignTestEmailService,
     private readonly invoices: InvoiceEmailDeliveryService,
     private readonly logos: InvoiceLogoCleanupService,
+    private readonly checkout: InvoiceCheckoutService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -30,7 +32,11 @@ export class DeliveryRecoverySchedulerService implements OnApplicationBootstrap,
         return { ...scheduling, ...delivery };
       } },
       { flag: 'CAMPAIGN_TEST_EMAIL_RECOVERY_ENABLED', interval: 60_000, run: () => this.testEmails.runDue(25) },
-      { flag: 'INVOICE_EMAIL_RECOVERY_ENABLED', interval: 60_000, run: () => this.invoices.runDue(25) },
+      { flag: 'INVOICE_EMAIL_RECOVERY_ENABLED', interval: 60_000, run: async () => {
+        // First, because an email can wait a minute and a page that asks for the wrong amount can't.
+        const pages = await this.checkout.closeDue(25).catch(() => ({ closed: 0, failed: 1 }));
+        return { ...pages, ...await this.invoices.runDue(25) };
+      } },
       { flag: 'INVOICE_LOGO_CLEANUP_SCHEDULER_ENABLED', interval: 3_600_000, run: () => this.logos.runDue(25) },
     ];
     for (const job of jobs) {

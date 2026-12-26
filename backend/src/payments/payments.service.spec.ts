@@ -32,6 +32,8 @@ describe('PaymentsService', () => {
   let service: PaymentsService;
   const stripe = { create: jest.fn() };
 
+  const checkout = { closeOutdated: jest.fn() };
+
   beforeEach(() => {
     repository = {
       periodRange: jest.fn().mockResolvedValue({
@@ -49,7 +51,8 @@ describe('PaymentsService', () => {
       failRefund: jest.fn(),
     } as unknown as jest.Mocked<PaymentsRepository>;
     stripe.create.mockReset();
-    service = new PaymentsService(repository, stripe as never);
+    checkout.closeOutdated.mockReset();
+    service = new PaymentsService(repository, stripe as never, checkout as never);
   });
 
   it('maps decimal strings and tenant-scoped payment context', async () => {
@@ -253,6 +256,8 @@ describe('PaymentsService', () => {
         status: 'paid',
       },
     });
+    // Paid in cash: the card page that may still be open must not take it again.
+    expect(checkout.closeOutdated).toHaveBeenCalledWith(payment.invoice_id);
   });
 
   it('rejects malformed writes and tenant-hidden references', async () => {
@@ -346,5 +351,6 @@ describe('PaymentsService', () => {
       amount: '25.50',
       idempotencyKey: 'payment-refund:3:refund-request-0001',
     }));
+    expect(checkout.closeOutdated).toHaveBeenCalledWith(payment.invoice_id);
   });
 });

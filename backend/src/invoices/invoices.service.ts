@@ -6,6 +6,7 @@ import {
   itemizeGraphqlError,
 } from '../common/graphql-error';
 import { GetStartedService } from '../get-started/get-started.service';
+import { InvoiceCheckoutService } from './invoice-checkout.service';
 import { PageInput, pageInfo } from '../common/pagination';
 import {
   CreateInvoiceInput,
@@ -46,6 +47,7 @@ export class InvoicesService {
   constructor(
     private readonly invoices: InvoicesRepository,
     private readonly getStarted: GetStartedService,
+    private readonly checkout: InvoiceCheckoutService,
   ) {}
 
   statusSummary(organizationId: number) {
@@ -271,9 +273,11 @@ export class InvoicesService {
       ...this.currency(input.currency),
     };
     this.dateOrder(updates.issueDate, updates.dueDate);
-    return this.saved(
+    const invoice = this.saved(
       await this.invoices.update(organizationId, invoiceId, updates),
     );
+    this.checkout.closeOutdated(invoiceId);
+    return invoice;
   }
 
   async delete(
@@ -281,6 +285,7 @@ export class InvoicesService {
     invoiceId: number,
   ): Promise<DeleteInvoiceResult> {
     this.id(invoiceId, 'id');
+    await this.checkout.closeBeforeDelete(organizationId, invoiceId);
     const deleted = await this.invoices.delete(organizationId, invoiceId);
     if (!deleted) this.notFound();
     return {

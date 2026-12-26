@@ -41,7 +41,7 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
   let estimateEmailDeliveryService: EstimateEmailDeliveryService;
   const estimateEmailProvider = { send: jest.fn() };
   const invoiceEmailProvider = { send: jest.fn() };
-  const invoicePaymentLinkProvider = { getOrCreate: jest.fn() };
+  const invoicePaymentLinkProvider = { create: jest.fn(), find: jest.fn(), close: jest.fn() };
   const invoicePdfRenderer = { render: jest.fn() };
   const jwt = new JwtService();
 
@@ -586,13 +586,15 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
     expect(unavailable.body.code).toBe('SERVICE_UNAVAILABLE');
   });
 
+  const connectStripe = (connected: boolean) => pool.query(connected
+    ? `INSERT INTO payment_settings (organization_id, stripe_account_id, stripe_connected) VALUES ($1, 'acct_InvoiceTests', true)
+       ON CONFLICT (organization_id) DO UPDATE SET stripe_account_id = EXCLUDED.stripe_account_id, stripe_connected = true`
+    : 'UPDATE payment_settings SET stripe_account_id = NULL, stripe_connected = false WHERE organization_id = $1', [organizationId]);
+
   it('sends invoices durably and leaves every unconfirmed delivery unsent', async () => {
+    await connectStripe(true);
     invoiceEmailProvider.send.mockReset();
-    invoicePaymentLinkProvider.getOrCreate.mockReset();
     invoicePdfRenderer.render.mockReset();
-    invoicePaymentLinkProvider.getOrCreate.mockResolvedValue({
-      kind: 'ready', sessionId: 'cs_invoice_send', url: 'https://pay.test/invoice',
-    });
     invoicePdfRenderer.render.mockResolvedValue(Buffer.from('invoice-pdf'));
     invoiceEmailProvider.send.mockResolvedValue({ kind: 'sent', providerId: 'email-1' });
 
@@ -621,13 +623,10 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
     expect(sent.body.data.sendInvoice).toMatchObject({
       success: true, emailSent: true, replayed: false, status: 'SENT',
     });
-    expect(invoicePaymentLinkProvider.getOrCreate).toHaveBeenCalledWith(
-      expect.objectContaining({ invoiceId: id, amountDue: '25.98' }),
-    );
     expect(invoiceEmailProvider.send).toHaveBeenCalledWith(expect.objectContaining({
       to: 'ada@example.com',
       cc: ['owner@example.com'],
-      html: expect.stringContaining('https://pay.test/invoice'),
+      html: expect.stringMatching(/href="[^"]+\/pay\/[A-Za-z0-9_-]{43}"/),
       filename: expect.stringMatching(/^.+\.pdf$/),
       pdf: Buffer.from('invoice-pdf'),
     }));
@@ -637,6 +636,15 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
       .not.toContain(created.body.data.createInvoice.invoiceNumber);
     expect(invoiceEmailProvider.send.mock.calls[0][0].html)
       .not.toContain('border-radius:999px');
+    // Sending asks Stripe for nothing. The page behind the button does, when it is pressed.
+    expect(invoicePaymentLinkProvider.create).not.toHaveBeenCalled();
+    const [, token] = invoiceEmailProvider.send.mock.calls[0][0].text.match(/\/pay\/([A-Za-z0-9_-]{43})$/);
+    const page = await request(app.getHttpServer()).get(`/api/public/invoice-pages/${token}`).expect(200);
+    expect(page.body.data).toMatchObject({
+      told: null, invoice: { number: created.body.data.createInvoice.invoiceNumber, amountDue: '25.98' },
+    });
+    expect((await pool.query('SELECT delivery_id, amount_due FROM invoice_payment_pages WHERE invoice_id = $1', [id])).rows)
+      .toEqual([{ delivery_id: expect.anything(), amount_due: '25.98' }]);
     const committed = await pool.query(
       `SELECT i.status, i.sent_at IS NOT NULL AS sent,
               i.stripe_payment_intent_id, i.stripe_hosted_invoice_url,
@@ -646,8 +654,8 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
       [id, organizationId],
     );
     expect(committed.rows[0]).toMatchObject({
-      status: 'sent', sent: true, stripe_payment_intent_id: 'cs_invoice_send',
-      stripe_hosted_invoice_url: 'https://pay.test/invoice',
+      status: 'sent', sent: true, stripe_payment_intent_id: null,
+      stripe_hosted_invoice_url: null,
       delivery_status: 'sent', provider_id: 'email-1',
     });
 
@@ -722,6 +730,7 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
     expect(bypass.body.errors[0].extensions).toMatchObject({
       code: 'CONFLICT', reason: 'INVOICE_DELIVERY_IN_PROGRESS',
     });
+    await connectStripe(false);
   });
 
   it('fences expired invoice email attempts from replacing a newer claim or sent receipt', async () => {
@@ -746,15 +755,13 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
     await pool.query("UPDATE invoice_email_deliveries SET lease_expires_at=NOW()-INTERVAL '1 second' WHERE id=$1", [deliveryId]);
     const second = (await repository.claimEmailDelivery(organizationId, deliveryId))!;
     expect(second.attempt_count).toBe(first.attempt_count + 1);
-    expect(await repository.recordPaymentLink(organizationId, deliveryId, 'stale-session', 'https://pay.test/stale', first.attempt_count)).toBeNull();
     expect((await repository.failEmailDelivery(organizationId, deliveryId, 'stale timeout', true, first.attempt_count)).status).toBe('processing');
     expect((await repository.completeEmailDelivery(organizationId, deliveryId, 'stale-provider', first.attempt_count)).status).toBe('processing');
     expect((await pool.query('SELECT status FROM invoices WHERE id=$1', [invoiceId])).rows[0].status).toBe('draft');
-    await repository.recordPaymentLink(organizationId, deliveryId, 'current-session', 'https://pay.test/current', second.attempt_count);
     const completed = await repository.completeEmailDelivery(organizationId, deliveryId, 'current-provider', second.attempt_count);
     expect(completed.status).toBe('sent');
     const late = await repository.failEmailDelivery(organizationId, deliveryId, 'late timeout', true, first.attempt_count);
-    expect(late).toMatchObject({status:'sent',provider_id:'current-provider',payment_session_id:'current-session'});
+    expect(late).toMatchObject({status:'sent',provider_id:'current-provider'});
     expect(await repository.claimEmailDelivery(organizationId, deliveryId)).toBeNull();
   });
 
@@ -871,165 +878,46 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
     } finally { global.fetch=originalFetch; if(originalKey===undefined) delete process.env.RESEND_API_KEY; else process.env.RESEND_API_KEY=originalKey; }
   });
 
-  it('creates replay-safe payment links and fences stale or ambiguous outcomes', async () => {
-    invoicePaymentLinkProvider.getOrCreate.mockReset();
-    invoicePaymentLinkProvider.getOrCreate.mockResolvedValue({
-      kind: 'ready', sessionId: 'cs_payment_link', url: 'https://pay.test/ready',
-    });
-    const created = await graphql(
+  it('gives the owner a replay-safe link to the payment page without asking Stripe', async () => {
+    const link = (id: number, key: string, token = memberToken, organization = organizationId, csrf = true) => graphql(
+      token, organization, paymentLinkMutation, { id, input: { idempotencyKey: key } }, csrf,
+    ).expect(200);
+    const id = Number((await graphql(
       memberToken, organizationId, createMutation, { input: input() },
-    ).expect(200);
-    const id = Number(created.body.data.createInvoice.id);
+    ).expect(200)).body.data.createInvoice.id);
 
-    const noCsrf = await graphql(
-      memberToken, organizationId, paymentLinkMutation,
-      { id, input: { idempotencyKey: 'payment-no-csrf' } }, false,
-    ).expect(200);
-    expect(noCsrf.body.errors[0].extensions.code).toBe('FORBIDDEN');
+    expect((await link(id, 'payment-no-csrf', memberToken, organizationId, false)).body.errors[0].extensions.code)
+      .toBe('FORBIDDEN');
+    expect((await link(id, 'payment-hidden', outsiderToken, outsiderOrganizationId)).body.errors[0].extensions.code)
+      .toBe('NOT_FOUND');
 
-    const hidden = await graphql(
-      outsiderToken, outsiderOrganizationId, paymentLinkMutation,
-      { id, input: { idempotencyKey: 'payment-hidden' } },
-    ).expect(200);
-    expect(hidden.body.errors[0].extensions.code).toBe('NOT_FOUND');
-
-    const ready = await graphql(
-      memberToken, organizationId, paymentLinkMutation,
-      { id, input: { idempotencyKey: 'payment-ready' } },
-    ).expect(200);
+    expect((await link(id, 'payment-ready')).body.errors[0].extensions).toMatchObject({
+      code: 'CONFLICT', reason: 'STRIPE_NOT_CONNECTED',
+    });
+    await connectStripe(true);
+    const ready = await link(id, 'payment-ready');
     expect(ready.body.errors).toBeUndefined();
     expect(ready.body.data.createInvoicePaymentLink).toMatchObject({
-      success: true, replayed: false, status: 'READY',
-      url: 'https://pay.test/ready', sessionId: 'cs_payment_link',
+      success: true, replayed: false, status: 'READY', sessionId: expect.stringMatching(/^page_\d+$/),
+      url: expect.stringMatching(/\/pay\/[A-Za-z0-9_-]{43}$/),
     });
-    expect(invoicePaymentLinkProvider.getOrCreate).toHaveBeenCalledWith(
-      expect.objectContaining({
-        invoiceId: id, organizationId, amountDue: '25.98',
-        existingSessionId: null,
-      }),
-    );
-    const replay = await graphql(
-      memberToken, organizationId, paymentLinkMutation,
-      { id, input: { idempotencyKey: 'payment-ready' } },
-    ).expect(200);
-    expect(replay.body.data.createInvoicePaymentLink).toMatchObject({
-      success: true, replayed: true, status: 'READY',
-      url: 'https://pay.test/ready', sessionId: 'cs_payment_link',
+    const { url } = ready.body.data.createInvoicePaymentLink;
+    // The link stays good when the balance changes, so the same request still gives the same one.
+    await pool.query('UPDATE invoices SET amount_due = amount_due - 1 WHERE id = $1', [id]);
+    expect((await link(id, 'payment-ready')).body.data.createInvoicePaymentLink)
+      .toMatchObject({ success: true, replayed: true, url });
+    expect((await link(id, 'payment-second')).body.data.createInvoicePaymentLink.url).not.toBe(url);
+    const page = await request(app.getHttpServer()).get(new URL(url).pathname.replace('/pay/', '/api/public/invoice-pages/')).expect(200);
+    expect(page.body.data).toMatchObject({
+      invoice: { amountDue: '24.98' }, told: { amount: '25.98', byEmail: false },
     });
-    expect(invoicePaymentLinkProvider.getOrCreate).toHaveBeenCalledTimes(1);
-    expect((await pool.query(
-      `SELECT stripe_payment_intent_id, stripe_hosted_invoice_url
-       FROM invoices WHERE id = $1`, [id],
-    )).rows[0]).toEqual({
-      stripe_payment_intent_id: 'cs_payment_link',
-      stripe_hosted_invoice_url: 'https://pay.test/ready',
-    });
+    expect(invoicePaymentLinkProvider.create).not.toHaveBeenCalled();
 
-    await pool.query(
-      'UPDATE invoices SET amount_due = amount_due - 1 WHERE id = $1', [id],
-    );
-    const staleReplay = await graphql(
-      memberToken, organizationId, paymentLinkMutation,
-      { id, input: { idempotencyKey: 'payment-ready' } },
-    ).expect(200);
-    expect(staleReplay.body.errors[0].extensions).toMatchObject({
-      code: 'CONFLICT', reason: 'INVOICE_PAYMENT_LINK_IDEMPOTENCY_CONFLICT',
-    });
-
-    const paidCreate = await graphql(
-      memberToken, organizationId, createMutation, { input: input() },
-    ).expect(200);
-    const paidId = Number(paidCreate.body.data.createInvoice.id);
-    await pool.query(
-      `UPDATE invoices SET status = 'paid', amount_due = 0 WHERE id = $1`,
-      [paidId],
-    );
-    const callsBeforePaid = invoicePaymentLinkProvider.getOrCreate.mock.calls.length;
-    const paid = await graphql(
-      memberToken, organizationId, paymentLinkMutation,
-      { id: paidId, input: { idempotencyKey: 'payment-paid' } },
-    ).expect(200);
-    expect(paid.body.errors[0].extensions).toMatchObject({
+    await pool.query(`UPDATE invoices SET status = 'paid', amount_due = 0 WHERE id = $1`, [id]);
+    expect((await link(id, 'payment-paid')).body.errors[0].extensions).toMatchObject({
       code: 'CONFLICT', reason: 'INVOICE_NOT_PAYABLE',
     });
-    expect(invoicePaymentLinkProvider.getOrCreate).toHaveBeenCalledTimes(callsBeforePaid);
-
-    const rejectedCreate = await graphql(
-      memberToken, organizationId, createMutation, { input: input() },
-    ).expect(200);
-    const rejectedId = Number(rejectedCreate.body.data.createInvoice.id);
-    invoicePaymentLinkProvider.getOrCreate.mockResolvedValueOnce({
-      kind: 'rejected', message: 'Stripe rejected the request',
-    });
-    const rejected = await graphql(
-      memberToken, organizationId, paymentLinkMutation,
-      { id: rejectedId, input: { idempotencyKey: 'payment-rejected' } },
-    ).expect(200);
-    expect(rejected.body.data.createInvoicePaymentLink).toMatchObject({
-      success: false, status: 'REJECTED', url: null, sessionId: null,
-    });
-    invoicePaymentLinkProvider.getOrCreate.mockResolvedValueOnce({
-      kind: 'ready', sessionId: 'cs_retry', url: 'https://pay.test/retry',
-    });
-    const retried = await graphql(
-      memberToken, organizationId, paymentLinkMutation,
-      { id: rejectedId, input: { idempotencyKey: 'payment-retry' } },
-    ).expect(200);
-    expect(retried.body.data.createInvoicePaymentLink).toMatchObject({
-      success: true, status: 'READY', sessionId: 'cs_retry',
-    });
-
-    const ambiguousCreate = await graphql(
-      memberToken, organizationId, createMutation, { input: input() },
-    ).expect(200);
-    const ambiguousId = Number(ambiguousCreate.body.data.createInvoice.id);
-    invoicePaymentLinkProvider.getOrCreate.mockRejectedValueOnce(
-      new Error('connection reset after request'),
-    );
-    const ambiguous = await graphql(
-      memberToken, organizationId, paymentLinkMutation,
-      { id: ambiguousId, input: { idempotencyKey: 'payment-ambiguous' } },
-    ).expect(200);
-    expect(ambiguous.body.data.createInvoicePaymentLink).toMatchObject({
-      success: false, status: 'RECONCILIATION_REQUIRED',
-      url: null, sessionId: null,
-    });
-    const bypass = await graphql(
-      memberToken, organizationId, paymentLinkMutation,
-      { id: ambiguousId, input: { idempotencyKey: 'payment-bypass' } },
-    ).expect(200);
-    expect(bypass.body.errors[0].extensions).toMatchObject({
-      code: 'CONFLICT', reason: 'INVOICE_PAYMENT_LINK_IN_PROGRESS',
-    });
-
-    const racedCreate = await graphql(
-      memberToken, organizationId, createMutation, { input: input() },
-    ).expect(200);
-    const racedId = Number(racedCreate.body.data.createInvoice.id);
-    invoicePaymentLinkProvider.getOrCreate.mockImplementationOnce(async () => {
-      await pool.query(
-        'UPDATE invoices SET amount_due = amount_due - 1 WHERE id = $1',
-        [racedId],
-      );
-      return {
-        kind: 'ready', sessionId: 'cs_stale_race',
-        url: 'https://pay.test/stale-race',
-      };
-    });
-    const raced = await graphql(
-      memberToken, organizationId, paymentLinkMutation,
-      { id: racedId, input: { idempotencyKey: 'payment-stale-race' } },
-    ).expect(200);
-    expect(raced.body.data.createInvoicePaymentLink).toMatchObject({
-      success: false, status: 'RECONCILIATION_REQUIRED',
-      url: null, sessionId: null,
-    });
-    expect((await pool.query(
-      `SELECT stripe_payment_intent_id, stripe_hosted_invoice_url
-       FROM invoices WHERE id = $1`, [racedId],
-    )).rows[0]).toEqual({
-      stripe_payment_intent_id: null, stripe_hosted_invoice_url: null,
-    });
+    await connectStripe(false);
   });
 
   it('enforces CSRF, tenant-hidden references, and locked edit states', async () => {
@@ -1503,7 +1391,7 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
     expect(preview.body.errors).toBeUndefined();
     expect(preview.body.data.previewInvoiceEmail.html)
       .toContain('Hello Ada,\nYour invoice is attached.');
-    expect(preview.body.data.previewInvoiceEmail.html).toContain('Pay now');
+    expect(preview.body.data.previewInvoiceEmail.html).toContain('Pay invoice');
     expect(preview.body.data.previewInvoiceEmail.html)
       .not.toContain('Unsubscribe');
 
@@ -1524,7 +1412,7 @@ describe('Core invoice GraphQL PostgreSQL contract', () => {
     expect(html).toContain('&lt;script&gt;window.opener.pwned=true&lt;/script&gt;');
     expect(html).toContain('&lt;/title&gt;&lt;script&gt;alert(1)&lt;/script&gt;');
     expect(html).not.toContain('<script>alert(1)</script>');
-    expect(html).toContain('Pay now');
+    expect(html).toContain('Pay invoice');
     expect(html).not.toContain('Unsubscribe');
 
     const empty = await graphql(

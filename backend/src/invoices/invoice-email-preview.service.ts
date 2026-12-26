@@ -58,7 +58,7 @@ export class InvoiceEmailPreviewService {
         heading: subject,
         bodyHtml: `<div style="white-space:pre-wrap">${escapeHtml(message)}</div>`,
         ...(input.includePaymentLink
-          ? { cta: { label: 'Pay now', url: '#' } }
+          ? { cta: { label: 'Pay invoice', url: '#' } }
           : {}),
         showFooter: false,
       }),

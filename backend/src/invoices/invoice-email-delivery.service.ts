@@ -11,16 +11,15 @@ import { clientEmailIdentity } from './client-email-identity';
 import { SendInvoiceInput } from './invoice.inputs';
 import {
   INVOICE_EMAIL_PROVIDER,
-  INVOICE_PAYMENT_LINK_PROVIDER,
   INVOICE_PDF_RENDERER,
   InvoiceEmailProvider,
-  InvoicePaymentLinkProvider,
   InvoicePdfRenderer,
 } from './invoice-delivery.providers';
 import {
   InvoiceEmailDeliveryStatus,
   InvoiceSendResult,
 } from './invoice-email-delivery.types';
+import { InvoicePaymentPageService } from './invoice-payment-page.service';
 import {
   InvoiceEmailDeliveryRow,
   InvoiceEmailPreparation,
@@ -38,7 +37,7 @@ export class InvoiceEmailDeliveryService {
   constructor(
     private readonly invoices: InvoicesRepository,
     @Inject(INVOICE_EMAIL_PROVIDER) private readonly email: InvoiceEmailProvider,
-    @Inject(INVOICE_PAYMENT_LINK_PROVIDER) private readonly paymentLinks: InvoicePaymentLinkProvider,
+    private readonly paymentPages: InvoicePaymentPageService,
     @Inject(INVOICE_PDF_RENDERER) private readonly pdf: InvoicePdfRenderer,
     private readonly activation: ActivationService,
   ) {}
@@ -92,49 +91,36 @@ export class InvoiceEmailDeliveryService {
     replayed: boolean,
     userId: number | null,
   ): Promise<InvoiceSendResult> {
-    let claimed = await this.invoices.claimEmailDelivery(organizationId, deliveryId);
+    const claimed = await this.invoices.claimEmailDelivery(organizationId, deliveryId);
     if (!claimed) {
       const current = await this.invoices.findEmailDelivery(organizationId, deliveryId);
       if (!current) throw new Error('Invoice email delivery disappeared');
       return this.result(current, true);
     }
 
-    let paymentUrl = claimed.payment_url;
-    if (claimed.payload.includePaymentLink && !paymentUrl) {
+    let paymentUrl: string | null = null;
+    if (claimed.payload.includePaymentLink) {
       const invoice = claimed.payload.invoice;
       try {
-        const stripeAccountId = await this.invoices.findConnectedStripeAccountId(organizationId);
-        const link = await this.paymentLinks.getOrCreate({
-          invoiceId: claimed.invoice_id,
-          invoiceNumber: String(invoice.invoice_number),
-          organizationId,
-          amountDue: String(invoice.amount_due),
-          currency: String(invoice.currency || 'USD'),
-          customerName: invoice.customer_name ? String(invoice.customer_name) : null,
-          customerEmail: claimed.recipient_email,
-          existingSessionId: invoice.stripe_payment_intent_id
-            ? String(invoice.stripe_payment_intent_id) : null,
-          idempotencyKey: `invoice-payment:${organizationId}:${claimed.id}:public-result-v1`,
-          stripeAccountId,
-        });
-        if (link.kind === 'rejected') {
+        if (!await this.invoices.findConnectedStripeAccountId(organizationId)) {
           return this.result(await this.invoices.failEmailDelivery(
-            organizationId, deliveryId, link.message, false, claimed.attempt_count,
+            organizationId, deliveryId, 'Connect Stripe in Payments settings to accept card payments',
+            false, claimed.attempt_count,
           ), replayed);
         }
-        const linked = await this.invoices.recordPaymentLink(
-          organizationId, deliveryId, link.sessionId, link.url, claimed.attempt_count, stripeAccountId,
-        );
-        if (!linked) {
-          const current = await this.invoices.findEmailDelivery(organizationId, deliveryId);
-          if (!current) throw new Error('Invoice email delivery disappeared');
-          return this.result(current, true);
-        }
-        claimed = linked;
-        paymentUrl = link.url;
+        // The page asks Stripe for nothing until the customer presses Pay, and it always
+        // shows what is due by then. So the button never gets old.
+        paymentUrl = (await this.paymentPages.issue({
+          organizationId,
+          invoiceId: Number(claimed.invoice_id),
+          deliveryId: Number(claimed.id),
+          requestKey: `email:${claimed.id}`,
+          amountDue: String(invoice.amount_due),
+          currency: String(invoice.currency || 'USD'),
+        })).url;
       } catch (error) {
         return this.result(await this.invoices.failEmailDelivery(
-          organizationId, deliveryId, this.error(error), true, claimed.attempt_count,
+          organizationId, deliveryId, this.error(error), false, claimed.attempt_count,
         ), replayed);
       }
     }
@@ -309,20 +295,6 @@ export class InvoiceEmailDeliveryService {
       delivery.payload.message,
       paymentUrl ? `Pay invoice: ${paymentUrl}` : null,
     ].filter(Boolean).join('\n\n');
-  }
-
-  private frontendOrigin(): string {
-    const fallback = process.env.NODE_ENV === 'production'
-      ? 'https://itemize.cloud'
-      : 'http://localhost:5173';
-    try {
-      const configured = new URL(process.env.FRONTEND_URL ?? fallback);
-      return ['http:', 'https:'].includes(configured.protocol)
-        ? configured.origin
-        : fallback;
-    } catch {
-      return fallback;
-    }
   }
 
   private error(error: unknown): string {

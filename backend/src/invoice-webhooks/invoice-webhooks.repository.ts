@@ -50,6 +50,15 @@ export type PaymentHoldReason =
 
 const PAYABLE = ['draft', 'sent', 'viewed', 'partial', 'overdue'];
 const cents = (value: unknown): number => Math.round(Number(value) * 100);
+const money = (amount: string, currency: string): string => new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency,
+}).format(Number(amount));
+
+type Refund = NonNullable<StripeInvoiceEvent['refund']>;
+/** Stripe keeps no order between its events, so an earlier status never replaces a later one. */
+const refundStage = (status: string) => `CASE ${status}
+  WHEN 'failed' THEN 2 WHEN 'canceled' THEN 2 WHEN 'succeeded' THEN 1 ELSE 0 END`;
 
 @Injectable()
 export class InvoiceWebhooksRepository {
@@ -160,7 +169,8 @@ export class InvoiceWebhooksRepository {
       event.type === 'refund.updated' ||
       event.type === 'refund.failed'
     ) {
-      return this.processRefund(client, event);
+      if (!event.refund) throw new Error('Verified Stripe refund event is missing refund evidence');
+      return this.processRefund(client, event.refund);
     }
     if (event.type !== 'checkout.session.completed') {
       return {
@@ -339,6 +349,7 @@ export class InvoiceWebhooksRepository {
         });
       }
     }
+    for (const refund of await this.earlierRefunds(client, paid)) await this.processRefund(client, refund);
     return {
       received: true,
       duplicateEvent: false,
@@ -451,7 +462,9 @@ export class InvoiceWebhooksRepository {
         reason,
       ],
     );
-    if (inserted.rowCount === 1) {
+    const returned = inserted.rowCount === 1 && paid.account
+      && await this.settleByRefund(client, paid.reference, paid.account, 'earlier') === 'closed';
+    if (inserted.rowCount === 1 && !returned) {
       this.logger.warn('Card payment held for review', { reason });
       Sentry.captureMessage(`Card payment held for review: ${reason}`, 'warning');
       // The owner hears about it only when the money reached their own account.
@@ -459,10 +472,7 @@ export class InvoiceWebhooksRepository {
         ? await this.connectedAccount(client, invoice.organization_id)
         : null;
       if (invoice && paid.account && paid.account === own) {
-        const amount = new Intl.NumberFormat('en-US', {
-          style: 'currency',
-          currency: paid.currency,
-        }).format(Number(paid.amount));
+        const amount = money(paid.amount, paid.currency);
         await this.notifications.createForOrganizationOwnerWithClient(client, {
           organizationId: invoice.organization_id,
           preferredUserId: invoice.created_by,
@@ -521,12 +531,152 @@ export class InvoiceWebhooksRepository {
     return result.rows[0] ? Number(result.rows[0].user_id) : null;
   }
 
+  /** Refunds Stripe reported before it reported the payment itself. */
+  private async earlierRefunds(client: PoolClient, paid: PaidCheckout): Promise<Refund[]> {
+    const { rows } = await client.query<Refund>(
+      `DELETE FROM unmatched_payment_refunds
+       WHERE payment_reference = $1 AND stripe_account_id = $2 AND currency = $3
+       RETURNING stripe_refund_id AS "refundId", payment_reference AS "paymentReference",
+                 stripe_account_id AS "stripeAccountId", amount::text, currency, status,
+                 NULL AS reason, NULL AS "failureCode"`,
+      [paid.reference, paid.account, paid.currency],
+    );
+    return rows;
+  }
+
+  /** A refund whose payment isn't on any invoice: it is on hold, or not reported yet, or none of ours. */
+  private async rememberRefund(
+    client: PoolClient,
+    refund: Refund,
+  ): Promise<StripeInvoiceWebhookRepositoryResult> {
+    await client.query(
+      `INSERT INTO unmatched_payment_refunds AS known (
+         stripe_refund_id, payment_reference, stripe_account_id, amount, currency, status
+       ) VALUES ($1, $2, $3, $4::numeric, $5, $6)
+       ON CONFLICT (stripe_refund_id) DO UPDATE
+         SET status = EXCLUDED.status, updated_at = CURRENT_TIMESTAMP
+         WHERE ${refundStage('EXCLUDED.status')} > ${refundStage('known.status')}`,
+      [refund.refundId, refund.paymentReference, refund.stripeAccountId,
+        refund.amount, refund.currency, refund.status],
+    );
+    // Connected accounts also report refunds that have nothing to do with us. Stripe repeats an
+    // event for three days and a refund can fail for 30, so after 90 only an open hold needs its own.
+    await client.query(
+      `DELETE FROM unmatched_payment_refunds old
+       WHERE old.updated_at < CURRENT_TIMESTAMP - INTERVAL '90 days'
+         AND NOT EXISTS (SELECT 1 FROM invoice_payment_holds hold
+           WHERE hold.payment_reference = old.payment_reference AND hold.status = 'open')`,
+    );
+    const hold = await this.settleByRefund(
+      client, refund.paymentReference, refund.stripeAccountId, refund.refundId,
+    );
+    return {
+      received: true,
+      duplicateEvent: false,
+      handled: hold === 'closed' || hold === 'reopened',
+      reason: hold ? `payment_hold_${hold}` : 'payment_not_found',
+    };
+  }
+
+  /**
+   * A held payment is settled without anyone's help once all of it went back to the payer.
+   * If Stripe says later that such a refund failed, the business has the money again, so
+   * the payment is on hold again. A hold that a person closed stays as they left it.
+   */
+  private async settleByRefund(
+    client: PoolClient,
+    paymentReference: string,
+    stripeAccountId: string,
+    cause: string,
+  ): Promise<'closed' | 'reopened' | 'unchanged' | null> {
+    const { rows: [hold] } = await client.query<{
+      id: string; status: string; amount: string; currency: string; closed_by_refund: boolean;
+      organization_id: number | null; invoice_id: number | null; returned: boolean; refunds: string;
+    }>(
+      `SELECT hold.id, hold.status, hold.amount::text, hold.currency, hold.closed_by_refund,
+              hold.organization_id, hold.invoice_id,
+              back.amount > 0 AND back.amount >= hold.amount AS returned, back.refunds
+       FROM invoice_payment_holds hold
+       CROSS JOIN LATERAL (
+         SELECT COALESCE(SUM(refund.amount), 0) AS amount,
+                COALESCE(STRING_AGG(refund.stripe_refund_id, ', ' ORDER BY refund.stripe_refund_id), '') AS refunds
+         FROM unmatched_payment_refunds refund
+         WHERE refund.payment_reference = hold.payment_reference
+           AND refund.stripe_account_id = hold.stripe_account_id
+           AND refund.currency = hold.currency AND refund.status = 'succeeded'
+       ) back
+       WHERE hold.payment_reference = $1 AND hold.stripe_account_id = $2
+       FOR UPDATE OF hold`,
+      [paymentReference, stripeAccountId],
+    );
+    if (!hold) return null;
+    const closing = hold.status === 'open' && hold.returned;
+    const reopening = hold.closed_by_refund && !hold.returned;
+    if (!closing && !reopening) return 'unchanged';
+    if (closing) {
+      await client.query(
+        `UPDATE invoice_payment_holds
+         SET status = 'resolved', resolution = 'refunded', resolution_note = $2,
+             resolved_at = CURRENT_TIMESTAMP, closed_by_refund = TRUE
+         WHERE id = $1`,
+        [hold.id, `Closed by itself, not by a person: Stripe reported that all of ${money(hold.amount, hold.currency)} went back to the payer (${hold.refunds}).`],
+      );
+    } else {
+      await client.query(
+        `UPDATE invoice_payment_holds
+         SET status = 'open', resolution = NULL, resolution_note = NULL, resolved_by = NULL,
+             resolved_at = NULL, closed_by_refund = FALSE
+         WHERE id = $1`,
+        [hold.id],
+      );
+      this.logger.warn('A held card payment is open again because its refund failed');
+      Sentry.captureMessage('A held card payment is open again because its refund failed', 'warning');
+    }
+    await this.tellOwnerAboutHeldRefund(
+      client, hold, stripeAccountId, closing, `${paymentReference}:${closing ? 'refunded' : 'refund-failed'}:${cause}`,
+    );
+    return closing ? 'closed' : 'reopened';
+  }
+
+  private async tellOwnerAboutHeldRefund(
+    client: PoolClient,
+    hold: { organization_id: number | null; invoice_id: number | null; amount: string; currency: string },
+    stripeAccountId: string,
+    returned: boolean,
+    key: string,
+  ): Promise<void> {
+    if (!hold.organization_id || !hold.invoice_id
+      || await this.connectedAccount(client, hold.organization_id) !== stripeAccountId) return;
+    const { rows: [invoice] } = await client.query<{ invoice_number: string; created_by: number | null }>(
+      'SELECT invoice_number, created_by FROM invoices WHERE id = $1 AND organization_id = $2',
+      [hold.invoice_id, hold.organization_id],
+    );
+    if (!invoice) return;
+    const amount = money(hold.amount, hold.currency);
+    await this.notifications.createForOrganizationOwnerWithClient(client, {
+      organizationId: hold.organization_id,
+      preferredUserId: invoice.created_by,
+      eventType: returned ? 'invoice.payment_hold_refunded' : 'invoice.payment_hold_reopened',
+      entityType: 'invoice',
+      entityId: hold.invoice_id,
+      dedupeKey: `invoice:${hold.invoice_id}:payment-held:${key}`,
+      payload: { invoiceNumber: invoice.invoice_number, amount: hold.amount, currency: hold.currency },
+      category: 'billing',
+      priority: returned ? 'normal' : 'high',
+      title: returned ? 'Held card payment refunded' : 'Refund of a held card payment failed',
+      body: returned
+        ? `The card payment of ${amount} for ${invoice.invoice_number} went back to the customer, so it is no longer held for review.`
+        : `Stripe could not give the card payment of ${amount} for ${invoice.invoice_number} back, so the money is in your Stripe account again. Give it back another way. The payment is held for review again.`,
+      href: `/invoices/${hold.invoice_id}`,
+    });
+  }
+
   private async processRefund(
     client: PoolClient,
-    event: StripeInvoiceEvent,
+    refund: Refund,
   ): Promise<StripeInvoiceWebhookRepositoryResult> {
-    const refund = event.refund;
-    if (!refund) throw new Error('Verified Stripe refund event is missing refund evidence');
+    // The same lock as for the payment itself, so the two can't miss each other.
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [refund.paymentReference]);
     const paymentResult = await client.query<{
       id: number;
       organization_id: number;
@@ -552,14 +702,7 @@ export class InvoiceWebhooksRepository {
       [refund.paymentReference, refund.stripeAccountId],
     );
     const payment = paymentResult.rows[0];
-    if (!payment) {
-      return {
-        received: true,
-        duplicateEvent: false,
-        handled: false,
-        reason: 'payment_not_found',
-      };
-    }
+    if (!payment) return this.rememberRefund(client, refund);
     if (payment.currency.toUpperCase() !== refund.currency) {
       throw new Error('Verified Stripe refund currency mismatched payment currency');
     }

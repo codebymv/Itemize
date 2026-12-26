@@ -335,6 +335,7 @@ const {
 // Import Index migrations (performance optimization)
 const { runLaunchMigration } = require('./db_launch_migrations');
 const { runPaymentHoldMigration } = require('./db_payment_hold_migrations');
+const { runInvoicePaymentPageMigration } = require('./db_invoice_payment_page_migrations');
 const { runOperationsMigration } = require('./db_operations_migrations');
 const { runSystemEmailMigration } = require('./db_system_email_migrations');
 const { runEstimateApprovalMigration } = require('./db_estimate_approval_migrations');
@@ -1209,6 +1210,7 @@ const initializeDatabase = async (pool) => {
     await runMigrationOnce(pool, 'organization_day_v1', runOrganizationDayMigration);
     await runMigrationOnce(pool, 'launch_policy_v1', runLaunchMigration);
     await runMigrationOnce(pool, 'invoice_payment_holds_v1', runPaymentHoldMigration);
+    await runMigrationOnce(pool, 'invoice_payment_pages_v1', runInvoicePaymentPageMigration);
     await runMigrationOnce(pool, 'launch_card_evidence_v1', async (database) => {
       await database.query(`ALTER TABLE organizations
         ADD COLUMN IF NOT EXISTS launch_card_verified_at TIMESTAMPTZ,

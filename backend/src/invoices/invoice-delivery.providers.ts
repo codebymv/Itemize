@@ -2,6 +2,7 @@ import { Pool } from 'pg';
 import { PG_POOL } from '../database/database.module';
 import { clientEmailSender } from '../common/client-email-sender';
 import { DurableEmailError, sendDurableEmail } from '../common/durable-email';
+import { frontendOrigin } from './invoice-payment-page.token';
 import { Inject, Injectable } from '@nestjs/common';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -55,7 +56,7 @@ export class ResendInvoiceEmailProvider implements InvoiceEmailProvider {
   }
 }
 
-export type PaymentLinkRequest = {
+export type CheckoutRequest = {
   invoiceId: number;
   invoiceNumber: string;
   organizationId: number;
@@ -63,130 +64,191 @@ export type PaymentLinkRequest = {
   currency: string;
   customerName: string | null;
   customerEmail: string | null;
-  existingSessionId: string | null;
   idempotencyKey: string;
-  stripeAccountId: string | null;
+  stripeAccountId: string;
+  /** Where the customer lands after leaving the card page without paying. */
+  returnUrl: string;
 };
 
-export type PaymentLinkResult =
-  | { kind: 'ready'; sessionId: string; url: string }
-  | { kind: 'rejected'; message: string };
+export type CheckoutRefusalReason =
+  | 'amount_too_small' | 'amount_too_large' | 'account_not_ready' | 'account_access' | 'other';
 
-export const INVOICE_PAYMENT_LINK_PROVIDER = Symbol('INVOICE_PAYMENT_LINK_PROVIDER');
-export interface InvoicePaymentLinkProvider {
-  getOrCreate(request: PaymentLinkRequest): Promise<PaymentLinkResult>;
+/** A clear no from Stripe. Asking again changes nothing until somebody does something about it. */
+export type CheckoutRefusal = {
+  reason: CheckoutRefusalReason;
+  /** Stripe's own code. Its message is left out, because that can repeat what the customer typed. */
+  code: string;
+  status: number;
+  param: string | null;
+  requestId: string | null;
+};
+
+export type CheckoutResult =
+  | { kind: 'ready'; sessionId: string; url: string }
+  | { kind: 'refused'; refusal: CheckoutRefusal };
+
+/** No clear answer. The same request may work in a minute. */
+export class StripeUnavailableError extends Error {
+  constructor(
+    readonly status: number,
+    /** Stripe doesn't know our key. Only we can mend that, and it stops every business. */
+    readonly keyRefused = false,
+  ) {
+    super(`Stripe is unavailable (${status})`);
+    this.name = 'StripeUnavailableError';
+  }
 }
 
-const CONNECTED_ACCOUNT = /^acct_[A-Za-z0-9]+$/;
+export type CheckoutSession = {
+  status: 'open' | 'complete' | 'expired';
+  url: string | null;
+  amountCents: number;
+  currency: string;
+  /** In milliseconds, like Date.now(). */
+  expiresAt: number;
+  paymentReference: string | null;
+};
+
+export const INVOICE_PAYMENT_LINK_PROVIDER = Symbol('INVOICE_PAYMENT_LINK_PROVIDER');
+/** Every method throws when Stripe can't be reached or gives no clear answer. */
+export interface InvoicePaymentLinkProvider {
+  create(request: CheckoutRequest): Promise<CheckoutResult>;
+  /** Null when this account has no such session. */
+  find(sessionId: string, stripeAccountId: string): Promise<CheckoutSession | null>;
+  /** After `closed` nobody can pay it any more. `paid` means somebody already did. */
+  close(sessionId: string, stripeAccountId: string): Promise<'closed' | 'paid'>;
+}
+
+/** Stripe's shortest is 30 minutes. The page itself keeps working, so a new one is a press away. */
+const CHECKOUT_MINUTES = 60;
+
+type StripeAnswer = { status: number; body: Record<string, any>; requestId: string | null };
+
+/** https://docs.stripe.com/error-codes. A code that isn't here is 'other'. */
+const REFUSALS: Record<string, CheckoutRefusalReason> = {
+  amount_too_small: 'amount_too_small',
+  amount_too_large: 'amount_too_large',
+  capability_not_active: 'account_not_ready',
+  payment_method_unactivated: 'account_not_ready',
+  testmode_charges_only: 'account_not_ready',
+  account_invalid: 'account_access',
+};
+
+const EMAIL = /^[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63}$/;
+/** Filled in for the customer on the card page. Without it they type it there themselves. */
+const wellFormed = (email: string | null): string | null => {
+  const address = email?.trim() ?? '';
+  return address.length <= 254 && EMAIL.test(address) ? address : null;
+};
 
 @Injectable()
 export class StripeInvoicePaymentLinkProvider implements InvoicePaymentLinkProvider {
-  async getOrCreate(request: PaymentLinkRequest): Promise<PaymentLinkResult> {
-    const secret = process.env.STRIPE_SECRET_KEY?.trim();
-    if (!secret) return { kind: 'rejected', message: 'Stripe is not configured' };
-    const stripeAccountId = request.stripeAccountId?.trim() || '';
-    if (!CONNECTED_ACCOUNT.test(stripeAccountId)) {
-      return {
-        kind: 'rejected',
-        message: 'Connect Stripe in Payments settings to accept card payments',
-      };
-    }
+  async create(request: CheckoutRequest): Promise<CheckoutResult> {
     const amount = Math.round(Number(request.amountDue) * 100);
-    if (!Number.isSafeInteger(amount) || amount < 1) {
-      return { kind: 'rejected', message: 'Invoice has no payable balance' };
-    }
-    if (request.existingSessionId) {
-      const origin = this.frontendOrigin();
-      const successUrl = `${origin}/invoice/payment/success?session_id={CHECKOUT_SESSION_ID}`;
-      const cancelUrl = `${origin}/invoice/payment/cancelled`;
-      const existing = await this.request(
-        `/v1/checkout/sessions/${encodeURIComponent(request.existingSessionId)}`,
-        secret,
-        undefined,
-        undefined,
-        stripeAccountId,
-      );
-      const metadata = existing.body.metadata as Record<string, unknown> | undefined;
-      if (
-        existing.ok && existing.body.status === 'open' && existing.body.url &&
-        Number(existing.body.amount_total) === amount &&
-        String(existing.body.currency ?? '').toUpperCase() === request.currency.toUpperCase() &&
-        String(metadata?.invoice_id ?? '') === String(request.invoiceId) &&
-        String(metadata?.organization_id ?? '') === String(request.organizationId) &&
-        existing.body.success_url === successUrl &&
-        existing.body.cancel_url === cancelUrl
-      ) {
-        return {
-          kind: 'ready', sessionId: request.existingSessionId,
-          url: String(existing.body.url),
-        };
-      }
-    }
-    const origin = this.frontendOrigin();
+    if (!Number.isSafeInteger(amount) || amount < 1) throw new Error('Invoice has no payable balance');
     const form = new URLSearchParams({
       mode: 'payment',
       'payment_method_types[0]': 'card',
       'line_items[0][price_data][currency]': request.currency.toLowerCase(),
       'line_items[0][price_data][product_data][name]': `Invoice ${request.invoiceNumber}`,
       'line_items[0][price_data][product_data][description]':
-        request.customerName || 'Invoice Payment',
+        request.customerName?.trim() || 'Invoice Payment',
       'line_items[0][price_data][unit_amount]': String(amount),
       'line_items[0][quantity]': '1',
-      success_url: `${origin}/invoice/payment/success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${origin}/invoice/payment/cancelled`,
+      expires_at: String(Math.floor(Date.now() / 1000) + CHECKOUT_MINUTES * 60),
+      success_url: `${frontendOrigin()}/invoice/payment/success?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: request.returnUrl,
       'metadata[invoice_id]': String(request.invoiceId),
       'metadata[invoice_number]': request.invoiceNumber,
       'metadata[organization_id]': String(request.organizationId),
-      'metadata[stripe_account_id]': stripeAccountId,
+      'metadata[stripe_account_id]': request.stripeAccountId,
     });
-    if (request.customerEmail) form.set('customer_email', request.customerEmail);
-    const created = await this.request(
-      '/v1/checkout/sessions',
-      secret,
-      form,
-      request.idempotencyKey,
-      stripeAccountId,
+    const email = wellFormed(request.customerEmail);
+    if (email) form.set('customer_email', email);
+    let answer = await this.request(
+      '/v1/checkout/sessions', request.stripeAccountId, form, request.idempotencyKey,
     );
-    if (!created.ok || !created.body.id || !created.body.url) {
-      return {
-        kind: 'rejected',
-        message: String(created.body.error?.message || 'Stripe rejected payment-link creation'),
-      };
+    if (email && answer.status >= 400
+      && (answer.body.error?.code === 'email_invalid' || answer.body.error?.param === 'customer_email')) {
+      // An address Stripe finds odd must not stop a payment.
+      form.delete('customer_email');
+      answer = await this.request(
+        '/v1/checkout/sessions', request.stripeAccountId, form, `${request.idempotencyKey}:no-email`,
+      );
     }
-    return { kind: 'ready', sessionId: String(created.body.id), url: String(created.body.url) };
+    const { status, body } = answer;
+    if (status >= 400) return { kind: 'refused', refusal: this.refusal(answer) };
+    if (!body.id || !body.url) throw new Error('Stripe returned no payment page');
+    return { kind: 'ready', sessionId: String(body.id), url: String(body.url) };
+  }
+
+  private refusal({ status, body, requestId }: StripeAnswer): CheckoutRefusal {
+    const word = (value: unknown) => (/^[\w[\].]{1,100}$/.test(String(value ?? '')) ? String(value) : null);
+    const code = word(body.error?.code) ?? 'none';
+    return { reason: REFUSALS[code] ?? 'other', code, status, param: word(body.error?.param), requestId };
+  }
+
+  async find(sessionId: string, stripeAccountId: string): Promise<CheckoutSession | null> {
+    const { status, body } = await this.request(this.path(sessionId), stripeAccountId);
+    // 403 is an account that is no longer connected. Neither can be paid into through us.
+    if (status === 404 || status === 403) return null;
+    if (status >= 400 || !['open', 'complete', 'expired'].includes(body.status)) {
+      throw new Error('Stripe did not say what became of the payment page');
+    }
+    return {
+      status: body.status,
+      url: typeof body.url === 'string' ? body.url : null,
+      amountCents: Number(body.amount_total),
+      currency: String(body.currency ?? '').toUpperCase(),
+      expiresAt: Number(body.expires_at) * 1000,
+      paymentReference: typeof body.payment_intent === 'string' ? body.payment_intent : null,
+    };
+  }
+
+  async close(sessionId: string, stripeAccountId: string): Promise<'closed' | 'paid'> {
+    const { status } = await this.request(
+      `${this.path(sessionId)}/expire`, stripeAccountId, new URLSearchParams(),
+    );
+    if (status < 400) return 'closed';
+    // Stripe only closes an open one, so a refusal means it is over already. Which way matters.
+    const session = await this.find(sessionId, stripeAccountId);
+    if (session?.status === 'open') throw new Error('Stripe did not close the payment page');
+    return session?.status === 'complete' ? 'paid' : 'closed';
+  }
+
+  private path(sessionId: string): string {
+    return `/v1/checkout/sessions/${encodeURIComponent(sessionId)}`;
   }
 
   private async request(
     path: string,
-    secret: string,
+    stripeAccountId: string,
     form?: URLSearchParams,
     idempotencyKey?: string,
-    stripeAccountId?: string,
-  ): Promise<{ ok: boolean; body: Record<string, any> }> {
+  ): Promise<StripeAnswer> {
+    const secret = process.env.STRIPE_SECRET_KEY?.trim();
+    if (!secret) throw new Error('Stripe is not configured');
     const response = await fetch(`https://api.stripe.com${path}`, {
       method: form ? 'POST' : 'GET',
       headers: {
         Authorization: `Bearer ${secret}`,
-        ...(stripeAccountId ? { 'Stripe-Account': stripeAccountId } : {}),
+        'Stripe-Account': stripeAccountId,
         ...(form ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}),
         ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}),
       },
       ...(form ? { body: form.toString() } : {}),
       signal: AbortSignal.timeout(10_000),
     });
+    // https://docs.stripe.com/api/errors: these say nothing about this payment.
+    if (response.status >= 500 || [401, 409, 424, 429].includes(response.status)
+      || (!response.ok && response.headers.get('Stripe-Should-Retry') === 'true')) {
+      throw new StripeUnavailableError(response.status, response.status === 401);
+    }
     return {
-      ok: response.ok,
+      status: response.status,
+      requestId: response.headers.get('Request-Id'),
       body: await response.json().catch(() => ({})) as Record<string, any>,
     };
-  }
-
-  private frontendOrigin(): string {
-    try {
-      const url = new URL(process.env.FRONTEND_URL || 'http://localhost:5173');
-      return ['http:', 'https:'].includes(url.protocol) ? url.origin : 'http://localhost:5173';
-    } catch {
-      return 'http://localhost:5173';
-    }
   }
 }
 
