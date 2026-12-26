@@ -17,6 +17,26 @@ export const givenBack = (invoice: string): string => `COALESCE((
   WHERE given.invoice_id = ${invoice}.id AND given.organization_id = ${invoice}.organization_id
     AND given.status IN ${COUNTED}), 0)::numeric(14,2)`;
 
+/**
+ * SQL: why a card payment is held that reached the business's own account, the ones a customer
+ * causes by paying an older page. A stranger can cause the others, for any invoice they name.
+ */
+export const HELD_FOR_THE_BUSINESS =
+  `('link_retired', 'invoice_closed', 'currency_mismatch', 'amount_mismatch', 'exceeds_balance')`;
+
+/**
+ * SQL: whether money ever came in for one invoice, also when it went back since, waits for
+ * review or was never confirmed. Its record belongs to the invoice, so the two stay together.
+ */
+export const hadPayment = (invoice: string): string => `(COALESCE(${invoice}.amount_paid, 0) > 0
+  OR EXISTS (
+    SELECT 1 FROM payments ever
+    WHERE ever.invoice_id = ${invoice}.id AND ever.organization_id = ${invoice}.organization_id)
+  OR EXISTS (
+    SELECT 1 FROM invoice_payment_holds held
+    WHERE held.invoice_id = ${invoice}.id AND held.organization_id = ${invoice}.organization_id
+      AND held.reason IN ${HELD_FOR_THE_BUSINESS} AND held.resolution IS DISTINCT FROM 'dismissed'))`;
+
 /** Adds a payment to its invoice. The caller holds the invoice's lock. */
 export async function creditInvoice(
   client: PoolClient,

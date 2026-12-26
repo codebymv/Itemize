@@ -330,6 +330,161 @@ describe('The page an invoice is paid from', () => {
     await open(gone.token).expect(404);
   });
 
+  describe('an invoice that ever had a payment', () => {
+    const invoices = () => app.get(InvoicesService);
+    const remove = (id: number) => invoices().delete(organizationId, id);
+    const cash = (invoiceId: number, amount: string, status = PaymentStatus.SUCCEEDED) => app.get(PaymentsService)
+      .record(organizationId, userId, {
+        invoiceId, amount, currency: 'USD', paymentMethod: PaymentMethod.CASH, status,
+      } as never, `kept-${invoiceId}-${amount}-${status}`);
+    const exists = async (id: number) => (await pool.query('SELECT 1 FROM invoices WHERE id = $1', [id])).rowCount === 1;
+    const stays = async (id: number) => {
+      const { invoiceNumber, deletable } = await invoices().get(organizationId, id);
+      expect(deletable).toBe(false);
+      await expect(remove(id)).rejects.toMatchObject({
+        message: `${invoiceNumber} has a payment, so it can't be deleted`,
+        extensions: { code: 'CONFLICT', reason: 'INVOICE_HAS_PAYMENT' },
+      });
+      expect(await exists(id)).toBe(true);
+    };
+    const paidByCard = async () => {
+      const { id, token } = await invoice();
+      await pressed(token);
+      const [session] = stripe.of(id);
+      finish(session.id);
+      await notify(session.id);
+      return { id, token, session: session.id };
+    };
+
+    it('stays when it was paid by card, also after all of it was given back', async () => {
+      const { id, session } = await paidByCard();
+      await stays(id);
+      await refund(session, 552);
+      expect(await balance(id)).toMatchObject({ status: 'refunded', amount_paid: '0.00' });
+      await stays(id);
+    });
+
+    it.each([
+      ['paid in cash', '552.00', PaymentStatus.SUCCEEDED],
+      ['paid in part', '100.00', PaymentStatus.SUCCEEDED],
+      ['noted as still on its way', '100.00', PaymentStatus.PENDING],
+    ])('stays when it was %s', async (_how, amount, status) => {
+      const { id } = await invoice();
+      await cash(id, amount, status);
+      await stays(id);
+    });
+
+    it('stays while a card payment for it waits for review, and once that was given back', async () => {
+      const { id, session } = await held();
+      await stays(id);
+      await refund(session, 552);
+      expect(await holdOf(id)).toMatchObject({ status: 'resolved', resolution: 'refunded' });
+      await stays(id);
+    });
+
+    it('can go when the money was a stranger\'s, or was no payment for it at all', async () => {
+      const [stranger, dismissed] = [await invoice(), await held()];
+      await pool.query(
+        `INSERT INTO invoice_payment_holds (stripe_event_id, provider_session_id, payment_reference,
+           stripe_account_id, organization_id, invoice_id, amount, currency, reason)
+         VALUES ($1, $1, $1, 'acct_Stranger', $2, $3, 1, 'USD', 'link_missing')`,
+        [`evt_stranger_${process.pid}`, organizationId, stranger.id]);
+      events.push(`evt_stranger_${process.pid}`);
+      await pool.query(`UPDATE invoice_payment_holds SET status = 'resolved', resolution = 'dismissed',
+        resolution_note = 'The same payment twice', resolved_at = NOW() WHERE invoice_id = $1`, [dismissed.id]);
+      for (const { id } of [stranger, dismissed]) {
+        expect((await invoices().get(organizationId, id)).deletable).toBe(true);
+        await remove(id);
+        expect(await exists(id)).toBe(false);
+      }
+    });
+
+    it('leaves the card page of the rest open when it refuses', async () => {
+      const { id, token } = await invoice();
+      await cash(id, '100.00');
+      await pressed(token, '452.00');
+      await stays(id);
+      expect(stripe.of(id)).toEqual([expect.objectContaining({ status: 'open', amount: '452.00' })]);
+      expect((await pressed(token, '452.00')).outcome).toBe('checkout');
+    });
+
+    it('stays when the customer has just paid and the payment is still on its way', async () => {
+      const { id, token } = await invoice();
+      await pressed(token);
+      const [session] = stripe.of(id);
+      finish(session.id);
+      expect((await invoices().get(organizationId, id)).deletable).toBe(true);
+      await expect(remove(id)).rejects.toMatchObject({ extensions: { reason: 'INVOICE_HAS_PAYMENT' } });
+      expect((await notify(session.id)).handled).toBe(true);
+      expect(await balance(id)).toMatchObject({ status: 'paid', amount_paid: '552.00' });
+      await stays(id);
+    });
+
+    it('stays for now when its open card page can\'t be closed, and can go once it is', async () => {
+      const { id, token } = await invoice();
+      await pressed(token);
+      stripe.down = true;
+      await expect(remove(id)).rejects.toMatchObject({
+        extensions: { code: 'CONFLICT', reason: 'INVOICE_CARD_PAGE_OPEN' },
+      });
+      expect(await exists(id)).toBe(true);
+      stripe.down = false;
+      await remove(id);
+      expect(stripe.of(id)[0].status).toBe('expired');
+      expect(await exists(id)).toBe(false);
+    });
+
+    it('stays when a payment is being written down in the same moment', async () => {
+      const { id } = await invoice();
+      const other = await pool.connect();
+      try {
+        await other.query('BEGIN');
+        await other.query('SELECT 1 FROM invoices WHERE id = $1 FOR UPDATE', [id]);
+        const removing = remove(id).then(() => 'deleted', (error) => error.extensions.reason);
+        for (let i = 0; i < 100; i += 1) {
+          const { rowCount } = await pool.query(
+            `SELECT 1 FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND datname = current_database()
+               AND query LIKE 'SELECT invoice_number FROM invoices%'`);
+          if (rowCount) break;
+          await new Promise((resolve) => { setTimeout(resolve, 20); });
+        }
+        await other.query(`INSERT INTO payments (organization_id, invoice_id, amount, currency, payment_method, status, paid_at)
+          VALUES ($1, $2, 100, 'USD', 'cash', 'succeeded', NOW())`, [organizationId, id]);
+        await other.query('COMMIT');
+        expect(await removing).toBe('INVOICE_HAS_PAYMENT');
+      } finally {
+        await other.query('ROLLBACK');
+        other.release();
+      }
+      expect(await exists(id)).toBe(true);
+    });
+
+    it('never leaves a payment without its invoice when both happen at once', async () => {
+      for (let round = 0; round < 12; round += 1) {
+        const { id } = await invoice();
+        const recording = round % 2 ? cash(id, '552.00') : null;
+        const [removed, recorded] = await Promise.allSettled([remove(id), recording ?? cash(id, '552.00')]);
+        expect([removed.status, recorded.status].sort()).toEqual(['fulfilled', 'rejected']);
+        const { rowCount } = await pool.query('SELECT 1 FROM payments WHERE organization_id = $1 AND invoice_id IS NULL', [organizationId]);
+        expect(rowCount).toBe(0);
+      }
+    });
+
+    it('says so to the API as well, for drafts and sent ones and everybody in the list', async () => {
+      const draft = await invoice();
+      await pool.query("UPDATE invoices SET status = 'draft', sent_at = NULL WHERE id = $1", [draft.id]);
+      const sent = await invoice();
+      const paid = await invoice();
+      await cash(paid.id, '552.00');
+      const { nodes } = await invoices().list(organizationId, {}, { page: 1, pageSize: 50 });
+      const shown = new Map(nodes.map(({ id, deletable }) => [id, deletable]));
+      expect([draft, sent, paid].map(({ id }) => shown.get(id))).toEqual([true, true, false]);
+      await remove(draft.id);
+      await remove(sent.id);
+      await stays(paid.id);
+    });
+  });
+
   it('tries again later when Stripe could not close it, and leaves a paid one alone', async () => {
     const { id, token } = await invoice();
     await pressed(token);

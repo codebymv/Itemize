@@ -169,6 +169,10 @@ export class Invoice {
   @Field()
   amountDue: string;
 
+  /** Whether `deleteInvoice` takes it. An invoice that ever had a payment stays. */
+  @Field()
+  deletable: boolean;
+
   @Field()
   currency: string;
 

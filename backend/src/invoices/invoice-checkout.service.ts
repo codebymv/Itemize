@@ -24,6 +24,9 @@ export type CheckoutOutcome =
   | { kind: 'refused' }
   | { kind: 'unreachable' };
 
+/** Paid: the money is on its way to the invoice. Open: Stripe couldn't be reached. */
+export type CardPageState = 'closed' | 'paid' | 'open';
+
 const WAIT_MS = 400;
 const WAITS = 15;
 /** Nobody should lose the card page while typing, so one that ends sooner isn't handed out again. */
@@ -155,35 +158,36 @@ export class InvoiceCheckoutService {
   async closeDue(limit = 25, invoiceId: number | null = null): Promise<{ closed: number }> {
     let closed = 0;
     for (const session of await this.pages.claimOutdated(limit, invoiceId)) {
-      if (await this.closeOne(session)) closed += 1;
+      if (await this.closeOne(session) === 'closed') closed += 1;
     }
     return { closed };
   }
 
   /**
-   * Its rows go with the invoice, so this is the only moment its sessions are known. A
-   * payment that arrives anyway is held for review, as one without an invoice.
+   * Its rows go with the invoice, so this is the only moment its sessions are known. Money
+   * paid on one that is still open would belong to no invoice, and nobody would hear of it.
    */
-  async closeBeforeDelete(organizationId: number, invoiceId: number): Promise<void> {
+  async closeBeforeDelete(organizationId: number, invoiceId: number): Promise<CardPageState> {
     const sessions = await this.pages.openSessions(organizationId, invoiceId);
-    await Promise.all(sessions.map((session) => this.closeOne(session)));
+    const states = await Promise.all(sessions.map((session) => this.closeOne(session)));
+    return states.find((state) => state === 'paid') ?? states.find((state) => state === 'open') ?? 'closed';
   }
 
-  private async closeOne(session: OutdatedSession): Promise<boolean> {
+  private async closeOne(session: OutdatedSession): Promise<CardPageState> {
     try {
       const outcome = session.stripe_account_id
         ? await this.stripe.close(session.session_id, session.stripe_account_id)
         : 'closed';
       if (outcome === 'paid') {
         await this.pages.closeLater(session.id, null, 'Paid before it could be closed');
-        return false;
+        return 'paid';
       }
       await this.pages.retire(session.session_id, 'Closed because the invoice changed');
-      return true;
+      return 'closed';
     } catch (error) {
       const seconds = Math.min(900, 30 * 2 ** Math.min(session.close_attempts, 5));
       await this.pages.closeLater(session.id, seconds, message(error));
-      return false;
+      return 'open';
     }
   }
 }

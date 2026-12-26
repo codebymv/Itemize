@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { Pool, PoolClient } from 'pg';
+import { HELD_FOR_THE_BUSINESS } from '../common/invoice-balance';
 import { PG_POOL } from '../database/database.module';
 import { eligibleOrganization } from '../launch/policy';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -15,17 +16,12 @@ const MAY_BE_OPEN = "INTERVAL '25 hours'";
 /** Longer than one press can take, so what is still marked as busy after this was cut off. */
 const CUT_OFF = "INTERVAL '90 seconds'";
 
-/**
- * A card payment that arrived but was not credited, for the reasons a customer can cause
- * by paying an older page. The other reasons can be caused by a stranger, so they never
- * change what this customer sees.
- */
+/** A card payment that arrived but was not credited. What a stranger did never changes what this customer sees. */
 const heldPayment = (invoice: string, account: string) => `
   FROM invoice_payment_holds hold
   WHERE hold.invoice_id = ${invoice} AND hold.status = 'open'
     AND hold.stripe_account_id = ${account}
-    AND hold.reason IN ('link_retired', 'invoice_closed', 'currency_mismatch',
-                        'amount_mismatch', 'exceeds_balance')`;
+    AND hold.reason IN ${HELD_FOR_THE_BUSINESS}`;
 
 /** Money of this invoice that went back to the customer. No row when there is none. */
 const refunded = (invoice: string) => `
@@ -399,9 +395,11 @@ export class InvoicePaymentPageRepository {
   async openSessions(organizationId: number, invoiceId: number): Promise<OutdatedSession[]> {
     const { rows } = await this.pool.query<OutdatedSession & { id: string }>(
       `SELECT id, provider_session_id AS session_id, stripe_account_id, close_attempts
-       FROM invoice_payment_link_intents
+       FROM invoice_payment_link_intents intent
        WHERE organization_id = $1 AND invoice_id = $2 AND status = 'ready'
-         AND provider_session_id IS NOT NULL AND created_at > CURRENT_TIMESTAMP - ${MAY_BE_OPEN}`,
+         AND provider_session_id IS NOT NULL AND created_at > CURRENT_TIMESTAMP - ${MAY_BE_OPEN}
+         AND NOT EXISTS (SELECT 1 FROM invoice_payment_holds held
+           WHERE held.provider_session_id = intent.provider_session_id)`,
       [organizationId, invoiceId],
     );
     return rows.map((row) => ({ ...row, id: Number(row.id) }));

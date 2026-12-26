@@ -285,14 +285,31 @@ export class InvoicesService {
     invoiceId: number,
   ): Promise<DeleteInvoiceResult> {
     this.id(invoiceId, 'id');
-    await this.checkout.closeBeforeDelete(organizationId, invoiceId);
-    const deleted = await this.invoices.delete(organizationId, invoiceId);
-    if (!deleted) this.notFound();
-    return {
-      success: true,
-      deletedId: Number(deleted.id),
-      invoiceNumber: deleted.invoice_number,
-    };
+    // Asked before anything else, so a refusal leaves the customer's card page alone.
+    const found = await this.invoices.findForDeletion(organizationId, invoiceId);
+    if (!found) this.notFound();
+    if (!found.deletable) this.hasPayment(found.invoice_number);
+    const cardPage = await this.checkout.closeBeforeDelete(organizationId, invoiceId);
+    if (cardPage === 'paid') this.hasPayment(found.invoice_number);
+    if (cardPage === 'open') {
+      throw itemizeGraphqlError(
+        `${found.invoice_number} can't be deleted just now, because its card page couldn't be closed`,
+        'CONFLICT',
+        { reason: 'INVOICE_CARD_PAGE_OPEN' },
+      );
+    }
+    const outcome = await this.invoices.delete(organizationId, invoiceId);
+    if (outcome.kind === 'not-found') this.notFound();
+    if (outcome.kind === 'has-payment') this.hasPayment(outcome.invoiceNumber);
+    return { success: true, deletedId: outcome.id, invoiceNumber: outcome.invoiceNumber };
+  }
+
+  private hasPayment(invoiceNumber: string): never {
+    throw itemizeGraphqlError(
+      `${invoiceNumber} has a payment, so it can't be deleted`,
+      'CONFLICT',
+      { reason: 'INVOICE_HAS_PAYMENT' },
+    );
   }
 
   private saved(outcome: InvoiceWriteOutcome): Invoice {
@@ -586,6 +603,7 @@ export class InvoicesService {
       amountPaid: row.amount_paid,
       amountRefunded: row.amount_refunded,
       amountDue: row.amount_due,
+      deletable: row.deletable,
       currency: row.currency,
       status: row.status,
       paymentTerms: row.payment_terms,

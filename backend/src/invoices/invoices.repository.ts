@@ -1,5 +1,5 @@
 import { businessToday, deadlineDay, shownInvoiceStatus } from '../common/business-day.sql';
-import { givenBack } from '../common/invoice-balance';
+import { givenBack, hadPayment } from '../common/invoice-balance';
 import type { DocumentStatusSummary } from '../common/document-summary';
 import { invoiceEmailReturnSql, type InvoiceEmailReturnRow } from './invoice-email-return';
 import { eligibleOrganization } from '../launch/policy';
@@ -34,6 +34,8 @@ export type InvoiceRow = {
   /** Of what was paid, the part that went back to the customer. It is not in amount_paid. */
   amount_refunded: string;
   amount_due: string;
+  /** No payment for it was ever on record. */
+  deletable: boolean;
   currency: string;
   status: string;
   payment_terms: string | null;
@@ -214,6 +216,11 @@ export type InvoiceCreationOutcome = InvoiceWriteOutcome
   | { kind: 'idempotency-conflict' }
   | { kind: 'result-unavailable' };
 
+export type InvoiceDeletionOutcome =
+  | { kind: 'deleted'; id: number; invoiceNumber: string }
+  | { kind: 'has-payment'; invoiceNumber: string }
+  | { kind: 'not-found' };
+
 type InvoiceCreationReceiptRow = {
   request_fingerprint: string;
   result_invoice_id: number | null;
@@ -225,7 +232,8 @@ const selection = `
   i.issue_date::text, i.due_date::text, i.subtotal, i.tax_rate, i.tax_amount,
   i.discount_amount, i.discount_type, i.discount_value, i.total, i.amount_paid,
   ${givenBack('i')} AS amount_refunded,
-  i.amount_due, i.currency, i.status, i.payment_terms, i.payment_instructions,
+  i.amount_due, NOT ${hadPayment('i')} AS deletable,
+  i.currency, i.status, i.payment_terms, i.payment_instructions,
   i.notes, i.terms_and_conditions, i.stripe_invoice_id,
   i.stripe_payment_intent_id, i.stripe_hosted_invoice_url, i.stripe_pdf_url,
   ${invoiceEmailReturnSql('i')} AS email_return,
@@ -617,17 +625,38 @@ export class InvoicesRepository {
     });
   }
 
-  async delete(
+  async findForDeletion(
     organizationId: number,
     invoiceId: number,
-  ): Promise<{ id: number; invoice_number: string } | null> {
-    const result = await this.pool.query<{ id: number; invoice_number: string }>(
-      `DELETE FROM invoices
-       WHERE id = $1 AND organization_id = $2
-       RETURNING id, invoice_number`,
+  ): Promise<{ invoice_number: string; deletable: boolean } | null> {
+    const { rows } = await this.pool.query<{ invoice_number: string; deletable: boolean }>(
+      `SELECT i.invoice_number, NOT ${hadPayment('i')} AS deletable
+       FROM invoices i WHERE i.id = $1 AND i.organization_id = $2`,
       [invoiceId, organizationId],
     );
-    return result.rows[0] ?? null;
+    return rows[0] ?? null;
+  }
+
+  /**
+   * The lock comes first and the check after it, as a statement of its own. A payment that
+   * was being booked meanwhile is seen that way; one that comes later finds no invoice.
+   */
+  async delete(organizationId: number, invoiceId: number): Promise<InvoiceDeletionOutcome> {
+    return this.transaction(async (client) => {
+      const { rows: [locked] } = await client.query<{ invoice_number: string }>(
+        'SELECT invoice_number FROM invoices WHERE id = $1 AND organization_id = $2 FOR UPDATE',
+        [invoiceId, organizationId],
+      );
+      if (!locked) return { kind: 'not-found' };
+      const deleted = await client.query(
+        `DELETE FROM invoices i
+         WHERE i.id = $1 AND i.organization_id = $2 AND NOT ${hadPayment('i')}`,
+        [invoiceId, organizationId],
+      );
+      return deleted.rowCount === 1
+        ? { kind: 'deleted', id: invoiceId, invoiceNumber: locked.invoice_number }
+        : { kind: 'has-payment', invoiceNumber: locked.invoice_number };
+    });
   }
 
   async prepareEmailDelivery(
