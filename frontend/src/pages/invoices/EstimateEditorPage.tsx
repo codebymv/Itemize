@@ -75,6 +75,8 @@ import { downloadDocumentPdf } from '@/services/documentPdf';
 import { CurrencySelect } from './components/CurrencySelect';
 import { useCopySource } from './hooks/useCopySource';
 import { copyPath, readCopyId } from './utils/documentCopy';
+import { dateNotSaved, isDatePassed } from './utils/estimateDate';
+import { NewEstimateDateModal } from './components/NewEstimateDateModal';
 import {
     convertEstimateToInvoice,
     recordManualEstimateApproval,
@@ -509,19 +511,49 @@ export function EstimateEditorPage() {
         });
     };
 
+    // The day it was valid until has passed: a new one is asked for before it goes out.
+    const [newDateFrom, setNewDateFrom] = useState<string | null>(null);
+
     // Send estimate
-    const handleSendEstimate = async () => {
+    const handleSendEstimate = async (newDate?: string) => {
         if (!organizationId || !id || isNew) return;
+        const today = bootstrapQuery.data?.estimate?.as_of_date;
+        if (!newDate && status === 'draft' && today && daysPastDeadline(validUntil, today) > 0) {
+            setNewDateFrom(today);
+            return;
+        }
         await runMutation(async () => {
             const idempotencyKey = beginEstimateSend(`${organizationId}:${id}`);
             if (!idempotencyKey) return;
+            let dateSaved = !newDate;
             try {
+                if (newDate) {
+                    await updateEstimate(Number(id), { valid_until: newDate }, organizationId);
+                    setValidUntil(newDate);
+                    markClean({ ...estimateDraft, validUntil: newDate });
+                }
+                dateSaved = true;
                 await sendEstimate(Number(id), organizationId, idempotencyKey);
                 resetEstimateSend();
+                setNewDateFrom(null);
                 setStatus('sent');
                 void bootstrapQuery.refetch();
                 toast({ title: 'Sent', description: 'Estimate sent successfully' });
             } catch (error) {
+                if (!dateSaved) {
+                    releaseEstimateSend();
+                    toast(dateNotSaved(error));
+                    return;
+                }
+                if (isDatePassed(error)) {
+                    resetEstimateSend();
+                    // The day ended while this page was open.
+                    const now = (await bootstrapQuery.refetch()).data?.estimate;
+                    if (now?.status === 'draft' && now.as_of_date) setNewDateFrom(now.as_of_date);
+                    else toast({ title: 'This estimate has run out', description: 'Duplicate it to send it with a new date.', variant: 'destructive' });
+                    return;
+                }
+                setNewDateFrom(null);
                 const rejected = error instanceof Error && error.name === 'EstimateDeliveryRejected';
                 if (rejected) resetEstimateSend();
                 else releaseEstimateSend();
@@ -1035,6 +1067,10 @@ export function EstimateEditorPage() {
                     </Button>
                 </div>
             </div>
+            {newDateFrom && (
+                <NewEstimateDateModal estimate={{ valid_until: validUntil, customer_name: customerName }} today={newDateFrom} sending={saving}
+                    onClose={() => setNewDateFrom(null)} onSend={(date) => void handleSendEstimate(date)} />
+            )}
     </PageLayout>
     );
 }

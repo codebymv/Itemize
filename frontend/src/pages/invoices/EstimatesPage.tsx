@@ -46,10 +46,13 @@ import {
     Estimate,
     getEstimate,
     getEstimates,
+    updateEstimate,
     sendEstimate,
 } from '@/services/estimatesApi';
 import { downloadDocumentPdf } from '@/services/documentPdf';
 import { copyPath } from './utils/documentCopy';
+import { dateNotSaved, isDatePassed } from './utils/estimateDate';
+import { NewEstimateDateModal } from './components/NewEstimateDateModal';
 import { PageLayout } from '@/components/layout/PageLayout';
 import {
     HeaderAction,
@@ -127,19 +130,49 @@ function WorkspaceEstimates({ organization }: { organization: ReturnType<typeof 
         reset: resetEstimateSend,
     } = useStableMutationKey('estimate-list-send');
 
+    // The day it was valid until has passed: a new one is asked for before it goes out.
+    const [newDate, setNewDate] = useState<{ estimate: Estimate; today: string } | null>(null);
+
     useEmailOutcomeRefresh(estimates, fetchEstimates);
 
-    const handleSendEstimate = async (id: number) => {
+    const handleSendEstimate = async (id: number, validUntil?: string) => {
         if (!organizationId) return;
-        const idempotencyKey = beginEstimateSend(`${organizationId}:${id}:${estimates.find(item => item.id === id)?.updated_at}`);
+        const row = estimates.find(item => item.id === id);
+        const today = pagination?.asOfDate;
+        if (!validUntil && row?.status === 'draft' && today && daysPastDeadline(row.valid_until, today) > 0) {
+            setNewDate({ estimate: row, today });
+            return;
+        }
+        const idempotencyKey = beginEstimateSend(`${organizationId}:${id}:${row?.updated_at}`);
         if (!idempotencyKey) return;
         setSendingEstimateId(id);
+        let dateSaved = !validUntil;
         try {
+            if (validUntil) await updateEstimate(id, { valid_until: validUntil }, organizationId);
+            dateSaved = true;
             await sendEstimate(id, organizationId, idempotencyKey);
             resetEstimateSend();
+            setNewDate(null);
             toast({ title: 'Sent', description: 'Estimate sent successfully' });
             fetchEstimates();
         } catch (error) {
+            if (!dateSaved) {
+                releaseEstimateSend();
+                toast(dateNotSaved(error));
+                return;
+            }
+            if (isDatePassed(error)) {
+                resetEstimateSend();
+                // The day ended while this page was open.
+                const now = await getEstimate(id, organizationId).catch(() => null);
+                if (now?.status === 'draft' && now.as_of_date) setNewDate({ estimate: now, today: now.as_of_date });
+                else toast(now
+                    ? { title: 'This estimate has run out', description: 'Duplicate it to send it with a new date.', variant: 'destructive' }
+                    : { title: 'It was not sent', description: 'The day this estimate is valid until has passed. Open it to choose a new one.', variant: 'destructive' });
+                void fetchEstimates();
+                return;
+            }
+            setNewDate(null);
             const rejected = error instanceof Error && error.name === 'EstimateDeliveryRejected';
             if (rejected) resetEstimateSend();
             else releaseEstimateSend();
@@ -548,6 +581,10 @@ function WorkspaceEstimates({ organization }: { organization: ReturnType<typeof 
             itemType="estimate"
             itemTitle={estimateToDelete?.estimate_number}
         />
+        {newDate && (
+            <NewEstimateDateModal estimate={newDate.estimate} today={newDate.today} sending={sendingEstimateId !== null}
+                onClose={() => setNewDate(null)} onSend={(validUntil) => void handleSendEstimate(newDate.estimate.id, validUntil)} />
+        )}
         </PageLayout>
     );
 }
