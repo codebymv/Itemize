@@ -164,7 +164,7 @@ describe('SessionService', () => {
       googleId: 'google-user-id',
       email: 'google.member@example.com',
       name: 'Google Member',
-    }, 'FREE');
+    }, 'FREE', null);
     expect(res.cookie).toHaveBeenCalledTimes(2);
   });
 

@@ -9,6 +9,7 @@ import { itemizeGraphqlError } from '../common/graphql-error';
 import { AuthRepository, AuthenticationUser } from './auth.repository';
 import { AuthSessionPayload, AuthSessionStatus, CurrentUser } from './auth.types';
 import { SignupMode } from './auth.inputs';
+import { deviceTimeZone } from './device-time-zone';
 
 type RefreshTokenPayload = {
   userId?: unknown;
@@ -78,9 +79,10 @@ export class SessionService {
     accessToken: string,
     response: Response,
     signupMode: SignupMode = SignupMode.FREE,
+    rawTimezone?: string,
   ): Promise<AuthSessionPayload> {
     const identity = await this.verifyGoogleAccessToken(accessToken);
-    const user = await this.users.findOrCreateGoogleUser(identity, signupMode);
+    const user = await this.users.findOrCreateGoogleUser(identity, signupMode, deviceTimeZone(rawTimezone));
     await this.createSession(user, response);
     return { success: true, user: this.sessionUser(user) };
   }

@@ -12,6 +12,7 @@ import { AuthMessagePayload, AuthSessionPayload } from './auth.types';
 import { SessionService } from './session.service';
 import { assertInvited } from '../launch/policy';
 import { SignupMode } from './auth.inputs';
+import { deviceTimeZone } from './device-time-zone';
 
 const VERIFICATION_MESSAGE =
   'If an account exists with this email, you will receive a verification link.';
@@ -32,6 +33,7 @@ export class IdentityLifecycleService {
     rawName?: string,
     signupMode: SignupMode = SignupMode.FREE,
     rawInvitationToken?: string,
+    rawTimezone?: string,
   ): Promise<AuthMessagePayload> {
     const email = this.email(rawEmail);
     assertInvited(email);
@@ -58,6 +60,7 @@ export class IdentityLifecycleService {
       verificationTokenHash: this.hashToken(token),
       verificationTokenExpires: new Date(Date.now() + 24 * 60 * 60 * 1000),
       signupMode,
+      timezone: deviceTimeZone(rawTimezone),
     });
     await this.emails.sendVerification(
       user,

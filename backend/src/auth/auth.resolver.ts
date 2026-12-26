@@ -65,6 +65,7 @@ export class AuthResolver {
       input.name,
       input.signupMode ?? SignupMode.FREE,
       input.invitationToken,
+      input.timezone,
     );
   }
 
@@ -177,6 +178,7 @@ export class AuthResolver {
       input.accessToken,
       context.res,
       input.signupMode ?? SignupMode.FREE,
+      input.timezone,
     );
   }
 

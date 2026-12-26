@@ -85,6 +85,7 @@ export class AuthRepository {
     verificationTokenHash: string;
     verificationTokenExpires: Date;
     signupMode: SignupMode;
+    timezone?: string | null;
   }): Promise<AuthenticationUser> {
     assertInvited(input.email);
     const client = await this.pool.connect();
@@ -106,7 +107,7 @@ export class AuthRepository {
         ],
       );
       const user = mapUser(inserted.rows[0]);
-      await this.ensurePersonalOrganization(client, user, input.signupMode);
+      await this.ensurePersonalOrganization(client, user, input.signupMode, input.timezone);
       await client.query('COMMIT');
       return user;
     } catch (error) {
@@ -264,7 +265,7 @@ export class AuthRepository {
     googleId: string;
     email: string;
     name: string;
-  }, signupMode: SignupMode = SignupMode.FREE): Promise<AuthenticationUser> {
+  }, signupMode: SignupMode = SignupMode.FREE, timezone?: string | null): Promise<AuthenticationUser> {
     const client = await this.pool.connect();
     try {
       await client.query('BEGIN');
@@ -302,7 +303,7 @@ export class AuthRepository {
       }
 
       const user = mapUser(result.rows[0]);
-      await this.ensurePersonalOrganization(client, user, signupMode);
+      await this.ensurePersonalOrganization(client, user, signupMode, timezone);
       await client.query('COMMIT');
       return user;
     } catch (error) {
@@ -317,6 +318,7 @@ export class AuthRepository {
     client: PoolClient,
     user: AuthenticationUser,
     signupMode: SignupMode,
+    timezone?: string | null,
   ): Promise<void> {
     const existing = await client.query<{ default_organization_id: number | null }>(
       'SELECT default_organization_id FROM users WHERE id = $1',
@@ -346,7 +348,7 @@ export class AuthRepository {
       [
         `${user.name}'s Organization`,
         `${slugBase}-${user.id}`,
-        JSON.stringify({ personal: true }),
+        JSON.stringify({ personal: true, ...(timezone ? { timezone } : {}) }),
         isTrial ? 'starter' : 'free',
         isTrial ? 'trialing' : 'none',
         isTrial ? 1_000 : 0,
@@ -361,6 +363,13 @@ export class AuthRepository {
       ],
     );
     const organizationId = Number(organization.rows[0].id);
+    if (timezone) {
+      // Node can know a newer zone than the database. One the database can't use must not look saved.
+      await client.query(
+        `UPDATE organizations SET settings = settings - 'timezone' WHERE id = $1 AND organization_time_zone(id) IS NULL`,
+        [organizationId],
+      );
+    }
     await client.query(
       `INSERT INTO organization_members (organization_id, user_id, role, joined_at)
        VALUES ($1, $2, 'owner', NOW())

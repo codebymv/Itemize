@@ -26,6 +26,10 @@ export class GoogleAccessTokenInput {
 
   @Field(() => SignupMode, { nullable: true, defaultValue: SignupMode.FREE })
   signupMode?: SignupMode;
+
+  /** What the device calls its time zone, e.g. "America/Phoenix". Only used for an organization made by this call. */
+  @Field({ nullable: true })
+  timezone?: string;
 }
 
 @InputType()
@@ -44,6 +48,10 @@ export class RegisterInput {
 
   @Field({ nullable: true })
   invitationToken?: string;
+
+  /** What the device calls its time zone, e.g. "America/Phoenix". Only used for an organization made by this call. */
+  @Field({ nullable: true })
+  timezone?: string;
 }
 
 @InputType()
