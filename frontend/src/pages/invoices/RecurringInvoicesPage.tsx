@@ -67,6 +67,7 @@ import { recurringInvoiceQueryKeys } from '@/services/recurringInvoiceQueryKeys'
 import { getRecurringInvoicePreviewBootstrapViaGraphql } from '@/services/recurringInvoicePreviewGraphql';
 import { useOrganization } from '@/hooks/useOrganization';
 import { QuantityInput } from './components/QuantityInput';
+import { calculateInvoiceTotals } from './hooks/useInvoiceCalculations';
 import { InvoicePreviewCard } from './components/InvoicePreviewCard';
 import { PageLayout } from '@/components/layout/PageLayout';
 import {
@@ -527,9 +528,7 @@ export function RecurringInvoicesPage() {
         return 'Unknown';
     };
 
-    const total = lineItems.reduce((sum, item) => {
-        return sum + (item.quantity * item.unit_price * (1 + item.tax_rate / 100));
-    }, 0);
+    const { total } = calculateInvoiceTotals({ lineItems, taxRate: 0, discountType: 'fixed', discountValue: 0 });
 
     const headerFilterCount = Number(activeTab !== 'all');
     const headerQueryCount = headerFilterCount + Number(searchQuery.trim().length > 0);

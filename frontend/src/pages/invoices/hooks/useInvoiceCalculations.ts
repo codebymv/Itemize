@@ -15,7 +15,7 @@ export interface LineItem {
 }
 
 interface UseInvoiceCalculationsParams {
-  lineItems: LineItem[];
+  lineItems: ReadonlyArray<Pick<LineItem, 'quantity' | 'unit_price' | 'tax_rate'>>;
   taxRate: number;
   discountType: 'fixed' | 'percent';
   discountValue: number;
@@ -35,31 +35,39 @@ interface InvoiceCalculations {
 export const effectiveTaxRate = (invoiceRate: number, lineRate: number): number =>
   invoiceRate > 0 ? invoiceRate : lineRate;
 
+/** Quantities, prices and rates have two decimals. Whole hundredths add up without drifting. */
+const hundredths = (value: number): number => Math.round((Number(value) || 0) * 100);
+
+/**
+ * What an invoice, an estimate or a repeat invoice adds up to. As on the server,
+ * the subtotal, the tax and the discount are each rounded to the cent and the
+ * total is made of those, so the screen shows what will be saved.
+ */
 export function calculateInvoiceTotals({
   lineItems,
   taxRate,
   discountType,
   discountValue,
 }: UseInvoiceCalculationsParams): InvoiceCalculations {
-  let subtotal = 0;
-  let taxAmount = 0;
+  let amounts = 0;
+  let taxes = 0;
   for (const item of lineItems) {
-    const amount = item.quantity * item.unit_price;
-    subtotal += amount;
-    taxAmount += amount * (effectiveTaxRate(taxRate, item.tax_rate) / 100);
+    const amount = hundredths(item.quantity) * hundredths(item.unit_price);
+    amounts += amount;
+    taxes += amount * hundredths(effectiveTaxRate(taxRate, item.tax_rate));
   }
 
-  // Either a fixed amount or a percentage of the subtotal
-  const discountAmount =
-    discountType === 'percent'
-      ? subtotal * (discountValue / 100)
-      : discountValue;
+  const subtotal = Math.round(amounts / 100);
+  const tax = Math.round(taxes / 1_000_000);
+  const discount = discountType === 'percent'
+    ? Math.round((amounts * hundredths(discountValue)) / 1_000_000)
+    : hundredths(discountValue);
 
   return {
-    subtotal,
-    taxAmount,
-    discountAmount,
-    total: subtotal + taxAmount - discountAmount,
+    subtotal: subtotal / 100,
+    taxAmount: tax / 100,
+    discountAmount: discount / 100,
+    total: (subtotal + tax - discount) / 100,
   };
 }
 

@@ -21,4 +21,14 @@ describe('invoice totals', () => {
       lineItems: [line(1, 200, 10)], taxRate: 0, discountType: 'percent', discountValue: 25,
     })).toEqual({ subtotal: 200, taxAmount: 20, discountAmount: 50, total: 170 });
   });
+
+  it('shows the cent the server saves', () => {
+    // Rounding only at the end gives $8.33.
+    expect(totals([line(0.75, 10.1, 10)])).toEqual({ subtotal: 7.58, taxAmount: 0.76, discountAmount: 0, total: 8.34 });
+    expect(calculateInvoiceTotals({
+      lineItems: [line(1.5, 33.33, 0)], taxRate: 8.25, discountType: 'percent', discountValue: 12.5,
+    })).toEqual({ subtotal: 50, taxAmount: 4.12, discountAmount: 6.25, total: 47.87 });
+    expect(totals([line(0.25, 0.1, 0)])).toMatchObject({ subtotal: 0.03, total: 0.03 });
+    expect(totals([line(1, 1.15, 10)])).toMatchObject({ taxAmount: 0.12, total: 1.27 });
+  });
 });

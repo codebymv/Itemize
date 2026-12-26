@@ -91,6 +91,7 @@ import { CustomerInfoSection } from './components/CustomerInfoSection';
 import { LineItemsTable } from './components/LineItemsTable';
 import { formatCurrency, getTodayDateString } from './utils/invoiceFormatters';
 import { getEstimateStatusVisual } from './constants/estimateConstants';
+import { calculateInvoiceTotals } from './hooks/useInvoiceCalculations';
 
 interface LineItem {
     id: string;
@@ -425,20 +426,9 @@ export function EstimateEditorPage() {
     };
 
     // Calculate totals
-    const subtotal = lineItems.reduce((sum, item) => {
-        return sum + (item.quantity * item.unit_price);
-    }, 0);
-
-    const taxAmount = lineItems.reduce((sum, item) => {
-        const itemTotal = item.quantity * item.unit_price;
-        return sum + (itemTotal * (item.tax_rate / 100));
-    }, 0);
-
-    const discountAmount = discountType === 'percent'
-        ? subtotal * (discountValue / 100)
-        : discountValue;
-
-    const total = subtotal + taxAmount - discountAmount;
+    const { subtotal, taxAmount, discountAmount, total } = calculateInvoiceTotals({
+        lineItems, taxRate: 0, discountType, discountValue,
+    });
 
     // Save estimate
     const locked = !isNew && (status !== 'draft' || Boolean(bootstrapQuery.data?.estimate?.terms_locked));

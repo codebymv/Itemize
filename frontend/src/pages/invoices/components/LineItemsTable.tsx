@@ -3,6 +3,7 @@
  * Manages product/service line items with quantity, price, and amounts
  */
 
+import type { WheelEvent } from 'react';
 import { ListChecks, Plus, Trash2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -11,6 +12,7 @@ import { LabelText } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { ProductCatalogPicker } from './ProductCatalogPicker';
 import { QuantityInput } from './QuantityInput';
+import { calculateInvoiceTotals } from '../hooks/useInvoiceCalculations';
 
 export interface LineItem {
   id: string;
@@ -52,6 +54,9 @@ export function LineItemsTable({
   onUpdateLineItem,
   onProductSelect,
 }: LineItemsTableProps) {
+  // A focused number changes when the page is scrolled over it, so it lets go first.
+  const letGo = (event: WheelEvent<HTMLInputElement>) => event.currentTarget.blur();
+
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
@@ -121,6 +126,7 @@ export function LineItemsTable({
                 <QuantityInput
                   value={item.quantity}
                   onValueChange={(quantity) => onUpdateLineItem(item.id, { quantity })}
+                  onWheel={letGo}
                   className="h-9 text-center"
                   aria-label={`Quantity for ${item.name || `line ${index + 1}`}`}
                 />
@@ -133,6 +139,7 @@ export function LineItemsTable({
                   type="number"
                   min="0"
                   step="0.01"
+                  onWheel={letGo}
                   value={item.unit_price || ''}
                   onChange={(e) =>
                     onUpdateLineItem(item.id, {
@@ -153,6 +160,7 @@ export function LineItemsTable({
                     min="0"
                     max="100"
                     step="0.1"
+                    onWheel={letGo}
                     value={item.tax_rate || ''}
                     onChange={(e) =>
                       onUpdateLineItem(item.id, {
@@ -169,11 +177,8 @@ export function LineItemsTable({
               <div className="flex items-center justify-between pt-1 font-medium lg:col-span-2 lg:block lg:pt-2 lg:text-right">
                 <span className="text-xs font-normal text-muted-foreground lg:hidden">Amount</span>
                 <span>
-                  {formatCurrency(
-                    item.quantity
-                      * item.unit_price
-                      * (showTaxRate ? 1 + item.tax_rate / 100 : 1),
-                  )}
+                  {/* Before tax, so the lines add up to the subtotal. */}
+                  {formatCurrency(calculateInvoiceTotals({ lineItems: [item], taxRate: 0, discountType: 'fixed', discountValue: 0 }).subtotal)}
                 </span>
               </div>
 
