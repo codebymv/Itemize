@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useLaunch } from '@/contexts/launch-access';
 import { useClientEmail } from '@/hooks/useClientEmail';
 import { emailLimitMessage } from '@/lib/clientEmailError';
@@ -130,6 +130,13 @@ interface Invoice {
     recurring_source_template_id?: number;
 }
 
+/** What a window is about. One value, so it can't show one invoice with another one's customer. */
+interface InvoiceWindow {
+    invoice: Invoice;
+    /** Missing when the details could not be loaded. */
+    details: ApiInvoice | null;
+}
+
 export function InvoicesPage() {
     const organization = useOrganization();
     return <WorkspaceInvoices key={organization.organizationId} organization={organization} />;
@@ -164,10 +171,18 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
     const recurringOffered = access.has('recurring');
     const paymentsOffered = access.has('manualPayments');
 
-    // Send invoice modal state
-    const [showSendModal, setShowSendModal] = useState(false);
-    const [selectedInvoiceForSend, setSelectedInvoiceForSend] = useState<Invoice | null>(null);
-    const [fullInvoiceDataForSend, setFullInvoiceDataForSend] = useState<ApiInvoice | null>(null);
+    // Loads an invoice for a window. Null when another window was asked for in the meantime.
+    const lastWindow = useRef(0);
+    const loadForWindow = async (invoice: Invoice, organization: number): Promise<InvoiceWindow | null> => {
+        lastWindow.current += 1;
+        const mine = lastWindow.current;
+        const details = await getInvoice(invoice.id, organization).catch(() => null);
+        return mine === lastWindow.current ? { invoice, details } : null;
+    };
+    const reportNotLoaded = () => toast({ title: 'Error', description: toastMessages.failedToLoad('invoice'), variant: 'destructive' });
+
+    // The send window is open while there is one
+    const [sendWindow, setSendWindow] = useState<{ invoice: ApiInvoice; customerName: string; mode: SendMode } | null>(null);
     const [sending, setSending] = useState(false);
     const {
         begin: beginInvoiceSend,
@@ -180,20 +195,14 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
         reset: resetPaymentLink,
     } = useStableMutationKey('invoice-payment-link');
     const [overdueInvoice, setOverdueInvoice] = useState<OverdueInvoice | null>(null);
-    const [sendMode, setSendMode] = useState<SendMode>('send');
-    const isResend = sendMode !== 'send';
-    
+
     // Make recurring modal state
-    const [showRecurringModal, setShowRecurringModal] = useState(false);
-    const [selectedInvoiceForRecurring, setSelectedInvoiceForRecurring] = useState<Invoice | null>(null);
-    const [fullInvoiceDataForRecurring, setFullInvoiceDataForRecurring] = useState<ApiInvoice | null>(null);
+    const [recurringWindow, setRecurringWindow] = useState<InvoiceWindow | null>(null);
     const [converting, setConverting] = useState(false);
     const recurringCloneAttempt = useStableMutationKey('recurring-invoice-clone');
 
     // Record payment modal state
-    const [showPaymentModal, setShowPaymentModal] = useState(false);
-    const [selectedInvoiceForPayment, setSelectedInvoiceForPayment] = useState<Invoice | null>(null);
-    const [fullInvoiceDataForPayment, setFullInvoiceDataForPayment] = useState<ApiInvoice | null>(null);
+    const [paymentWindow, setPaymentWindow] = useState<InvoiceWindow | null>(null);
     const [recordingPayment, setRecordingPayment] = useState(false);
     const manualPaymentAttempt = useStableMutationKey('invoice-payment-record');
 
@@ -226,34 +235,23 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
     // The list leaves the notes out, and saving without them would clear them.
     const handleOpenOverdue = async (invoice: Invoice) => {
         if (!organizationId) return;
-        try {
-            setOverdueInvoice(await getInvoice(invoice.id, organizationId));
-        } catch {
-            toast({ title: 'Error', description: toastMessages.failedToLoad('invoice'), variant: 'destructive' });
-        }
+        const loaded = await loadForWindow(invoice, organizationId);
+        if (loaded?.details) setOverdueInvoice(loaded.details);
+        else if (loaded) reportNotLoaded();
     };
 
     const handleOpenSendModal = async (invoice: Invoice, mode: SendMode = 'send') => {
         if (!organizationId) return;
-        
-        setSelectedInvoiceForSend(invoice);
-        setSendMode(mode);
-        
-        // Fetch full invoice data for modal display
-        try {
-            const fullData = await getInvoice(invoice.id, organizationId);
-            setFullInvoiceDataForSend(fullData);
-        } catch (error) {
-            // If fetch fails, use basic data
-            setFullInvoiceDataForSend(null);
-        }
-        
-        setShowSendModal(true);
+        const loaded = await loadForWindow(invoice, organizationId);
+        if (loaded?.details) setSendWindow({ invoice: loaded.details, customerName: loaded.details.customer_name || getContactName(invoice), mode });
+        else if (loaded) reportNotLoaded();
     };
 
     // Actually send the invoice with email options
     const handleSendInvoice = async (options: SendOptions) => {
-        if (!organizationId || !selectedInvoiceForSend) return;
+        if (!organizationId || !sendWindow) return;
+        const { invoice, mode } = sendWindow;
+        const isResend = mode !== 'send';
         const payload = {
             subject: options.subject,
             message: options.message,
@@ -263,14 +261,14 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
         };
         const idempotencyKey = beginInvoiceSend(JSON.stringify({
             organizationId,
-            invoiceId: selectedInvoiceForSend.id,
+            invoiceId: invoice.id,
             payload,
         }));
         if (!idempotencyKey) return;
         setSending(true);
         try {
             const result = await sendInvoice(
-                selectedInvoiceForSend.id,
+                invoice.id,
                 organizationId,
                 payload,
                 idempotencyKey,
@@ -279,8 +277,8 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
             
             // Show appropriate toast based on email status
             if (result.emailSent) {
-                toast(sendMode === 'reminder'
-                    ? { title: 'Reminder sent', description: `Sent to ${fullInvoiceDataForSend?.customer_email || 'your customer'}.` }
+                toast(mode === 'reminder'
+                    ? { title: 'Reminder sent', description: `Sent to ${invoice.customer_email || 'your customer'}.` }
                     : { title: isResend ? 'Resent' : 'Sent', description: 'Invoice email accepted by the delivery provider' });
             } else if (result.emailError) {
                 toast({ 
@@ -292,8 +290,7 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                 toast({ title: isResend ? 'Resent' : 'Sent', description: `Invoice ${isResend ? 'resent' : 'marked as sent'}` });
             }
             
-            setShowSendModal(false);
-            setSelectedInvoiceForSend(null);
+            setSendWindow(null);
             fetchInvoices();
         } catch (error: unknown) {
             releaseInvoiceSend();
@@ -315,22 +312,13 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
             return;
         }
         
-        setSelectedInvoiceForRecurring(invoice);
-        
-        // Fetch full invoice data for modal display
-        try {
-            const fullData = await getInvoice(invoice.id, organizationId);
-            setFullInvoiceDataForRecurring(fullData);
-        } catch (error) {
-            setFullInvoiceDataForRecurring(null);
-        }
-        
-        setShowRecurringModal(true);
+        const loaded = await loadForWindow(invoice, organizationId);
+        if (loaded) setRecurringWindow(loaded);
     };
 
     // Create recurring template from invoice
     const handleMakeRecurring = async (options: RecurringOptions) => {
-        if (!organizationId || !selectedInvoiceForRecurring) return;
+        if (!organizationId || !recurringWindow) return;
         const payload = {
             template_name: options.template_name,
             frequency: options.frequency,
@@ -339,14 +327,14 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
         };
         const idempotencyKey = recurringCloneAttempt.begin(JSON.stringify({
             organizationId,
-            invoiceId: selectedInvoiceForRecurring.id,
+            invoiceId: recurringWindow.invoice.id,
             recurringInvoice: payload,
         }));
         if (!idempotencyKey) return;
         setConverting(true);
         try {
             await createRecurringTemplateFromInvoice(
-                selectedInvoiceForRecurring.id,
+                recurringWindow.invoice.id,
                 payload,
                 idempotencyKey,
                 organizationId
@@ -356,9 +344,7 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                 title: 'Recurring schedule created',
                 description: 'The original invoice is unchanged. Manage future invoices under Recurring schedules.',
             });
-            setShowRecurringModal(false);
-            setSelectedInvoiceForRecurring(null);
-            setFullInvoiceDataForRecurring(null);
+            setRecurringWindow(null);
             
             // Refresh invoices to show updated is_recurring_source status
             fetchInvoices();
@@ -383,23 +369,14 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
             return;
         }
         
-        setSelectedInvoiceForPayment(invoice);
-        
-        // Fetch full invoice data for modal display
-        try {
-            const fullData = await getInvoice(invoice.id, organizationId);
-            setFullInvoiceDataForPayment(fullData);
-        } catch (error) {
-            setFullInvoiceDataForPayment(null);
-        }
-        
-        setShowPaymentModal(true);
+        const loaded = await loadForWindow(invoice, organizationId);
+        if (loaded) setPaymentWindow(loaded);
     };
 
     // Record a manual payment (with optimistic update)
     const handleRecordPayment = async (paymentData: PaymentData) => {
-        if (!organizationId || !selectedInvoiceForPayment) return;
-        const inv = selectedInvoiceForPayment;
+        if (!organizationId || !paymentWindow) return;
+        const inv = paymentWindow.invoice;
         const signature = JSON.stringify({ invoiceId: inv.id, ...paymentData });
         const idempotencyKey = manualPaymentAttempt.begin(signature);
         if (!idempotencyKey) return;
@@ -418,9 +395,7 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
             );
             toast({ title: 'Payment Recorded', description: `Payment of ${formatCurrency(paymentData.amount, inv.currency)} has been recorded.` });
             manualPaymentAttempt.reset();
-            setShowPaymentModal(false);
-            setSelectedInvoiceForPayment(null);
-            setFullInvoiceDataForPayment(null);
+            setPaymentWindow(null);
             fetchInvoices();
         } catch (error: unknown) {
             manualPaymentAttempt.release();
@@ -1051,31 +1026,27 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
             />
 
             {/* Send Invoice Modal */}
-            {selectedInvoiceForSend && (
+            {sendWindow && (
                 <SendInvoiceModal
-                    invoiceId={selectedInvoiceForSend.id}
-                    open={showSendModal}
+                    invoiceId={sendWindow.invoice.id}
+                    open
                     onOpenChange={(open) => {
-                        if (sending) return;
-                        setShowSendModal(open);
-                        if (!open) {
-                            resetInvoiceSend();
-                            setSelectedInvoiceForSend(null);
-                            setFullInvoiceDataForSend(null);
-                        }
+                        if (sending || open) return;
+                        resetInvoiceSend();
+                        setSendWindow(null);
                     }}
                     onSend={handleSendInvoice}
-                    mode={sendMode}
-                    amountDue={selectedInvoiceForSend.amount_due}
+                    mode={sendWindow.mode}
+                    amountDue={sendWindow.invoice.amount_due}
                     sending={sending}
-                    invoice={fullInvoiceDataForSend || undefined}
-                    invoiceNumber={selectedInvoiceForSend.invoice_number}
-                    customerName={fullInvoiceDataForSend?.customer_name || selectedInvoiceForSend.customer_name || getContactName(selectedInvoiceForSend)}
-                    customerEmail={fullInvoiceDataForSend?.customer_email || ''}
-                    total={selectedInvoiceForSend.total}
-                    currency={fullInvoiceDataForSend?.currency || 'USD'}
-                    dueDate={selectedInvoiceForSend.due_date}
-                    business={fullInvoiceDataForSend?.business}
+                    invoice={sendWindow.invoice}
+                    invoiceNumber={sendWindow.invoice.invoice_number}
+                    customerName={sendWindow.customerName}
+                    customerEmail={sendWindow.invoice.customer_email || ''}
+                    total={sendWindow.invoice.total}
+                    currency={sendWindow.invoice.currency}
+                    dueDate={sendWindow.invoice.due_date}
+                    business={sendWindow.invoice.business}
                     senderName={organization.organization?.name}
                 />
             )}
@@ -1088,49 +1059,41 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
             />
 
             {/* Make Recurring Modal */}
-            {selectedInvoiceForRecurring && (
+            {recurringWindow && (
                 <MakeRecurringModal
-                    open={showRecurringModal}
+                    open
                     onOpenChange={(open) => {
-                        if (!open && converting) return;
-                        setShowRecurringModal(open);
-                        if (!open) {
-                            recurringCloneAttempt.reset();
-                            setSelectedInvoiceForRecurring(null);
-                            setFullInvoiceDataForRecurring(null);
-                        }
+                        if (open || converting) return;
+                        recurringCloneAttempt.reset();
+                        setRecurringWindow(null);
                     }}
                     onConfirm={handleMakeRecurring}
                     converting={converting}
-                    invoiceNumber={selectedInvoiceForRecurring.invoice_number}
-                    customerName={fullInvoiceDataForRecurring?.customer_name || selectedInvoiceForRecurring.customer_name || getContactName(selectedInvoiceForRecurring)}
-                    total={selectedInvoiceForRecurring.total}
-                    currency={fullInvoiceDataForRecurring?.currency || 'USD'}
-                    itemCount={fullInvoiceDataForRecurring?.items?.length || 0}
+                    invoiceNumber={recurringWindow.invoice.invoice_number}
+                    customerName={recurringWindow.details?.customer_name || getContactName(recurringWindow.invoice)}
+                    total={recurringWindow.invoice.total}
+                    currency={recurringWindow.details?.currency || 'USD'}
+                    itemCount={recurringWindow.details?.items?.length || 0}
                 />
             )}
 
             {/* Record Payment Modal */}
-            {selectedInvoiceForPayment && (
+            {paymentWindow && (
                 <RecordPaymentModal
-                    open={showPaymentModal}
+                    open
                     onOpenChange={(open) => {
-                        if (!open && recordingPayment) return;
-                        setShowPaymentModal(open);
-                        if (!open) {
-                            manualPaymentAttempt.reset();
-                            setSelectedInvoiceForPayment(null);
-                            setFullInvoiceDataForPayment(null);
-                        }
+                        if (open || recordingPayment) return;
+                        manualPaymentAttempt.reset();
+                        setPaymentWindow(null);
                     }}
                     onConfirm={handleRecordPayment}
                     recording={recordingPayment}
-                    invoiceNumber={selectedInvoiceForPayment.invoice_number}
-                    customerName={fullInvoiceDataForPayment?.customer_name || selectedInvoiceForPayment.customer_name || getContactName(selectedInvoiceForPayment)}
-                    amountDue={selectedInvoiceForPayment.amount_due}
-                    total={selectedInvoiceForPayment.total}
-                    amountPaid={selectedInvoiceForPayment.amount_paid}
-                    currency={fullInvoiceDataForPayment?.currency || 'USD'}
+                    invoiceNumber={paymentWindow.invoice.invoice_number}
+                    customerName={paymentWindow.details?.customer_name || getContactName(paymentWindow.invoice)}
+                    amountDue={paymentWindow.invoice.amount_due}
+                    total={paymentWindow.invoice.total}
+                    amountPaid={paymentWindow.invoice.amount_paid}
+                    currency={paymentWindow.details?.currency || 'USD'}
                 />
             )}
 

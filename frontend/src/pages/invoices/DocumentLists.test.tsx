@@ -125,6 +125,7 @@ it('treats an invoice checkout return as a refresh without asserting settlement'
 
 it('signs an invoice sent from the list with the workspace name', async () => {
     fixture.has = true;
+    fixture.preview.mockResolvedValue({ ...outstanding, status: 'draft' });
     render(<QueryClientProvider client={new QueryClient()}><MemoryRouter>
         <TooltipProvider><InvoicesPage /></TooltipProvider>
     </MemoryRouter></QueryClientProvider>);
@@ -152,6 +153,7 @@ const openMenu = async (Page: typeof InvoicesPage, name: string) => {
 };
 
 it('offers a reminder for an invoice that is out and still owed', async () => {
+    fixture.preview.mockResolvedValue(outstanding);
     await openMenu(InvoicesPage, 'Invoice actions');
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Send Reminder' }));
     expect(await screen.findByText('Signed by Northside Plumbing')).toHaveAttribute('data-mode', 'reminder');
