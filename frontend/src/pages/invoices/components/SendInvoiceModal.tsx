@@ -319,13 +319,13 @@ export function SendInvoiceModal({
                                     ) : paymentLinkCheckFailed ? (
                                         'Stripe unavailable. Close and retry.'
                                     ) : paymentLinksAvailable ? (
-                                        'Add a "Pay Now" button to the email for easy online payment'
+                                        'Adds a "Pay invoice" button to the email, for paying by card.'
                                     ) : (
                                         <>
                                             <Link to="/payment-settings" className="text-icon-accent hover:underline">
                                                 Connect Stripe in Payments
                                             </Link>{' '}
-                                            to add a "Pay Now" button.
+                                            to add a "Pay invoice" button.
                                         </>
                                     )}
                                 </p>

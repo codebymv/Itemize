@@ -110,6 +110,7 @@ describe('general-state contract', () => {
     'pages/forms/PublicFormPage.tsx',
     'pages/bookings/PublicBookingPage.tsx',
     'pages/invoices/PublicEstimatePage.tsx',
+    'pages/invoices/PublicInvoicePayPage.tsx',
     'pages/invoices/PublicInvoicePaymentPage.tsx',
     'pages/sign/SignPage.tsx',
   ])('%s exposes a named load or busy mutation and an authored terminal state', (path) => {

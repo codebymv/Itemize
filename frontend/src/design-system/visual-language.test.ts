@@ -482,6 +482,7 @@ describe('visual language: shared page chrome', () => {
     [
       'pages/bookings/PublicBookingPage.tsx',
       'pages/invoices/PublicEstimatePage.tsx',
+      'pages/invoices/PublicInvoicePayPage.tsx',
       'pages/invoices/PublicInvoicePaymentPage.tsx',
       'pages/reputation/PublicReviewPage.tsx',
       'pages/sign/SignPage.tsx',

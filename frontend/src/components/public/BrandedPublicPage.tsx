@@ -16,7 +16,8 @@ const contentLabels: Record<PublicContentType, string> = {
   vault: 'Vault',
 };
 
-export function BrandedPublicHeader() {
+/** `advert` is off where someone is asked for money: there, one button asks for one thing. */
+export function BrandedPublicHeader({ advert = true }: { advert?: boolean }) {
   const { resolvedTheme, setTheme } = useTheme();
   const dark = resolvedTheme === 'dark';
 
@@ -34,9 +35,11 @@ export function BrandedPublicHeader() {
           <img src="/textwhite.png" alt="" aria-hidden="true" className="hidden h-6 w-auto dark:block" />
         </a>
         <div className="flex items-center gap-1 sm:gap-2">
-          <Button asChild size="toolbar" className="sm:px-4">
-            <a href="/register?mode=trial">Try Itemize</a>
-          </Button>
+          {advert && (
+            <Button asChild size="toolbar" className="sm:px-4">
+              <a href="/register?mode=trial">Try Itemize</a>
+            </Button>
+          )}
           <Button
             type="button"
             variant="ghost"
@@ -52,10 +55,10 @@ export function BrandedPublicHeader() {
   );
 }
 
-export function BrandedPublicPage({ children }: { children: ReactNode }) {
+export function BrandedPublicPage({ children, advert = true }: { children: ReactNode; advert?: boolean }) {
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <BrandedPublicHeader />
+      <BrandedPublicHeader advert={advert} />
       <main>{children}</main>
     </div>
   );

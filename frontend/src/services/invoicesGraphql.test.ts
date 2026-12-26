@@ -278,15 +278,14 @@ describe('core invoice GraphQL adapter', () => {
       createInvoicePaymentLink: {
         success: true,
         status: 'READY',
-        url: 'https://checkout.test/invoice',
-        sessionId: 'cs_invoice',
+        url: 'https://app.test/pay/private',
       },
     });
 
     await expect(createInvoicePaymentLinkViaGraphql(
       12, 4, 'stable-payment-link-key',
     )).resolves.toEqual({
-      url: 'https://checkout.test/invoice', session_id: 'cs_invoice',
+      url: 'https://app.test/pay/private',
     });
     expect(graphqlMutationRequest).toHaveBeenCalledWith(
       expect.stringContaining('mutation CreateInvoicePaymentLink'),
@@ -301,7 +300,6 @@ describe('core invoice GraphQL adapter', () => {
         success: false,
         status: 'RECONCILIATION_REQUIRED',
         url: null,
-        sessionId: null,
       },
     });
 

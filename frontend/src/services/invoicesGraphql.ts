@@ -606,20 +606,19 @@ export const createInvoicePaymentLinkViaGraphql = async (
   id: number,
   organizationId?: number,
   idempotencyKey?: string,
-): Promise<{ url: string; session_id: string }> => {
+): Promise<{ url: string }> => {
   const data = await graphqlMutationRequest<{
     createInvoicePaymentLink: {
       success: boolean;
       status: string;
       url: string | null;
-      sessionId: string | null;
     };
   }, { id: number; input: { idempotencyKey: string } }>(
     `mutation CreateInvoicePaymentLink(
       $id: Int!, $input: CreateInvoicePaymentLinkInput!
     ) {
       createInvoicePaymentLink(id: $id, input: $input) {
-        success replayed intentId status url sessionId
+        success status url
       }
     }`,
     {
@@ -633,10 +632,10 @@ export const createInvoicePaymentLinkViaGraphql = async (
     organizationId,
   );
   const result = data.createInvoicePaymentLink;
-  if (!result.success || !result.url || !result.sessionId) {
+  if (!result.success || !result.url) {
     throw new Error(`Invoice payment link was not confirmed (${result.status})`);
   }
-  return { url: result.url, session_id: result.sessionId };
+  return { url: result.url };
 };
 
 export type InvoiceDeliveryReceipt = { deliveryId:number;status:string;emailSent:boolean;canRetry:boolean;providerStatus?:string|null };

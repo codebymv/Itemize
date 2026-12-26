@@ -24,6 +24,7 @@ export const BRAND_SURFACES = [
   'pages/sign/',
   'pages/Shared*Page.tsx',
   'pages/invoices/PublicEstimatePage.tsx',
+  'pages/invoices/PublicInvoicePayPage.tsx',
   'pages/invoices/PublicInvoicePaymentPage.tsx',
   'pages/invoices/components/*Preview*.tsx',
   'pages/bookings/PublicBookingPage.tsx',

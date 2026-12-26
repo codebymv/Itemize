@@ -25,6 +25,7 @@ export const PAGE_TITLES: ReadonlyArray<readonly [path: string, title: string]> 
   ['/shared/vault/:token', 'Shared vault'],
   ['/sign/:token', 'Sign a document'],
   ['/estimate/:token', 'Your estimate'],
+  ['/pay/:token', 'Pay your invoice'],
   ['/invoice/payment/success', 'Payment received'],
   ['/invoice/payment/cancelled', 'Payment not completed'],
   ['/f/:identifier', 'Form'],

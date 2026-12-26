@@ -144,10 +144,10 @@ describe('core invoice API transport selection', () => {
 
   it('creates payment links through GraphQL without an HTTP fallback', async () => {
     vi.mocked(createInvoicePaymentLinkViaGraphql).mockResolvedValue({
-      url: 'https://pay.test/graphql', session_id: 'cs_graphql',
+      url: 'https://pay.test/graphql',
     });
     await expect(createPaymentLink(12, 4, 'payment-link-12')).resolves.toEqual({
-      url: 'https://pay.test/graphql', session_id: 'cs_graphql',
+      url: 'https://pay.test/graphql',
     });
     expect(createInvoicePaymentLinkViaGraphql).toHaveBeenCalledWith(
       12, 4, 'payment-link-12',

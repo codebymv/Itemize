@@ -14,6 +14,7 @@ export const PUBLIC_PAGES = [
   { path: '/legal/privacy', title: 'Privacy Policy', description: 'What Itemize collects, why, and how to have it removed.', listed: true },
   // Sent to one person: the preview says what it is, and search engines are asked to leave it out.
   { path: '/estimate', title: 'Your estimate', description: 'Open this estimate to read it and reply.' },
+  { path: '/pay', title: 'Pay your invoice', description: 'Open this page to see what is due and pay by card.' },
   { path: '/invoice/payment/success', title: 'Payment received', description: 'Your payment for this invoice.' },
   { path: '/invoice/payment/cancelled', title: 'Payment not completed', description: 'This invoice has not been paid.' },
   { path: '/invite', title: 'Join an organization', description: 'You have been invited to a workspace on Itemize.' },

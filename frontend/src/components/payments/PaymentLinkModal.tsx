@@ -20,6 +20,9 @@ interface PaymentLinkModalProps {
     onGenerateLink: () => Promise<{ url: string }>;
 }
 
+/** A server from before the payment page gives out Stripe's own address, which keeps one amount for a day. */
+const opensOwnPage = (url: string | null) => Boolean(url) && !/(^|\.)stripe\.com$/.test(new URL(url!, window.location.origin).hostname);
+
 export const PaymentLinkModal: React.FC<PaymentLinkModalProps> = ({
     open,
     onOpenChange,
@@ -173,6 +176,7 @@ export const PaymentLinkModal: React.FC<PaymentLinkModalProps> = ({
                         </div>
                         <p className="text-xs text-muted-foreground">
                             Your customer pays by card through Stripe.
+                            {opensOwnPage(paymentUrl) && ' The link opens a page with the amount due at that moment.'}
                         </p>
                     </div>
 

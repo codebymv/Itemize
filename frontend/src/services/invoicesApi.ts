@@ -396,7 +396,7 @@ export const createPaymentLink = async (
     invoiceId: number,
     organizationId?: number,
     idempotencyKey?: string,
-): Promise<{ url: string; session_id: string }> => {
+): Promise<{ url: string }> => {
     return idempotencyKey === undefined
         ? createInvoicePaymentLinkViaGraphql(invoiceId, organizationId)
         : createInvoicePaymentLinkViaGraphql(invoiceId, organizationId, idempotencyKey);

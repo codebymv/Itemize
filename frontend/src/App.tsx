@@ -120,6 +120,7 @@ const InvoiceEditorPage = React.lazy(() => import("./pages/invoices/InvoiceEdito
 const EstimatesPage = React.lazy(() => import("./pages/invoices/EstimatesPage"));
 const EstimateEditorPage = React.lazy(() => import("./pages/invoices/EstimateEditorPage"));
 const PublicEstimatePage = React.lazy(() => import("./pages/invoices/PublicEstimatePage"));
+const PublicInvoicePayPage = React.lazy(() => import("./pages/invoices/PublicInvoicePayPage"));
 const PublicInvoicePaymentPage = React.lazy(() => import("./pages/invoices/PublicInvoicePaymentPage"));
 const RecurringInvoicesPage = React.lazy(() => import("./pages/invoices/RecurringInvoicesPage"));
 const PaymentsPage = React.lazy(() => import("./pages/invoices/PaymentsPage"));
@@ -434,6 +435,7 @@ const AppContent = () => {
       <Route path="/shared/vault/:token" element={<SharedVaultPage />} />
       <Route path="/sign/:token" element={<SignPage />} />
       <Route path="/estimate/:token" element={<PublicEstimatePage />} />
+      <Route path="/pay/:token" element={<PublicInvoicePayPage />} />
       <Route path="/invoice/payment/success" element={<PublicInvoicePaymentPage />} />
       <Route path="/invoice/payment/cancelled" element={<PublicInvoicePaymentPage />} />
       <Route path="/f/:identifier" element={<PublicFormPage />} />
