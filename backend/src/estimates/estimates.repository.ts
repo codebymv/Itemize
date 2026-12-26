@@ -218,7 +218,7 @@ export type EstimateCriteria = {
 };
 
 /** For queries whose first parameter is the organization. */
-const listStatus = `CASE WHEN e.status = 'sent' AND e.valid_until < ${deadlineDay('$1')}
+export const estimateListStatus = `CASE WHEN e.status = 'sent' AND e.valid_until < ${deadlineDay('$1')}
   THEN 'expired' ELSE ${effectiveStatus('e')} END`;
 
 const termsLocked = `e.status <> 'draft' OR EXISTS (
@@ -265,7 +265,7 @@ export class EstimatesRepository {
     const result = await this.pool.query<DocumentStatusSummary>(
       `SELECT status, currency, COUNT(*)::int AS count, SUM(amount)::text AS amount
        FROM (
-         SELECT ${listStatus} AS status, e.currency, e.total AS amount
+         SELECT ${estimateListStatus} AS status, e.currency, e.total AS amount
          FROM estimates e WHERE e.organization_id = $1
        ) documents
        WHERE status IS NOT NULL
@@ -282,7 +282,7 @@ export class EstimatesRepository {
     const clauses = ['e.organization_id = $1'];
     if (criteria.status !== undefined) {
       values.push(criteria.status);
-      clauses.push(`${listStatus} = $${values.length}`);
+      clauses.push(`${estimateListStatus} = $${values.length}`);
     }
     if (criteria.contactId !== undefined) {
       values.push(criteria.contactId);

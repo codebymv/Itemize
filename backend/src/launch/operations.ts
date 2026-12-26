@@ -111,6 +111,7 @@ export const graphqlRules: Record<string, Classified> = {
     default: need('invoices'),
     operations: { estimateEditorBootstrap: need('estimates') },
   },
+  MoneyDesk: { default: need('invoices'), operations: { estimateDesk: need('estimates') } },
   Invoices: {
     default: need('invoices'),
     operations: {

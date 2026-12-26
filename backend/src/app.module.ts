@@ -101,6 +101,7 @@ import { LaunchInterceptor } from './launch/launch.interceptor';
 import { LaunchGuard } from './launch/launch.guard';
 import { LaunchModule } from './launch/launch.module';
 import { PaymentHoldsModule } from './payment-holds/payment-holds.module';
+import { MoneyDeskModule } from './money-desk/money-desk.module';
 import { SalesDocumentEditorModule } from './sales-document-editor/sales-document-editor.module';
 
 // Apollo's conditional exports expose distinct ESM/CJS private HeaderMap types to
@@ -198,6 +199,7 @@ const apolloPlugins = [
     WorkflowExecutionModule,
     WorkflowJobsModule,
     NotificationsModule,
+    MoneyDeskModule,
     SalesDocumentEditorModule,
     GraphQLModule.forRoot<ApolloDriverConfig>({
       driver: ApolloDriver,
