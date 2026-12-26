@@ -50,6 +50,12 @@ describe('what the first screen adds up', () => {
     expect(moves(undefined, undefined, 5)).toEqual({ rows: [], more: 0 });
   });
 
+  it('shows nothing after a gap, so the rest never pushes rows away that are already there', () => {
+    const { rows, more } = moves({ ...desk([], []), drafts: documents(9) }, { approved: documents(6, 9), drafts: documents(2), waiting: documents(0), hasEstimates: true }, 55);
+    expect(rows.map((row) => row.kind)).toEqual(Array(6).fill('approved'));
+    expect(more).toBe(14);
+  });
+
   it.each([
     ['(520) 555-0195', 'tel:5205550195'],
     ['+1 (520) 555-0100 ext. 22', 'tel:+15205550100'],

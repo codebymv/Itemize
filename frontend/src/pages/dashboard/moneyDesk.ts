@@ -32,15 +32,21 @@ export function pile(desk: MoneyDesk, late: boolean, few: number): Pile {
   return { sums, debtors, more: count > 0 ? { count, sums: minus(sums, sumsOf(debtors, (debtor) => debtor.owed)) } : null };
 }
 
-/** Work that waits for the owner. A part that did not load is simply not in here; the screen says so. */
+/**
+ * Work that waits for the owner. A part that did not load is simply not in here; the screen says so.
+ * The list ends where rows are still to come, so more of them are only ever added below.
+ */
 export function moves(desk: MoneyDesk | undefined, estimates: EstimateDesk | undefined, few: number): { rows: Move[]; more: number } {
-  const all = (estimates?.approved.total ?? 0) + (desk?.drafts.total ?? 0) + (estimates?.drafts.total ?? 0);
-  const rows: Move[] = [
-    ...(estimates?.approved.rows ?? []).map((document) => ({ kind: 'approved' as const, document })),
-    ...(desk?.drafts.rows ?? []).map((document) => ({ kind: 'invoice' as const, document })),
-    ...(estimates?.drafts.rows ?? []).map((document) => ({ kind: 'estimate' as const, document })),
-  ].slice(0, rowsToShow(all, few));
-  return { rows, more: all - rows.length };
+  const parts = [['approved', estimates?.approved], ['invoice', desk?.drafts], ['estimate', estimates?.drafts]] as const;
+  const all = parts.reduce((count, [, part]) => count + (part?.total ?? 0), 0);
+  const rows: Move[] = [];
+  for (const [kind, part] of parts) {
+    if (!part) continue;
+    rows.push(...part.rows.map((document) => ({ kind, document })));
+    if (part.rows.length < part.total) break;
+  }
+  const shown = rows.slice(0, rowsToShow(all, few));
+  return { rows: shown, more: all - shown.length };
 }
 
 /** The first one whose email came back. That is looked into before anything else is sent, or anybody is called. */

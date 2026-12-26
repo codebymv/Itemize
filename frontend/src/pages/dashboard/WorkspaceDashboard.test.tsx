@@ -58,8 +58,9 @@ const papers = (over: Partial<EstimateDesk> = {}): EstimateDesk => ({
 });
 
 function Where() { const { pathname } = useLocation(); return <output aria-label="page">{pathname}</output>; }
-const show = () => render(
-  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+const newClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const show = (client = newClient()) => render(
+  <QueryClientProvider client={client}>
     <MemoryRouter initialEntries={['/dashboard']}><TooltipProvider><WorkspaceDashboard /><Where /></TooltipProvider></MemoryRouter>
   </QueryClientProvider>,
 );
@@ -177,6 +178,165 @@ it('says how many more there are and what they owe, and shows them in place', as
   expect(await screen.findByRole('button', { name: 'Show 12 more' })).toBeInTheDocument();
   expect(screen.getAllByRole('link', { name: /^Customer/ })).toHaveLength(58);
   expect(screen.getAllByText('$700.70')).toHaveLength(2);
+});
+
+describe('two questions, and either answer can come first', () => {
+  /** The next answer comes when the test gives it. */
+  const hold = <T,>(mock: { mockReturnValueOnce: (answer: Promise<T>) => unknown }) => {
+    let give!: (answer: T) => void;
+    let refuse!: (reason: Error) => void;
+    mock.mockReturnValueOnce(new Promise<T>((resolve, reject) => { give = resolve; refuse = reject; }));
+    return { give, refuse };
+  };
+  const rowsUnder = (title: string) => {
+    const section = screen.queryByRole('heading', { name: title })?.closest('section');
+    return section ? within(section).getAllByRole('listitem').map((row) => row.querySelector('a')!.textContent) : [];
+  };
+  /** Every state "Waiting on you" was in, also the ones that were there for a moment only. */
+  const watchRows = () => {
+    const seen: (string | null)[][] = [];
+    const look = () => {
+      const now = rowsUnder('Waiting on you');
+      if (now.length > 0 && now.join() !== seen.at(-1)?.join()) seen.push(now);
+    };
+    const observer = new MutationObserver(look);
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+    look();
+    return { seen, stop: () => observer.disconnect() };
+  };
+  const staysPut = (states: (string | null)[][]) => states.forEach((state, index) => {
+    if (index > 0) expect(state.slice(0, states[index - 1].length)).toEqual(states[index - 1]);
+  });
+  const newAccount = desk({ hasInvoices: false, totals: [], debtors: [], returnedEmails: [], drafts: none });
+
+  it('money first: it can be used at once, and the work waits for the estimates', async () => {
+    const estimates = hold<EstimateDesk>(fixture.estimates);
+    show();
+    const rows = watchRows();
+    expect(await screen.findByText('$5,330.00')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Remind Tom Becker about INV-9' })).toBeEnabled();
+    expect(screen.getByRole('status', { name: '' })).toHaveTextContent('Loading estimates');
+    expect(text()).not.toMatch(/Omar Farouk|Waiting|Unable/);
+    estimates.give(papers());
+    await loaded();
+    rows.stop();
+    expect(rows.seen).toEqual([['Nadia Khan', 'Omar Farouk', 'Iris Lam']]);
+    expect(rowsUnder('Waiting for a yes')).toEqual(['Sam Whitlock']);
+    expect(text()).not.toContain('Loading');
+  });
+
+  it('estimates first: no work without the invoices in it, and new work can be started', async () => {
+    const money = hold<MoneyDesk>(fixture.money);
+    show();
+    const rows = watchRows();
+    await waitFor(() => expect(fixture.estimates).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(text()).not.toMatch(/Nadia Khan|Waiting|Nothing right now|Unable|\$/);
+    expect(within(screen.getByTestId('header')).getByRole('button', { name: 'New estimate' })).toBeEnabled();
+    money.give(desk());
+    await loaded();
+    rows.stop();
+    expect(rows.seen).toEqual([['Nadia Khan', 'Omar Farouk', 'Iris Lam']]);
+  });
+
+  it.each(['money', 'estimates'] as const)('%s late and then refused: it says so, and the other half is there', async (late) => {
+    const answer = hold<never>(fixture[late]);
+    show();
+    await waitFor(() => expect(fixture[late === 'money' ? 'estimates' : 'money']).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(rowsUnder('Waiting on you')).toEqual([]);
+    answer.refuse(new Error('down'));
+    await loaded();
+    expect(screen.getByText(late === 'money' ? 'Unable to load what you are owed' : 'Unable to load your estimates')).toBeInTheDocument();
+    expect(rowsUnder('Waiting on you')).toEqual(late === 'money' ? ['Nadia Khan', 'Iris Lam'] : ['Omar Farouk']);
+  });
+
+  it.each([
+    ['money', 'a new account', { hasEstimates: false, approved: none, drafts: none, waiting: none }, 'Make your first estimate'],
+    ['estimates', 'a new account', { hasEstimates: false, approved: none, drafts: none, waiting: none }, 'Make your first estimate'],
+    ['money', 'an account with estimates only', papers(), 'Nothing right now'],
+    ['estimates', 'an account with estimates only', papers(), 'Nothing right now'],
+  ] as const)('%s first, %s: says neither before it knows which', async (first, _who, estimateAnswer, expected) => {
+    const either = /Make your first|Nothing right now/;
+    const money = hold<MoneyDesk>(fixture.money);
+    const estimates = hold<EstimateDesk>(fixture.estimates);
+    show();
+    const said = new Set<string>();
+    const observer = new MutationObserver(() => { const now = text().match(either)?.[0]; if (now) said.add(now); });
+    observer.observe(document.body, { childList: true, subtree: true });
+    const answers = [() => money.give(newAccount), () => estimates.give(estimateAnswer as EstimateDesk)];
+    if (first === 'estimates') answers.reverse();
+    answers[0]();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(text()).not.toMatch(either);
+    expect(screen.getByText('Loading')).toBeInTheDocument();
+    answers[1]();
+    await loaded();
+    observer.disconnect();
+    expect(text()).toContain(expected);
+    expect([...said]).toEqual([expected.match(either)![0]]);
+  });
+
+  it.each(['money', 'estimates'] as const)('%s first after "Show more": the rows under a finger stay where they are', async (first) => {
+    const approved = Array.from({ length: 9 }, (_, index) => paper(300 + index, `Approved ${index}`));
+    const unsent = Array.from({ length: 9 }, (_, index) => paper(400 + index, `Unsent ${index}`));
+    const moneyFor = (count: number) => desk({ drafts: { total: 9, rows: unsent.slice(0, count) } });
+    const estimatesFor = (count: number) => papers({ approved: { total: 9, rows: approved.slice(0, count) } });
+    fixture.money.mockResolvedValue(moneyFor(6));
+    fixture.estimates.mockResolvedValue(estimatesFor(6));
+    show();
+    await loaded();
+    const rows = watchRows();
+    const money = hold<MoneyDesk>(fixture.money);
+    const estimates = hold<EstimateDesk>(fixture.estimates);
+    await userEvent.click(screen.getByRole('button', { name: 'Show 14 more' }));
+    expect(rowsUnder('Waiting on you').slice(0, 5)).toEqual(['Approved 0', 'Approved 1', 'Approved 2', 'Approved 3', 'Approved 4']);
+    expect(screen.getByRole('button', { name: 'Loading...' })).toHaveAttribute('aria-disabled', 'true');
+    const answers = [() => money.give(moneyFor(9)), () => estimates.give(estimatesFor(9))];
+    if (first === 'estimates') answers.reverse();
+    answers[0]();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    answers[1]();
+    await waitFor(() => expect(rowsUnder('Waiting on you')).toEqual([...approved, ...unsent].map((row) => row.name).concat('Iris Lam')));
+    rows.stop();
+    expect(rows.seen.length).toBeGreaterThan(1);
+    staysPut(rows.seen);
+  });
+
+  it('asked again on coming back to the page: what was there stays until the new answer', async () => {
+    const client = newClient();
+    const { unmount } = show(client);
+    await loaded();
+    const before = text();
+    unmount();
+    const money = hold<MoneyDesk>(fixture.money);
+    const estimates = hold<EstimateDesk>(fixture.estimates);
+    show(client);
+    expect(text()).toBe(before);
+    estimates.give(papers());
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(text()).toBe(before);
+    money.give(desk({ totals: [{ late: true, currency: 'USD', owed: '2990.00', customers: 1 }] }));
+    expect(await screen.findAllByText('$2,990.00')).not.toHaveLength(0);
+    await waitFor(() => expect(text()).not.toContain('$5,330.00'));
+  });
+
+  it('asked again after a reminder: what was there stays until the new answer', async () => {
+    fixture.invoice.mockResolvedValue({ id: 9, invoice_number: 'INV-9', customer_email: 'tom@example.test' });
+    fixture.send.mockResolvedValue({ emailSent: true });
+    show();
+    await loaded();
+    const before = text();
+    await userEvent.click(screen.getByRole('button', { name: 'Remind Tom Becker about INV-9' }));
+    const send = await screen.findByRole('button', { name: 'Send it' });
+    const money = hold<MoneyDesk>(fixture.money);
+    await userEvent.click(send);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(fixture.money).toHaveBeenCalledTimes(2));
+    expect(text()).toBe(before);
+    money.give(desk());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Remind Tom Becker about INV-9' })).toHaveFocus());
+  });
 });
 
 describe('never a wrong zero', () => {

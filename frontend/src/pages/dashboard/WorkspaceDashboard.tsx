@@ -69,8 +69,13 @@ function Desk({ organizationId, organization }: Pick<ReturnType<typeof useOrgani
     ...options, enabled: organizationId !== null && hasEstimates,
     queryKey: ['estimate-desk', organizationId, limit], queryFn: ({ signal }) => getEstimateDesk(organizationId!, limit, signal),
   });
+  const askingEstimates = hasEstimates && estimates.isPending;
+  // Without an invoice, only the estimates can tell a new account from one where nobody owes anything.
+  const askingMoney = money.isPending || (askingEstimates && money.isSuccess && !money.data.hasInvoices);
+  // Both answers have rows for "Waiting on you". It waits for the second, so that no row moves away under a finger.
+  const asking = askingMoney || askingEstimates;
   // Figures that could not be confirmed just now are not shown as if they were.
-  const desk = money.isError ? undefined : money.data;
+  const desk = askingMoney || money.isError ? undefined : money.data;
   const papers = estimates.isError ? undefined : estimates.data;
   const reload = () => { void money.refetch(); if (hasEstimates) void estimates.refetch(); };
 
@@ -154,11 +159,11 @@ function Desk({ organizationId, organization }: Pick<ReturnType<typeof useOrgani
           <section aria-labelledby="owed-title">
             {desk && <EmailStrip emails={desk.returnedEmails} />}
             <h2 id="owed-title" className="text-base font-semibold">Owed to you</h2>
-            {money.isPending && <><p role="status" className="sr-only">Loading</p><Skeleton className="mt-1 h-10 w-52" /></>}
+            {askingMoney && <><p role="status" className="sr-only">Loading</p><Skeleton className="mt-1 h-10 w-52" /></>}
             {owed?.map((sum) => <p key={sum.currency} className="mt-1 break-words text-3xl font-bold tabular-nums">{formatCurrency(sum.amount, sum.currency)}</p>)}
             {owed?.length === 0 && <p className="mt-1 text-lg">Nothing right now</p>}
             {startOnPhone}
-            {money.isPending && <Skeleton className="mt-4 h-64" />}
+            {askingMoney && <Skeleton className="mt-4 h-64" />}
             {money.isError && (
               <ErrorState kind="section" title="Unable to load what you are owed"
                 description="Your invoices have not been changed. The ones you haven’t sent are missing here too." onAction={() => void money.refetch()} />
@@ -174,7 +179,9 @@ function Desk({ organizationId, organization }: Pick<ReturnType<typeof useOrgani
             )}
           </section>
           <div className="space-y-8">
-            {work.rows.length > 0 && (
+            {asking && <Skeleton className="h-64" />}
+            {asking && !askingMoney && <p role="status" className="sr-only">Loading estimates</p>}
+            {!asking && work.rows.length > 0 && (
               <section aria-labelledby="moves-title">
                 <h2 id="moves-title" className="text-base font-semibold">Waiting on you</h2>
                 <ul className="mt-2 divide-y border-y">
@@ -186,18 +193,17 @@ function Desk({ organizationId, organization }: Pick<ReturnType<typeof useOrgani
                 {work.more > 0 && <ShowMore count={work.more} {...more('work', money.isPlaceholderData || estimates.isPlaceholderData)} />}
               </section>
             )}
-            {asked.length > 0 && (
+            {!asking && asked.length > 0 && (
               <section aria-labelledby="asked-title">
                 <h2 id="asked-title" className="text-base font-semibold">Waiting for a yes</h2>
                 <ul className="mt-2 divide-y border-y">{asked.map((estimate) => <AskedRow key={estimate.id} estimate={estimate} />)}</ul>
                 {askedMore > 0 && <ShowMore count={askedMore} {...more('asked', estimates.isPlaceholderData)} />}
               </section>
             )}
-            {estimates.isError && (
+            {!asking && estimates.isError && (
               <ErrorState kind="inline" title="Unable to load your estimates"
                 description="Approved ones, ones you haven’t sent and ones waiting for a yes are missing here." onAction={() => void estimates.refetch()} />
             )}
-            {((hasEstimates && estimates.isPending) || (money.isPending && !papers)) && <Skeleton className="h-64" />}
           </div>
         </div>
       )}
