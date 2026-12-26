@@ -1,4 +1,5 @@
 import type { DocumentStatusSummary } from '../common/document-summary';
+import { invoiceEmailReturnSql, type InvoiceEmailReturnRow } from './invoice-email-return';
 import { eligibleOrganization } from '../launch/policy';
 import { Inject, Injectable } from '@nestjs/common';
 import { Pool, PoolClient } from 'pg';
@@ -41,6 +42,7 @@ export type InvoiceRow = {
   stripe_pdf_url: string | null;
   sent_at: Date | null;
   viewed_at: Date | null;
+  email_return?: InvoiceEmailReturnRow | null;
   paid_at: Date | null;
   is_recurring: boolean;
   recurring_interval: string | null;
@@ -109,6 +111,7 @@ export type InvoiceEmailPayload = {
   ccEmails: string[];
   includePaymentLink: boolean;
   resend: boolean;
+  customerEmail?: string;
   invoice: Record<string, unknown>;
   settings: Record<string, unknown>;
 };
@@ -248,6 +251,7 @@ const selection = `
   i.amount_due, i.currency, i.status, i.payment_terms, i.payment_instructions,
   i.notes, i.terms_and_conditions, i.stripe_invoice_id,
   i.stripe_payment_intent_id, i.stripe_hosted_invoice_url, i.stripe_pdf_url,
+  ${invoiceEmailReturnSql('i')} AS email_return,
   i.sent_at, i.viewed_at, i.paid_at, i.is_recurring, i.recurring_interval,
   i.parent_invoice_id, i.is_recurring_source, i.recurring_template_id,
   (SELECT recurring.id
@@ -797,7 +801,7 @@ export class InvoicesRepository {
     userId: number,
     invoiceId: number,
     idempotencyKey: string,
-    options: Pick<InvoiceEmailPayload, 'subject' | 'message' | 'ccEmails' | 'includePaymentLink' | 'resend'>,
+    options: Pick<InvoiceEmailPayload, 'subject' | 'message' | 'ccEmails' | 'includePaymentLink' | 'resend' | 'customerEmail'>,
   ): Promise<InvoiceEmailPreparation> {
     return this.transaction(async (client) => {
       const locked = await client.query<{ status: string }>(
@@ -818,6 +822,7 @@ export class InvoicesRepository {
           prior.message === options.message &&
           prior.includePaymentLink === options.includePaymentLink &&
           prior.resend === options.resend &&
+          prior.customerEmail === options.customerEmail &&
           JSON.stringify(prior.ccEmails) === JSON.stringify(options.ccEmails);
         return matches
           ? { kind: 'replayed', delivery: existing.rows[0] }
@@ -835,6 +840,17 @@ export class InvoicesRepository {
         ? ['draft', 'sent', 'viewed', 'partial', 'overdue']
         : ['draft'];
       if (!allowed.includes(locked.rows[0].status)) return { kind: 'invalid-state' };
+      if (options.customerEmail) {
+        // Where an invoice goes is not one of its terms, so a wrong address can be put right at any time.
+        // The contact follows when it had the same wrong one, or the next invoice would come back too.
+        await client.query(
+          `WITH before AS (SELECT contact_id, customer_email FROM invoices WHERE id = $1 AND organization_id = $2),
+                contact AS (UPDATE contacts SET email = $3, updated_at = CURRENT_TIMESTAMP FROM before
+                  WHERE contacts.id = before.contact_id AND contacts.organization_id = $2 AND LOWER(contacts.email) = LOWER(before.customer_email))
+           UPDATE invoices SET customer_email = $3, updated_at = CURRENT_TIMESTAMP WHERE id = $1 AND organization_id = $2`,
+          [invoiceId, organizationId, options.customerEmail],
+        );
+      }
       const aggregate = await this.load(client, organizationId, invoiceId);
       if (!aggregate) return { kind: 'not-found' };
       const recipient = aggregate.invoice.customer_email?.trim();

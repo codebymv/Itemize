@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { mapInvoiceEmailReturn } from './invoice-email-return';
 import { optionalCurrency } from '../common/currency';
 import {
   ItemizeGraphqlErrorCode,
@@ -591,6 +592,7 @@ export class InvoicesService {
       stripePdfUrl: row.stripe_pdf_url,
       sentAt: row.sent_at === null ? null : new Date(row.sent_at),
       viewedAt: row.viewed_at === null ? null : new Date(row.viewed_at),
+      emailReturn: mapInvoiceEmailReturn(row.email_return),
       paidAt: row.paid_at === null ? null : new Date(row.paid_at),
       isRecurring: row.is_recurring,
       recurringInterval: row.recurring_interval,

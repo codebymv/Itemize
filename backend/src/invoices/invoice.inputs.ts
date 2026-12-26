@@ -170,6 +170,10 @@ export class SendInvoiceInput {
 
   @Field(() => Boolean, { defaultValue: false })
   resend = false;
+
+  /** Where it goes from now on, when the address on the invoice was wrong. */
+  @Field(() => String, { nullable: true })
+  customerEmail?: string;
 }
 
 @InputType()

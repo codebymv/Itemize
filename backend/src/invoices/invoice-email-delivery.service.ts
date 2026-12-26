@@ -221,8 +221,14 @@ export class InvoiceEmailDeliveryService {
         field: 'ccEmails', reason: 'INVALID_INVOICE_CC_EMAILS',
       });
     }
+    const customerEmail = String(input.customerEmail ?? '').trim() || undefined;
+    if (customerEmail && (customerEmail.length > 255 || !EMAIL.test(customerEmail))) {
+      throw itemizeGraphqlError('customerEmail is invalid', 'BAD_USER_INPUT', {
+        field: 'customerEmail', reason: 'INVALID_INVOICE_CUSTOMER_EMAIL',
+      });
+    }
     return {
-      idempotencyKey, subject, message, ccEmails,
+      idempotencyKey, subject, message, ccEmails, customerEmail,
       includePaymentLink: Boolean(input.includePaymentLink),
       resend: Boolean(input.resend),
     };

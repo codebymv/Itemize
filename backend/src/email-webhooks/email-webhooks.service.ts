@@ -2,6 +2,11 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Pool, PoolClient } from 'pg';
 import { PG_POOL } from '../database/database.module';
+import {
+  invoiceEmailReturnNotice,
+  invoiceEmailReturnSql,
+  type InvoiceEmailReturnRow,
+} from '../invoices/invoice-email-return';
 import { NotificationsService } from '../notifications/notifications.service';
 import { verifiedOtherAppSender } from './other-app-email-policy';
 import type { SystemEmailSource } from './system-email-receipts';
@@ -87,6 +92,8 @@ export type EmailWebhookResult = {
   reason?: string;
 };
 
+const RETURNED_EVENTS = ['email.bounced', 'email.failed', 'email.suppressed'];
+
 const boundedText = (value: unknown, limit: number): string | null => {
   if (value === null || value === undefined) return null;
   return String(value).slice(0, limit);
@@ -104,6 +111,7 @@ export function normalizeEmailWebhook(
     created_at?: unknown;
     data?: {
       from?: unknown;
+      to?: unknown;
       email_id?: unknown;
       created_at?: unknown;
       bounce?: { type?: unknown; subType?: unknown; message?: unknown };
@@ -144,6 +152,10 @@ export function normalizeEmailWebhook(
   if (parsed.data?.suppressed) {
     details.suppressionType = boundedText(parsed.data.suppressed.type, 100);
     details.message = boundedText(parsed.data.suppressed.message, 2000);
+  }
+  // Which addresses the provider names. An invoice's copies share one receipt with its customer.
+  if (Array.isArray(parsed.data?.to) && RETURNED_EVENTS.includes(parsed.type)) {
+    details.to = boundedText(parsed.data.to.map(String).join(','), 4000);
   }
   if (parsed.data?.click?.link) {
     details.link = boundedText(parsed.data.click.link, 2048);
@@ -334,6 +346,9 @@ export class EmailWebhooksService {
 
     if (emailLog && targets.emailLog) {
       await this.syncDirectDelivery(client, targets.emailLog, normalized);
+    }
+    if (deliveryReceipt?.source === 'invoice' && RETURNED_EVENTS.includes(normalized.eventType)) {
+      await this.notifyInvoiceReturned(client, deliveryReceipt, normalized);
     }
 
     if (
@@ -780,6 +795,51 @@ export class EmailWebhooksService {
       title: 'Email delivery failed',
       body: `Your message to ${contactName} could not be delivered.`,
       href: `/inbox?conversation=${job.conversation_id}`,
+      occurredAt: normalized.eventCreatedAt,
+    });
+  }
+
+  /** Tells the owner on the day it happens, once for each email, and only while the invoice is open. */
+  private async notifyInvoiceReturned(
+    client: PoolClient,
+    receipt: DeliveryReceiptRow,
+    normalized: NormalizedEvent,
+  ): Promise<void> {
+    const found = await client.query<{
+      id: number;
+      invoice_number: string;
+      requested_by_user_id: number | null;
+      email_return: InvoiceEmailReturnRow | null;
+    }>(
+      `SELECT invoice.id, invoice.invoice_number, delivery.requested_by_user_id,
+              ${invoiceEmailReturnSql('invoice')} AS email_return
+       FROM invoice_email_deliveries delivery
+       JOIN invoices invoice ON invoice.id = delivery.invoice_id
+         AND invoice.organization_id = delivery.organization_id
+       WHERE delivery.id = $1 AND delivery.organization_id = $2
+         AND invoice.status IN ('draft', 'sent', 'viewed', 'partial', 'overdue')`,
+      [receipt.delivery_id, receipt.organization_id],
+    );
+    const invoice = found.rows[0];
+    const returned = invoice?.email_return;
+    // A newer email replaces this one, and a returned copy leaves the customer's own email alone.
+    if (!returned || Number(returned.deliveryId) !== Number(receipt.delivery_id) || returned.reachedCustomer) return;
+    await this.notifications.createForOrganizationOwnerWithClient(client, {
+      organizationId: receipt.organization_id,
+      preferredUserId: invoice.requested_by_user_id,
+      eventType: 'invoice.email_returned',
+      entityType: 'invoice',
+      entityId: Number(invoice.id),
+      dedupeKey: `invoice:${invoice.id}:email-returned:${receipt.delivery_id}`,
+      payload: {
+        invoiceNumber: invoice.invoice_number,
+        deliveryId: Number(receipt.delivery_id),
+        providerEvent: normalized.eventType,
+      },
+      category: 'business',
+      priority: 'high',
+      ...invoiceEmailReturnNotice(invoice.invoice_number, returned),
+      href: `/invoices/${invoice.id}`,
       occurredAt: normalized.eventCreatedAt,
     });
   }
