@@ -309,6 +309,7 @@ export function AppSidebar() {
     } = useSubscriptionState();
     const [searchShortcutHint, setSearchShortcutHint] = React.useState<'apple' | 'other' | null>(null);
     const [isMoreToolsOpen, setIsMoreToolsOpen] = React.useState(false);
+    const [phoneGroups, setPhoneGroups] = React.useState<Record<string, boolean>>({});
 
     const { data: getStartedProgress } = useQuery<OrganizationBootstrap, Error, OrganizationBootstrap['getStartedProgress']>({
         queryKey: organizationBootstrapQueryKey(organizationId),
@@ -321,7 +322,8 @@ export function AppSidebar() {
         select: (bootstrap) => bootstrap.getStartedProgress,
     });
 
-    const isCollapsed = state === 'collapsed';
+    // Only the desktop rail collapses. The phone menu is always drawn in full.
+    const isCollapsed = !isMobile && state === 'collapsed';
 
     const workspaceLanding = getWorkspaceLanding(isMobile);
     const responsiveMainNavItems = mainNavItems.map((item) => item.title === 'Workspace'
@@ -379,8 +381,12 @@ export function AppSidebar() {
     React.useEffect(() => {
         if (isMobile) {
             setOpenMobile(false);
+            setPhoneGroups({});
         }
     }, [location.pathname, isMobile, setOpenMobile]);
+
+    // The page that is already open does not change the route, so a tap on it closes the menu here.
+    const closePhoneMenu = () => { if (isMobile) setOpenMobile(false); };
 
     React.useEffect(() => {
         setSearchShortcutHint(isAppleModifierPlatform() ? 'apple' : 'other');
@@ -402,6 +408,18 @@ export function AppSidebar() {
         }
     };
 
+    // On a phone a group opens inside the menu, because leaving for its first page closes the menu
+    // before the others can be seen. Sales starts open: it holds what is needed most.
+    const groupState = (item: NavItem, isActive: boolean) => (isMobile ? {
+        open: phoneGroups[item.title] ?? (isActive || item.title === 'Sales & Payments'),
+        onOpenChange: (open: boolean) => setPhoneGroups((groups) => ({ ...groups, [item.title]: open })),
+    } : {
+        open: isActive,
+        onOpenChange: (open: boolean) => {
+            if (open && !isActive && item.items?.length) navigate(item.items[0].path);
+        },
+    });
+
     const renderMainNavItem = (item: NavItem) => {
         const isActive = isNavItemActive(item);
 
@@ -410,12 +428,7 @@ export function AppSidebar() {
                 <Collapsible
                     key={item.title}
                     asChild
-                    open={isActive}
-                    onOpenChange={(open) => {
-                        if (open && !isActive && item.items && item.items.length > 0) {
-                            navigate(item.items[0].path);
-                        }
-                    }}
+                    {...groupState(item, isActive)}
                     className="group/collapsible"
                 >
                     <SidebarMenuItem className={cn(isCollapsed && "flex justify-center")}>
@@ -446,6 +459,7 @@ export function AppSidebar() {
                                         >
                                             <Link
                                                 to={subItem.path}
+                                                onClick={closePhoneMenu}
                                                 aria-current={location.pathname === subItem.path ? 'page' : undefined}
                                                 className="w-full"
                                             >
@@ -476,7 +490,7 @@ export function AppSidebar() {
                         to={item.path}
                         aria-current={isActive ? 'page' : undefined}
                         aria-label={isCollapsed ? item.title : undefined}
-                        onClick={() => { if (isCollapsed) toggleSidebar(); }}
+                        onClick={() => { if (isCollapsed) toggleSidebar(); else closePhoneMenu(); }}
                     >
                         <item.icon className={cn("h-4 w-4 transition-colors", isActive ? "text-icon-accent" : "text-gray-600 dark:text-gray-400 group-hover/item:text-icon-accent group-focus-visible/item:text-icon-accent")} />
                         <span className="min-w-0 flex-1 truncate whitespace-nowrap">{item.title}</span>
@@ -534,6 +548,7 @@ export function AppSidebar() {
                             isCollapsed ? "justify-center" : "flex-1 gap-2",
                         )}
                         aria-label="Itemize home"
+                        onClick={closePhoneMenu}
                     >
                         {brandIcon()}
                         <span
@@ -559,7 +574,7 @@ export function AppSidebar() {
                     </Link>
                     <AppHeaderIconButton
                         onClick={toggleSidebar}
-                        aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                        aria-label={isMobile ? 'Close menu' : isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
                     >
                         {isCollapsed ? <ChevronRight className="h-4 w-4 text-gray-600 dark:text-gray-400" /> : <ChevronLeft className="h-4 w-4 text-gray-600 dark:text-gray-400" />}
                     </AppHeaderIconButton>
@@ -569,14 +584,16 @@ export function AppSidebar() {
             <div className={cn("px-3 py-2", isCollapsed && "hidden")}>
                 <button
                     type="button"
-                    onClick={() => setSearchOpen(true)}
+                    onClick={() => { closePhoneMenu(); setSearchOpen(true); }}
                     className="interaction-control relative flex min-h-11 w-full items-center gap-2 rounded-md border border-input bg-background px-3 py-2 text-left text-sm text-muted-foreground"
                 >
                     <Search className="h-4 w-4" />
                     <span className="min-w-0 flex-1 truncate">Search anything...</span>
-                    <kbd className="ml-auto pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-muted/50 px-1.5 font-mono text-[10px] font-medium text-muted-foreground opacity-100">
-                        <span className="text-xs">{searchShortcutHint === 'apple' ? '⌘' : 'Ctrl'}</span>K
-                    </kbd>
+                    {!isMobile && (
+                        <kbd className="ml-auto pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-muted/50 px-1.5 font-mono text-[10px] font-medium text-muted-foreground opacity-100">
+                            <span className="text-xs">{searchShortcutHint === 'apple' ? '⌘' : 'Ctrl'}</span>K
+                        </kbd>
+                    )}
                 </button>
             </div>
 
@@ -640,13 +657,7 @@ export function AppSidebar() {
                                             <Collapsible
                                                 key={item.title}
                                                 asChild
-                                                open={!!isActive}
-                                                onOpenChange={(open) => {
-                                                    // When opening, navigate to first sub-item
-                                                    if (open && !isActive && item.items && item.items.length > 0) {
-                                                        navigate(item.items[0].path);
-                                                    }
-                                                }}
+                                                {...groupState(item, !!isActive)}
                                                 className="group/collapsible"
                                             >
                                                 <SidebarMenuItem className={cn(isCollapsed && "flex justify-center")}>
@@ -678,6 +689,7 @@ export function AppSidebar() {
                                                                     >
                                                                         <Link
                                                                             to={subItem.path}
+                                                                            onClick={closePhoneMenu}
                                                                             aria-current={location.pathname === subItem.path ? 'page' : undefined}
                                                                             className="w-full"
                                                                         >
@@ -708,7 +720,7 @@ export function AppSidebar() {
                                                     to={item.path}
                                                     aria-current={isActive ? 'page' : undefined}
                                                     aria-label={isCollapsed ? item.title : undefined}
-                                                    onClick={() => { if (isCollapsed) toggleSidebar(); }}
+                                                    onClick={() => { if (isCollapsed) toggleSidebar(); else closePhoneMenu(); }}
                                                 >
                                                     <item.icon className={cn("h-4 w-4 transition-colors", isActive ? "text-icon-accent" : "text-gray-600 dark:text-gray-400 group-hover/item:text-icon-accent group-focus-visible/item:text-icon-accent")} />
                                                     <span className="min-w-0 flex-1 truncate whitespace-nowrap">{item.title}</span>
