@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
+import { PartBoundary } from "@/components/feedback/PartBoundary";
 
 const CookieConsent = lazy(() =>
   import("@/components/cookies/CookieConsent").then((m) => ({ default: m.CookieConsent })),
@@ -19,8 +20,10 @@ export function DeferredCookieConsent() {
   if (!ready) return null;
 
   return (
-    <Suspense fallback={null}>
-      <CookieConsent />
-    </Suspense>
+    <PartBoundary missing={null}>
+      <Suspense fallback={null}>
+        <CookieConsent />
+      </Suspense>
+    </PartBoundary>
   );
 }

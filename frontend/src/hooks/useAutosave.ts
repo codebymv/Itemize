@@ -113,6 +113,14 @@ export function useAutosave<T>({
     return clearScheduledSave;
   }, [clearScheduledSave, delay, enabled, flush, value]);
 
+  // What failed without a connection is saved as soon as there is one.
+  useEffect(() => {
+    if (state !== 'error') return undefined;
+    const saveAgain = () => { void flushRef.current(); };
+    window.addEventListener('online', saveAgain);
+    return () => window.removeEventListener('online', saveAgain);
+  }, [state]);
+
   useEffect(() => {
     mountedRef.current = true;
     return () => {

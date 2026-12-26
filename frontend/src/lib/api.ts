@@ -1,4 +1,5 @@
 import axios, { AxiosHeaders, AxiosError } from 'axios';
+import { NoAnswerError } from './connection';
 import { getUserFriendlyError } from './error-messages';
 import { loginReturnUrl } from './loginReturn';
 import {
@@ -239,6 +240,9 @@ const expireAuthenticatedSession = (): void => {
   }
 };
 
+const noAnswer = (cause: unknown): never => { throw new NoAnswerError(cause); };
+
+/** Rejects with NoAnswerError, and leaves the session alone, when the server never really answered. */
 export const refreshAuthenticatedSession = (
   baseURL = getApiUrl(),
 ): Promise<void> => {
@@ -251,7 +255,7 @@ export const refreshAuthenticatedSession = (
   refreshAttempts++;
   sessionRefreshPromise = (async () => {
     console.log('[Auth] Attempting token refresh...');
-    const csrf = await fetchCsrfToken();
+    const csrf = await fetchCsrfToken().catch(noAnswer);
     const configuredGraphqlUrl = import.meta.env.VITE_GRAPHQL_URL?.trim();
     const graphqlUrl = configuredGraphqlUrl || `${baseURL.replace(/\/$/, '')}/graphql`;
     const response = await fetch(graphqlUrl, {
@@ -266,11 +270,16 @@ export const refreshAuthenticatedSession = (
         query: 'mutation RefreshSession { refreshSession { success } }',
         variables: {},
       }),
-    });
-    const payload = await response.json() as {
+    }).catch(noAnswer);
+    const payload = await response.json().catch(noAnswer) as {
       data?: { refreshSession?: { success?: boolean } };
-      errors?: Array<{ message?: string }>;
+      errors?: Array<{ message?: string; extensions?: { code?: string } }>;
     };
+    if (
+      response.status >= 500
+      || response.status === 429
+      || payload.errors?.[0]?.extensions?.code === 'INTERNAL_SERVER_ERROR'
+    ) throw new NoAnswerError();
     const success = response.ok && payload.data?.refreshSession?.success === true;
     if (!success && payload.errors?.[0]?.message) {
       throw new Error(payload.errors[0].message);
@@ -288,7 +297,9 @@ export const refreshAuthenticatedSession = (
     }
   })()
     .catch((error) => {
-      expireAuthenticatedSession();
+      // Only a refusal ends the session. Signing out also leaves the page and what was typed on it.
+      if (error instanceof NoAnswerError) refreshAttempts = Math.max(0, refreshAttempts - 1);
+      else expireAuthenticatedSession();
       throw error;
     })
     .finally(() => {

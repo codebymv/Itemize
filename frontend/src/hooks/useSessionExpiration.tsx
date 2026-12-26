@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { toast, useToast } from '@/hooks/use-toast';
 import { ToastAction } from '@/components/ui/toast';
 import { refreshAuthenticatedSession } from '@/lib/api';
+import { NoAnswerError } from '@/lib/connection';
 
 /**
  * Hook to handle session expiration events
@@ -58,10 +59,12 @@ export const useSessionWarning = () => {
                   title: "You're signed in",
                   description: 'Your session has been extended.',
                 });
-              } catch {
+              } catch (error) {
                 toastFn({
                   title: 'Could not extend session',
-                  description: 'Please sign in again.',
+                  description: error instanceof NoAnswerError
+                    ? "Itemize can't be reached. It tries again the next time you open or save something."
+                    : 'Please sign in again.',
                   variant: 'destructive',
                 });
               }

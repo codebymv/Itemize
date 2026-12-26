@@ -38,6 +38,9 @@ import { HeaderProvider, useHeader } from '@/contexts/HeaderContext';
 import { cn } from '@/lib/utils';
 import { OrganizationSwitcher } from '@/components/layout/OrganizationSwitcher';
 import { NotificationCenter } from '@/components/notifications/NotificationCenter';
+import { OfflineNotice } from '@/components/layout/OfflineNotice';
+import { PartBoundary } from '@/components/feedback/PartBoundary';
+import { MissingSearch } from '@/components/layout/MissingSearch';
 
 const GlobalSearch = React.lazy(() =>
   import('@/components/layout/GlobalSearch').then((module) => ({ default: module.GlobalSearch }))
@@ -376,6 +379,7 @@ function AppShellContent({ children, notice }: AppShellProps) {
                 />
 
                 <PlanPromptDialog />
+                <OfflineNotice />
                 <PaymentFailedNotice />
                 {notice}
 
@@ -393,13 +397,15 @@ function AppShellContent({ children, notice }: AppShellProps) {
                 </main>
             </SidebarInset>
             {searchOpen && (
-                <React.Suspense fallback={null}>
-                    <GlobalSearch
-                        open
-                        onClose={() => setSearchOpen(false)}
-                        hasPaidAccess={isSubscribed || isLapsed}
-                    />
-                </React.Suspense>
+                <PartBoundary missing={<MissingSearch onClose={() => setSearchOpen(false)} />}>
+                    <React.Suspense fallback={null}>
+                        <GlobalSearch
+                            open
+                            onClose={() => setSearchOpen(false)}
+                            hasPaidAccess={isSubscribed || isLapsed}
+                        />
+                    </React.Suspense>
+                </PartBoundary>
             )}
         </SidebarProvider>
     </SearchContext.Provider>

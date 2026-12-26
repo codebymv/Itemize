@@ -9,7 +9,7 @@ import { AVAILABLE_PLANS_PATH } from '@/lib/settingsNavigation';
 import { cn } from '@/lib/utils';
 import { useManageSubscription } from '@/pages/settings/components/useManageSubscription';
 
-function Notice({ tone, icon: Icon, label, children, action }: {
+export function Notice({ tone, icon: Icon, label, children, action }: {
   tone: 'urgent' | 'quiet';
   icon: typeof Lock;
   label: string;

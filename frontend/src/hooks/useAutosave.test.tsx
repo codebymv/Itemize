@@ -53,6 +53,27 @@ describe('useAutosave', () => {
     expect(result.current.state).toBe('saved');
   });
 
+  it('saves by itself what failed without a signal once the signal is back', async () => {
+    const onSave = vi.fn()
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce(undefined);
+    const { result, rerender } = renderHook(
+      ({ value }) => useAutosave({ value, savedValue: 'saved', onSave, delay: 500 }),
+      { initialProps: { value: 'saved' } },
+    );
+
+    await act(async () => { window.dispatchEvent(new Event('online')); });
+    expect(onSave).not.toHaveBeenCalled();
+
+    rerender({ value: 'draft' });
+    await act(async () => { await vi.advanceTimersByTimeAsync(500); });
+    expect(result.current.state).toBe('error');
+
+    await act(async () => { window.dispatchEvent(new Event('online')); });
+    expect(onSave).toHaveBeenLastCalledWith('draft');
+    expect(result.current.state).toBe('saved');
+  });
+
   it('flushes a pending value when its editor unmounts', () => {
     const onSave = vi.fn().mockResolvedValue(undefined);
     const { rerender, unmount } = renderHook(

@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
+import { PartBoundary } from "@/components/feedback/PartBoundary";
 
 const Toaster = lazy(() =>
   import("@/components/ui/toaster").then((m) => ({ default: m.Toaster })),
@@ -19,8 +20,10 @@ export function DeferredToaster() {
   if (!ready) return null;
 
   return (
-    <Suspense fallback={null}>
-      <Toaster />
-    </Suspense>
+    <PartBoundary missing={null}>
+      <Suspense fallback={null}>
+        <Toaster />
+      </Suspense>
+    </PartBoundary>
   );
 }

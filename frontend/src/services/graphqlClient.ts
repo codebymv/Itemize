@@ -1,4 +1,5 @@
 import { fetchCsrfToken, getApiUrl, refreshAuthenticatedSession } from '@/lib/api';
+import { NoAnswerError } from '@/lib/connection';
 import { requestPlanPrompt } from './planPrompt';
 
 type GraphqlErrorPayload = {
@@ -103,6 +104,7 @@ const runGraphqlRequest = async <TData, TVariables extends object>(
     try {
       await refreshAuthenticatedSession();
     } catch (error) {
+      if (error instanceof NoAnswerError) throw error;
       const status = error && typeof error === 'object'
         ? (error as { response?: { status?: number } }).response?.status
         : undefined;

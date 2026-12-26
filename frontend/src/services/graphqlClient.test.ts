@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchCsrfToken, refreshAuthenticatedSession } from '@/lib/api';
+import { NoAnswerError } from '@/lib/connection';
 import {
   GraphqlRequestError,
   graphqlMutationRequest,
@@ -61,6 +62,18 @@ describe('GraphQL session recovery', () => {
 
     expect(fetch).toHaveBeenCalledTimes(2);
     expect(refreshAuthenticatedSession).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not call the user signed out when the refresh got no answer', async () => {
+    vi.mocked(fetch).mockResolvedValue(response({
+      data: null,
+      errors: [{ message: 'Authentication required', extensions: { code: 'UNAUTHENTICATED' } }],
+    }));
+    vi.mocked(refreshAuthenticatedSession).mockRejectedValue(new NoAnswerError());
+
+    const failure = await graphqlRequest('query { readiness }', {}, 42).catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(NoAnswerError);
+    expect(failure).not.toMatchObject({ code: 'UNAUTHENTICATED' });
   });
 
   it('fails after one refresh attempt when the refresh cookie is invalid', async () => {

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
+import { trackUnsavedWork } from '@/lib/unsavedWork';
 
 const DEFAULT_MESSAGE = 'You have unsaved changes. Leave this page anyway?';
 
@@ -19,6 +20,8 @@ export function useUnsavedChangesGuard({
   const confirmLeave = useCallback(() => (
     !whenRef.current || window.confirm(messageRef.current)
   ), []);
+
+  useEffect(() => trackUnsavedWork(() => whenRef.current), []);
 
   useEffect(() => {
     const handleBeforeUnload = (event: BeforeUnloadEvent) => {

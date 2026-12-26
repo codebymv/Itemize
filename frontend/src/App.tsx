@@ -38,6 +38,8 @@ import { PublicPageHeader } from "@/components/layout/PublicPageHeader";
 import { PageLayout } from '@/components/layout/PageLayout';
 import { Crown } from 'lucide-react';
 import { ErrorState } from '@/components/feedback/ErrorState';
+import { MissingPage, PartBoundary } from '@/components/feedback/PartBoundary';
+import { trackUnsavedWork } from '@/lib/unsavedWork';
 
 // Pages - Static imports for critical pages only
 import NotFound from "./pages/NotFound";
@@ -146,9 +148,11 @@ function DeferredMarketingChat() {
   }, []);
   if (!ready) return null;
   return (
-    <Suspense fallback={null}>
-      <MarketingChatLauncher />
-    </Suspense>
+    <PartBoundary missing={null}>
+      <Suspense fallback={null}>
+        <MarketingChatLauncher />
+      </Suspense>
+    </PartBoundary>
   );
 }
 
@@ -182,6 +186,9 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+// A save that is running, or waiting for a connection, is lost by a reload.
+trackUnsavedWork(() => queryClient.isMutating() > 0);
 
 // Subscription provider wrapper that gets auth state
 const SubscriptionProviderWrapper = ({ children }: { children: React.ReactNode }) => {
@@ -237,7 +244,7 @@ const PublicLayout = ({ children }: { children: React.ReactNode }) => {
 const AuthenticatedLayout = ({ children, notice }: { children: React.ReactNode; notice?: React.ReactNode }) => {
   return (
     <AppShell notice={notice}>
-      <WorkspaceBoundary>{children}</WorkspaceBoundary>
+      <WorkspaceBoundary><PartBoundary>{children}</PartBoundary></WorkspaceBoundary>
     </AppShell>
   );
 };
@@ -454,7 +461,14 @@ const AppContent = () => {
         <Route path="/calendar-integrations" element={<LegacyIntegrationsRedirect />} />
         <Route path="/admin/*" element={<AuthenticatedLayout><AdminPage /></AuthenticatedLayout>} />
 
-        <Route element={<ClientTaskOrganizationGate><EntitledRoute /></ClientTaskOrganizationGate>}>
+        <Route
+          element={(
+            // This gate loads outside the shell, so without it the menu would be missing too.
+            <PartBoundary missing={<AuthenticatedLayout><MissingPage /></AuthenticatedLayout>}>
+              <ClientTaskOrganizationGate><EntitledRoute /></ClientTaskOrganizationGate>
+            </PartBoundary>
+          )}
+        >
           <Route path="/contacts" element={<ContactsPage />} />
         </Route>
 
@@ -565,9 +579,11 @@ const App = () => {
                       <DeferredToaster />
                       <DeferredCookieConsent />
                       <ErrorBoundary>
-                        <Suspense fallback={<PageLoading />}>
-                          <AppContent />
-                        </Suspense>
+                        <PartBoundary>
+                          <Suspense fallback={<PageLoading />}>
+                            <AppContent />
+                          </Suspense>
+                        </PartBoundary>
                       </ErrorBoundary>
                     </AISuggestProvider>
                   </SubscriptionProviderWrapper>
