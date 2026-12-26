@@ -29,6 +29,6 @@ export class MoneyDeskService {
 
   async estimates(organizationId: number, limit: number): Promise<EstimateDesk> {
     const row = await this.desk.estimates(organizationId, upTo(limit));
-    return { approved: documents(row.approved), waiting: documents(row.waiting), hasEstimates: row.hasEstimates };
+    return { approved: documents(row.approved), drafts: documents(row.drafts), waiting: documents(row.waiting), hasEstimates: row.hasEstimates };
   }
 }

@@ -65,7 +65,7 @@ describe('The first screen', () => {
       drafts { total rows { id name amount currency } }
     } }`, { customers, drafts }, id)).moneyDesk;
   const estimateDesk = async (limit = 100, id = organizationId) => (await answer(`query($limit: Int!) { estimateDesk(limit: $limit) {
-    hasEstimates approved { total rows { id name amount } } waiting { total rows { id name viewedAt sentAt } } } }`, { limit }, id)).estimateDesk;
+    hasEstimates approved { total rows { id name amount } } drafts { total rows { id name amount } } waiting { total rows { id name viewedAt sentAt } } } }`, { limit }, id)).estimateDesk;
   /** The invoice list that is live today, page by page. */
   const listed = async (status: string): Promise<Row[]> => {
     const rows: Row[] = [];
@@ -245,7 +245,7 @@ describe('The first screen', () => {
     expect((await desk()).returnedEmails.map((mail: { invoiceId: number }) => mail.invoiceId)).toEqual([bounced.id]);
   });
 
-  it('lists estimates that wait for an invoice or for a yes, and none that is finished', async () => {
+  it('lists estimates that wait for an invoice, for the owner to send them or for a yes, and none that is finished', async () => {
     const estimate = async (name: string, status: string, validIn: number, extra = '') => Number((await pool.query(
       `INSERT INTO estimates (organization_id, estimate_number, customer_name, customer_email, status, issue_date, valid_until, subtotal, total, sent_at, created_at ${extra && ', converted_invoice_id'})
        VALUES ($1, $2, $3, 'e@example.test', $4, CURRENT_DATE - 60, organization_deadline_day($1) + ${validIn}, 100, 100, NOW() - ($5 || ' days')::interval, NOW() ${extra && `, ${extra}`}) RETURNING id`,
@@ -253,7 +253,7 @@ describe('The first screen', () => {
     await estimate('Valid today', 'sent', 0);
     await estimate('Ran out yesterday', 'sent', -1);
     await estimate('Waits longest', 'sent', 30);
-    await estimate('Draft', 'draft', 5);
+    const drafts = [await estimate('Draft', 'draft', 5), await estimate('Draft of last month', 'draft', -3)];
     await estimate('Said no', 'declined', 5);
     const [approved, unproven] = [await estimate('Approved', 'accepted', 5), await estimate('Marked without a record', 'accepted', 5)];
     await estimate('Invoiced already', 'accepted', 5, String((await invoice(5, work('1'))).id));
@@ -271,10 +271,13 @@ describe('The first screen', () => {
     // The estimate list and its button need the record of a yes; one without it can't be invoiced from here either.
     expect(seen.approved.rows.map((row: { id: number }) => row.id)).toEqual([approved]);
     expect(seen.approved.rows.map((row: { id: number }) => row.id)).not.toContain(unproven);
-    const { sent, accepted } = await answer(`query { sent: estimates(filter: { status: "sent" }) { pageInfo { total } } accepted: estimates(filter: { status: "accepted" }) { nodes { id convertedInvoiceId } } }`);
+    // The newest first, like the invoices that were not sent. Nobody has seen these, so none of them ran out.
+    expect(seen.drafts).toEqual({ total: 2, rows: [...drafts].reverse().map((id) => expect.objectContaining({ id, amount: '100.00' })) });
+    const { draft, sent, accepted } = await answer(`query { draft: estimates(filter: { status: "draft" }) { nodes { id } } sent: estimates(filter: { status: "sent" }) { pageInfo { total } } accepted: estimates(filter: { status: "accepted" }) { nodes { id convertedInvoiceId } } }`);
     expect(seen.waiting.total).toBe(sent.pageInfo.total);
+    expect(draft.nodes.map((row: { id: number }) => row.id).sort()).toEqual([...drafts].sort());
     expect(accepted.nodes.filter((row: { convertedInvoiceId: number | null }) => !row.convertedInvoiceId).map((row: { id: number }) => row.id)).toEqual([approved]);
-    expect(await estimateDesk(1)).toMatchObject({ waiting: { total: 2, rows: [{ name: 'Waits longest' }] } });
+    expect(await estimateDesk(1)).toMatchObject({ drafts: { total: 2, rows: [{ name: 'Draft of last month' }] }, waiting: { total: 2, rows: [{ name: 'Waits longest' }] } });
   });
 
   describe('one clock', () => {
@@ -313,10 +316,19 @@ describe('The first screen', () => {
   describe('who may see it', () => {
     it('is empty for a new account, and says that there is nothing at all', async () => {
       expect(await desk()).toMatchObject({ hasInvoices: false, totals: [], debtors: [], returnedEmails: [], drafts: { total: 0, rows: [] } });
-      expect(await estimateDesk()).toEqual({ hasEstimates: false, approved: { total: 0, rows: [] }, waiting: { total: 0, rows: [] } });
+      expect(await estimateDesk()).toEqual({ hasEstimates: false, approved: { total: 0, rows: [] }, drafts: { total: 0, rows: [] }, waiting: { total: 0, rows: [] } });
       const { id } = await invoice(-1, work('10'));
       await pay(id, '10');
       expect(await desk()).toMatchObject({ hasInvoices: true, totals: [] });
+    });
+
+    it('has the first estimate somebody saved, before it was ever sent', async () => {
+      const { createEstimate } = await answer('mutation($input: CreateEstimateInput!, $key: String!) { createEstimate(input: $input, idempotencyKey: $key) { id status } }', {
+        input: { customerName: 'Iris Lam', items: [{ name: 'Paint the fence', quantity: '1', unitPrice: '480.50' }] }, key: randomUUID() });
+      expect(createEstimate.status).toBe('draft');
+      expect(await desk()).toMatchObject({ hasInvoices: false, totals: [], drafts: { total: 0 } });
+      expect(await estimateDesk()).toEqual({ hasEstimates: true, approved: { total: 0, rows: [] }, waiting: { total: 0, rows: [] },
+        drafts: { total: 1, rows: [{ id: createEstimate.id, name: 'Iris Lam', amount: '480.50' }] } });
     });
 
     it('shows nothing of another workspace', async () => {
@@ -335,7 +347,8 @@ describe('The first screen', () => {
         for (const id of [ended, viewer]) {
           await pool.query(`INSERT INTO invoices (organization_id, invoice_number, customer_name, status, issue_date, due_date, subtotal, total, amount_due) VALUES ($1, 'READ-1', 'Dana', 'sent', '2026-01-01', '2026-01-31', 5, 5, 5)`, [id]);
           expect((await desk(8, 5, id)).totals).toEqual([{ late: true, currency: 'USD', owed: '5.00', customers: 1 }]);
-          expect(await estimateDesk(5, id)).toMatchObject({ hasEstimates: false });
+          await pool.query(`INSERT INTO estimates (organization_id, estimate_number, customer_name, status, issue_date, valid_until, subtotal, total) VALUES ($1, 'READ-2', 'Iris', 'draft', '2026-01-01', '2026-01-31', 5, 5)`, [id]);
+          expect(await estimateDesk(5, id)).toMatchObject({ hasEstimates: true, drafts: { total: 1, rows: [{ name: 'Iris' }] } });
         }
       } finally {
         if (capabilities === undefined) delete process.env.ITEMIZE_DEFAULT_CAPABILITIES;

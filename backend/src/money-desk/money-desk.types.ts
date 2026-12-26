@@ -145,6 +145,10 @@ export class EstimateDesk {
   @Field(() => MoneyDeskDocuments)
   approved: MoneyDeskDocuments;
 
+  /** Not sent yet, also when the day it is valid until has passed. */
+  @Field(() => MoneyDeskDocuments)
+  drafts: MoneyDeskDocuments;
+
   /** Out with a customer who can still say yes. */
   @Field(() => MoneyDeskDocuments)
   waiting: MoneyDeskDocuments;

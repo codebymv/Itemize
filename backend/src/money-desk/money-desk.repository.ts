@@ -21,7 +21,7 @@ export type MoneyDeskRow = {
   drafts: DocumentRows;
   hasInvoices: boolean;
 };
-export type EstimateDeskRow = { approved: DocumentRows; waiting: DocumentRows; hasEstimates: boolean };
+export type EstimateDeskRow = { approved: DocumentRows; drafts: DocumentRows; waiting: DocumentRows; hasEstimates: boolean };
 
 /** The name the document lists show: the one on the document, then the contact's. */
 const customerName = (document: string): string => `COALESCE(NULLIF(TRIM(${document}.customer_name), ''),
@@ -97,7 +97,7 @@ export class MoneyDeskRepository {
     return rows[0];
   }
 
-  /** The two kinds of estimate that wait for somebody. The one that has waited longest for a yes comes first. */
+  /** The three kinds of estimate that wait for somebody. The one that has waited longest for a yes comes first, and the newest draft. */
   async estimates(organizationId: number, documents: number): Promise<EstimateDeskRow> {
     const part = (status: string) => `jsonb_build_object(
       'total', (SELECT COUNT(*) FROM estimate WHERE status = '${status}'),
@@ -112,10 +112,10 @@ export class MoneyDeskRepository {
          FROM (SELECT e.id, e.estimate_number AS number, ${customerName('e')} AS name, e.total, e.currency,
                  e.sent_at, e.viewed_at, e.accepted_at, e.created_at, ${estimateListStatus} AS status
                FROM estimates e ${joinContact('e')}
-               WHERE e.organization_id = $1 AND e.status IN ('sent', 'accepted') AND e.converted_invoice_id IS NULL) listed
-         WHERE status IN ('sent', 'accepted')
+               WHERE e.organization_id = $1 AND e.status IN ('draft', 'sent', 'accepted') AND e.converted_invoice_id IS NULL) listed
+         WHERE status IN ('draft', 'sent', 'accepted')
        )
-       SELECT ${part('accepted')} AS approved, ${part('sent')} AS waiting,
+       SELECT ${part('accepted')} AS approved, ${part('draft')} AS drafts, ${part('sent')} AS waiting,
          EXISTS (SELECT 1 FROM estimates WHERE organization_id = $1) AS "hasEstimates"`,
       [organizationId, documents],
     );
