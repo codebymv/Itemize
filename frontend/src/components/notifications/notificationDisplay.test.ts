@@ -62,6 +62,7 @@ describe('notification display formatting', () => {
     ['organization.updated', 'organization', 'organization'],
     ['estimate.sent', 'estimate', 'estimate'],
     ['invoice.sent', 'invoice', 'billing'],
+    ['invoice.email_returned', 'invoice', 'communication-failed'],
     ['communication.message_received', 'conversation', 'communication'],
     ['communication.delivery_failed', 'conversation', 'communication-failed'],
     ['unknown.event', null, 'default'],

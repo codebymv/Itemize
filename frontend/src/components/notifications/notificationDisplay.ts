@@ -73,7 +73,7 @@ export function getNotificationIconKind(
   if (eventType.startsWith('subscription.')) return 'subscription';
   if (eventType === 'invoice.paid') return 'paid';
   if (eventType === 'payment.refunded') return 'refunded';
-  if (eventType === 'communication.delivery_failed') return 'communication-failed';
+  if (eventType === 'communication.delivery_failed' || eventType === 'invoice.email_returned') return 'communication-failed';
   if (eventType.startsWith('communication.')) return 'communication';
   if (eventType === 'estimate.accepted') return 'accepted';
   if (eventType === 'estimate.declined' || eventType === 'signature.declined') return 'declined';

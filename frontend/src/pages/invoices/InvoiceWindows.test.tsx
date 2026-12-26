@@ -109,6 +109,23 @@ describe('a window opened from the invoice list', () => {
         expect(screen.queryByRole('dialog')).toBeNull();
     });
 
+    it('shows the corrected address as saved when the outcome of sending is not known', async () => {
+        const emailReturn = { to: will.customer_email, addresses: [will.customer_email], cause: 'address', at: '2026-12-20T15:00:00Z', reached_customer: false, arrived_before: false };
+        await show();
+        await choose(1, 'Resend');
+        await answerTo(22).answer({ ...will, email_return: emailReturn });
+        const to = await screen.findByLabelText('To');
+        await userEvent.clear(to);
+        await userEvent.type(to, 'w.archer@example.com');
+        fixture.send.mockRejectedValue(new Error('Email acceptance could not be verified'));
+        await userEvent.click(screen.getByRole('button', { name: 'Resend invoice' }));
+        expect(fixture.send).toHaveBeenCalledWith(22, 1, expect.objectContaining({ customerEmail: 'w.archer@example.com' }), expect.any(String));
+
+        await answerTo(22).answer({ ...will, customer_email: 'w.archer@example.com' });
+        expect(within(screen.getByRole('dialog')).getByText('w.archer@example.com')).toBeInTheDocument();
+        expect(screen.queryByLabelText('To')).toBeNull();
+    });
+
     it('records a payment under the name of the customer who was chosen', async () => {
         await show();
         await choose(0, 'Record Payment');

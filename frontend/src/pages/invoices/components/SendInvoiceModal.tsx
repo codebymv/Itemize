@@ -14,7 +14,8 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Bell, Send, Mail, Plus, X, CreditCard, Eye, EyeOff, FileText, ChevronDown, ChevronUp } from 'lucide-react';
-import { Business, Invoice } from '@/services/invoicesApi';
+import { Business, Invoice, type InvoiceEmailReturn } from '@/services/invoicesApi';
+import { addressRuledOut, customerMayMiss, returnStory } from '../utils/emailReturn';
 import { InvoiceEmailPreview } from './InvoiceEmailPreview';
 import { InlineInvoicePreview } from './InlineInvoicePreview';
 import { usePaymentLinkAvailability } from '../hooks/usePaymentLinkAvailability';
@@ -56,6 +57,10 @@ interface SendInvoiceModalProps {
     mode?: SendMode;
     /** What is still owed, when that is less than the total. */
     amountDue?: number;
+    /** What came back of the last email. Then the address can be changed here. */
+    emailReturn?: InvoiceEmailReturn;
+    /** The address on the customer's contact, which follows when it was the same. */
+    contactEmail?: string;
 }
 
 export interface SendOptions {
@@ -63,6 +68,8 @@ export interface SendOptions {
     message: string;
     ccEmails: string[];
     includePaymentLink?: boolean;
+    /** Set when the address was changed in this window. */
+    customerEmail?: string;
 }
 
 const formatCurrency = (amount: number, currency: string) => new Intl.NumberFormat('en-US', {
@@ -97,6 +104,8 @@ export function SendInvoiceModal({
     senderName,
     mode = 'send',
     amountDue = total,
+    emailReturn,
+    contactEmail,
 }: SendInvoiceModalProps) {
     const {organizationId}=useOrganization();
     const paymentLinksOffered = useLaunch().has('connect');
@@ -108,6 +117,12 @@ export function SendInvoiceModal({
     const [includePaymentLink, setIncludePaymentLink] = useState(false);
     const [showPreview, setShowPreview] = useState(false);
     const [showInvoicePreview, setShowInvoicePreview] = useState(false);
+    const addressOpen = customerMayMiss(emailReturn);
+    const [address, setAddress] = useState(customerEmail);
+    const recipient = addressOpen ? address.trim() : customerEmail;
+    const addressChanged = recipient.toLowerCase() !== customerEmail.trim().toLowerCase();
+    const ruledOut = addressRuledOut(emailReturn, recipient);
+    const addressReady = addressOpen ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient) && !ruledOut : Boolean(customerEmail);
     const {
         paymentLinksAvailable,
         checkingPaymentLinks,
@@ -147,6 +162,10 @@ export function SendInvoiceModal({
         }
     }, [open, mode, invoiceNumber, customerName, total, amountDue, currency, dueDate, business, senderName]);
 
+    useEffect(() => {
+        if (open) setAddress(customerEmail);
+    }, [open, customerEmail]);
+
     const addCcEmail = () => {
         if (newCc && !ccEmails.includes(newCc) && newCc.includes('@')) {
             setCcEmails([...ccEmails, newCc]);
@@ -159,7 +178,7 @@ export function SendInvoiceModal({
     };
 
     const handleSend = () => {
-        if (invoiceId && deliveryBlocked) return;
+        if (!addressReady || (invoiceId && deliveryBlocked)) return;
         onSend({
             subject,
             message,
@@ -168,6 +187,7 @@ export function SendInvoiceModal({
                 && paymentLinksAvailable
                 && !checkingPaymentLinks
                 && !paymentLinkCheckFailed,
+            ...(addressOpen && addressChanged ? { customerEmail: recipient } : {}),
         });
     };
 
@@ -181,10 +201,28 @@ export function SendInvoiceModal({
                 />
 
                 <ModalBody className={showPreview ? 'grid grid-cols-1 content-start gap-6 lg:grid-cols-2' : 'space-y-4'}>
-                    {open && invoiceId && organizationId && <div className="empty:hidden lg:col-span-2"><InvoiceDeliveryStatus invoiceId={invoiceId} organizationId={organizationId} onBlocked={setDeliveryBlocked} sending={sending} /></div>}
+                    {open && invoiceId && organizationId && <div className="empty:hidden lg:col-span-2"><InvoiceDeliveryStatus invoiceId={invoiceId} organizationId={organizationId} onBlocked={setDeliveryBlocked} sending={sending} returned={emailReturn && returnStory(emailReturn)} /></div>}
                     {/* Left Column - Form */}
                     <div className="space-y-4">
                         {/* Recipient Info */}
+                        {addressOpen ? (
+                        <div className="space-y-2">
+                            <Label htmlFor="send-invoice-to">To</Label>
+                            <Input
+                                id="send-invoice-to"
+                                type="email"
+                                autoCapitalize="none"
+                                value={address}
+                                aria-describedby="send-invoice-to-note"
+                                onChange={(event) => setAddress(event.target.value)}
+                            />
+                            <p id="send-invoice-to-note" className="text-sm text-muted-foreground empty:hidden">
+                                {ruledOut
+                                    ? 'Enter another address to send it.'
+                                    : addressChanged && `Saved on this invoice${contactEmail && contactEmail.toLowerCase() === customerEmail.trim().toLowerCase() ? ' and on the contact' : ''} when you send.`}
+                            </p>
+                        </div>
+                        ) : (
                         <div className="p-3 bg-muted/50 rounded-lg space-y-2">
                             <div className="flex items-center gap-2 text-sm">
                                 <Mail className="h-4 w-4 text-muted-foreground" />
@@ -197,6 +235,7 @@ export function SendInvoiceModal({
                                 </p>
                             )}
                         </div>
+                        )}
 
                         {/* CC Recipients */}
                         <div>
@@ -399,7 +438,7 @@ export function SendInvoiceModal({
                         </Button>
                         <Button
                             onClick={handleSend}
-                            disabled={sending || !customerEmail || Boolean(invoiceId && deliveryBlocked)}
+                            disabled={sending || !addressReady || Boolean(invoiceId && deliveryBlocked)}
                         >
                             <Send />
                             {sending ? 'Sending...' : COPY[mode].action}

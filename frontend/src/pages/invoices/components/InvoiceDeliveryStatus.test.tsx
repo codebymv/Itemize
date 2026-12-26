@@ -1,10 +1,11 @@
 import {render,screen,fireEvent,waitFor} from '@testing-library/react';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import {beforeEach,describe,it,expect,vi} from 'vitest';
+import {invoiceDeliveryMessage} from '@/services/invoicesGraphql';
 import {InvoiceDeliveryStatus} from './InvoiceDeliveryStatus';
 const mocks=vi.hoisted(()=>({get:vi.fn(),retry:vi.fn()}));
 vi.mock('@/services/invoicesGraphql',async importOriginal=>({...await importOriginal<typeof import('@/services/invoicesGraphql')>(),getInvoiceDeliveryStatus:mocks.get,retryInvoiceDelivery:mocks.retry}));
-const mount=()=>{const blocked=vi.fn();const view=render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><InvoiceDeliveryStatus invoiceId={9} organizationId={1} onBlocked={blocked}/></QueryClientProvider>);return {...view,blocked};};
+const mount=(returned?:string)=>{const blocked=vi.fn();const view=render(<QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><InvoiceDeliveryStatus invoiceId={9} organizationId={1} onBlocked={blocked} returned={returned}/></QueryClientProvider>);return {...view,blocked};};
 describe('invoice delivery recovery',()=>{
  beforeEach(()=>vi.clearAllMocks());
  it('loads an unresolved receipt on mount and only retries its original identity',async()=>{
@@ -27,6 +28,12 @@ describe('invoice delivery recovery',()=>{
   mount();
   await screen.findByText(message);
   expect(screen.queryByRole('button',{name:'Retry original email'})).not.toBeInTheDocument();
+ });
+ it.each([['SENT','It came back.'],['QUEUED',invoiceDeliveryMessage('QUEUED')]])('tells of a returned email only until a newer one is on its way: %s',async(status,message)=>{
+  mocks.get.mockResolvedValue({deliveryId:74,status,canRetry:false,providerStatus:status==='SENT'?'bounced':null});
+  mount('It came back.');
+  expect(await screen.findByText(message)).toBeInTheDocument();
+  expect(screen.queryAllByText('It came back.')).toHaveLength(status==='SENT'?1:0);
  });
  it('stays out of the way on a first send and lets it go ahead',async()=>{
   mocks.get.mockResolvedValue(null);

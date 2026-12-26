@@ -9,7 +9,8 @@ const providerMessages: Record<string,string> = {
   unsubscribed: 'Recipient reported this email as spam.', failed: 'Email delivery failed.',
   suppressed: 'Email was suppressed by the delivery provider.', delivery_delayed: 'Email delivery is delayed.',
 };
-export function InvoiceDeliveryStatus({invoiceId,organizationId,onBlocked,sending=false}:{invoiceId:number;organizationId:number;onBlocked:(value:boolean)=>void;sending?:boolean}) {
+/** `returned` is the whole story of an email that came back, until a newer one is on its way. The receipt knows only the last event, which may be about a copy. */
+export function InvoiceDeliveryStatus({invoiceId,organizationId,onBlocked,sending=false,returned}:{invoiceId:number;organizationId:number;onBlocked:(value:boolean)=>void;sending?:boolean;returned?:string}) {
   const {pending,run}=useSingleFlightAction();
   const [error,setError]=useState('');
   const query=useQuery({queryKey:['invoice-delivery',organizationId,invoiceId],queryFn:()=>getInvoiceDeliveryStatus(invoiceId,organizationId),
@@ -24,7 +25,7 @@ export function InvoiceDeliveryStatus({invoiceId,organizationId,onBlocked,sendin
   if (query.isPending || (!receipt && !query.isError)) return null;
   const outstanding = receipt && receipt.status !== 'SENT';
   return <div className="flex w-fit max-w-full flex-wrap items-center gap-x-4 gap-y-2 rounded-md border border-border bg-muted p-3 text-sm" aria-live="polite">
-    <p>{query.isError?'Email delivery status is unavailable. Refresh before sending.':receipt && (providerMessages[receipt.providerStatus ?? ""] ?? invoiceDeliveryMessage(receipt.status))}</p>
+    <p>{query.isError?'Email delivery status is unavailable. Refresh before sending.':receipt && ((!outstanding && returned) || providerMessages[receipt.providerStatus ?? ""] || invoiceDeliveryMessage(receipt.status))}</p>
     {outstanding && <p className="text-xs text-muted-foreground">Delivery #{receipt.deliveryId}</p>}
     <div className="flex flex-wrap gap-2">
       <Button type="button" size="sm" variant="outline" disabled={query.isFetching||pending} onClick={()=>void query.refetch()}>Refresh status</Button>

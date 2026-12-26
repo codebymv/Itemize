@@ -53,12 +53,14 @@ interface SendOptions {
   ccEmails?: string[];
   includePaymentLink?: boolean;
   resend?: boolean;
+  customerEmail?: string;
 }
 
 interface UseInvoiceSaveReturn {
   saving: boolean;
   handleSave: (data: InvoiceData, lineItems: LineItem[]) => Promise<void>;
-  handleSendInvoice: (options: SendOptions) => Promise<void>;
+  /** Says whether the server took it. If not, a corrected address may be saved all the same. */
+  handleSendInvoice: (options: SendOptions) => Promise<boolean>;
 }
 
 const getApiErrorMessage = (error: unknown, fallback: string): string => {
@@ -151,13 +153,15 @@ export function useInvoiceSave({
   };
 
   const handleSendInvoice = async (options: SendOptions) => {
-    if (!organizationId || !invoiceId || isNew) return;
+    if (!organizationId || !invoiceId || isNew) return false;
+    let accepted = false;
     const payload = {
       subject: options.subject,
       message: options.message,
       ccEmails: options.ccEmails,
       includePaymentLink: options.includePaymentLink,
       resend: options.resend ?? false,
+      customerEmail: options.customerEmail,
     };
     await run(async () => {
       const idempotencyKey = beginInvoiceSend(JSON.stringify({
@@ -171,6 +175,7 @@ export function useInvoiceSave({
           parseInt(invoiceId), organizationId, payload, idempotencyKey,
         );
         resetInvoiceSend();
+        accepted = true;
 
       // Show appropriate toast based on email status
       if (result.emailSent) {
@@ -199,6 +204,7 @@ export function useInvoiceSave({
         toast({ title: 'Error', description: errorMessage, variant: 'destructive' });
       }
     });
+    return accepted;
   };
 
   return {

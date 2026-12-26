@@ -105,7 +105,7 @@ import {
 import { InvoicePreview } from './components/InvoicePreview';
 import { OverdueInvoiceDialog } from './components/OverdueInvoiceDialog';
 import { CurrencySelect } from './components/CurrencySelect';
-import { SendInvoiceModal, type SendMode } from './components/SendInvoiceModal';
+import { SendInvoiceModal, type SendMode, type SendOptions } from './components/SendInvoiceModal';
 import { CustomerInfoSection } from './components/CustomerInfoSection';
 import { LineItemsTable } from './components/LineItemsTable';
 import { useLineItems } from './hooks/useLineItems';
@@ -115,6 +115,7 @@ import { useContactSelection } from './hooks/useContactSelection';
 import { useInvoiceForm } from './hooks/useInvoiceForm';
 import { useInvoiceSave } from './hooks/useInvoiceSave';
 import { copyPath, readCopyId } from './utils/documentCopy';
+import { customerMayMiss, returnStory } from './utils/emailReturn';
 import { formatCurrency, getPaymentTermsLabel } from './utils/invoiceFormatters';
 import { getInvoiceStatusVisual } from './constants/invoiceConstants';
 import { getRecurringStatusVisual } from './constants/recurringConstants';
@@ -187,6 +188,8 @@ export function InvoiceEditorPage() {
             invoiceId,
             signal,
         ),
+        // The page starts from this once. A kept copy would bring back an address or a text that was changed since.
+        gcTime: 0,
         enabled: Boolean(organizationId) && !hasInvalidInvoiceId,
         refetchOnWindowFocus: false,
     });
@@ -637,6 +640,10 @@ export function InvoiceEditorPage() {
     const locked = !isNew && !canEditInvoice(persistedStatus);
     const dueDateOpen = locked && canMoveDueDate(persistedStatus, invoiceStatus === 'overdue' ? 1 : 0);
     const awaiting = !isNew && awaitsPayment({ status: persistedStatus, amount_due: amountDue });
+    const emailReturn = awaiting ? loadedInvoice?.email_return : undefined;
+    // Two first steps at most: the send window with its address open, or the PDF for an address the mail service blocks.
+    const resendFirst = customerMayMiss(emailReturn) && emailReturn.cause !== 'blocked';
+    const downloadFirst = customerMayMiss(emailReturn) && emailReturn.cause === 'blocked';
     const primaryActionLabel = saving
         ? 'Saving...'
         : isNew
@@ -647,6 +654,17 @@ export function InvoiceEditorPage() {
         setSendMode(mode);
         setShowSendModal(true);
     });
+
+    // The corrected address is saved before the email goes out, so the page follows even when sending fails.
+    const handleSend = async (options: SendOptions) => {
+        if (await handleSendInvoice({ ...options, resend: sendMode !== 'send' }) || !emailReturn) return;
+        const saved = (await bootstrapQuery.refetch()).data?.invoice;
+        if (!saved) return;
+        const savedEmail = saved.customer_email ?? '';
+        setLoadedInvoice(saved);
+        setCustomerEmail(savedEmail);
+        markClean({ ...invoiceDraft, customerEmail: savedEmail });
+    };
 
     const handleDuplicate = () => {
         if (invoiceId !== null && confirmLeave()) navigate(copyPath('invoices', invoiceId));
@@ -752,7 +770,7 @@ export function InvoiceEditorPage() {
                 status: <Badge className={cn('pointer-events-none whitespace-nowrap', invoiceStatusVisual.badgeClass)}>{invoiceStatusVisual.label}</Badge>,
                 secondaryAction: invoiceActions,
                 primaryAction: locked ? (
-                    sendOffered && awaiting ? (
+                    sendOffered && awaiting && !customerMayMiss(emailReturn) ? (
                         <HeaderAction label="Send reminder" onClick={() => openSend('reminder')} icon={<Bell className="h-4 w-4" />} />
                     ) : (
                         <HeaderAction label="Download PDF" onClick={() => void handleDownloadPdf()} icon={<Download className="h-4 w-4" />} busy={downloading} />
@@ -788,6 +806,26 @@ export function InvoiceEditorPage() {
                         </>
                     )}
                 />
+                {emailReturn && (
+                    <div
+                        role="status"
+                        className={cn('flex w-fit max-w-full flex-wrap items-center gap-x-4 gap-y-3 rounded-lg border p-4 text-sm', customerMayMiss(emailReturn) && 'border-destructive/50')}
+                    >
+                        <p>{returnStory(emailReturn)}</p>
+                        {sendOffered && resendFirst && (
+                            <Button type="button" size="sm" disabled={saving || isDirty} onClick={() => openSend('resend')}>
+                                <Send />
+                                Check address and resend
+                            </Button>
+                        )}
+                        {downloadFirst && (
+                            <Button type="button" size="sm" disabled={downloading || isDirty} onClick={() => void handleDownloadPdf()}>
+                                <Download />
+                                Download PDF
+                            </Button>
+                        )}
+                    </div>
+                )}
                 {locked && (
                     <div className="flex w-fit max-w-full flex-wrap items-center gap-x-4 gap-y-3 rounded-lg border p-4 text-sm">
                         <p>
@@ -1349,7 +1387,7 @@ export function InvoiceEditorPage() {
                 invoiceId={invoiceId ?? undefined}
                 open={showSendModal}
                 onOpenChange={setShowSendModal}
-                onSend={(options) => handleSendInvoice({ ...options, resend: sendMode !== 'send' })}
+                onSend={handleSend}
                 mode={sendMode}
                 amountDue={amountDue}
                 sending={saving}
@@ -1392,6 +1430,8 @@ export function InvoiceEditorPage() {
                     })),
                     business: businesses.find(b => b.id === selectedBusinessId)
                 } as Invoice}
+                emailReturn={emailReturn}
+                contactEmail={loadedInvoice?.contact_email}
                 invoiceNumber={invoiceNumber}
                 customerName={customerName}
                 customerEmail={customerEmail}

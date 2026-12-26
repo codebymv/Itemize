@@ -55,6 +55,7 @@ import {
     getInvoices,
     getInvoice,
     deleteInvoice,
+    type InvoiceEmailReturn,
     sendInvoice,
     recordPayment,
     createPaymentLink,
@@ -96,6 +97,7 @@ import { awaitsPayment, canEditInvoice, canMoveDueDate, getInvoiceStatusVisual }
 import { copyPath } from './utils/documentCopy';
 import { exportInvoicesCsv } from './utils/exportLedger';
 import { getPaidAgeLabel } from './invoiceRowMetadata';
+import { customerMayMiss, returnLabel } from './utils/emailReturn';
 import { daysPastDeadline, formatCurrency, getContactName } from './utils/invoiceFormatters';
 import { InvoiceViewSelect, type InvoiceView } from './components/InvoiceViewSelect';
 import { ExpandedRowActionLabel, ExpandedRowActions } from '@/components/ui/expanded-row';
@@ -123,6 +125,7 @@ interface Invoice {
     amount_due: number;
     due_date: string;
     sent_at?: string;
+    email_return?: InvoiceEmailReturn;
     paid_at?: string;
     created_at: string;
     is_recurring_source?: boolean;
@@ -258,6 +261,7 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
             ccEmails: options.ccEmails,
             includePaymentLink: options.includePaymentLink,
             resend: isResend,
+            customerEmail: options.customerEmail,
         };
         const idempotencyKey = beginInvoiceSend(JSON.stringify({
             organizationId,
@@ -278,7 +282,7 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
             // Show appropriate toast based on email status
             if (result.emailSent) {
                 toast(mode === 'reminder'
-                    ? { title: 'Reminder sent', description: `Sent to ${invoice.customer_email || 'your customer'}.` }
+                    ? { title: 'Reminder sent', description: `Sent to ${options.customerEmail || invoice.customer_email || 'your customer'}.` }
                     : { title: isResend ? 'Resent' : 'Sent', description: 'Invoice email accepted by the delivery provider' });
             } else if (result.emailError) {
                 toast({ 
@@ -296,6 +300,14 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
             releaseInvoiceSend();
             const errorMessage = emailLimitMessage(error) ?? getApiErrorMessage(error, 'Failed to send invoice');
             toast({ title: 'Error', description: errorMessage, variant: 'destructive' });
+            // The corrected address is saved before the email goes out, so the window follows even when sending fails.
+            if (invoice.email_return) {
+                void getInvoice(invoice.id, organizationId).then(
+                    (saved) => setSendWindow((open) => open?.invoice.id === saved.id ? { ...open, invoice: saved } : open),
+                    () => undefined,
+                );
+                fetchInvoices();
+            }
         } finally {
             setSending(false);
         }
@@ -671,6 +683,8 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                                     ? 'overdue' : invoice.status;
                                 const statusVisual = getInvoiceStatusVisual(effectiveStatus);
                                 const StatusIcon = statusVisual.icon;
+                                const emailReturned = awaitsPayment(invoice) && customerMayMiss(invoice.email_return)
+                                    ? invoice.email_return : null;
                                 const paidAgeLabel = invoice.status === 'paid'
                                     ? getPaidAgeLabel(invoice.paid_at)
                                     : null;
@@ -833,6 +847,11 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                                                                 {daysLate}d overdue
                                                             </span>
                                                         )}
+                                                        {emailReturned && (
+                                                            <span className="font-medium text-destructive">
+                                                                {returnLabel(emailReturned)}
+                                                            </span>
+                                                        )}
                                                         {paidAgeLabel && (
                                                             <span className="font-medium text-green-700 dark:text-green-400">
                                                                 {paidAgeLabel}
@@ -881,7 +900,21 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                                                             <ExpandedRowActionLabel full="Send Invoice" compact="Send" />
                                                         </Button>
                                                     )}
-                                                    {sendOffered && awaitsPayment(invoice) && (
+                                                    {/* Download PDF comes next, which is what helps with an address the mail service blocks. */}
+                                                    {sendOffered && emailReturned && emailReturned.cause !== 'blocked' && (
+                                                        <Button
+                                                            size="sm"
+                                                            className="text-xs sm:text-sm"
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                guardSend(() => void handleOpenSendModal(invoice, 'resend'));
+                                                            }}
+                                                        >
+                                                            <Send className="h-3.5 w-3.5 md:h-4 md:w-4" />
+                                                            <ExpandedRowActionLabel full="Check address and resend" compact="Resend" />
+                                                        </Button>
+                                                    )}
+                                                    {sendOffered && awaitsPayment(invoice) && !emailReturned && (
                                                         <Button
                                                             size="sm"
                                                             className="text-xs sm:text-sm"
@@ -1048,6 +1081,8 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                     dueDate={sendWindow.invoice.due_date}
                     business={sendWindow.invoice.business}
                     senderName={organization.organization?.name}
+                    emailReturn={sendWindow.invoice.email_return}
+                    contactEmail={sendWindow.invoice.contact_email}
                 />
             )}
 

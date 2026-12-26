@@ -57,6 +57,14 @@ export type GraphqlInvoice = {
   stripePdfUrl: string | null;
   sentAt: string | null;
   viewedAt: string | null;
+  emailReturn?: {
+    to: string;
+    addresses: string[];
+    cause: NonNullable<Invoice['email_return']>['cause'];
+    at: string;
+    reachedCustomer: boolean;
+    arrivedBefore: boolean;
+  } | null;
   paidAt: string | null;
   isRecurring: boolean;
   recurringInterval: string | null;
@@ -107,6 +115,7 @@ const legacyCoreFields = `
 const coreFields = `
   ${legacyCoreFields}
   isRecurringSource recurringTemplateId recurringSourceTemplateId
+  emailReturn { to addresses cause at reachedCustomer arrivedBefore }
 `;
 
 export const invoiceDetailFields = `
@@ -246,6 +255,16 @@ export const mapInvoice = (invoice: GraphqlInvoice): Invoice => ({
   ...optional<Invoice, 'stripe_pdf_url'>('stripe_pdf_url', invoice.stripePdfUrl),
   ...optional<Invoice, 'sent_at'>('sent_at', invoice.sentAt),
   ...optional<Invoice, 'viewed_at'>('viewed_at', invoice.viewedAt),
+  ...(invoice.emailReturn ? {
+    email_return: {
+      to: invoice.emailReturn.to,
+      addresses: invoice.emailReturn.addresses,
+      cause: invoice.emailReturn.cause,
+      at: invoice.emailReturn.at,
+      reached_customer: invoice.emailReturn.reachedCustomer,
+      arrived_before: invoice.emailReturn.arrivedBefore,
+    },
+  } : {}),
   ...optional<Invoice, 'paid_at'>('paid_at', invoice.paidAt),
   is_recurring: invoice.isRecurring,
   ...optional<Invoice, 'recurring_interval'>(
@@ -548,6 +567,7 @@ export const sendInvoiceViaGraphql = async (
       ccEmails: string[];
       includePaymentLink: boolean;
       resend: boolean;
+      customerEmail?: string;
     };
   }>(
     `mutation SendInvoice($id: Int!, $input: SendInvoiceInput!) {
@@ -566,6 +586,7 @@ export const sendInvoiceViaGraphql = async (
         ccEmails: options.ccEmails ?? [],
         includePaymentLink: Boolean(options.includePaymentLink),
         resend: Boolean(options.resend),
+        ...(options.customerEmail ? { customerEmail: options.customerEmail } : {}),
       },
     },
     organizationId,

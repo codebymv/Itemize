@@ -168,3 +168,45 @@ it('resends a sent estimate and duplicates it from its menu', async () => {
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Duplicate' }));
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('/estimates/new?copy=4'));
 });
+
+const cameBack = {
+    to: 'greg@example.com', addresses: ['greg@example.com'], cause: 'address', at: '2030-12-20T15:00:00Z',
+    reached_customer: false, arrived_before: false,
+};
+const showReturned = async (over: object = {}, row: object = {}) => {
+    fixture.has = true;
+    const invoice = { ...outstanding, ...row, email_return: { ...cameBack, ...over } };
+    fixture.preview.mockResolvedValue({ ...invoice, items: [] });
+    fixture.page.mockResolvedValue({
+        invoices: [invoice],
+        pagination: { page: 1, limit: 20, total: 1, totalPages: 1, asOfDate: '2031-01-01' },
+    });
+    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter>
+        <TooltipProvider><InvoicesPage /></TooltipProvider>
+    </MemoryRouter></QueryClientProvider>);
+    await userEvent.click(await screen.findByRole('button', { name: 'Expand invoice preview INV-4' }));
+};
+
+it('says that an invoice email came back and opens the send window to correct it', async () => {
+    await showReturned();
+    expect(screen.getByText('Email came back')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /reminder/i })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: /Check address and resend/ }));
+    expect(await screen.findByText('Signed by Northside Plumbing')).toHaveAttribute('data-mode', 'resend');
+});
+
+it('leaves the PDF as the way out when the mail service blocks the address', async () => {
+    await showReturned({ cause: 'blocked' });
+    expect(screen.getByText('Email blocked')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /resend|reminder/i })).toBeNull();
+    expect(screen.getByRole('button', { name: /Download/ })).toBeInTheDocument();
+});
+
+it.each([
+    ['a copy came back', { reached_customer: true, addresses: ['books@example.com'] }, {}],
+    ['the invoice is paid', {}, { status: 'paid', amount_due: 0, amount_paid: 25 }],
+])('raises no alarm when %s', async (_when, over, row) => {
+    await showReturned(over, row);
+    expect(screen.queryByText('Email came back')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Check address/ })).toBeNull();
+});

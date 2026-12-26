@@ -7,13 +7,18 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { InvoiceEditorPage } from './InvoiceEditorPage';
 
 const api = vi.hoisted(() => ({
-  bootstrap: vi.fn(), getInvoice: vi.fn(), createInvoice: vi.fn(), updateInvoice: vi.fn(),
+  bootstrap: vi.fn(), getInvoice: vi.fn(), createInvoice: vi.fn(), updateInvoice: vi.fn(), sendInvoice: vi.fn(),
 }));
 vi.mock('@/services/salesDocumentEditorGraphql', () => ({ getInvoiceEditorBootstrapViaGraphql: api.bootstrap }));
 vi.mock('@/services/invoicesApi', () => ({
   getInvoice: api.getInvoice, createInvoice: api.createInvoice, updateInvoice: api.updateInvoice,
-  sendInvoice: vi.fn(), downloadInvoicePdf: vi.fn(), getProducts: vi.fn().mockResolvedValue([]),
+  sendInvoice: api.sendInvoice, downloadInvoicePdf: vi.fn(), getProducts: vi.fn().mockResolvedValue([]),
+  getPaymentSettings: vi.fn().mockResolvedValue({ stripe_connected: false }),
 }));
+vi.mock('./components/InvoiceDeliveryStatus', async () => {
+  const { useEffect } = await import('react');
+  return { InvoiceDeliveryStatus: ({ onBlocked }: { onBlocked: (value: boolean) => void }) => { useEffect(() => onBlocked(false), [onBlocked]); return null; } };
+});
 vi.mock('./components/ProductCatalogPicker', () => ({
   ProductCatalogPicker: ({ label, onSelect }: { label: string; onSelect: (product: object) => void }) => (
     <button type="button" onClick={() => onSelect({ id: 5, name: 'Sealant', price: 50, tax_rate: 6 })}>{label}</button>
@@ -21,7 +26,8 @@ vi.mock('./components/ProductCatalogPicker', () => ({
 }));
 vi.mock('@/hooks/useOrganization', () => ({ useOrganization: () => ({ organizationId: 42, organization: { name: 'Alder Studio', settings: {} } }) }));
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
-vi.mock('@/contexts/launch-access', () => ({ useLaunch: () => ({ has: () => false, waiting: () => false }) }));
+const plan = vi.hoisted(() => ({ has: false }));
+vi.mock('@/contexts/launch-access', () => ({ useLaunch: () => ({ has: () => plan.has, waiting: () => false }) }));
 vi.mock('@/components/layout/PageLayout', () => ({
   PageLayout: ({ children }: { children: ReactNode }) => <TooltipProvider>{children}</TooltipProvider>,
 }));
@@ -37,8 +43,8 @@ const paid = {
   tax_rate: 8, total: 86.4, amount_paid: 86.4, amount_due: 0,
   items: [{ name: 'Tile the kitchen', description: '', quantity: 2, unit_price: 40, tax_rate: 0 }],
 };
-const visit = (path: string) => render(
-  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+const visit = (path: string, client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 300_000 } } })) => render(
+  <QueryClientProvider client={client}>
     <MemoryRouter initialEntries={[path]}><Routes>
       <Route path="/invoices/new" element={<InvoiceEditorPage />} />
       <Route path="/invoices/:id" element={<InvoiceEditorPage />} />
@@ -51,6 +57,7 @@ const daysApart = (from: string, to: string) => (Date.parse(to) - Date.parse(fro
 describe('InvoiceEditorPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    plan.has = false;
     api.bootstrap.mockResolvedValue({ contacts: [], businesses: [], settings, invoice: null, referencedBy: [] });
     api.createInvoice.mockResolvedValue({ id: 10 });
     api.updateInvoice.mockResolvedValue({ id: 9 });
@@ -124,6 +131,69 @@ describe('InvoiceEditorPage', () => {
     fireEvent.change(await screen.findByDisplayValue('Two visits'), { target: { value: '' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(api.updateInvoice).toHaveBeenCalledWith(9, expect.objectContaining({ notes: '' }), 42));
+  });
+
+  describe('when its email came back', () => {
+    const returned = (cause: string, more: object = {}) => ({
+      ...paid, status: 'overdue', amount_paid: 0, amount_due: 86.4,
+      email_return: { to: 'dana@example.com', addresses: ['dana@example.com'], cause, at: '2026-01-06T15:00:00Z', reached_customer: false, arrived_before: false, ...more },
+    });
+    const open = (invoice: object) => {
+      plan.has = true;
+      api.bootstrap.mockResolvedValue({ contacts: [], businesses: [], settings, invoice, referencedBy: [] });
+      visit('/invoices/9');
+    };
+
+    it('says so on a late invoice and opens the send window with the address ready to change', async () => {
+      open(returned('address'));
+      expect(await screen.findByText(/The email to dana@example\.com came back on Jan 6\./)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Check address and resend' }));
+      expect(await screen.findByLabelText('To')).toHaveValue('dana@example.com');
+      expect(screen.getByRole('button', { name: 'Resend invoice' })).toBeDisabled();
+    });
+
+    it('keeps the corrected address when the outcome of sending is not known', async () => {
+      open(returned('address'));
+      api.sendInvoice.mockRejectedValue(new Error('Email acceptance could not be verified'));
+      fireEvent.click(await screen.findByRole('button', { name: 'Check address and resend' }));
+      fireEvent.change(await screen.findByLabelText('To'), { target: { value: 'dana.reyes@example.com' } });
+      const saved = { ...returned('address'), customer_email: 'dana.reyes@example.com', email_return: undefined };
+      api.bootstrap.mockResolvedValue({ contacts: [], businesses: [], settings, invoice: saved, referencedBy: [] });
+      fireEvent.click(screen.getByRole('button', { name: 'Resend invoice' }));
+
+      // The page takes over what was saved, so nothing written later brings the old address back.
+      await waitFor(() => expect(screen.getByDisplayValue('dana.reyes@example.com')).toBeInTheDocument());
+      expect(api.sendInvoice).toHaveBeenCalledWith(9, 42, expect.objectContaining({ customerEmail: 'dana.reyes@example.com' }), expect.any(String));
+      expect(screen.queryByText(/came back/)).toBeNull();
+      expect(screen.queryByDisplayValue('dana@example.com')).toBeNull();
+    });
+
+    it('opens with what is saved now, not with what it showed before', async () => {
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 300_000 } } });
+      api.bootstrap.mockResolvedValueOnce({ contacts: [], businesses: [], settings, invoice: returned('address'), referencedBy: [] });
+      const first = visit('/invoices/9', client);
+      expect(await screen.findByText(/came back on Jan 6/)).toBeInTheDocument();
+      first.unmount();
+      await waitFor(() => expect(client.getQueryCache().findAll({ queryKey: ['invoice-editor-bootstrap'] })).toHaveLength(0));
+      const saved = { ...returned('address'), customer_email: 'dana.reyes@example.com', email_return: undefined };
+      api.bootstrap.mockResolvedValue({ contacts: [], businesses: [], settings, invoice: saved, referencedBy: [] });
+      visit('/invoices/9', client);
+      expect(await screen.findByDisplayValue('dana.reyes@example.com')).toBeInTheDocument();
+      expect(screen.queryByText(/came back/)).toBeNull();
+    });
+
+    it('offers the PDF for an address the mail service blocks', async () => {
+      open(returned('blocked'));
+      expect(await screen.findByText(/The mail service blocks that address\./)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Check address and resend' })).toBeNull();
+      expect(screen.getByRole('button', { name: 'Download PDF' })).toBeEnabled();
+    });
+
+    it('only mentions a copy that came back', async () => {
+      open(returned('address', { addresses: ['books@example.com'], reached_customer: true }));
+      expect(await screen.findByText('The copy to books@example.com came back on Jan 6.')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Check address and resend' })).toBeNull();
+    });
   });
 
   // A converted estimate and a repeat invoice carry their tax on the lines, with no rate of their own.

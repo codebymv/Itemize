@@ -118,6 +118,8 @@ export interface Invoice {
     stripe_pdf_url?: string;
     sent_at?: string;
     viewed_at?: string;
+    /** Set when the latest email with this invoice, or a copy of it, came back. */
+    email_return?: InvoiceEmailReturn;
     paid_at?: string;
     is_recurring: boolean;
     recurring_interval?: string;
@@ -301,12 +303,28 @@ export const deleteInvoice = async (
     return deleteInvoiceViaGraphql(invoiceId, organizationId);
 };
 
+/** What the mail service reported about the latest email with an invoice. */
+export interface InvoiceEmailReturn {
+    /** The customer's address it went to. */
+    to: string;
+    /** The addresses that may have come back. More than one when nobody can say which. */
+    addresses: string[];
+    /** In the mail service's terms. Only 'address' and 'blocked' rule the same address out. */
+    cause: 'address' | 'temporary' | 'failed' | 'blocked' | 'unknown';
+    at: string;
+    /** Only a copy came back, or the email was opened. */
+    reached_customer: boolean;
+    arrived_before: boolean;
+}
+
 export interface SendInvoiceOptions {
     subject?: string;
     message?: string;
     ccEmails?: string[];
     includePaymentLink?: boolean;
     resend?: boolean;
+    /** Where it goes from now on, when the address on the invoice was wrong. */
+    customerEmail?: string;
 }
 
 export interface SendInvoiceResponse extends Invoice {
