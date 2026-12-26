@@ -205,6 +205,7 @@ export type EstimateEmailPreparation =
   | { kind: 'replayed'; delivery: EstimateEmailDeliveryRow }
   | { kind: 'not-found' }
   | { kind: 'invalid-state' }
+  | { kind: 'date-passed' }
   | { kind: 'email-limit'; limit: number }
   | { kind: 'missing-email' };
 
@@ -224,6 +225,17 @@ export const estimateListStatus = `CASE WHEN e.status = 'sent' AND e.valid_until
 const termsLocked = `e.status <> 'draft' OR EXISTS (
   SELECT 1 FROM estimate_email_deliveries d WHERE d.estimate_id=e.id
     AND d.organization_id=e.organization_id AND d.delivery_type='estimate_sent' AND d.status <> 'dead_letter')`;
+
+/**
+ * An email that is still waiting although its link has already ended. The customer couldn't open
+ * it any more. One the mail service has taken is not waiting: it only has to be written down.
+ */
+const outdatedEmail = (delivery: string): string => `${delivery}.delivery_type = 'estimate_sent'
+  AND EXISTS (SELECT 1 FROM estimate_public_capabilities link WHERE link.delivery_id = ${delivery}.id
+    AND link.organization_id = ${delivery}.organization_id AND link.expires_at <= CURRENT_TIMESTAMP)
+  AND NOT EXISTS (SELECT 1 FROM delivery_provider_receipts receipt WHERE receipt.source = 'estimate'
+    AND receipt.delivery_id = ${delivery}.id AND receipt.organization_id = ${delivery}.organization_id
+    AND receipt.provider_id IS NOT NULL)`;
 
 const selection = `
   e.id, e.organization_id, e.estimate_number, e.contact_id, e.business_id,
@@ -783,8 +795,10 @@ export class EstimatesRepository {
         business_name: string | null;
         business_email: string | null;
         business_logo_url: string | null;
+        date_passed: boolean;
       }>(
         `SELECT e.estimate_number, e.customer_name, e.customer_email,
+                e.valid_until < ${deadlineDay('$2')} AS date_passed,
                 e.issue_date::text, e.valid_until::text, e.subtotal,
                 e.tax_amount, e.discount_amount, e.total, e.currency, e.status,
                 e.notes, e.terms_and_conditions,
@@ -830,17 +844,24 @@ export class EstimatesRepository {
       const estimate = estimateResult.rows[0];
       if (!estimate) return { kind: 'not-found' };
 
-      const existing = await client.query<EstimateEmailDeliveryRow>(
-        `SELECT * FROM estimate_email_deliveries
-         WHERE organization_id = $1 AND estimate_id = $2
-           AND delivery_type = 'estimate_sent' AND idempotency_key = $3`,
+      const existing = await client.query<EstimateEmailDeliveryRow & { never_opened: boolean }>(
+        `SELECT delivery.*, delivery.status IN ('queued', 'retry', 'dead_letter')
+           AND ${outdatedEmail('delivery')} AS never_opened
+         FROM estimate_email_deliveries delivery
+         WHERE delivery.organization_id = $1 AND delivery.estimate_id = $2
+           AND delivery.delivery_type = 'estimate_sent' AND delivery.idempotency_key = $3`,
         [organizationId, estimateId, idempotencyKey],
       );
-      if (existing.rows[0]) {
+      if (existing.rows[0] && !(estimate.date_passed && existing.rows[0].never_opened)) {
         return { kind: 'replayed', delivery: existing.rows[0] };
       }
       if (!['draft', 'sent'].includes(estimate.status)) {
         return { kind: 'invalid-state' };
+      }
+      // Its link would end before the customer could open it.
+      if (estimate.date_passed) {
+        await this.dropOutdatedEmails(client, organizationId, 'estimate_id', estimateId);
+        return { kind: 'date-passed' };
       }
       if (!estimate.customer_email?.trim()) return { kind: 'missing-email' };
       const allowance = await clientEmailAllowance(client, organizationId, 1);
@@ -975,10 +996,29 @@ export class EstimatesRepository {
            (delivery.status IN ('queued', 'retry') AND delivery.next_attempt_at <= CURRENT_TIMESTAMP)
            OR (delivery.status = 'processing' AND delivery.lease_expires_at <= CURRENT_TIMESTAMP)
          )
+         AND NOT (${outdatedEmail('delivery')})
        RETURNING delivery.*`,
       [deliveryId, organizationId, `nest:${process.pid}`],
     );
+    if (!result.rows[0]) await this.dropOutdatedEmails(this.pool, organizationId, 'id', deliveryId);
     return result.rows[0] ?? null;
+  }
+
+  /** Whether an interrupted attempt went out nobody knows, so that one is left for a person to look at. */
+  private async dropOutdatedEmails(
+    client: Pool | PoolClient, organizationId: number, column: 'id' | 'estimate_id', id: number,
+  ): Promise<void> {
+    await client.query(
+      `UPDATE estimate_email_deliveries delivery
+       SET status = CASE WHEN delivery.status = 'processing' THEN 'reconciliation_required' ELSE 'dead_letter' END,
+           last_error = 'The estimate was valid until a day that has passed',
+           lease_expires_at = NULL, claimed_by = NULL, updated_at = CURRENT_TIMESTAMP
+       WHERE delivery.organization_id = $1 AND delivery.${column} = $2
+         AND (delivery.status IN ('queued', 'retry')
+           OR (delivery.status = 'processing' AND delivery.lease_expires_at <= CURRENT_TIMESTAMP))
+         AND ${outdatedEmail('delivery')}`,
+      [organizationId, id],
+    );
   }
 
   async completeEmailDelivery(

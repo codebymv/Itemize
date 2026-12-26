@@ -142,6 +142,11 @@ export class EstimateEmailDeliveryService {
         reason: 'ESTIMATE_NOT_FOUND',
       });
     }
+    if (outcome.kind === 'date-passed') {
+      throw itemizeGraphqlError('The day this estimate is valid until has passed', 'CONFLICT', {
+        field: 'validUntil', reason: 'ESTIMATE_DATE_PASSED',
+      });
+    }
     if (outcome.kind === 'email-limit') {
       throw itemizeGraphqlError(emailLimitMessage(outcome.limit), 'FORBIDDEN', {
         reason: 'EMAIL_USAGE_LIMIT_EXCEEDED', limit: outcome.limit,
