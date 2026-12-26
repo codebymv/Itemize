@@ -125,6 +125,17 @@ describe('InvoiceEditorPage', () => {
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
   });
 
+  it.each([
+    ['2026-01-05', false],
+    ['2026-01-06', true],
+  ])('is late by the date of the business, not of this device: on %s there %s', async (asOfDate, late) => {
+    const opened = { ...paid, status: 'viewed', amount_paid: 0, amount_due: 86.4, as_of_date: asOfDate };
+    api.bootstrap.mockResolvedValue({ contacts: [], businesses: [], settings, invoice: opened, referencedBy: [] });
+    visit('/invoices/9');
+    expect(await screen.findByText(late ? 'Overdue' : 'Viewed')).toBeInTheDocument();
+    expect(screen.queryByText(late ? 'Viewed' : 'Overdue')).toBeNull();
+  });
+
   it('clears a note for good when it is emptied', async () => {
     api.bootstrap.mockResolvedValue({ contacts: [], businesses: [], settings, invoice: { ...paid, status: 'draft', amount_paid: 0 }, referencedBy: [] });
     visit('/invoices/9');

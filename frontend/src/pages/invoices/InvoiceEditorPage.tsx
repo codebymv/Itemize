@@ -116,7 +116,7 @@ import { useInvoiceForm } from './hooks/useInvoiceForm';
 import { useInvoiceSave } from './hooks/useInvoiceSave';
 import { copyPath, readCopyId } from './utils/documentCopy';
 import { customerMayMiss, returnStory } from './utils/emailReturn';
-import { formatCurrency, getPaymentTermsLabel } from './utils/invoiceFormatters';
+import { daysPastDeadline, formatCurrency, getPaymentTermsLabel } from './utils/invoiceFormatters';
 import { getInvoiceStatusVisual } from './constants/invoiceConstants';
 import { getRecurringStatusVisual } from './constants/recurringConstants';
 import { MakeRecurringModal, RecurringOptions } from './components/MakeRecurringModal';
@@ -629,9 +629,8 @@ export function InvoiceEditorPage() {
     const persistedStatus = loadedInvoice?.status || 'draft';
     const invoiceStatus = !isNew
         && amountDue > 0
-        && dueDate
         && ['sent', 'viewed', 'partial'].includes(persistedStatus)
-        && new Date(`${dueDate}T23:59:59`).getTime() < Date.now()
+        && daysPastDeadline(dueDate, loadedInvoice?.as_of_date) > 0
         ? 'overdue'
         : persistedStatus;
     const invoiceStatusVisual = getInvoiceStatusVisual(invoiceStatus);
@@ -1401,6 +1400,7 @@ export function InvoiceEditorPage() {
                     customer_address: customerAddress,
                     issue_date: issueDate,
                     due_date: dueDate,
+                    as_of_date: loadedInvoice?.as_of_date,
                     subtotal,
                     tax_rate: taxRate,
                     tax_amount: taxAmount,

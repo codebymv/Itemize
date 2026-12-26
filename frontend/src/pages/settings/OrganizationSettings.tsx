@@ -231,6 +231,7 @@ export function OrganizationSettings({
   const usedSeats = members.length + activeInvitationCount;
   const memberLimitReached = hasMemberLimit && usedSeats >= memberLimit;
   const showMembers = teamOffered || members.length > 1 || invitations.length > 0;
+  const timezoneSaved = Boolean(organization && settingString(organization.settings, 'timezone', ''));
   const visibleActivity = activityExpanded ? activity : activity.slice(0, 3);
 
   useEffect(() => {
@@ -677,13 +678,31 @@ export function OrganizationSettings({
 
               <div className="grid gap-4 @[28rem]:grid-cols-2">
                 <div className="grid gap-2">
-                  <Label htmlFor="organization-timezone">Time zone</Label>
+                  <SettingsFieldLabel
+                    htmlFor="organization-timezone"
+                    help="Invoices turn overdue and estimates expire at midnight in this time zone."
+                    helpLabel="About the time zone"
+                  >
+                    Time zone
+                  </SettingsFieldLabel>
                   <Select value={timezone} onValueChange={setTimezone} disabled={!canManage || saving}>
-                    <SelectTrigger id="organization-timezone"><SelectValue /></SelectTrigger>
+                    <SelectTrigger
+                      id="organization-timezone"
+                      aria-describedby={timezoneSaved ? undefined : 'organization-timezone-unsaved'}
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
                     <SelectContent>
                       {availableTimezones.map((value) => <SelectItem key={value} value={value}>{value}</SelectItem>)}
                     </SelectContent>
                   </Select>
+                  {organization && !timezoneSaved && (
+                    <p id="organization-timezone-unsaved" className="text-sm text-muted-foreground">
+                      {canManage
+                        ? 'No time zone is saved yet. Press Save changes to use the one shown. Until then, invoices turn overdue some hours after your midnight.'
+                        : 'No time zone is saved yet. An owner or admin can save one here.'}
+                    </p>
+                  )}
                 </div>
                 <div className="grid gap-2">
                   <Label htmlFor="organization-locale">Locale</Label>

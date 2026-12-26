@@ -16,6 +16,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Bell, Send, Mail, Plus, X, CreditCard, Eye, EyeOff, FileText, ChevronDown, ChevronUp } from 'lucide-react';
 import { Business, Invoice, type InvoiceEmailReturn } from '@/services/invoicesApi';
 import { addressRuledOut, customerMayMiss, returnStory } from '../utils/emailReturn';
+import { daysPastDeadline } from '../utils/invoiceFormatters';
 import { InvoiceEmailPreview } from './InvoiceEmailPreview';
 import { InlineInvoicePreview } from './InlineInvoicePreview';
 import { usePaymentLinkAvailability } from '../hooks/usePaymentLinkAvailability';
@@ -117,6 +118,7 @@ export function SendInvoiceModal({
     const [includePaymentLink, setIncludePaymentLink] = useState(false);
     const [showPreview, setShowPreview] = useState(false);
     const [showInvoicePreview, setShowInvoicePreview] = useState(false);
+    const asOfDate = invoice?.as_of_date;
     const addressOpen = customerMayMiss(emailReturn);
     const [address, setAddress] = useState(customerEmail);
     const recipient = addressOpen ? address.trim() : customerEmail;
@@ -135,7 +137,7 @@ export function SendInvoiceModal({
             const businessName = business?.name || senderName || 'Itemize';
             const greeting = `Hi ${customerName || 'there'},\n\n`;
             if (mode === 'reminder') {
-                const overdue = new Date(`${dueDate.slice(0, 10)}T23:59:59`).getTime() < Date.now();
+                const overdue = daysPastDeadline(dueDate, asOfDate) > 0;
                 setSubject(`Reminder: invoice ${invoiceNumber} ${overdue ? 'is overdue' : `is due ${formatDate(dueDate)}`}`);
                 setMessage(
                     greeting +
@@ -160,7 +162,7 @@ export function SendInvoiceModal({
             setIncludePaymentLink(false);
             setShowPreview(true); // Default to showing preview
         }
-    }, [open, mode, invoiceNumber, customerName, total, amountDue, currency, dueDate, business, senderName]);
+    }, [open, mode, invoiceNumber, customerName, total, amountDue, currency, dueDate, asOfDate, business, senderName]);
 
     useEffect(() => {
         if (open) setAddress(customerEmail);

@@ -36,6 +36,7 @@ export type GraphqlInvoice = {
   customerAddress: string | null;
   issueDate: string;
   dueDate: string;
+  asOfDate?: string;
   subtotal: string;
   taxRate: string;
   taxAmount: string;
@@ -114,7 +115,7 @@ const legacyCoreFields = `
 
 const coreFields = `
   ${legacyCoreFields}
-  isRecurringSource recurringTemplateId recurringSourceTemplateId
+  isRecurringSource recurringTemplateId recurringSourceTemplateId asOfDate
   emailReturn { to addresses cause at reachedCustomer arrivedBefore }
 `;
 
@@ -255,6 +256,7 @@ export const mapInvoice = (invoice: GraphqlInvoice): Invoice => ({
   ...optional<Invoice, 'stripe_pdf_url'>('stripe_pdf_url', invoice.stripePdfUrl),
   ...optional<Invoice, 'sent_at'>('sent_at', invoice.sentAt),
   ...optional<Invoice, 'viewed_at'>('viewed_at', invoice.viewedAt),
+  ...optional<Invoice, 'as_of_date'>('as_of_date', invoice.asOfDate),
   ...(invoice.emailReturn ? {
     email_return: {
       to: invoice.emailReturn.to,

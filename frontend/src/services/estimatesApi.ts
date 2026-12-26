@@ -42,6 +42,8 @@ export interface Estimate {
   customer_address?: string | null;
   issue_date: string;
   valid_until: string;
+  /** The day it is measured against, by the business's own clock. */
+  as_of_date?: string;
   subtotal: number;
   tax_amount: number;
   discount_amount: number;

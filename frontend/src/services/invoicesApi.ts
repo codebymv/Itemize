@@ -118,6 +118,8 @@ export interface Invoice {
     stripe_pdf_url?: string;
     sent_at?: string;
     viewed_at?: string;
+    /** The day its due date is measured against, by the business's own clock. */
+    as_of_date?: string;
     /** Set when the latest email with this invoice, or a copy of it, came back. */
     email_return?: InvoiceEmailReturn;
     paid_at?: string;

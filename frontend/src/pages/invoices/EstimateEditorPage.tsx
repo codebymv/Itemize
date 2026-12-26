@@ -89,7 +89,7 @@ import { buildCanvasFocusPath } from '@/lib/canvasFocus';
 import type { JsonRecord } from '@/types';
 import { CustomerInfoSection } from './components/CustomerInfoSection';
 import { LineItemsTable } from './components/LineItemsTable';
-import { formatCurrency, getTodayDateString } from './utils/invoiceFormatters';
+import { daysPastDeadline, formatCurrency, getTodayDateString } from './utils/invoiceFormatters';
 import { getEstimateStatusVisual } from './constants/estimateConstants';
 import { calculateInvoiceTotals } from './hooks/useInvoiceCalculations';
 
@@ -610,8 +610,7 @@ export function EstimateEditorPage() {
             : 'Save changes';
     const effectiveStatus = !isNew
         && status === 'sent'
-        && validUntil
-        && new Date(`${validUntil}T23:59:59`).getTime() < Date.now()
+        && daysPastDeadline(validUntil, bootstrapQuery.data?.estimate?.as_of_date) > 0
         ? 'expired'
         : status;
     const statusVisual = getEstimateStatusVisual(effectiveStatus);

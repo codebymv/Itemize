@@ -195,6 +195,21 @@ describe('OrganizationSettings', () => {
     expect(screen.getByDisplayValue('Ada Studio')).toBeInTheDocument();
   });
 
+  it('says so while the time zone shown is only the one of this device', async () => {
+    const { settings } = mocks.organization;
+    const unsaved = 'No time zone is saved yet. Press Save changes to use the one shown. Until then, invoices turn overdue some hours after your midnight.';
+    const view = render(<OrganizationSettings />);
+    expect(screen.queryByText(unsaved)).not.toBeInTheDocument();
+    try {
+      mocks.organization = { ...mocks.organization, settings: { ...settings, timezone: undefined as unknown as string } };
+      view.rerender(<OrganizationSettings />);
+      expect(await screen.findByText(unsaved)).toBeInTheDocument();
+      expect(screen.getByLabelText('Time zone')).toHaveAccessibleDescription(unsaved);
+    } finally {
+      mocks.organization = { ...mocks.organization, settings };
+    }
+  });
+
   it('presents organization identity, regional defaults, business identity, and members', async () => {
     render(<OrganizationSettings />);
 

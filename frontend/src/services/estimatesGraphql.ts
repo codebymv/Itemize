@@ -38,6 +38,7 @@ export type GraphqlEstimate = {
   customerAddress: string | null;
   issueDate: string;
   validUntil: string;
+  asOfDate?: string;
   subtotal: string;
   taxAmount: string;
   discountAmount: string;
@@ -69,7 +70,7 @@ export type GraphqlEstimate = {
 
 const coreFields = `
   id organizationId estimateNumber contactId businessId customerName
-  customerEmail customerPhone customerAddress issueDate validUntil subtotal
+  customerEmail customerPhone customerAddress issueDate validUntil asOfDate subtotal
   taxAmount discountAmount discountType discountValue total currency status approvalMethod termsLocked emailDeliveryStatus
   notes termsAndConditions sentAt viewedAt acceptedAt declinedAt
   convertedInvoiceId customFields createdById createdAt updatedAt
@@ -117,6 +118,7 @@ export const mapEstimate = (estimate: GraphqlEstimate): Estimate => ({
   customer_address: estimate.customerAddress,
   issue_date: estimate.issueDate,
   valid_until: estimate.validUntil,
+  as_of_date: estimate.asOfDate,
   subtotal: Number(estimate.subtotal),
   tax_amount: Number(estimate.taxAmount),
   discount_amount: Number(estimate.discountAmount),

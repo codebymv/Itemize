@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { InvoiceEmailReturn } from '@/services/invoicesApi';
+import type { Invoice, InvoiceEmailReturn } from '@/services/invoicesApi';
 import { SendInvoiceModal, type SendMode } from './SendInvoiceModal';
 
 vi.mock('@/hooks/useOrganization', () => ({ useOrganization: () => ({ organizationId: 7 }) }));
@@ -12,7 +12,7 @@ vi.mock('../hooks/usePaymentLinkAvailability', () => ({
   usePaymentLinkAvailability: () => ({ paymentLinksAvailable: false, checkingPaymentLinks: false, paymentLinkCheckFailed: false }),
 }));
 
-const open = (mode: SendMode, dueDate: string, more: { emailReturn?: InvoiceEmailReturn; contactEmail?: string } = {}) => {
+const open = (mode: SendMode, dueDate: string, more: { emailReturn?: InvoiceEmailReturn; contactEmail?: string; invoice?: Invoice } = {}) => {
   const onSend = vi.fn();
   render(<MemoryRouter><SendInvoiceModal open onOpenChange={vi.fn()} onSend={onSend} sending={false} mode={mode}
     invoiceNumber="INV-00012" customerName="Dana Reyes" customerEmail="dana@example.com"
@@ -38,6 +38,15 @@ describe('SendInvoiceModal', () => {
   it('does not call an invoice overdue on or before its due date', () => {
     open('reminder', '2026-12-22');
     expect(screen.getByLabelText('Subject')).toHaveValue('Reminder: invoice INV-00012 is due December 22, 2026');
+  });
+
+  it.each([
+    ['2026-12-23', 'is overdue'],
+    ['2026-12-22', 'is due December 22, 2026'],
+    ['2026-12-21', 'is due December 22, 2026'],
+  ])('asks the date of the business, not of this device: on %s there it %s', (asOfDate, says) => {
+    open('reminder', '2026-12-22', { invoice: { as_of_date: asOfDate } as Invoice });
+    expect(screen.getByLabelText('Subject')).toHaveValue(`Reminder: invoice INV-00012 ${says}`);
   });
 
   it('keeps the first invoice email as it was', () => {
