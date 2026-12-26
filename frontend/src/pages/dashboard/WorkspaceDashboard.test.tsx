@@ -65,6 +65,8 @@ const show = () => render(
 );
 const page = () => screen.getByRole('status', { name: 'page' });
 const text = () => screen.getByRole('main').textContent ?? '';
+/** Money and estimates are two questions, and either answer can come first. Grey blocks stand where one is still missing. */
+const loaded = () => waitFor(() => expect(document.querySelector('.animate-pulse')).toBeNull());
 
 beforeEach(() => {
   fixture.organization = { organizationId: 1, organization: { name: 'Northside Plumbing', role: 'owner' }, error: null };
@@ -79,7 +81,8 @@ afterEach(() => { vi.useRealTimers(); });
 
 it('says who owes what, and each row says so to a screen reader too', async () => {
   show();
-  expect(await screen.findByText('$5,330.00')).toBeInTheDocument();
+  await loaded();
+  expect(screen.getByText('$5,330.00')).toBeInTheDocument();
   expect(screen.getByRole('heading', { level: 2, name: 'Owed to you' })).toBeInTheDocument();
   expect(screen.getByRole('heading', { level: 3, name: /^Late ?\$3,490\.00$/ })).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Tom Becker' })).toHaveAttribute('href', '/invoices/9');
@@ -124,7 +127,7 @@ it('reminds from the same window as the invoice list, then asks the server again
   expect(fixture.send).toHaveBeenCalledTimes(1);
   expect(fixture.send).toHaveBeenCalledWith(9, 1, expect.objectContaining({ resend: true, includePaymentLink: true }), expect.any(String));
   expect(fixture.toast).toHaveBeenCalledWith({ title: 'Reminder sent', description: 'Sent to tom@example.test.' });
-  expect(fixture.money).toHaveBeenCalledTimes(2);
+  await waitFor(() => expect(fixture.money).toHaveBeenCalledTimes(2));
   await waitFor(() => expect(screen.getByRole('button', { name: 'Remind Tom Becker about INV-9' })).toHaveFocus());
 });
 
@@ -135,7 +138,7 @@ it('keeps the reminder open when it did not go out', async () => {
   await userEvent.click(await screen.findByRole('button', { name: 'Remind Tom Becker about INV-9' }));
   await userEvent.click(await screen.findByRole('button', { name: 'Send it' }));
   await waitFor(() => expect(fixture.toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'destructive' })));
-  expect(screen.getByRole('button', { name: 'Send it' })).toBeEnabled();
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Send it' })).toBeEnabled());
 });
 
 it('makes the invoice of an approved estimate once and opens it', async () => {
@@ -157,7 +160,7 @@ it('says when the invoice was not made, and lets the owner try again', async () 
   show();
   await userEvent.click(await screen.findByRole('button', { name: 'Make the invoice, Nadia Khan' }));
   await waitFor(() => expect(fixture.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'The invoice was not made' })));
-  expect(screen.getByRole('button', { name: 'Make the invoice, Nadia Khan' })).toBeEnabled();
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Make the invoice, Nadia Khan' })).not.toHaveAttribute('aria-disabled'));
   expect(page()).toHaveTextContent('/dashboard');
 });
 
@@ -190,7 +193,8 @@ describe('never a wrong zero', () => {
   it('keeps the estimates when the invoices fail', async () => {
     fixture.money.mockRejectedValue(failed);
     show();
-    expect(await screen.findByText('Unable to load what you are owed')).toBeInTheDocument();
+    await loaded();
+    expect(screen.getByText('Unable to load what you are owed')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Nadia Khan' })).toBeInTheDocument();
     expect(text()).not.toMatch(/Nothing right now|\$0/);
     fixture.money.mockResolvedValue(desk());
@@ -201,7 +205,8 @@ describe('never a wrong zero', () => {
   it('keeps the money when the estimates fail', async () => {
     fixture.estimates.mockRejectedValue(failed);
     show();
-    expect(await screen.findByText('Unable to load your estimates')).toBeInTheDocument();
+    await loaded();
+    expect(screen.getByText('Unable to load your estimates')).toBeInTheDocument();
     expect(screen.getByText('$5,330.00')).toBeInTheDocument();
   });
 
@@ -209,7 +214,8 @@ describe('never a wrong zero', () => {
     fixture.money.mockResolvedValue(desk({ hasInvoices: false, totals: [], debtors: [], returnedEmails: [], drafts: none }));
     fixture.estimates.mockRejectedValue(failed);
     show();
-    expect(await screen.findByText('Unable to load your estimates')).toBeInTheDocument();
+    await loaded();
+    expect(screen.getByText('Unable to load your estimates')).toBeInTheDocument();
     expect(text()).not.toContain('Make your first');
   });
 
@@ -217,7 +223,8 @@ describe('never a wrong zero', () => {
     fixture.money.mockRejectedValue(failed);
     fixture.estimates.mockRejectedValue(failed);
     show();
-    await waitFor(() => expect(screen.getAllByRole('alert')).toHaveLength(1));
+    await loaded();
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
     expect(text()).not.toMatch(/Owed to you|\$/);
     expect(within(screen.getByTestId('header')).getByRole('button', { name: 'New estimate' })).toBeInTheDocument();
   });
@@ -247,20 +254,22 @@ describe('who sees what', () => {
     expect(start.getByRole('link', { name: 'Bring your customers from a file' })).toHaveAttribute('href', '/contacts');
     expect(text()).not.toMatch(/Owed to you|\$/);
     await userEvent.click(start.getByRole('button', { name: 'New estimate' }));
-    expect(page()).toHaveTextContent('/estimates/new');
+    // The router lets React finish a page change when it has time, so the address can follow a moment later.
+    await waitFor(() => expect(page()).toHaveTextContent('/estimates/new'));
   });
 
   it('shows the first estimate somebody saved, before it was ever sent', async () => {
     empty();
     fixture.estimates.mockResolvedValue(papers({ approved: none, waiting: none }));
     show();
-    const waiting = within((await screen.findByRole('heading', { name: 'Waiting on you' })).closest('section')!);
+    await loaded();
+    const waiting = within(screen.getByRole('heading', { name: 'Waiting on you' }).closest('section')!);
     expect(waiting.getByRole('link', { name: 'Iris Lam' })).toHaveAttribute('href', '/estimates/70');
     expect(waiting.getByText('Estimate not sent yet')).toBeInTheDocument();
-    await userEvent.click(waiting.getByRole('link', { name: 'Check and send, Iris Lam' }));
-    expect(page()).toHaveTextContent('/estimates/70');
     expect(text()).toContain('Nothing right now');
     expect(text()).not.toMatch(/Make your first|Waiting for a yes/);
+    await userEvent.click(waiting.getByRole('link', { name: 'Check and send, Iris Lam' }));
+    await waitFor(() => expect(page()).toHaveTextContent('/estimates/70'));
   });
 
   it('counts the estimates that were not sent, and shows the rest of them in place', async () => {
@@ -287,7 +296,8 @@ describe('who sees what', () => {
     fixture.money.mockResolvedValue(desk({ totals: [], debtors: [], returnedEmails: [], drafts: none }));
     fixture.estimates.mockResolvedValue(papers({ approved: none, drafts: none, waiting: none }));
     show();
-    expect(await screen.findByText('Nothing right now')).toBeInTheDocument();
+    await loaded();
+    expect(screen.getByText('Nothing right now')).toBeInTheDocument();
     expect(text()).not.toMatch(/Late|Not due yet|Waiting|\$/);
   });
 
@@ -295,7 +305,8 @@ describe('who sees what', () => {
     'lets %s read everything and offers nothing that would be refused', async (_who, make) => {
       make();
       show();
-      expect(await screen.findByText('$5,330.00')).toBeInTheDocument();
+      await loaded();
+      expect(screen.getByText('$5,330.00')).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /New|Remind|Make/ })).toBeNull();
       expect(text()).not.toMatch(/Check and send|Make the invoice/);
       expect(screen.getByRole('link', { name: 'Omar Farouk' })).toBeInTheDocument();
@@ -306,7 +317,8 @@ describe('who sees what', () => {
   it('offers no email where the workspace can\'t send one', async () => {
     fixture.tools = new Set();
     show();
-    expect(await screen.findByRole('link', { name: 'Open, Omar Farouk' })).toBeInTheDocument();
+    await loaded();
+    expect(screen.getByRole('link', { name: 'Open, Omar Farouk' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open, Iris Lam' })).toHaveAttribute('href', '/estimates/70');
     expect(screen.queryByRole('button', { name: /^Remind/ })).toBeNull();
   });
@@ -333,8 +345,7 @@ it('says the same whatever the clock of the computer says', async () => {
   for (const now of ['2026-12-26T12:00:00Z', '2031-06-01T12:00:00Z', '2020-01-01T12:00:00Z']) {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date(now) });
     const { unmount } = show();
-    await screen.findByText('$5,330.00');
-    await screen.findByText('Sam Whitlock');
+    await loaded();
     seen.push(text());
     unmount();
     vi.useRealTimers();
