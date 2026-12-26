@@ -54,7 +54,7 @@ const desk = (over: Partial<MoneyDesk> = {}): MoneyDesk => ({
   drafts: { total: 1, rows: [paper(40, 'Omar Farouk')] }, ...over,
 });
 const papers = (over: Partial<EstimateDesk> = {}): EstimateDesk => ({
-  hasEstimates: true, approved: { total: 1, rows: [paper(50, 'Nadia Khan')] }, waiting: { total: 1, rows: [paper(60, 'Sam Whitlock', { sentAt: '2026-12-19T18:00:00Z' })] }, ...over,
+  hasEstimates: true, approved: { total: 1, rows: [paper(50, 'Nadia Khan')] }, drafts: { total: 1, rows: [paper(70, 'Iris Lam')] }, waiting: { total: 1, rows: [paper(60, 'Sam Whitlock', { sentAt: '2026-12-19T18:00:00Z' })] }, ...over,
 });
 
 function Where() { const { pathname } = useLocation(); return <output aria-label="page">{pathname}</output>; }
@@ -68,7 +68,7 @@ const text = () => screen.getByRole('main').textContent ?? '';
 
 beforeEach(() => {
   fixture.organization = { organizationId: 1, organization: { name: 'Northside Plumbing', role: 'owner' }, error: null };
-  fixture.tools = new Set(['invoiceDelivery', 'bulk']);
+  fixture.tools = new Set(['invoiceDelivery', 'estimateDelivery', 'bulk']);
   fixture.closed = new Set();
   fixture.lapsed = false;
   for (const mock of [fixture.money, fixture.estimates, fixture.invoice, fixture.send, fixture.convert, fixture.toast]) mock.mockReset();
@@ -92,6 +92,9 @@ it('says who owes what, and each row says so to a screen reader too', async () =
   expect(screen.queryByRole('button', { name: /^Remind Greg/ })).toBeNull();
   expect(screen.getByRole('button', { name: 'Make the invoice, Nadia Khan' })).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Check and send, Omar Farouk' })).toHaveAttribute('href', '/invoices/40');
+  expect(screen.getByRole('link', { name: 'Check and send, Iris Lam' })).toHaveAttribute('href', '/estimates/70');
+  expect(within(screen.getByRole('heading', { name: 'Waiting on you' }).closest('section')!).getAllByRole('listitem').map((row) => row.textContent)).toEqual([
+    'Nadia Khan$100.00Estimate approvedMake the invoice', 'Omar Farouk$100.00Invoice not sent yetCheck and send', 'Iris Lam$100.00Estimate not sent yetCheck and send']);
   expect(screen.getByRole('link', { name: 'Sam Whitlock' })).toHaveAttribute('href', '/estimates/60');
   expect(text()).toContain('Sent Dec 19');
   expect(text()).not.toMatch(/Welcome back|undefined|null|NaN/);
@@ -234,7 +237,7 @@ describe('never a wrong zero', () => {
 describe('who sees what', () => {
   const empty = () => {
     fixture.money.mockResolvedValue(desk({ hasInvoices: false, totals: [], debtors: [], returnedEmails: [], drafts: none }));
-    fixture.estimates.mockResolvedValue({ hasEstimates: false, approved: none, waiting: none });
+    fixture.estimates.mockResolvedValue({ hasEstimates: false, approved: none, drafts: none, waiting: none });
   };
 
   it('starts a new account with its first estimate', async () => {
@@ -245,6 +248,30 @@ describe('who sees what', () => {
     expect(text()).not.toMatch(/Owed to you|\$/);
     await userEvent.click(start.getByRole('button', { name: 'New estimate' }));
     expect(page()).toHaveTextContent('/estimates/new');
+  });
+
+  it('shows the first estimate somebody saved, before it was ever sent', async () => {
+    empty();
+    fixture.estimates.mockResolvedValue(papers({ approved: none, waiting: none }));
+    show();
+    const waiting = within((await screen.findByRole('heading', { name: 'Waiting on you' })).closest('section')!);
+    expect(waiting.getByRole('link', { name: 'Iris Lam' })).toHaveAttribute('href', '/estimates/70');
+    expect(waiting.getByText('Estimate not sent yet')).toBeInTheDocument();
+    await userEvent.click(waiting.getByRole('link', { name: 'Check and send, Iris Lam' }));
+    expect(page()).toHaveTextContent('/estimates/70');
+    expect(text()).toContain('Nothing right now');
+    expect(text()).not.toMatch(/Make your first|Waiting for a yes/);
+  });
+
+  it('counts the estimates that were not sent, and shows the rest of them in place', async () => {
+    const all = Array.from({ length: 12 }, (_, index) => paper(200 + index, `Draft ${index}`));
+    fixture.estimates.mockImplementation(async (_organization: number, limit: number) => papers({ drafts: { total: 12, rows: all.slice(0, limit) } }));
+    show();
+    const more = await screen.findByRole('button', { name: 'Show 9 more' });
+    expect(screen.getAllByRole('link', { name: /^Draft/ })).toHaveLength(3);
+    await userEvent.click(more);
+    await waitFor(() => expect(screen.getAllByRole('link', { name: /^Draft/ })).toHaveLength(12));
+    expect(screen.queryByRole('button', { name: /^Show/ })).toBeNull();
   });
 
   it('starts a new account without estimates with its first invoice', async () => {
@@ -258,7 +285,7 @@ describe('who sees what', () => {
 
   it('says when nobody owes anything', async () => {
     fixture.money.mockResolvedValue(desk({ totals: [], debtors: [], returnedEmails: [], drafts: none }));
-    fixture.estimates.mockResolvedValue(papers({ approved: none, waiting: none }));
+    fixture.estimates.mockResolvedValue(papers({ approved: none, drafts: none, waiting: none }));
     show();
     expect(await screen.findByText('Nothing right now')).toBeInTheDocument();
     expect(text()).not.toMatch(/Late|Not due yet|Waiting|\$/);
@@ -272,6 +299,7 @@ describe('who sees what', () => {
       expect(screen.queryByRole('button', { name: /New|Remind|Make/ })).toBeNull();
       expect(text()).not.toMatch(/Check and send|Make the invoice/);
       expect(screen.getByRole('link', { name: 'Omar Farouk' })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Iris Lam' })).toHaveAttribute('href', '/estimates/70');
       expect(screen.getByRole('link', { name: 'Call Diego Santos' })).toBeInTheDocument();
     });
 
@@ -279,6 +307,7 @@ describe('who sees what', () => {
     fixture.tools = new Set();
     show();
     expect(await screen.findByRole('link', { name: 'Open, Omar Farouk' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open, Iris Lam' })).toHaveAttribute('href', '/estimates/70');
     expect(screen.queryByRole('button', { name: /^Remind/ })).toBeNull();
   });
 

@@ -48,6 +48,7 @@ function Desk({ organizationId, organization }: Pick<ReturnType<typeof useOrgani
   const access = useLaunch();
   const { isLapsed } = useSubscriptionState();
   const { offered: emailOffered, guard: guardSend } = useClientEmail('invoiceDelivery');
+  const { offered: estimateEmailOffered } = useClientEmail('estimateDelivery');
   const canChange = organization?.role !== 'viewer' && !isLapsed;
   const hasEstimates = access.allows('/estimates');
   const [few, setFew] = useState(FEW);
@@ -106,7 +107,7 @@ function Desk({ organizationId, organization }: Pick<ReturnType<typeof useOrgani
   const actionFor = (move: Move) => {
     if (!canChange) return undefined;
     if (move.kind === 'approved') return 'Make the invoice';
-    return emailOffered ? 'Check and send' : 'Open';
+    return (move.kind === 'invoice' ? emailOffered : estimateEmailOffered) ? 'Check and send' : 'Open';
   };
 
   const start = (className: string) => canChange && (
@@ -194,7 +195,7 @@ function Desk({ organizationId, organization }: Pick<ReturnType<typeof useOrgani
             )}
             {estimates.isError && (
               <ErrorState kind="inline" title="Unable to load your estimates"
-                description="Approved ones and the ones waiting for a yes are missing here." onAction={() => void estimates.refetch()} />
+                description="Approved ones, ones you haven’t sent and ones waiting for a yes are missing here." onAction={() => void estimates.refetch()} />
             )}
             {((hasEstimates && estimates.isPending) || (money.isPending && !papers)) && <Skeleton className="h-64" />}
           </div>

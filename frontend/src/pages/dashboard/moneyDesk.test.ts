@@ -37,10 +37,16 @@ describe('what the first screen adds up', () => {
     expect([rowsToShow(8, 8), rowsToShow(9, 8), rowsToShow(10, 8)]).toEqual([8, 9, 8]);
   });
 
-  it('puts approved estimates before invoices that were not sent, and counts what it leaves out', () => {
-    const { rows, more } = moves({ ...desk([], []), drafts: documents(6, 9) }, { approved: documents(3), waiting: documents(0), hasEstimates: true }, 5);
-    expect(rows.map((row) => row.kind)).toEqual(['approved', 'approved', 'approved', 'draft', 'draft']);
-    expect(more).toBe(7);
+  it('puts approved estimates first, then invoices and estimates that were not sent, and counts what it leaves out', () => {
+    const kinds = (invoices: number, estimates: number) => {
+      const { rows, more } = moves({ ...desk([], []), drafts: documents(Math.min(invoices, 6), invoices) },
+        { approved: documents(3), drafts: documents(Math.min(estimates, 6), estimates), waiting: documents(4), hasEstimates: true }, 5);
+      return [...rows.map((row) => row.kind), more];
+    };
+    expect(kinds(9, 20)).toEqual(['approved', 'approved', 'approved', 'invoice', 'invoice', 27]);
+    expect(kinds(1, 20)).toEqual(['approved', 'approved', 'approved', 'invoice', 'estimate', 19]);
+    // The sixth one is shown, not announced.
+    expect(kinds(1, 2)).toEqual(['approved', 'approved', 'approved', 'invoice', 'estimate', 'estimate', 0]);
     expect(moves(undefined, undefined, 5)).toEqual({ rows: [], more: 0 });
   });
 

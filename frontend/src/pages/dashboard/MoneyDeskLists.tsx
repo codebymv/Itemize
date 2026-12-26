@@ -160,6 +160,11 @@ export function EmailStrip({ emails }: { emails: MoneyDesk['returnedEmails'] }) 
 }
 
 const moveClass = cn(linkClass, 'relative z-10 -my-2 justify-end justify-self-end');
+const MOVES = {
+  approved: { says: 'Estimate approved', pages: 'estimates' },
+  invoice: { says: 'Invoice not sent yet', pages: 'invoices' },
+  estimate: { says: 'Estimate not sent yet', pages: 'estimates' },
+};
 
 export function MoveRow({ move: { kind, document }, action, making, onMakeInvoice }: {
   move: Move;
@@ -169,12 +174,12 @@ export function MoveRow({ move: { kind, document }, action, making, onMakeInvoic
   onMakeInvoice: () => void;
 }) {
   const name = document.name ?? UNNAMED;
-  const page = kind === 'approved' ? `/estimates/${document.id}` : `/invoices/${document.id}`;
+  const page = `/${MOVES[kind].pages}/${document.id}`;
   return (
     <li className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-2.5">
       <Link to={page} className={cn('break-words font-semibold', rowTarget)}>{name}</Link>
       <span className="text-right font-semibold tabular-nums">{oneAmount(document.amount, document.currency)}</span>
-      <span className="min-w-0 break-words text-sm text-muted-foreground">{kind === 'approved' ? 'Estimate approved' : 'Invoice not sent yet'}</span>
+      <span className="min-w-0 break-words text-sm text-muted-foreground">{MOVES[kind].says}</span>
       {action && (kind === 'approved'
         ? <button type="button" {...working(making, onMakeInvoice)} aria-label={`${action}, ${name}`} className={moveClass}>{making ? 'Making it...' : action}</button>
         : <Link to={page} aria-label={`${action}, ${name}`} className={moveClass}>{action}</Link>)}

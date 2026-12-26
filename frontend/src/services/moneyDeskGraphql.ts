@@ -20,7 +20,7 @@ export interface MoneyDesk {
   drafts: MoneyDeskDocuments;
   hasInvoices: boolean;
 }
-export interface EstimateDesk { approved: MoneyDeskDocuments; waiting: MoneyDeskDocuments; hasEstimates: boolean }
+export interface EstimateDesk { approved: MoneyDeskDocuments; drafts: MoneyDeskDocuments; waiting: MoneyDeskDocuments; hasEstimates: boolean }
 
 const documents = 'total rows { id number name amount currency sentAt viewedAt }';
 
@@ -38,7 +38,7 @@ const moneyDeskQuery = `
 
 const estimateDeskQuery = `
   query EstimateDesk($limit: Int!) {
-    estimateDesk(limit: $limit) { hasEstimates approved { ${documents} } waiting { ${documents} } }
+    estimateDesk(limit: $limit) { hasEstimates approved { ${documents} } drafts { ${documents} } waiting { ${documents} } }
   }
 `;
 

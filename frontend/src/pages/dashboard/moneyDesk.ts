@@ -4,7 +4,7 @@ import { formatCalendarDate } from '@/lib/calendar-date';
 export interface Sum { currency: string; amount: number }
 /** The rows and `more` always add up to `sums`, which is the server's figure and covers every invoice. */
 export interface Pile { sums: Sum[]; debtors: MoneyDeskDebtor[]; more: { count: number; sums: Sum[] } | null }
-export interface Move { kind: 'approved' | 'draft'; document: MoneyDeskDocument }
+export interface Move { kind: 'approved' | 'invoice' | 'estimate'; document: MoneyDeskDocument }
 
 /** A list stops after a few rows, but never to hide a single one. */
 export const rowsToShow = (all: number, few: number): number => (all <= few + 1 ? all : few);
@@ -34,10 +34,11 @@ export function pile(desk: MoneyDesk, late: boolean, few: number): Pile {
 
 /** Work that waits for the owner. A part that did not load is simply not in here; the screen says so. */
 export function moves(desk: MoneyDesk | undefined, estimates: EstimateDesk | undefined, few: number): { rows: Move[]; more: number } {
-  const all = (estimates?.approved.total ?? 0) + (desk?.drafts.total ?? 0);
+  const all = (estimates?.approved.total ?? 0) + (desk?.drafts.total ?? 0) + (estimates?.drafts.total ?? 0);
   const rows: Move[] = [
     ...(estimates?.approved.rows ?? []).map((document) => ({ kind: 'approved' as const, document })),
-    ...(desk?.drafts.rows ?? []).map((document) => ({ kind: 'draft' as const, document })),
+    ...(desk?.drafts.rows ?? []).map((document) => ({ kind: 'invoice' as const, document })),
+    ...(estimates?.drafts.rows ?? []).map((document) => ({ kind: 'estimate' as const, document })),
   ].slice(0, rowsToShow(all, few));
   return { rows, more: all - rows.length };
 }
