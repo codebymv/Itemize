@@ -40,6 +40,8 @@ Record payments you’ve already received to update the balance. Recording a man
 
 What you give back on a card payment isn’t owed again. A paid invoice stays paid. On a part-paid invoice, only the part that was never paid is still due.
 
+The dashboard adds up what every customer still owes: first what is late, oldest first, then what isn’t due yet. Choose **Remind** to write to a customer who is late. Below or beside it are approved estimates without an invoice, invoices you haven’t sent, and estimates that wait for a yes.
+
 ## Export your records
 
 Choose **Export CSV** on Invoices or Payments. The file holds every row that matches your search and filters, ready for a spreadsheet or your accountant.
