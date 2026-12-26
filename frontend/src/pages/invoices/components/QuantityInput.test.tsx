@@ -31,12 +31,30 @@ describe('QuantityInput', () => {
     expect(changed).toHaveBeenLastCalledWith(3);
   });
 
-  it.each(['', '0', '-2'])('goes back to 1 when left as "%s"', (typed) => {
+  it.each(['', '0', '-2', '0.004'])('goes back to what it was when left as "%s"', (typed) => {
     const { field, changed } = setup(4);
     fireEvent.change(field, { target: { value: typed } });
+    expect(changed).toHaveBeenLastCalledWith(4);
     fireEvent.blur(field);
-    expect(field).toHaveValue(1);
-    expect(changed).toHaveBeenLastCalledWith(1);
+    expect(field).toHaveValue(4);
+  });
+
+  it('goes back to 35, not to the 3 on the way, when 35 is deleted digit by digit', () => {
+    const { field, changed } = setup(35);
+    fireEvent.change(field, { target: { value: '3' } });
+    fireEvent.change(field, { target: { value: '' } });
+    fireEvent.blur(field);
+    expect(field).toHaveValue(35);
+    expect(changed).toHaveBeenLastCalledWith(35);
+  });
+
+  it('counts from the latest quantity after it was changed', () => {
+    const { field } = setup(4);
+    fireEvent.change(field, { target: { value: '6' } });
+    fireEvent.blur(field);
+    fireEvent.change(field, { target: { value: '' } });
+    fireEvent.blur(field);
+    expect(field).toHaveValue(6);
   });
 
   it('rounds to the two decimals an invoice stores', () => {
