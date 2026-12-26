@@ -104,7 +104,9 @@ export interface Invoice {
     discount_type?: 'fixed' | 'percent';
     discount_value: number;
     total: number;
+    /** What the business has now. What it gave back is in amount_refunded, and is not owed again. */
     amount_paid: number;
+    amount_refunded: number;
     amount_due: number;
     currency: string;
     status: 'draft' | 'sent' | 'viewed' | 'paid' | 'partial' | 'overdue' | 'cancelled' | 'refunded';

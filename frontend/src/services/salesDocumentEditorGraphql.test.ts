@@ -144,6 +144,33 @@ describe('sales document editor GraphQL bootstrap', () => {
     });
   });
 
+  it('opens the editor while the server does not know refunds on an invoice yet, and asks again next time', async () => {
+    const editor = { contacts: [contact], businesses: [business], settings, invoice: null };
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(response({
+        errors: [{
+          message: 'Cannot query field "amountRefunded" on type "Invoice".',
+          extensions: { code: 'GRAPHQL_VALIDATION_FAILED' },
+        }],
+      }, 400))
+      .mockResolvedValueOnce(response({
+        data: { contacts: { nodes: [contact], pageInfo: { page: 1, pageSize: 50, total: 1, totalPages: 1 } } },
+      }))
+      .mockResolvedValueOnce(response({
+        data: { invoiceBusinesses: { nodes: [business], pageInfo: { page: 1, pageSize: 100, total: 1, totalPages: 1 } } },
+      }))
+      .mockResolvedValueOnce(response({ data: { invoiceSettings: settings } }))
+      .mockResolvedValueOnce(response({ data: { invoiceEditorBootstrap: editor } }));
+
+    await expect(getInvoiceEditorBootstrapViaGraphql(42, null)).resolves.toMatchObject({
+      contacts: [{ id: 11 }], businesses: [{ id: 31 }], invoice: null,
+    });
+    await getInvoiceEditorBootstrapViaGraphql(42, null);
+
+    expect(fetch).toHaveBeenCalledTimes(5);
+    expect(bodyAt(4).query).toContain('query InvoiceEditorBootstrap');
+  });
+
   it('remembers an older schema instead of probing on every invoice load', async () => {
     const missingField = response({
       errors: [{

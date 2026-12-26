@@ -137,6 +137,26 @@ describe('core invoice GraphQL adapter', () => {
     expect(graphqlRequest).toHaveBeenCalledTimes(2);
   });
 
+  it('reads invoices from a server that does not know refunds on an invoice yet', async () => {
+    const older = new Error('Cannot query field "amountRefunded" on type "Invoice".');
+    vi.mocked(graphqlRequest)
+      .mockRejectedValueOnce(older)
+      .mockResolvedValueOnce({
+        invoices: {
+          nodes: [graphqlInvoice({ amountRefunded: undefined })],
+          pageInfo: { page: 1, pageSize: 50, total: 1, totalPages: 1 },
+        },
+      })
+      .mockRejectedValueOnce(older)
+      .mockResolvedValueOnce({ invoice: graphqlInvoice({ amountRefunded: undefined }) });
+
+    await expect(getInvoicesViaGraphql({}, 4)).resolves.toMatchObject({ invoices: [{ amount_refunded: 0 }] });
+    await expect(getInvoiceViaGraphql(12, 4)).resolves.toMatchObject({ amount_refunded: 0 });
+
+    const asked = vi.mocked(graphqlRequest).mock.calls.map(([query]) => query.includes('amountRefunded'));
+    expect(asked).toEqual([true, false, true, false]);
+  });
+
   it('maps nested detail fields and normalizes payment strings', async () => {
     vi.mocked(graphqlRequest).mockResolvedValue({
       invoice: graphqlInvoice({

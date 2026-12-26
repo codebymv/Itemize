@@ -40,7 +40,7 @@ const paid = {
   id: 9, invoice_number: 'INV-00009', status: 'paid', currency: 'EUR', contact_id: 3, business_id: undefined,
   customer_name: 'Dana Reyes', customer_email: 'dana@example.com', issue_date: '2026-01-05', due_date: '2026-01-05',
   payment_terms: '0', notes: 'Two visits', terms_and_conditions: 'Paid on the day', discount_type: 'fixed', discount_value: 0,
-  tax_rate: 8, total: 86.4, amount_paid: 86.4, amount_due: 0,
+  tax_rate: 8, total: 86.4, amount_paid: 86.4, amount_refunded: 0, amount_due: 0,
   items: [{ name: 'Tile the kitchen', description: '', quantity: 2, unit_price: 40, tax_rate: 0 }],
 };
 const visit = (path: string, client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 300_000 } } })) => render(
@@ -98,6 +98,22 @@ describe('InvoiceEditorPage', () => {
     expect(await screen.findByText('This invoice is paid, so it can no longer be changed.')).toBeInTheDocument();
     expect(screen.getAllByPlaceholderText('Item name')[0]).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Duplicate' })).toBeEnabled();
+  });
+
+  it('does not ask for money that was given back, and its sums add up', async () => {
+    const part = { ...paid, currency: 'USD', status: 'partial', total: 86.4, amount_paid: 40, amount_refunded: 10, amount_due: 36.4 };
+    api.bootstrap.mockResolvedValue({ contacts: [], businesses: [], settings, invoice: part, referencedBy: [] });
+    const page = visit('/invoices/9');
+    expect(await screen.findByText('-$50.00')).toBeInTheDocument();
+    expect(screen.getByText('$10.00 of it was refunded. It isn’t owed again.')).toBeInTheDocument();
+    expect(screen.getAllByText('$36.40')).toHaveLength(2);
+    page.unmount();
+    // Closed because everything went back, though some of it was never paid.
+    api.bootstrap.mockResolvedValue({ contacts: [], businesses: [], settings, referencedBy: [],
+      invoice: { ...part, status: 'refunded', amount_paid: 0, amount_refunded: 50, amount_due: 0 } });
+    visit('/invoices/9');
+    await screen.findByText('-$50.00');
+    expect(screen.queryByText('$36.40')).toBeNull();
   });
 
   it('lets an overdue invoice change its due date and notes, and nothing else', async () => {

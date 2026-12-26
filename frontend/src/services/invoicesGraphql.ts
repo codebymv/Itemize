@@ -45,6 +45,7 @@ export type GraphqlInvoice = {
   discountValue: string;
   total: string;
   amountPaid: string;
+  amountRefunded?: string;
   amountDue: string;
   currency: string;
   status: Invoice['status'];
@@ -115,7 +116,7 @@ const legacyCoreFields = `
 
 const coreFields = `
   ${legacyCoreFields}
-  isRecurringSource recurringTemplateId recurringSourceTemplateId asOfDate
+  isRecurringSource recurringTemplateId recurringSourceTemplateId asOfDate amountRefunded
   emailReturn { to addresses cause at reachedCustomer arrivedBefore }
 `;
 
@@ -174,10 +175,12 @@ const legacyInvoiceQuery = `
   }
 `;
 
-export const isRecurringRelationshipSchemaMismatch = (error: unknown): boolean => {
+/** The pages can go live a moment before the server, which then doesn't know the newest invoice fields yet. */
+export const isInvoiceSchemaMismatch = (error: unknown): boolean => {
   if (!(error instanceof Error)) return false;
   return error.message.includes('Cannot query field') && (
-    error.message.includes('isRecurringSource')
+    error.message.includes('amountRefunded')
+    || error.message.includes('isRecurringSource')
     || error.message.includes('recurringTemplateId')
     || error.message.includes('recurringSourceTemplateId')
   );
@@ -228,6 +231,7 @@ export const mapInvoice = (invoice: GraphqlInvoice): Invoice => ({
   discount_value: Number(invoice.discountValue),
   total: Number(invoice.total),
   amount_paid: Number(invoice.amountPaid),
+  amount_refunded: Number(invoice.amountRefunded ?? 0),
   amount_due: Number(invoice.amountDue),
   currency: invoice.currency,
   status: invoice.status,
@@ -452,7 +456,7 @@ export const getInvoicesViaGraphql = async (
   try {
     data = await requestPage(invoicesQuery);
   } catch (error) {
-    if (!isRecurringRelationshipSchemaMismatch(error)) throw error;
+    if (!isInvoiceSchemaMismatch(error)) throw error;
     data = await requestPage(legacyInvoicesQuery);
   }
   return {
@@ -485,7 +489,7 @@ export const getInvoiceViaGraphql = async (
   try {
     data = await requestInvoice(invoiceQuery);
   } catch (error) {
-    if (!isRecurringRelationshipSchemaMismatch(error)) throw error;
+    if (!isInvoiceSchemaMismatch(error)) throw error;
     data = await requestInvoice(legacyInvoiceQuery);
   }
   return mapInvoice(data.invoice);

@@ -1019,6 +1019,9 @@ export function PaymentsPage() {
                               />
                               <p className="text-xs text-muted-foreground">
                                   Up to {formatCurrency(refundRequest.payment.refundable_amount, refundRequest.payment.currency)} is available.
+                                  {refundRequest.payment.invoice_number && (
+                                      <> Money you give back isn’t owed again. Any part of {refundRequest.payment.invoice_number} that was never paid stays due.</>
+                                  )}
                               </p>
                           </div>
                           <div className="space-y-2">

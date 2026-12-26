@@ -1,7 +1,7 @@
 import { getApiUrl } from '@/lib/api';
 
 export type PaymentPageState =
-  | 'due' | 'due_no_card' | 'in_review' | 'paid' | 'part_refunded' | 'refunded' | 'cancelled' | 'nothing_due';
+  | 'due' | 'due_no_card' | 'in_review' | 'paid' | 'refunded' | 'cancelled' | 'nothing_due';
 
 export type PaymentPage = {
   state: PaymentPageState;

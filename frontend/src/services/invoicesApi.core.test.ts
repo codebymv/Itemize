@@ -57,6 +57,7 @@ const invoice = {
   discount_value: 0,
   total: 20,
   amount_paid: 0,
+  amount_refunded: 0,
   amount_due: 20,
   currency: 'USD',
   status: 'draft' as const,

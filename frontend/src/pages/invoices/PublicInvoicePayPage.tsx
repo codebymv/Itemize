@@ -216,23 +216,9 @@ function Balance({ page, justChanged, money, children }: {
   if (page.state === 'paid') {
     return (
       <Outcome icon={<CheckCircle2 className="h-7 w-7 text-emerald-700 dark:text-emerald-400" />} title="Paid in full">
-        {money(invoice.amountPaid)}{invoice.paidAt ? `, ${dayOf(invoice.paidAt)}` : ''}. Nothing more is due on this invoice.
+        {money(refund?.paid ?? invoice.amountPaid)}{invoice.paidAt ? `, ${dayOf(invoice.paidAt)}` : ''}.{' '}
+        {refund && `${refundedPart(refund, money)} `}Nothing more is due on this invoice.
       </Outcome>
-    );
-  }
-  if (page.state === 'part_refunded' && refund) {
-    return (
-      <section className="p-6 sm:p-8" aria-label="What was refunded">
-        <h2 className="text-xl font-semibold">Part of your payment was refunded</h2>
-        <dl className="mt-4 space-y-2 border-t border-border pt-4 text-sm">
-          <Line label="Paid" value={money(refund.paid)} />
-          <Line label={refund.at ? `Refunded, ${dayOf(refund.at)}` : 'Refunded'} value={`−${money(refund.refunded)}`} />
-        </dl>
-        <p className="mt-6 rounded-lg border border-border bg-muted/40 p-4 text-sm">
-          You can't pay on this page any more. If you have a question about this invoice,{' '}
-          <Reach business={business} />.
-        </p>
-      </section>
     );
   }
   if (page.state === 'cancelled' || page.state === 'refunded' || page.state === 'nothing_due') {
@@ -258,7 +244,7 @@ function Balance({ page, justChanged, money, children }: {
       </Outcome>
     );
   }
-  const partPaid = Number(invoice.amountPaid) > 0;
+  const paid = refund?.paid ?? invoice.amountPaid;
   return (
     <section className="p-6 sm:p-8" aria-label="What is due">
       <p className="text-sm text-muted-foreground">Due now</p>
@@ -272,12 +258,13 @@ function Balance({ page, justChanged, money, children }: {
           {money(told.amount, told.currency)}. The amount has changed since.
         </p>
       )}
-      {partPaid && (
+      {Number(paid) > 0 && (
         <dl className="mt-4 space-y-2 border-t border-border pt-4 text-sm">
           <Line label="Invoice total" value={money(invoice.total)} />
-          <Line label="Paid so far" value={`−${money(invoice.amountPaid)}`} />
+          <Line label="Paid so far" value={`−${money(paid)}`} />
         </dl>
       )}
+      {refund && <p className="mt-2 text-sm text-muted-foreground">{refundedPart(refund, money)}</p>}
       {page.state === 'due_no_card' && (
         <NoCard business={business}>This invoice can't be paid by card at the moment.</NoCard>
       )}
@@ -285,6 +272,13 @@ function Balance({ page, justChanged, money, children }: {
     </section>
   );
 }
+
+/** Said beside what was paid, never taken off it: money given back is not owed again. */
+const refundedPart = (
+  refund: NonNullable<PaymentPage['refund']>,
+  money: (amount: string) => string,
+): string => `${Number(refund.refunded) < Number(refund.paid) ? `${money(refund.refunded)} of it` : 'All of it'} was refunded${
+  refund.at ? ` on ${dayOf(refund.at)}` : ''}.`;
 
 function NoCard({ business, children }: { business: PaymentPage['business']; children: ReactNode }) {
   return (

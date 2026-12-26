@@ -122,6 +122,7 @@ interface Invoice {
     status: 'draft' | 'sent' | 'viewed' | 'paid' | 'partial' | 'overdue' | 'cancelled' | 'refunded';
     total: number;
     amount_paid: number;
+    amount_refunded: number;
     amount_due: number;
     due_date: string;
     sent_at?: string;
@@ -679,7 +680,7 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                                 const isExpanded = expandedId === invoice.id;
                                 const editable = canEditInvoice(invoice.status);
                                 const daysLate = daysPastDeadline(invoice.due_date, pagination?.asOfDate);
-                                const effectiveStatus = daysLate > 0 && ['sent', 'viewed', 'partial'].includes(invoice.status)
+                                const effectiveStatus = daysLate > 0 && invoice.amount_due > 0 && ['sent', 'viewed', 'partial'].includes(invoice.status)
                                     ? 'overdue' : invoice.status;
                                 const statusVisual = getInvoiceStatusVisual(effectiveStatus);
                                 const StatusIcon = statusVisual.icon;
@@ -709,9 +710,9 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                                                 value={(
                                                     <>
                                                         <p className="font-semibold text-sm @[40rem]:text-base">{formatCurrency(invoice.total, invoice.currency)}</p>
-                                                        {invoice.amount_paid > 0 && (
+                                                        {invoice.amount_paid + invoice.amount_refunded > 0 && (
                                                             <p className="text-xs font-medium text-green-700 dark:text-green-400">
-                                                                -{formatCurrency(invoice.amount_paid, invoice.currency)}
+                                                                -{formatCurrency(invoice.amount_paid + invoice.amount_refunded, invoice.currency)}
                                                             </p>
                                                         )}
                                                     </>
@@ -861,6 +862,11 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                                                           !['draft', 'paid', 'cancelled', 'refunded'].includes(invoice.status) && (
                                                             <span className="text-muted-foreground">
                                                                 Balance: {formatCurrency(invoice.amount_due, invoice.currency)}
+                                                            </span>
+                                                        )}
+                                                        {invoice.amount_refunded > 0 && (
+                                                            <span className="text-muted-foreground">
+                                                                {formatCurrency(invoice.amount_refunded, invoice.currency)} refunded
                                                             </span>
                                                         )}
                                                     </>

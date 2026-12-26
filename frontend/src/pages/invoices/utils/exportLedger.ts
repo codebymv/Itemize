@@ -34,11 +34,12 @@ export const exportInvoicesCsv = async (
     return { rows: result.invoices, totalPages: result.pagination.totalPages };
   });
   saveCsv('invoices', [
-    ['Invoice', 'Status', 'Customer', 'Email', 'Issued', 'Due', 'Currency', 'Subtotal', 'Tax', 'Discount', 'Total', 'Paid', 'Balance'],
+    ['Invoice', 'Status', 'Customer', 'Email', 'Issued', 'Due', 'Currency', 'Subtotal', 'Tax', 'Discount', 'Total', 'Paid', 'Refunded', 'Balance'],
     ...invoices.map((invoice): CsvValue[] => [
       invoice.invoice_number, invoice.status, getContactName(invoice), invoice.customer_email,
       day(invoice.issue_date), day(invoice.due_date), invoice.currency, invoice.subtotal,
-      invoice.tax_amount, invoice.discount_amount, invoice.total, invoice.amount_paid, invoice.amount_due,
+      invoice.tax_amount, invoice.discount_amount, invoice.total,
+      invoice.amount_paid + invoice.amount_refunded, invoice.amount_refunded, invoice.amount_due,
     ]),
   ]);
 };

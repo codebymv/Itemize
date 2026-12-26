@@ -624,9 +624,13 @@ export function InvoiceEditorPage() {
     const canSave = !saving
         && (isDirty || copyId !== null)
         && lineItems.some((item) => item.name.trim().length > 0);
-    const amountPaid = Number(loadedInvoice?.amount_paid || 0);
-    const amountDue = Math.max(0, total - amountPaid);
     const persistedStatus = loadedInvoice?.status || 'draft';
+    // The server takes changes only while an invoice is a draft or newly sent.
+    const locked = !isNew && !canEditInvoice(persistedStatus);
+    // Everything the customer paid counts. What was given back since is not owed again.
+    const amountRefunded = Number(loadedInvoice?.amount_refunded || 0);
+    const amountPaid = Number(loadedInvoice?.amount_paid || 0) + amountRefunded;
+    const amountDue = locked ? Number(loadedInvoice?.amount_due || 0) : Math.max(0, total - amountPaid);
     const invoiceStatus = !isNew
         && amountDue > 0
         && ['sent', 'viewed', 'partial'].includes(persistedStatus)
@@ -635,8 +639,6 @@ export function InvoiceEditorPage() {
         : persistedStatus;
     const invoiceStatusVisual = getInvoiceStatusVisual(invoiceStatus);
     const InvoiceStatusIcon = invoiceStatusVisual.icon;
-    // The server takes changes only while an invoice is a draft or newly sent.
-    const locked = !isNew && !canEditInvoice(persistedStatus);
     const dueDateOpen = locked && canMoveDueDate(persistedStatus, invoiceStatus === 'overdue' ? 1 : 0);
     const awaiting = !isNew && awaitsPayment({ status: persistedStatus, amount_due: amountDue });
     const emailReturn = awaiting ? loadedInvoice?.email_return : undefined;
@@ -1283,6 +1285,11 @@ export function InvoiceEditorPage() {
                                 <span>-{formatCurrency(amountPaid, currency)}</span>
                             </div>
                         )}
+                        {amountRefunded > 0 && (
+                            <p className="text-sm text-muted-foreground">
+                                {formatCurrency(amountRefunded, currency)} of it was refunded. It isn’t owed again.
+                            </p>
+                        )}
 
                         <div className="flex justify-between pt-2 border-t">
                             <span className="font-semibold">Amount Due</span>
@@ -1409,6 +1416,7 @@ export function InvoiceEditorPage() {
                     discount_value: discountAmount,
                     total,
                     amount_paid: 0,
+                    amount_refunded: 0,
                     amount_due: total,
                     currency,
                     status: 'draft',

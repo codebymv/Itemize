@@ -50,7 +50,7 @@ beforeEach(() => {
         const number = 'DOC-' + org + '-' + page;
         const row = {
             id: page, invoice_number: number, estimate_number: number, customer_name: 'Test',
-            status: 'draft', amount_due: 10, amount_paid: 0, total: 10, currency: 'USD',
+            status: 'draft', amount_due: 10, amount_paid: 0, amount_refunded: 0, total: 10, currency: 'USD',
             due_date: '2026-12-31', valid_until: '2026-12-31', created_at: '2026-12-01',
         };
         return { invoices: [row], estimates: [row], pagination: { page, limit: 1, total: 2, totalPages: 2 } };
@@ -96,7 +96,7 @@ it.each([
 ])('uses the server date for the $kind deadline', async ({ Page, label }) => {
     const row = {
         id: 4, invoice_number: 'INV-4', estimate_number: 'EST-4', status: 'sent', currency: 'USD',
-        total: 25, amount_due: 25, amount_paid: 0, due_date: '2031-01-31', valid_until: '2031-01-31',
+        total: 25, amount_due: 25, amount_paid: 0, amount_refunded: 0, due_date: '2031-01-31', valid_until: '2031-01-31',
     };
     fixture.page.mockResolvedValue({
         invoices: [row], estimates: [row],
@@ -135,10 +135,32 @@ it('signs an invoice sent from the list with the workspace name', async () => {
     expect(await screen.findByText('Signed by Northside Plumbing')).toBeInTheDocument();
 });
 
+it('calls an invoice late only while something is owed, and says what was given back', async () => {
+    const row = {
+        id: 4, invoice_number: 'INV-4', status: 'sent', currency: 'USD', total: 0, amount_due: 0, amount_paid: 0,
+        amount_refunded: 0, due_date: '2031-01-31',
+    };
+    fixture.page.mockResolvedValue({
+        invoices: [row,
+            { ...row, id: 5, invoice_number: 'INV-5', status: 'paid', total: 1050, amount_paid: 800, amount_refunded: 250 },
+            { ...row, id: 6, invoice_number: 'INV-6', status: 'partial', total: 1000, amount_paid: 400, amount_refunded: 100, amount_due: 500 }],
+        pagination: { page: 1, limit: 20, total: 3, totalPages: 1, asOfDate: '2031-02-01' },
+    });
+    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter>
+        <TooltipProvider><InvoicesPage /></TooltipProvider>
+    </MemoryRouter></QueryClientProvider>);
+    expect(await screen.findByText('Balance: $500.00')).toBeInTheDocument();
+    expect(screen.getAllByText('1d overdue')).toHaveLength(1);
+    expect(screen.getByText('-$1,050.00')).toBeInTheDocument();
+    expect(screen.getByText('$250.00 refunded')).toBeInTheDocument();
+    expect(screen.getByText('-$500.00')).toBeInTheDocument();
+    expect(screen.getByText('$100.00 refunded')).toBeInTheDocument();
+});
+
 const Address = () => { const { pathname, search } = useLocation(); return <output>{pathname + search}</output>; };
 const outstanding = {
     id: 4, invoice_number: 'INV-4', estimate_number: 'EST-4', status: 'sent', currency: 'USD', updated_at: '2026-12-01',
-    total: 25, amount_due: 25, amount_paid: 0, due_date: '2031-01-31', valid_until: '2031-01-31',
+    total: 25, amount_due: 25, amount_paid: 0, amount_refunded: 0, due_date: '2031-01-31', valid_until: '2031-01-31',
 };
 const openMenu = async (Page: typeof InvoicesPage, name: string) => {
     fixture.has = true;

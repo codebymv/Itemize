@@ -35,6 +35,7 @@ import {
   getInvoiceViaGraphql,
   type GraphqlInvoice,
   invoiceDetailFields,
+  isInvoiceSchemaMismatch,
   mapInvoice,
 } from './invoicesGraphql';
 
@@ -182,6 +183,8 @@ export const getInvoiceEditorBootstrapViaGraphql = async (
       invoiceCapability = 'legacy';
       return legacyInvoiceBootstrap(organizationId, invoiceId, signal);
     }
+    // Not remembered: the server follows within minutes.
+    if (isInvoiceSchemaMismatch(error)) return legacyInvoiceBootstrap(organizationId, invoiceId, signal);
     throw error;
   }
 };

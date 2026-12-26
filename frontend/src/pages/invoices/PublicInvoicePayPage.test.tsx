@@ -175,18 +175,26 @@ describe('PublicInvoicePayPage', () => {
     expect(screen.queryByRole('button', { name: /^Pay/ })).not.toBeInTheDocument();
   });
 
-  it('shows what was paid and refunded, and asks for nothing', async () => {
-    api.getPaymentPage.mockResolvedValue(page('part_refunded', { total: '500.00', amountPaid: '400.00', amountDue: '100.00' }, {
-      told: { amount: '500.00', currency: 'USD', at: '2026-12-12T18:00:00Z', byEmail: true },
+  it('never asks for money that was given back: a paid invoice stays paid', async () => {
+    api.getPaymentPage.mockResolvedValue(page('paid', {
+      total: '1050.00', amountPaid: '800.00', amountDue: '0.00', paidAt: '2026-12-12T18:00:00Z',
+    }, { refund: { paid: '1050.00', refunded: '250.00', at: '2026-12-22T18:00:00Z' } }));
+    show();
+    expect(await screen.findByRole('heading', { name: 'Paid in full' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      '$1,050.00, December 12. $250.00 of it was refunded on December 22. Nothing more is due on this invoice.');
+    expect(screen.queryByRole('button', { name: /^Pay/ })).not.toBeInTheDocument();
+  });
+
+  it('asks for the part that was never paid, and its sums add up', async () => {
+    api.getPaymentPage.mockResolvedValue(page('due', { total: '1000.00', amountPaid: '400.00', amountDue: '500.00' }, {
       refund: { paid: '500.00', refunded: '100.00', at: '2026-12-22T18:00:00Z' },
     }));
     show();
-    expect(await screen.findByRole('heading', { name: 'Part of your payment was refunded' })).toBeInTheDocument();
-    expect(screen.getAllByRole('term').map((label) => label.textContent)).toEqual(['Paid', 'Refunded, December 22']);
-    expect(screen.getAllByRole('definition').map((value) => value.textContent)).toEqual(['$500.00', '−$100.00']);
-    expect(screen.getByText(/If you have a question/)).toHaveTextContent('call Saguaro Plumbing on (520) 555-0142.');
-    expect(screen.queryByText(/due/i)).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /^Pay/ })).not.toBeInTheDocument();
+    expect(await payButton('$500.00')).toBeInTheDocument();
+    expect(screen.getAllByRole('term').map((label) => label.textContent)).toEqual(['Invoice total', 'Paid so far']);
+    expect(screen.getAllByRole('definition').map((value) => value.textContent)).toEqual(['$1,000.00', '−$500.00']);
+    expect(screen.getByText('$100.00 of it was refunded on December 22.')).toBeInTheDocument();
   });
 
   it('keeps a dead link apart from a page that did not load', async () => {

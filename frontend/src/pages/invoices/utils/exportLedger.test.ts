@@ -13,7 +13,7 @@ it('writes every page of invoices behind the current filters', async () => {
     invoices: [{
       invoice_number: `INV-${page}`, status: 'sent', customer_name: 'Dana Reyes', customer_email: 'dana@example.com',
       issue_date: '2026-12-01T00:00:00.000Z', due_date: '2026-12-31', currency: 'EUR', subtotal: 100,
-      tax_amount: 8, discount_amount: 0, total: 108, amount_paid: 8, amount_due: 100,
+      tax_amount: 8, discount_amount: 0, total: 108, amount_paid: 8, amount_refunded: 0, amount_due: 100,
     }],
     pagination: { totalPages: 3 },
   }));
@@ -23,7 +23,22 @@ it('writes every page of invoices behind the current filters', async () => {
   const [name, rows] = api.saveCsv.mock.calls[0];
   expect(name).toBe('invoices');
   expect(rows).toHaveLength(4);
-  expect(rows[1]).toEqual(['INV-1', 'sent', 'Dana Reyes', 'dana@example.com', '2026-12-01', '2026-12-31', 'EUR', 100, 8, 0, 108, 8, 100]);
+  expect(rows[1]).toEqual(['INV-1', 'sent', 'Dana Reyes', 'dana@example.com', '2026-12-01', '2026-12-31', 'EUR', 100, 8, 0, 108, 8, 0, 100]);
+});
+
+it('exports what was given back beside what was paid, so total less paid is the balance', async () => {
+  api.getInvoices.mockResolvedValue({
+    invoices: [{
+      invoice_number: 'INV-1', status: 'partial', customer_name: 'Dana Reyes', customer_email: 'dana@example.com',
+      issue_date: '2026-12-01', due_date: '2026-12-31', currency: 'USD', subtotal: 1000,
+      tax_amount: 0, discount_amount: 0, total: 1000, amount_paid: 400, amount_refunded: 100, amount_due: 500,
+    }],
+    pagination: { totalPages: 1 },
+  });
+  await exportInvoicesCsv(7, {});
+  const [head, row] = api.saveCsv.mock.calls[0][1];
+  expect(head.slice(-4)).toEqual(['Total', 'Paid', 'Refunded', 'Balance']);
+  expect(row.slice(-4)).toEqual([1000, 500, 100, 500]);
 });
 
 it('writes payments with what they were for, and saves nothing when a page fails', async () => {
