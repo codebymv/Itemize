@@ -4,7 +4,7 @@
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLaunch } from '@/contexts/launch-access';
-import { CardAccentProvider, contrastTextFor, defaultCardAccent } from '@/lib/cardAccent';
+import { CardAccentProvider, accentVars, defaultCardAccent } from '@/lib/cardAccent';
 import { CardHeader } from "@/components/ui/card";
 import { CanvasCardTitle } from "@/components/canvas/CanvasCardTitle";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -116,7 +116,7 @@ const WireframeCard: React.FC<WireframeCardProps> = ({
         }
       }}
       className="w-full h-full flex flex-col"
-      style={{ '--wireframe-color': wireframeDisplayColor, '--card-accent': wireframeDisplayColor, '--card-accent-contrast': contrastTextFor(wireframeDisplayColor) } as React.CSSProperties}
+      style={{ '--wireframe-color': wireframeDisplayColor, ...accentVars(wireframeDisplayColor) } as React.CSSProperties}
     >
       <WorkspaceContentCard className="@container h-full flex flex-col">
         <CardHeader className="pb-2">

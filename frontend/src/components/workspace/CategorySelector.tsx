@@ -1,5 +1,5 @@
 import { cn } from '@/lib/utils';
-import { contrastTextFor } from '@/lib/cardAccent';
+import { readableOn } from '@/lib/cardAccent';
 import React from 'react';
 import { X, Check } from 'lucide-react';
 import { Button } from "@/components/ui/button";
@@ -48,6 +48,7 @@ export const CategorySelector: React.FC<CategorySelectorProps> = ({
 }) => {
   const displayCategory = currentCategory && currentCategory !== '' ? currentCategory : 'General';
   const displayColor = displayCategory === 'General' ? UI_COLORS.neutralGray : (categoryColor || itemColor || UI_COLORS.neutralGray);
+  const badge = readableOn(displayColor);
   return (
     <div className={cn("mb-2 px-6 flex items-center gap-2", className)} aria-busy={isSavingCategory}>
       {isEditingCategory ? (
@@ -160,8 +161,8 @@ export const CategorySelector: React.FC<CategorySelectorProps> = ({
           variant="outline"
           className="min-h-6 cursor-pointer hover:opacity-80 transition-opacity border-none"
           style={{ 
-            backgroundColor: displayColor,
-            color: contrastTextFor(displayColor),
+            backgroundColor: badge.fill,
+            color: badge.text,
           }}
           title="Change category"
           onClick={() => {

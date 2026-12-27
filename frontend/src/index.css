@@ -282,7 +282,7 @@
 
 /* A card's @ and $ pills wear the card's accent; brand blue is only the fallback. */
 .mention-accent {
-  background-color: var(--card-accent, hsl(var(--card-accent-default)));
+  background-color: var(--card-accent-fill, hsl(var(--card-accent-default)));
   color: var(--card-accent-contrast, #ffffff);
 }
 

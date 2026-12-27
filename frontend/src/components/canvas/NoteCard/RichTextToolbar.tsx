@@ -35,7 +35,8 @@ interface RichTextToolbarProps {
 const toggleClass = (active: boolean) =>
   cn(
     'h-8 w-8 p-0 text-foreground',
-    active ? 'interaction-button--primary' : 'bg-transparent hover:bg-accent hover:text-accent-foreground',
+    // Takes the place of the toggle's own blue, which would also paint the icon.
+    active ? 'interaction-button--primary data-[state=on]:text-foreground' : 'bg-transparent hover:bg-accent hover:text-accent-foreground',
   );
 const toggleStyle = (active: boolean, accent: CardAccent) => (active ? accentFill(accent) : undefined);
 

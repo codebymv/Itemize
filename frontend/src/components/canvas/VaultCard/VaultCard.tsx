@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useLaunch } from '@/contexts/launch-access';
-import { CardAccentProvider, contrastTextFor, defaultCardAccent } from '@/lib/cardAccent';
+import { CardAccentProvider, accentVars, defaultCardAccent } from '@/lib/cardAccent';
 import { CardContent, CardHeader } from "@/components/ui/card";
 import { CanvasCardTitle } from "@/components/canvas/CanvasCardTitle";
 import {
@@ -348,7 +348,7 @@ export const VaultCard: React.FC<VaultCardProps> = ({
         }
       }}
       className="w-full h-full flex flex-col"
-      style={{ "--vault-color": vaultDisplayColor, '--card-accent': vaultDisplayColor, '--card-accent-contrast': contrastTextFor(vaultDisplayColor) } as React.CSSProperties}
+      style={{ "--vault-color": vaultDisplayColor, ...accentVars(vaultDisplayColor) } as React.CSSProperties}
     >
       <WorkspaceContentCard className="h-full flex flex-col overflow-hidden">
         <CardHeader className="pb-2">

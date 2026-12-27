@@ -277,8 +277,10 @@ action must also have an operable focus state, and its hit target must not move.
 | Error | `aria-invalid` on the field turns its edge red; the message says what to fix and is tied to the field |
 | Loading | Keeps its label and width, adds a spinner, sets `aria-busy` |
 
-Text or a mark on a colour the user picked (a category, a list, a form button)
-takes its colour from `contrastTextFor` in `lib/cardAccent.ts`, never plain white.
+Words on a colour the user picked (a category, a card, a client chip) take both
+the fill and the text from `readableOn` in `lib/cardAccent.ts`: white on blue, red,
+purple and pink, on a fill deepened until it reads, and black on the light colours.
+A form button keeps the exact colour and takes its text from `contrastTextFor`.
 Green, amber and orange text use the 700 step in light mode; the 600 step is for
 icons only.
 

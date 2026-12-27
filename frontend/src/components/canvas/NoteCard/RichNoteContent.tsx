@@ -419,7 +419,7 @@ export const RichNoteContent: React.FC<RichNoteContentProps> = ({
         <div className="relative h-full">
           <EditorContent
             editor={editor}
-            className="prose prose-sm max-w-none h-full p-3 focus-within:outline-none cursor-text overflow-y-auto text-foreground"
+            className="prose prose-sm dark:prose-invert max-w-none h-full p-3 focus-within:outline-none cursor-text overflow-y-auto text-foreground"
             style={{
               borderColor: noteColor,
               minHeight: '120px',

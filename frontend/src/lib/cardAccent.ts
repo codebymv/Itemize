@@ -19,8 +19,10 @@ const THEME_DEFAULTS = new Set(THEME_COLORS.map(color => THEME_PALETTE[color][50
 export interface CardAccent {
   /** The card's colour, always a #RRGGBB string. */
   color: string;
-  /** Text colour that reads on a surface filled with `color`. */
+  /** White or black, for words on `fill` and marks on either. */
   contrast: string;
+  /** `color`, a little deeper where white words need it. */
+  fill: string;
 }
 
 const HEX = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
@@ -50,6 +52,27 @@ export const contrastTextFor = (color: string): string => {
   return (luminance + 0.05) / 0.05 > 1.05 / (luminance + 0.05) ? '#000000' : '#ffffff';
 };
 
+const WHITE_MARK = 3;
+const WHITE_WORDS = 4.5;
+const onWhite = (luminance: number): number => 1.05 / (luminance + 0.05);
+
+/**
+ * Words on a colour somebody picked. The ratio alone asks for black on blue, red and purple, where people read
+ * white more easily. So white is used wherever it can be told apart, on a fill that is deepened until it reads.
+ */
+export const readableOn = (color: string): { fill: string; text: string } => {
+  const luminance = luminanceOf(color);
+  if (luminance === null) return { fill: color, text: '#ffffff' };
+  if (onWhite(luminance) < WHITE_MARK) return { fill: color, text: '#000000' };
+  const hex = color.trim().length === 4 ? color.trim().replace(/[0-9a-f]/gi, '$&$&') : color.trim();
+  const parts = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+  let fill = hex;
+  for (let share = 0.99; onWhite(luminanceOf(fill)!) < WHITE_WORDS; share -= 0.01) {
+    fill = `#${parts.map((part) => Math.round(part * share).toString(16).padStart(2, '0')).join('')}`.toUpperCase();
+  }
+  return { fill, text: '#ffffff' };
+};
+
 export const normalizeAccent = (color: string | null | undefined): string =>
   color && HEX.test(color.trim()) ? color.trim().toUpperCase() : defaultCardAccent().toUpperCase();
 
@@ -62,7 +85,8 @@ export const isDefaultAccent = (color: string | null | undefined): boolean =>
 
 export const accentFor = (color: string | null | undefined): CardAccent => {
   const normalized = normalizeAccent(color);
-  return { color: normalized, contrast: contrastTextFor(normalized) };
+  const { fill, text } = readableOn(normalized);
+  return { color: normalized, contrast: text, fill };
 };
 
 const CardAccentContext = createContext<CardAccent | null>(null);
@@ -82,9 +106,15 @@ export const useCardAccent = (): CardAccent => {
 
 /** Inline styles for the two ways an accent shows: as a filled surface, or as ink. */
 export const accentFill = (accent: CardAccent): React.CSSProperties => ({
-  backgroundColor: accent.color,
+  backgroundColor: accent.fill,
   color: accent.contrast,
-  borderColor: accent.color,
+  borderColor: accent.fill,
 });
+
+/** The same for styles that CSS writes, such as the @ and $ pills in a note. */
+export const accentVars = (color: string): Record<`--card-accent${string}`, string> => {
+  const { fill, text } = readableOn(color);
+  return { '--card-accent': color, '--card-accent-fill': fill, '--card-accent-contrast': text };
+};
 
 export const accentInk = (accent: CardAccent): React.CSSProperties => ({ color: accent.color });

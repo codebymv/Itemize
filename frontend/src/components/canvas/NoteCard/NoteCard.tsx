@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useLaunch } from '@/contexts/launch-access';
-import { CardAccentProvider, contrastTextFor } from '@/lib/cardAccent';
+import { CardAccentProvider, accentVars } from '@/lib/cardAccent';
 import { CardHeader } from "@/components/ui/card";
 import { CanvasCardTitle } from "@/components/canvas/CanvasCardTitle";
 import { useWorkspaceActions } from '@/hooks/useWorkspaceActions';
@@ -153,7 +153,7 @@ const NoteCard: React.FC<NoteCardProps> = ({
         onCollapsibleChange?.(open);
       }}
       className="w-full"
-      style={{ '--note-color': noteDisplayColor, '--card-accent': noteDisplayColor, '--card-accent-contrast': contrastTextFor(noteDisplayColor) } as React.CSSProperties}
+      style={{ '--note-color': noteDisplayColor, ...accentVars(noteDisplayColor) } as React.CSSProperties}
     >
       <WorkspaceContentCard className="h-full flex flex-col">
         <CardHeader className="pb-2">

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLaunch } from '@/contexts/launch-access';
-import { CardAccentProvider, contrastTextFor, defaultCardAccent } from '@/lib/cardAccent';
+import { CardAccentProvider, accentVars, defaultCardAccent } from '@/lib/cardAccent';
 import { CardHeader } from "@/components/ui/card";
 import { CanvasCardTitle } from "@/components/canvas/CanvasCardTitle";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -137,7 +137,7 @@ const WhiteboardCard: React.FC<WhiteboardCardProps> = ({
         }
       }}
       className="w-full"
-      style={{ '--whiteboard-color': whiteboardDisplayColor, '--card-accent': whiteboardDisplayColor, '--card-accent-contrast': contrastTextFor(whiteboardDisplayColor) } as React.CSSProperties}
+      style={{ '--whiteboard-color': whiteboardDisplayColor, ...accentVars(whiteboardDisplayColor) } as React.CSSProperties}
     >
       <WorkspaceContentCard className="h-full flex flex-col">
         <CardHeader className="pb-2">
