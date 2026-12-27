@@ -69,7 +69,7 @@ describe('PaymentSettingsForm', () => {
     const disconnect = vi.fn();
     renderForm(['legacy'], { stripe_connected: true }, { onConnectStripe: vi.fn(), onDisconnectStripe: disconnect });
     fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }));
-    expect(screen.getByRole('alertdialog')).toHaveTextContent('Clients can’t pay your invoices by card any more, also those you already sent. What they paid stays. You can reconnect it later.');
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Clients can no longer pay your invoices by card, including the ones you already sent. Payments you already received stay. You can reconnect it later.');
     expect(disconnect).not.toHaveBeenCalled();
   });
 

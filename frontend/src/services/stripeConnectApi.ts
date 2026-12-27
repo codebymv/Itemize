@@ -22,7 +22,7 @@ export const stripeConnectProblem = (error: unknown, otherwise: string): string 
   (error instanceof GraphqlRequestError && PROBLEMS[error.reason ?? '']) || otherwise;
 
 /** Asked before it is disconnected. The links in emails and messages stay, only the card page behind them closes. */
-export const STRIPE_DISCONNECT_EFFECT = 'Clients can’t pay your invoices by card any more, also those you already sent. What they paid stays.';
+export const STRIPE_DISCONNECT_EFFECT = 'Clients can no longer pay your invoices by card, including the ones you already sent. Payments you already received stay.';
 
 export const disconnectStripeConnect = async (
   organizationId?: number,
