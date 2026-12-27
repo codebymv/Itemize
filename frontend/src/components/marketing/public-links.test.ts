@@ -21,8 +21,9 @@ const routes = [...read(join(SRC, 'App.tsx')).matchAll(/<Route\s+path="([^"]+)"/
   .map(([, path]) => new RegExp(`^${path.replace(/:[^/]+/g, '[^/]+').replace('*', '.*')}$`));
 
 const places = [...new Set([...source.matchAll(/(['"`])(\/(?:[a-z!][^'"`\s$]*)?)\1/gi)].map(([, , place]) => place))].sort();
+// The route "/help/*" is a pattern and no link to an article.
 const helpLinks = [...new Set(pages(SRC).flatMap((file) =>
-  [...read(file).matchAll(/['"`]\/help\/([^'"`\s$?#]+)/g)].map(([, article]) => article)))].sort();
+  [...read(file).matchAll(/['"`]\/help\/([^'"`\s$?#*]+)/g)].map(([, article]) => article)))].sort();
 const sections = [...read(join(SRC, 'components/marketing/LandingNav.tsx')).matchAll(/\{ id: '([^']+)'/g)].map(([, id]) => id);
 
 describe('the links of the public pages', () => {
