@@ -215,6 +215,10 @@ mobile browsers do not zoom when a field receives focus. Use
 `controlSize="compact"` only inside a genuinely dense editor or toolbar. Do not
 override one field's height or font size locally to make a layout fit.
 
+A choice whose name does not say what it means takes `description` on `SelectItem`:
+one line under the name while the list is open, so people compare before they pick.
+The closed control keeps the name alone.
+
 Selects and dropdown menus render on `popover`, with `border` and
 `popover-foreground` tokens. They must not borrow sidebar tokens: an overlay is
 a floating application surface in both themes. Destructive menu items use

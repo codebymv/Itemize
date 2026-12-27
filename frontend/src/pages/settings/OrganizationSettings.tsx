@@ -1,4 +1,5 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import { cn } from '@/lib/utils';
 import { useLaunch } from '@/contexts/launch-access';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -120,6 +121,21 @@ const LOCALES = [
 const roleLabel = (role: OrganizationMember['role']) =>
   role.charAt(0).toUpperCase() + role.slice(1);
 
+/** What the server lets a role do. In a workspace from before the plans, a member may send as well. */
+const roleMeans = (role: OrganizationMember['role'], memberSends: boolean): string => {
+  if (role === 'viewer') return 'Sees everything, changes nothing.';
+  if (role === 'admin') return 'Sends, refunds and invites, but can’t change your plan or other admins.';
+  return memberSends
+    ? 'Makes and sends estimates and invoices, but can’t refund or invite.'
+    : 'Makes estimates and invoices, but can’t send, refund or invite.';
+};
+
+/** Only the owner can make someone an admin. */
+const roleChoices = (isOwner: boolean, memberSends: boolean) =>
+  (isOwner ? ['admin', 'member', 'viewer'] as const : ['member', 'viewer'] as const).map((role) => (
+    <SelectItem key={role} value={role} description={roleMeans(role, memberSends)}>{roleLabel(role)}</SelectItem>
+  ));
+
 const settingString = (settings: JsonRecord, key: string, fallback: string) =>
   typeof settings[key] === 'string' ? String(settings[key]) : fallback;
 
@@ -224,6 +240,7 @@ export function OrganizationSettings({
   const isOwner = currentRole === 'owner';
   const access = useLaunch();
   const teamOffered = access.has('team');
+  const memberSends = access.has('membersSend');
   const currentUserId = Number(currentUser?.uid);
   const memberLimit = subscription?.limits?.users;
   const hasMemberLimit = typeof memberLimit === 'number' && memberLimit >= 0;
@@ -899,13 +916,10 @@ export function OrganizationSettings({
                       onValueChange={(value) => setInviteRole(value as typeof inviteRole)}
                       disabled={memberLimitReached}
                     >
-                      <SelectTrigger id="member-role" aria-label="Member role"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        {isOwner && <SelectItem value="admin">Admin</SelectItem>}
-                        <SelectItem value="member">Member</SelectItem>
-                        <SelectItem value="viewer">Viewer</SelectItem>
-                      </SelectContent>
+                      <SelectTrigger id="member-role" aria-label="Member role" aria-describedby="member-role-means"><SelectValue /></SelectTrigger>
+                      <SelectContent>{roleChoices(isOwner, memberSends)}</SelectContent>
                     </Select>
+                    <p id="member-role-means" className="text-sm text-muted-foreground @[20rem]:order-last @[20rem]:col-span-full">{roleMeans(inviteRole, memberSends)}</p>
                     <Button
                       onClick={() => void handleAddMember()}
                       disabled={memberSaving || memberLimitReached || !email.trim()}
@@ -976,34 +990,30 @@ export function OrganizationSettings({
                       const isSelf = member.user_id === currentUserId;
                       const canEdit = canManage && member.role !== 'owner' && !isSelf &&
                         (isOwner || member.role !== 'admin');
+                      const canChooseRole = canEdit && teamOffered;
                       const canTransfer = teamOffered && isOwner && member.role !== 'owner' && !isSelf &&
                         Boolean(member.joined_at);
                       return (
-                        <div key={member.id} className="flex items-center gap-3 p-3">
-                          <UserAvatar avatarKey={isSelf ? currentUser?.avatarKey : member.avatar_key} name={member.user_name} email={member.email} className="h-9 w-9" />
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-medium" title={member.user_name || member.email || 'Member'}>
-                              {member.user_name || member.email || 'Member'}
-                            </p>
-                            {member.user_name && (
-                              <p className="truncate text-xs text-muted-foreground" title={member.email}>
-                                {member.email}
-                              </p>
-                            )}
+                        <div key={member.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 p-3">
+                          <div className="flex min-w-0 flex-auto items-center gap-3">
+                            <UserAvatar avatarKey={isSelf ? currentUser?.avatarKey : member.avatar_key} name={member.user_name} email={member.email} className="h-9 w-9 shrink-0" />
+                            <div className="min-w-0 [overflow-wrap:anywhere]">
+                              <p className="text-sm font-medium">{member.user_name || member.email || 'Member'}</p>
+                              {member.user_name && <p className="text-xs text-muted-foreground">{member.email}</p>}
+                            </div>
                           </div>
-                          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-                            {canEdit && teamOffered ? (
+                          <div className={cn(
+                            'ml-auto flex shrink-0 items-center gap-1 sm:gap-2',
+                            canChooseRole && 'w-full @[17rem]:pl-12 @[30rem]:w-auto @[30rem]:pl-0',
+                          )}>
+                            {canChooseRole ? (
                               <Select
                                 value={member.role}
                                 onValueChange={(value) => void handleRoleChange(member, value)}
                                 disabled={memberActionId === member.id}
                               >
-                                <SelectTrigger className="h-9 w-28" aria-label={`Role for ${member.email}`}><SelectValue /></SelectTrigger>
-                                <SelectContent>
-                                  {isOwner && <SelectItem value="admin">Admin</SelectItem>}
-                                  <SelectItem value="member">Member</SelectItem>
-                                  <SelectItem value="viewer">Viewer</SelectItem>
-                                </SelectContent>
+                                <SelectTrigger className="mr-auto h-9 w-28" aria-label={`Role for ${member.email}`}><SelectValue /></SelectTrigger>
+                                <SelectContent>{roleChoices(isOwner, memberSends)}</SelectContent>
                               </Select>
                             ) : (
                               <Badge variant="secondary">{roleLabel(member.role)}</Badge>

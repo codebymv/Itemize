@@ -587,6 +587,32 @@ describe('OrganizationSettings', () => {
         .toBeInTheDocument();
     });
 
+    // In a workspace from before the plans a member may send, in a newer one only its owner and admins.
+    it.each([
+      [['team', 'membersSend'], 'Makes and sends estimates and invoices, but can’t refund or invite.'],
+      [['team'], 'Makes estimates and invoices, but can’t send, refund or invite.'],
+    ])('says what every role can do before one is picked: %s', async (keys, memberMeans) => {
+      const admin = 'Sends, refunds and invites, but can’t change your plan or other admins.';
+      const viewer = 'Sees everything, changes nothing.';
+      mocks.subscription.limits.users = 10;
+      mocks.getMembers.mockResolvedValue([owner, teammate]);
+      renderLimited(keys);
+
+      const invite = await screen.findByLabelText('Member role', { selector: 'button' });
+      expect(invite).toHaveTextContent(/^Member$/);
+      expect(invite).toHaveAccessibleDescription(memberMeans);
+      fireEvent.keyDown(invite, { key: 'v' });
+      expect(invite).toHaveAccessibleDescription(viewer);
+
+      const role = await screen.findByLabelText('Role for grace@example.com');
+      expect(role).toHaveTextContent(/^Member$/);
+      expect(screen.queryByText(memberMeans)).not.toBeInTheDocument();
+      fireEvent.keyDown(role, { key: 'ArrowDown' });
+      expect(screen.getByRole('option', { name: 'Admin' })).toHaveAccessibleDescription(admin);
+      expect(screen.getByRole('option', { name: 'Member' })).toHaveAccessibleDescription(memberMeans);
+      expect(screen.getByRole('option', { name: 'Viewer' })).toHaveAccessibleDescription(viewer);
+    });
+
     it('does not offer another organization to a user who has not been invited', async () => {
       renderLimited();
 
