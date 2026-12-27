@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { ReadOnlyArea } from '@/contexts/read-only-area';
 import { PaymentsPage } from './PaymentsPage';
 
 const api = vi.hoisted(() => ({ ledger: vi.fn(), mistake: vi.fn(), toast: vi.fn() }));
@@ -33,7 +34,7 @@ const ledger = (payment: object) => ({
 });
 const show = async (payment: object) => {
   api.ledger.mockResolvedValue(ledger(payment));
-  render(<MemoryRouter><TooltipProvider><PaymentsPage /></TooltipProvider></MemoryRouter>);
+  render(<ReadOnlyArea.Provider value={who.role === 'viewer'}><MemoryRouter><TooltipProvider><PaymentsPage /></TooltipProvider></MemoryRouter></ReadOnlyArea.Provider>);
   await userEvent.click(await screen.findByRole('button', { name: 'Expand payment details' }));
 };
 const mistakes = () => screen.queryAllByRole('button', { name: /mistake/i });

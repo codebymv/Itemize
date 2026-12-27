@@ -33,7 +33,7 @@ export function CancelInvoiceDialog({ invoice, cancelling, onConfirm, onClose }:
                 </ModalBody>
                 <ModalFooter>
                     <Button variant="outline" onClick={onClose} disabled={cancelling}>Keep it</Button>
-                    <Button onClick={onConfirm} disabled={cancelling} aria-busy={cancelling || undefined}>
+                    <Button changes onClick={onConfirm} disabled={cancelling} aria-busy={cancelling || undefined}>
                         {cancelling ? 'Cancelling…' : 'Cancel invoice'}
                     </Button>
                 </ModalFooter>

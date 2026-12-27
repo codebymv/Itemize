@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { DeleteDialog } from '@/components/ui/delete-dialog';
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { useLaunch } from '@/contexts/launch-access';
+import { useReadOnlyArea } from '@/contexts/read-only-area';
 import { useSubscriptionState } from '@/contexts/SubscriptionContext';
 import { useToast } from '@/hooks/use-toast';
 import { useClientEmail } from '@/hooks/useClientEmail';
@@ -49,7 +50,7 @@ export function SentInvoicePage({ invoice, data, onChanged }: {
     const [deleting, setDeleting] = useState(false);
     const { pending: downloading, run: runDownload } = useSingleFlightAction();
 
-    const canChange = organization?.role !== 'viewer' && !isLapsed;
+    const canChange = !useReadOnlyArea() && !isLapsed;
     const awaiting = awaitsPayment(invoice);
     const canSend = canChange && emailOffered && awaiting;
     const canRecord = canChange && awaiting && access.has('manualPayments');
@@ -118,7 +119,7 @@ export function SentInvoicePage({ invoice, data, onChanged }: {
             leading={<ShellBackButton label="Back to invoices" onClick={() => navigate('/invoices')} />}
             headerTools={{
                 primaryAction: (
-                    <RecordMenu label="Invoice actions">
+                    <RecordMenu label="Invoice actions" changes>
                         <DropdownMenuItem onClick={pdf.onClick} disabled={downloading} className="group/menu">
                             <Download className="mr-2 h-4 w-4" />Download PDF
                         </DropdownMenuItem>

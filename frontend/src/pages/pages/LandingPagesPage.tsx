@@ -23,6 +23,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { toastMessages } from '@/constants/toastMessages';
 import { useOrganization } from '@/hooks/useOrganization';
+import { useWayIn } from '@/hooks/useWayIn';
 import { useOnboardingTrigger } from '@/hooks/useOnboardingTrigger';
 import { OnboardingModal } from '@/components/onboarding/OnboardingModal';
 import { ONBOARDING_CONTENT } from '@/config/onboardingContent';
@@ -54,6 +55,7 @@ const PAGE_SIZE = 20;
 
 export function LandingPagesPage() {
     const navigate = useNavigate();
+    const { edit: wayIn } = useWayIn();
     const queryClient = useQueryClient();
     const { toast } = useToast();
     // Onboarding
@@ -372,7 +374,7 @@ export function LandingPagesPage() {
                                                 </DropdownMenuTrigger>
                                                 <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
                                                     <DropdownMenuItem onClick={() => navigate(`/pages/${page.id}`)} className="group/menu">
-                                                        <Pencil className="h-4 w-4 mr-2" />Edit
+                                                        <wayIn.Icon className="h-4 w-4 mr-2" />{wayIn.word}
                                                     </DropdownMenuItem>
                                                     <DropdownMenuItem onClick={() => void openFullPreview(page)} className="group/menu">
                                                         <Maximize2 className="h-4 w-4 mr-2" />Full preview
@@ -404,7 +406,7 @@ export function LandingPagesPage() {
                                         <div id={`page-preview-${page.id}`} className="border-t bg-muted/30 px-3 py-6 sm:px-6">
                                             <ExpandedRowActions>
                                                 <Button variant="outline" size="sm" onClick={() => navigate(`/pages/${page.id}`)}>
-                                                    <Pencil className="h-4 w-4" /><ExpandedRowActionLabel full="Edit page" compact="Edit" />
+                                                    <wayIn.Icon className="h-4 w-4" /><ExpandedRowActionLabel full={`${wayIn.word} page`} compact={wayIn.word} />
                                                 </Button>
                                                 <Button size="sm" disabled={!previewData} onClick={() => previewData && setPreviewPage(previewData)}>
                                                     <Maximize2 className="h-4 w-4" /><ExpandedRowActionLabel full="Full preview" compact="Preview" />

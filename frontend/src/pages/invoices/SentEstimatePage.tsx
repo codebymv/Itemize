@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { useReadOnlyArea } from '@/contexts/read-only-area';
 import { useSubscriptionState } from '@/contexts/SubscriptionContext';
 import { useToast } from '@/hooks/use-toast';
 import { useClientEmail } from '@/hooks/useClientEmail';
@@ -41,7 +42,7 @@ export function SentEstimatePage({ estimate, referencedBy, onChanged }: {
     const { open: openSend, opening, sendWindow } = useEstimateSending(organizationId, () => void onChanged());
 
     const { id, status, converted_invoice_id: invoiceId } = estimate;
-    const canChange = organization?.role !== 'viewer' && !isLapsed;
+    const canChange = !useReadOnlyArea() && !isLapsed;
     const over = ranOut(estimate);
     const waiting = status === 'sent' && !over;
     const trouble = emailTrouble(estimate);
@@ -103,7 +104,7 @@ export function SentEstimatePage({ estimate, referencedBy, onChanged }: {
             leading={<ShellBackButton label="Back to estimates" onClick={() => navigate('/estimates')} />}
             headerTools={{
                 primaryAction: (
-                    <RecordMenu label="Estimate actions">
+                    <RecordMenu label="Estimate actions" changes>
                         {canSend && (
                             <DropdownMenuItem onClick={send} disabled={opening !== null} className="group/menu">
                                 {status === 'draft' ? <Send className="mr-2 h-4 w-4" /> : <RefreshCw className="mr-2 h-4 w-4" />}

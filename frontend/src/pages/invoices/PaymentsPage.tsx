@@ -37,6 +37,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
+import { useReadOnlyArea } from '@/contexts/read-only-area';
 import { useOrganization } from '@/hooks/useOrganization';
 import {
     createInvoicePayment,
@@ -168,7 +169,7 @@ export function PaymentsPage() {
     const exportOffered = useLaunch().has('export');
     const canRefund = organization?.role === 'owner' || organization?.role === 'admin';
     const { isLapsed } = useSubscriptionState();
-    const canChange = organization?.role !== 'viewer' && !isLapsed;
+    const canChange = !useReadOnlyArea() && !isLapsed;
     const [searchQuery, setSearchQuery] = useState('');
     const [debouncedSearch, setDebouncedSearch] = useState('');
     const [methodFilter, setMethodFilter] = useState<string>('all');

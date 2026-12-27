@@ -849,7 +849,8 @@ page of the workspace, mark every button and menu item that changes, sends or
 creates something with `changes`: `<Button changes>`, `<DropdownMenuItem changes>`.
 It isn't drawn inside `ReadOnlyArea`. A `HeaderAction` counts as one unless it
 says `changes={false}`, and so does the button of an `EmptyState` that isn't
-`kind="results"`. When nothing in a menu is left, mark its trigger as well.
+`kind="results"`. When nothing in a menu is left, mark its trigger as well. The way
+into a record takes its word and icon from `useWayIn`: a viewer opens what others edit.
 
 Primary actions inside a page or mobile command bar use the default `Button`,
 which already has the 44 pixel target.

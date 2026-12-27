@@ -28,6 +28,7 @@ import { ONBOARDING_CONTENT } from '@/config/onboardingContent';
 import { Form } from '@/types';
 import { getFormPage, getForm, updateForm, deleteForm, duplicateForm, createForm } from '@/services/formsApi';
 import { useOrganization } from '@/hooks/useOrganization';
+import { useWayIn } from '@/hooks/useWayIn';
 import { PageLayout } from '@/components/layout/PageLayout';
 import { HeaderAction, HeaderCombinedQuery, HeaderFilters, HeaderSearch } from '@/components/layout/DesktopHeaderTools';
 import { ResponsiveCardRail } from '@/components/layout/ResponsiveCardRail';
@@ -55,6 +56,7 @@ const PAGE_SIZE = 20;
 
 export function FormsPage() {
     const navigate = useNavigate();
+    const { edit: wayIn } = useWayIn();
     const queryClient = useQueryClient();
     const { toast } = useToast();
 
@@ -380,7 +382,7 @@ export function FormsPage() {
                                                     </DropdownMenuTrigger>
                                                     <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
                                                         <DropdownMenuItem onClick={() => navigate(`/forms/${form.id}`)} className="group/menu">
-                                                            <Pencil className="h-4 w-4 mr-2" />Edit
+                                                            <wayIn.Icon className="h-4 w-4 mr-2" />{wayIn.word}
                                                         </DropdownMenuItem>
                                                         <DropdownMenuItem onClick={() => void openFullPreview(form)} className="group/menu">
                                                             <Maximize2 className="h-4 w-4 mr-2" />Full preview
@@ -412,7 +414,7 @@ export function FormsPage() {
                                             <div id={`form-preview-${form.id}`} className="border-t bg-muted/30 px-3 py-6 sm:px-6">
                                                 <ExpandedRowActions>
                                                     <Button variant="outline" size="sm" onClick={() => navigate(`/forms/${form.id}`)}>
-                                                        <Pencil className="h-4 w-4" /><ExpandedRowActionLabel full="Edit form" compact="Edit" />
+                                                        <wayIn.Icon className="h-4 w-4" /><ExpandedRowActionLabel full={`${wayIn.word} form`} compact={wayIn.word} />
                                                     </Button>
                                                     <Button size="sm" disabled={!previewData} onClick={() => previewData && setPreviewForm(previewData)}>
                                                         <Maximize2 className="h-4 w-4" /><ExpandedRowActionLabel full="Full preview" compact="Preview" />

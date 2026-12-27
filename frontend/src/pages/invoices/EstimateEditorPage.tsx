@@ -526,7 +526,7 @@ export function EstimateEditorPage() {
     const estimateActions = !isNew ? (
         <RecordMenu label="Estimate actions">
             {sendOffered && (
-                <DropdownMenuItem
+                <DropdownMenuItem changes
                     onClick={send}
                     disabled={saving || isDirty}
                     className="group/menu"
@@ -539,7 +539,7 @@ export function EstimateEditorPage() {
                 <Download className="mr-2 h-4 w-4" />
                 Download PDF
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={handleDuplicate} className="group/menu">
+            <DropdownMenuItem changes onClick={handleDuplicate} className="group/menu">
                 <Copy className="mr-2 h-4 w-4" />
                 Duplicate
             </DropdownMenuItem>
@@ -786,7 +786,7 @@ export function EstimateEditorPage() {
                     }}>
                         Cancel
                     </Button>
-                    <Button
+                    <Button changes
                         onClick={handleSave}
                         disabled={!canSave}
                         aria-busy={saving || undefined}

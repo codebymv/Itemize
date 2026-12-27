@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { SectionCardTitle } from '@/components/ui/section-card-title';
 import { Switch } from '@/components/ui/switch';
+import { useReadOnlyArea } from '@/contexts/read-only-area';
 import { cn } from '@/lib/utils';
 import { getRecurringStatusVisual } from '../constants/recurringConstants';
 import type { useRecurringSchedule } from '../hooks/useRecurringSchedule';
@@ -17,6 +18,7 @@ export function RecurringScheduleCard({ recurring, isNew = false, disabled = fal
     className?: string;
 }) {
     const navigate = useNavigate();
+    const readOnly = useReadOnlyArea();
     const { id, schedule, generated, failed } = recurring;
     const status = schedule && getRecurringStatusVisual(schedule.status);
     const words = isNew
@@ -36,6 +38,9 @@ export function RecurringScheduleCard({ recurring, isNew = false, disabled = fal
                             : id
                                 ? 'Loading the schedule...'
                                 : 'Turn this on to reuse the invoice details on a schedule.';
+
+    // An offer to start one, which isn't theirs to take.
+    if (readOnly && !id) return null;
 
     return (
         <Card className={className}>
@@ -58,7 +63,7 @@ export function RecurringScheduleCard({ recurring, isNew = false, disabled = fal
                             View schedule
                         </Button>
                     )}
-                    {!generated && !failed && (
+                    {!generated && !failed && !readOnly && (
                         <Switch
                             checked={schedule?.status === 'active'}
                             disabled={isNew || disabled || recurring.loading || recurring.saving || schedule?.status === 'completed'}

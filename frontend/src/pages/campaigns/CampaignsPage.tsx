@@ -2,11 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Copy,
-  Eye,
   Megaphone,
   MoreHorizontal,
   Pause,
-  Pencil,
   Play,
   Plus,
   Send,
@@ -61,6 +59,7 @@ import { StatCard } from '@/components/layout/StatCard';
 import { ONBOARDING_CONTENT } from '@/config/onboardingContent';
 import { useOnboardingTrigger } from '@/hooks/useOnboardingTrigger';
 import { useOrganization } from '@/hooks/useOrganization';
+import { useWayIn } from '@/hooks/useWayIn';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { QUERY_STALE_TIME_MS, shouldRetryQuery } from '@/lib/queryPolicy';
@@ -120,6 +119,7 @@ function formatCampaignDate(value?: string): string | null {
 
 export function CampaignsPage() {
   const navigate = useNavigate();
+  const { edit, view } = useWayIn();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const onboarding = useOnboardingTrigger('campaigns');
@@ -385,6 +385,7 @@ export function CampaignsPage() {
             <div className="divide-y">
               {campaigns.map(campaign => {
                 const visual = getCampaignStatusVisual(campaign.status);
+                const wayIn = campaign.status === 'draft' || campaign.status === 'scheduled' ? edit : view;
                 const StatusIcon = visual.icon;
                 const working = isCampaignPending(campaign.id);
                 const scheduledDate = formatCampaignDate(campaign.scheduled_at);
@@ -395,7 +396,7 @@ export function CampaignsPage() {
                     aria-busy={working ? 'true' : undefined}
                     role="link"
                     tabIndex={0}
-                    aria-label={`${campaign.status === 'draft' || campaign.status === 'scheduled' ? 'Edit' : 'View'} ${campaign.name}`}
+                    aria-label={`${wayIn.word} ${campaign.name}`}
                     className="group flex cursor-pointer items-center gap-3 px-3 py-4 interaction-row focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-4"
                     onClick={() => navigate(`/campaigns/${campaign.id}`)}
                     onKeyDown={event => {
@@ -430,12 +431,7 @@ export function CampaignsPage() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" onClick={event => event.stopPropagation()}>
                         <DropdownMenuItem onClick={() => navigate(`/campaigns/${campaign.id}`)} className="group/menu">
-                          {campaign.status === 'draft' || campaign.status === 'scheduled' ? (
-                            <Pencil className="mr-2 h-4 w-4" />
-                          ) : (
-                            <Eye className="mr-2 h-4 w-4" />
-                          )}
-                          {campaign.status === 'draft' || campaign.status === 'scheduled' ? 'Edit campaign' : 'View campaign'}
+                          <wayIn.Icon className="mr-2 h-4 w-4" />{wayIn.word} campaign
                         </DropdownMenuItem>
                         {(campaign.status === 'draft' || campaign.status === 'scheduled') && (
                           <DropdownMenuItem changes onClick={() => void requestSend(campaign)} className="group/menu">

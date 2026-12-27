@@ -1,6 +1,7 @@
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { ReadOnlyArea } from '@/contexts/read-only-area';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
@@ -179,11 +180,11 @@ const outstanding = {
 const openMenu = async (Page: typeof InvoicesPage, name: string, row: object = {}) => {
     fixture.has = true;
     fixture.page.mockResolvedValue({
-        invoices: [{ ...outstanding, ...row }], estimates: [outstanding],
+        invoices: [{ ...outstanding, ...row }], estimates: [{ ...outstanding, ...row }],
         pagination: { page: 1, limit: 20, total: 1, totalPages: 1, asOfDate: '2031-01-01' },
     });
     render(<QueryClientProvider client={new QueryClient()}><MemoryRouter>
-        <TooltipProvider><Page /><Address /></TooltipProvider>
+        <TooltipProvider><ReadOnlyArea.Provider value={fixture.role === 'viewer'}><Page /></ReadOnlyArea.Provider><Address /></TooltipProvider>
     </MemoryRouter></QueryClientProvider>);
     await userEvent.click(await screen.findByRole('button', { name }));
 };
@@ -225,6 +226,21 @@ it.each([['a viewer', { role: 'viewer' }], ['a workspace whose plan ended', { is
     await openMenu(InvoicesPage, 'Invoice actions', { deletable: true, status: 'cancelled' });
     expect(await screen.findByRole('menuitem', { name: 'Download PDF' })).toBeInTheDocument();
     expect(screen.queryAllByRole('menuitem', { name: /Cancel|Open again|Delete/ })).toHaveLength(0);
+});
+
+// "Edit" would promise something the page then refuses.
+it.each([
+    ['a draft invoice', InvoicesPage, 'Invoice actions', { status: 'draft' }, 'Edit'],
+    ['a sent invoice', InvoicesPage, 'Invoice actions', {}, 'View'],
+    ['a draft estimate', EstimatesPage, 'Estimate actions', { status: 'draft' }, 'Edit'],
+])('says to a viewer that %s can be opened, and to everybody else what it was', async (_which, Page, menu, row, word) => {
+    fixture.role = 'viewer';
+    await openMenu(Page as typeof InvoicesPage, menu, row);
+    expect((await screen.findAllByRole('menuitem')).map((item) => item.textContent)).toEqual(['Open', 'Download PDF']);
+    cleanup();
+    fixture.role = 'member';
+    await openMenu(Page as typeof InvoicesPage, menu, row);
+    expect((await screen.findAllByRole('menuitem'))[0]).toHaveTextContent(word);
 });
 
 it('cancels an invoice from the list and opens it again', async () => {

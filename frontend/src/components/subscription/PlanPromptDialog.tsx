@@ -6,6 +6,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { ModalContent, ModalFooter, ModalHeader } from '@/components/ui/modal';
 import { useLaunch } from '@/contexts/launch-access';
 import { useSubscriptionState } from '@/contexts/SubscriptionContext';
+import { windowExplainsRefusal } from '@/hooks/use-toast';
 import { AVAILABLE_PLANS_PATH } from '@/lib/settingsNavigation';
 import { useManageSubscription } from '@/pages/settings/components/useManageSubscription';
 import { onPlanPrompt, type PlanPromptReason } from '@/services/planPrompt';
@@ -19,14 +20,21 @@ export function PlanPromptDialog() {
   const manage = useManageSubscription();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState<PlanPromptReason>('changes');
+  const viewer = reason === 'viewer';
 
   useEffect(() => onPlanPrompt((next) => {
     setReason(next);
     setOpen(true);
+    // Now, not after the next render: the page that asked for the change is about to say that it failed.
+    if (next === 'viewer') windowExplainsRefusal(true);
   }), []);
+  useEffect(() => {
+    if (!open || !viewer) return;
+    return () => windowExplainsRefusal(false);
+  }, [open, viewer]);
 
   const confirming = reason === 'email' && isSubscribed && !isTrialing && !isPastDue;
-  const copy = reason === 'viewer'
+  const copy = viewer
     ? {
       icon: Eye,
       title: VIEWER_TITLE,
@@ -69,7 +77,6 @@ export function PlanPromptDialog() {
     };
 
   const close = () => setOpen(false);
-  const viewer = reason === 'viewer';
   const showPlans = !viewer && !isPastDue && !confirming && !access.ownerBuys;
   const showCard = !viewer && isPastDue && manage.available;
 

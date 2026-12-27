@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { ReadOnlyArea } from '@/contexts/read-only-area';
 import { QUERY_GC_TIME_MS, QUERY_STALE_TIME_MS } from '@/lib/queryPolicy';
 import { EstimatePage } from './EstimatePage';
 
@@ -50,7 +51,7 @@ const visit = () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: QUERY_STALE_TIME_MS, gcTime: QUERY_GC_TIME_MS } } });
   render(
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={['/estimates/7']}><Routes><Route path="/estimates/:id" element={<EstimatePage />} /><Route path="*" element={null} /></Routes><Address /></MemoryRouter>
+      <ReadOnlyArea.Provider value={who.role === 'viewer'}><MemoryRouter initialEntries={['/estimates/7']}><Routes><Route path="/estimates/:id" element={<EstimatePage />} /><Route path="*" element={null} /></Routes><Address /></MemoryRouter></ReadOnlyArea.Provider>
     </QueryClientProvider>,
   );
   return client;
@@ -265,12 +266,16 @@ describe('an approval that came another way', () => {
   });
 });
 
-it.each([['a viewer', { role: 'viewer' }], ['a workspace whose plan ended', { isLapsed: true }]])('lets %s read and download', async (_who, state) => {
+it.each([['a viewer', { role: 'viewer' }, false], ['a workspace whose plan ended', { isLapsed: true }, true]])('lets %s read and download', async (_who, state, more) => {
   Object.assign(who, state);
   await show(approved);
   expect(buttons()).toEqual(['Download PDF']);
   await press('Download PDF');
   expect(api.pdf).toHaveBeenCalledWith('estimate', 7, 42);
+  if (!more) {
+    expect(screen.queryByRole('button', { name: 'Estimate actions' })).toBeNull();
+    return;
+  }
   await userEvent.click(screen.getByRole('button', { name: 'Estimate actions' }));
   expect((await screen.findAllByRole('menuitem')).map((item) => item.textContent)).toEqual(['Download PDF', 'Duplicate']);
 });

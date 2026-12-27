@@ -10,8 +10,6 @@ import {
     Trash2,
     Send,
     ArrowRight,
-    Eye,
-    Pencil,
     Loader2,
     PieChart,
     Copy,
@@ -38,6 +36,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { useOrganization } from '@/hooks/useOrganization';
+import { useWayIn } from '@/hooks/useWayIn';
 import {
     convertEstimateToInvoice,
     deleteEstimate,
@@ -81,6 +80,7 @@ export function EstimatesPage() {
 }
 
 function WorkspaceEstimates({ organization }: { organization: ReturnType<typeof useOrganization> }) {
+    const { edit, view } = useWayIn();
     const navigate = useNavigate();
     const { toast } = useToast();
     // Route-aware onboarding ('invoices' stands for estimates, payments and products too)
@@ -281,7 +281,7 @@ function WorkspaceEstimates({ organization }: { organization: ReturnType<typeof 
                                 const effectiveStatus = estimate.status === 'sent' && daysLate > 0 ? 'expired' : estimate.status;
                                 const statusVisual = getEstimateStatusVisual(effectiveStatus);
                                 const canDelete = !estimate.approval_method && !estimate.converted_invoice_id;
-                                const locked = estimate.status !== 'draft' || estimate.terms_locked;
+                                const wayIn = estimate.status === 'draft' && !estimate.terms_locked ? edit : view;
                                 const statusLabel = estimate.approval_method === 'manual' ? 'Manually approved' : statusVisual.label;
                                 const StatusIcon = statusVisual.icon;
 
@@ -324,7 +324,7 @@ function WorkspaceEstimates({ organization }: { organization: ReturnType<typeof 
                                                             </DropdownMenuTrigger>
                                                             <DropdownMenuContent align="end" onClick={(event) => event.stopPropagation()}>
                                                                 <DropdownMenuItem onClick={() => navigate(`/estimates/${estimate.id}`)} className="group/menu">
-                                                                    {locked ? <Eye className="mr-2 h-4 w-4" /> : <Pencil className="mr-2 h-4 w-4" />}{locked ? 'View' : 'Edit'}
+                                                                    <wayIn.Icon className="mr-2 h-4 w-4" />{wayIn.word}
                                                                 </DropdownMenuItem>
                                                                 {sendOffered && estimate.status === 'draft' && (
                                                                     <DropdownMenuItem changes disabled={opening !== null} onClick={() => guardSend(() => openSend(estimate.id))} className="group/menu">
@@ -411,8 +411,8 @@ function WorkspaceEstimates({ organization }: { organization: ReturnType<typeof 
                                             <div className="border-t bg-muted/30 px-6 py-6">
                                                 <ExpandedRowActions>
                                                     <Button variant="outline" size="sm" onClick={() => navigate(`/estimates/${estimate.id}`)}>
-                                                        {locked ? <Eye /> : <Pencil />}
-                                                        <ExpandedRowActionLabel full={locked ? 'View estimate' : 'Edit estimate'} compact={locked ? 'View' : 'Edit'} />
+                                                        <wayIn.Icon />
+                                                        <ExpandedRowActionLabel full={`${wayIn.word} estimate`} compact={wayIn.word} />
                                                     </Button>
                                                     {sendOffered && estimate.status === 'draft' && (
                                                         <Button changes size="sm" disabled={opening !== null} aria-busy={opening === estimate.id} onClick={() => guardSend(() => openSend(estimate.id))}>

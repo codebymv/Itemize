@@ -16,8 +16,6 @@ import {
     Download,
     Calendar,
     DollarSign,
-    Eye,
-    Pencil,
     ChevronRight,
     Loader2,
     Repeat,
@@ -53,6 +51,7 @@ import { useToast } from '@/hooks/use-toast';
 import { toastMessages } from '@/constants/toastMessages';
 import { useOrganization } from '@/hooks/useOrganization';
 import { useStableMutationKey } from '@/hooks/useStableMutationKey';
+import { useWayIn } from '@/hooks/useWayIn';
 import {
     getInvoices,
     getInvoice,
@@ -175,7 +174,7 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
     // What this workspace is offered decides which invoice actions are drawn.
     const access = useLaunch();
     const { isLapsed } = useSubscriptionState();
-    const canChange = organization.organization?.role !== 'viewer' && !isLapsed;
+    const { edit, view } = useWayIn();
     const { offered: sendOffered, guard: guardSend } = useClientEmail('invoiceDelivery');
     const linkOffered = access.has('connect');
     const recurringOffered = access.has('recurring');
@@ -586,7 +585,7 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                         <div className="divide-y">
                             {invoices.map((invoice) => {
                                 const isExpanded = expandedId === invoice.id;
-                                const editable = invoice.status === 'draft';
+                                const wayIn = invoice.status === 'draft' ? edit : view;
                                 const daysLate = daysPastDeadline(invoice.due_date, pagination?.asOfDate);
                                 const effectiveStatus = daysLate > 0 && invoice.amount_due > 0 && ['sent', 'viewed', 'partial'].includes(invoice.status)
                                     ? 'overdue' : invoice.status;
@@ -594,9 +593,9 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                                 const StatusIcon = statusVisual.icon;
                                 const emailReturned = awaitsPayment(invoice) && customerMayMiss(invoice.email_return)
                                     ? invoice.email_return : null;
-                                const canCancel = canChange && canCancelInvoice(invoice.status);
-                                const canReopen = canChange && invoice.status === 'cancelled';
-                                const canDelete = canChange && !canCancel && invoice.deletable;
+                                const canCancel = !isLapsed && canCancelInvoice(invoice.status);
+                                const canReopen = !isLapsed && invoice.status === 'cancelled';
+                                const canDelete = !isLapsed && !canCancel && invoice.deletable;
                                 const paidAgeLabel = invoice.status === 'paid'
                                     ? getPaidAgeLabel(invoice.paid_at)
                                     : null;
@@ -644,7 +643,7 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                                                             </DropdownMenuTrigger>
                                                             <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
                                                                 <DropdownMenuItem onClick={() => navigate(`/invoices/${invoice.id}`)} className="group/menu">
-                                                                    {editable ? <Pencil className="h-4 w-4 mr-2" /> : <Eye className="h-4 w-4 mr-2" />}{editable ? 'Edit' : 'View'}
+                                                                    <wayIn.Icon className="h-4 w-4 mr-2" />{wayIn.word}
                                                                 </DropdownMenuItem>
                                                                 {canMoveDueDate(invoice.status, daysLate) && (
                                                                     <DropdownMenuItem changes onClick={() => void handleOpenOverdue(invoice)} className="group/menu">
@@ -810,10 +809,10 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                                                         }}
                                                         className="text-xs sm:text-sm"
                                                     >
-                                                        {editable ? <Pencil className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> : <Eye className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}
+                                                        <wayIn.Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                                                         <ExpandedRowActionLabel
-                                                            full={editable ? 'Edit invoice' : 'View invoice'}
-                                                            compact={editable ? 'Edit' : 'View'}
+                                                            full={`${wayIn.word} invoice`}
+                                                            compact={wayIn.word}
                                                         />
                                                     </Button>
                                                     {sendOffered && invoice.status === 'draft' && (

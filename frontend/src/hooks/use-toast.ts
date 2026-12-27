@@ -139,6 +139,11 @@ function dispatch(action: Action) {
 
 type Toast = Omit<ToasterToast, "id">
 
+let explained = false
+
+/** A window is open that says why a change was refused. A red message beside it would only say again that it was. */
+export const windowExplainsRefusal = (open: boolean) => { explained = open }
+
 function toast({ ...props }: Toast) {
   const id = genId()
 
@@ -149,7 +154,7 @@ function toast({ ...props }: Toast) {
     })
   const dismiss = () => dispatch({ type: "DISMISS_TOAST", toastId: id })
 
-  dispatch({
+  if (!(explained && props.variant === "destructive")) dispatch({
     type: "ADD_TOAST",
     toast: {
       ...props,

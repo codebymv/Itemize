@@ -3,6 +3,7 @@ import { MemoryRouter, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LaunchContext, projectAccess } from '@/contexts/launch-access';
 import { useClientEmail } from '@/hooks/useClientEmail';
+import { useToast } from '@/hooks/use-toast';
 import { requestPlanPrompt } from '@/services/planPrompt';
 import { PaymentFailedNotice, ReadOnlyNotice } from './BillingNotice';
 import { PlanPromptDialog } from './PlanPromptDialog';
@@ -134,5 +135,26 @@ describe('PlanPromptDialog', () => {
     expect(screen.getByRole('dialog', { name: 'You can look, but not change' })).toHaveTextContent('Your role in this workspace is Viewer.');
     expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(expect.arrayContaining(['OK']));
     expect(screen.queryByRole('button', { name: /See plans|Update card/ })).not.toBeInTheDocument();
+  });
+
+  it('says a refusal to a viewer once: no red message beside the window, and none kept back after it', () => {
+    const Page = () => {
+      const { toast, toasts } = useToast();
+      const save = (then?: () => void) => { then?.(); toast({ title: 'Unable to save', variant: 'destructive' }); };
+      return (
+        <>
+          <button onClick={() => save(() => requestPlanPrompt('viewer'))}>Refused by the role</button>
+          <button onClick={() => save()}>Failed</button>
+          <p>{toasts.filter(({ open }) => open).map(({ title }) => title)}</p>
+        </>
+      );
+    };
+    show(<><Page /><PlanPromptDialog /></>);
+    fireEvent.click(screen.getByText('Refused by the role'));
+    expect(screen.getByRole('dialog', { name: 'You can look, but not change' })).toBeInTheDocument();
+    expect(screen.queryByText('Unable to save')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'OK' }));
+    fireEvent.click(screen.getByText('Failed'));
+    expect(screen.getByText('Unable to save')).toBeInTheDocument();
   });
 });

@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { ReadOnlyArea } from '@/contexts/read-only-area';
 import { InvoicePage } from './InvoicePage';
 
 const api = vi.hoisted(() => ({ bootstrap: vi.fn(), get: vi.fn(), update: vi.fn(), send: vi.fn(), pay: vi.fn(), cancel: vi.fn(), reopen: vi.fn(), remove: vi.fn(), mistake: vi.fn(), pdf: vi.fn(), schedule: vi.fn(), toast: vi.fn() }));
@@ -56,7 +57,7 @@ function Address() {
 }
 const visit = (path = '/invoices/9') => render(
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-    <MemoryRouter initialEntries={[path]}><Routes><Route path="/invoices/:id" element={<InvoicePage />} /><Route path="*" element={null} /></Routes><Address /></MemoryRouter>
+    <ReadOnlyArea.Provider value={who.role === 'viewer'}><MemoryRouter initialEntries={[path]}><Routes><Route path="/invoices/:id" element={<InvoicePage />} /><Route path="*" element={null} /></Routes><Address /></MemoryRouter></ReadOnlyArea.Provider>
   </QueryClientProvider>,
 );
 const record = () => screen.findByRole('region', { name: 'What was paid' }, { timeout: 5_000 });
@@ -203,11 +204,13 @@ describe('an invoice the customer has', () => {
 });
 
 describe('what is offered to whom', () => {
-  it.each([['a viewer', { role: 'viewer' }], ['a workspace whose plan ended', { isLapsed: true }]])('lets %s read and download', async (_who, state) => {
+  // A viewer's menu would hold nothing but the button beside it.
+  it.each([['a viewer', { role: 'viewer' }, false], ['a workspace whose plan ended', { isLapsed: true }, true]])('lets %s read and download', async (_who, state, more) => {
     Object.assign(who, state);
     await show(late);
     expect(buttons()).toEqual(['Download PDF']);
-    expect(await menu()).toEqual(['Download PDF', 'Duplicate']);
+    if (more) expect(await menu()).toEqual(['Download PDF', 'Duplicate']);
+    else expect(named('Invoice actions')).toBeNull();
     await userEvent.click(named('Download PDF')!);
     expect(api.pdf).toHaveBeenCalledWith(9, 42);
   });
@@ -315,12 +318,12 @@ describe('cancelling', () => {
   it('is not for a viewer, and neither is taking it back or saying that a payment was a mistake', async () => {
     who.role = 'viewer';
     const first = await show(late);
-    expect(await menu()).not.toContain('Cancel invoice');
+    expect(named('Invoice actions')).toBeNull();
     expect(screen.queryByRole('button', { name: /Entered by mistake/ })).toBeNull();
     first.unmount();
     await show({ ...cancelled, deletable: true });
     expect(buttons()).toEqual(['Download PDF']);
-    expect(await menu()).toEqual(['Download PDF', 'Duplicate']);
+    expect(named('Invoice actions')).toBeNull();
   });
 
   it('says where the money is when a card payment came in too late', async () => {

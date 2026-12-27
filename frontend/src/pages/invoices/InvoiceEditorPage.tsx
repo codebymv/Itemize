@@ -490,13 +490,13 @@ export function InvoiceEditorPage() {
                         <Download className="mr-2 h-4 w-4" />
                         Download PDF
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={handleDuplicate} className="group/menu">
+                    <DropdownMenuItem changes onClick={handleDuplicate} className="group/menu">
                         <Copy className="mr-2 h-4 w-4" />
                         Duplicate
                     </DropdownMenuItem>
                     {(sendOffered || signaturesOffered) && <DropdownMenuSeparator />}
                     {sendOffered && (
-                        <DropdownMenuItem
+                        <DropdownMenuItem changes
                             onClick={() => loadedInvoice && guardSend(() => openSend(loadedInvoice, 'send'))}
                             disabled={saving || isDirty}
                             className="group/menu"
@@ -506,7 +506,7 @@ export function InvoiceEditorPage() {
                         </DropdownMenuItem>
                     )}
                     {signaturesOffered && (
-                        <DropdownMenuItem
+                        <DropdownMenuItem changes
                             onClick={() => navigate(`/documents/new?invoiceId=${id}`)}
                             disabled={saving || isDirty}
                             className="group/menu"
@@ -970,7 +970,7 @@ export function InvoiceEditorPage() {
                     }}>
                         Cancel
                     </Button>
-                    <Button
+                    <Button changes
                         onClick={handleSave}
                         disabled={!canSave}
                     >

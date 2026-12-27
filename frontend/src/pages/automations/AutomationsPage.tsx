@@ -35,6 +35,7 @@ import {
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { useOrganization } from '@/hooks/useOrganization';
+import { useWayIn } from '@/hooks/useWayIn';
 import { useOnboardingTrigger } from '@/hooks/useOnboardingTrigger';
 import { OnboardingModal } from '@/components/onboarding/OnboardingModal';
 import { ONBOARDING_CONTENT } from '@/config/onboardingContent';
@@ -80,6 +81,7 @@ const PAGE_SIZE = 20;
 
 export function AutomationsPage() {
   const navigate = useNavigate();
+  const { edit: wayIn } = useWayIn(Zap);
   const { toast } = useToast();
   const queryClient = useQueryClient();
   // Onboarding
@@ -437,7 +439,7 @@ export function AutomationsPage() {
                     type="button"
                     className="flex min-w-0 flex-1 items-center gap-3 py-4 text-left sm:gap-4"
                     onClick={() => navigate(`/automations/${workflow.id}`)}
-                    aria-label={`Edit ${workflow.name}`}
+                    aria-label={`${wayIn.word} ${workflow.name}`}
                   >
                       <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-full', statusVisual.iconBackgroundClass)}>
                         <TriggerIcon className={cn('h-5 w-5', statusVisual.iconClass)} />
@@ -465,8 +467,8 @@ export function AutomationsPage() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem onClick={() => navigate(`/automations/${workflow.id}`)} className="group/menu">
-                            <Zap className="h-4 w-4 mr-2" />
-                            Edit Workflow
+                            <wayIn.Icon className="h-4 w-4 mr-2" />
+                            {wayIn.word} Workflow
                           </DropdownMenuItem>
                           <DropdownMenuItem changes onClick={() => void handleToggleWorkflow(workflow)}>
                             {workflow.is_active ? <Pause className="mr-2 h-4 w-4" /> : <Play className="mr-2 h-4 w-4" />}

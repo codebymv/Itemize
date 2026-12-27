@@ -733,7 +733,7 @@ export function RecurringInvoicesPage() {
                                                             </Button>
                                                         </DropdownMenuTrigger>
                                                         <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-                                                            <DropdownMenuItem className="group/menu">
+                                                            <DropdownMenuItem changes className="group/menu">
                                                                 <Edit className="h-4 w-4 mr-2" />Edit
                                                             </DropdownMenuItem>
                                                             <DropdownMenuItem className="group/menu">
@@ -811,7 +811,7 @@ export function RecurringInvoicesPage() {
                                         {isExpanded && (
                                             <div className="bg-muted/30 border-t px-6 py-6">
                                                 <ExpandedRowActions>
-                                                    <Button
+                                                    <Button changes
                                                         variant="outline"
                                                         size="sm"
                                                         onClick={(e) => e.stopPropagation()}

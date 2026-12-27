@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
-import { Code2, Copy, LayoutGrid, MoreHorizontal, Pause, Pencil, Plus, Trash2, PieChart } from 'lucide-react';
+import { Code2, Copy, LayoutGrid, MoreHorizontal, Pause, Plus, Trash2, PieChart } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -21,6 +21,7 @@ import { ListRowSkeleton } from '@/components/ui/loading-skeletons';
 import { ONBOARDING_CONTENT } from '@/config/onboardingContent';
 import { useRouteOnboarding } from '@/hooks/useOnboardingTrigger';
 import { useOrganization } from '@/hooks/useOrganization';
+import { useWayIn } from '@/hooks/useWayIn';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { deleteReviewWidget, type ReviewWidget } from '@/services/reputationApi';
@@ -32,6 +33,7 @@ const WIDGET_TYPES: Array<ReviewWidget['widget_type'] | 'all'> = ['all', 'carous
 
 export function ReputationWidgetsPage() {
   const navigate = useNavigate();
+  const { edit: wayIn } = useWayIn();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { organizationId, isLoading: organizationLoading, error: initError } = useOrganization({ onError: () => 'Failed to initialize.' });
@@ -154,7 +156,7 @@ export function ReputationWidgetsPage() {
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild><Button variant="ghost" size="iconToolbar" className="shrink-0" aria-label={`More actions for ${widget.name}`} onClick={event => event.stopPropagation()}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
                       <DropdownMenuContent align="end" onClick={event => event.stopPropagation()}>
-                        <DropdownMenuItem onClick={() => navigate(`/review-widgets/${widget.id}`)}><Pencil className="mr-2 h-4 w-4" />Edit</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => navigate(`/review-widgets/${widget.id}`)}><wayIn.Icon className="mr-2 h-4 w-4" />{wayIn.word}</DropdownMenuItem>
                         <DropdownMenuItem onClick={() => void copyEmbedCode(widget)}><Copy className="mr-2 h-4 w-4" />Copy embed code</DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem changes onClick={() => setWidgetToDelete(widget)} variant="destructive"><Trash2 className="mr-2 h-4 w-4" />Delete</DropdownMenuItem>
