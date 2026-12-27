@@ -32,7 +32,8 @@ export const inPaymentGrace = (
 
 /**
  * The organization had a trial or a plan and no longer does. It keeps reading
- * and exporting what it made. Changing anything needs a plan.
+ * and exporting what it made, and can end or stop what it still has
+ * (`allowedAfterPlan`). Changing anything else needs a plan.
  */
 export const hasLapsed = (state: PaidEntitlementState | undefined, now = Date.now()): boolean =>
   !!state && !hasPaidEntitlement(state, now)

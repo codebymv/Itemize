@@ -2,8 +2,8 @@ import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { GqlExecutionContext } from '@nestjs/graphql';
 import { RequestContextService } from '../request-context/request-context.service';
 import { LaunchAccess } from './launch-access.service';
-import { argumentRule, graphqlRule, requires, signupGated } from './operations';
-import { assertInvited, environmentEnabled, preserving, signupMode, unavailable } from './policy';
+import { allowedAfterPlan, argumentRule, graphqlRule, requires, signupGated } from './operations';
+import { assertInvited, environmentEnabled, preserving, runsTool, signupMode, unavailable } from './policy';
 
 /**
  * Applies the product boundary to every root GraphQL field. It runs after the
@@ -54,7 +54,10 @@ export class LaunchGuard implements CanActivate {
       ?? this.organizationArgument(execution.getClass().name, args)
       ?? this.selectedOrganization(request?.headers?.['x-organization-id']);
     const state = await this.access.state(request ?? current, userId, organizationId);
-    if (!state || !LaunchAccess.permits(state, required, write)) unavailable();
+    if (!state) unavailable();
+    if (LaunchAccess.permits(state, required, write)) return true;
+    // Switching off asks for the people who may switch it on, and for nothing else.
+    if (!allowedAfterPlan(operation, args) || !required.every((feature) => runsTool(state, feature))) unavailable();
     return true;
   }
 

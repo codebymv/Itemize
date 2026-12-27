@@ -78,6 +78,25 @@ describe('BillingEntitlementService', () => {
     await expect(inRequest(() => service.assertPlan(7, 'unlimited', { read: true }))).rejects.toBeInstanceOf(Error);
   });
 
+  it.each([
+    ['a cancelled plan', 'free', 'canceled', null],
+    ['an ended trial', 'starter', 'trialing', '2020-01-01T00:00:00.000Z'],
+    ['an unpaid plan', 'unlimited', 'unpaid', null],
+  ])('lets a customer stop what they have after %s, whichever plan it came with', async (_, plan, subscription_status, trial_ends_at) => {
+    pool.query.mockResolvedValue({ rows: [{ plan, subscription_status, trial_ends_at, subscription_grace_ends_at: null }] });
+    await expect(inRequest(() => service.assertPlan(7, 'starter', { stops: true }))).resolves.toBeUndefined();
+    await expect(inRequest(() => service.assertPlan(7, 'unlimited', { stops: true }))).resolves.toBeUndefined();
+    await expect(inRequest(() => service.assertPlan(7, 'starter'))).rejects.toMatchObject({
+      message: expect.stringContaining('cancel, pause, refund and switch things off'),
+      extensions: { reason: 'SUBSCRIPTION_REQUIRED' },
+    });
+  });
+
+  it('has nothing to stop for a workspace that never had a plan', async () => {
+    pool.query.mockResolvedValue({ rows: [{ plan: 'free', subscription_status: 'none', trial_ends_at: null, subscription_grace_ends_at: null }] });
+    await expect(inRequest(() => service.assertPlan(7, 'starter', { stops: true }))).rejects.toBeInstanceOf(Error);
+  });
+
   it('refuses a read from a workspace that never had a plan', async () => {
     pool.query.mockResolvedValue({ rows: [{ plan: 'free', subscription_status: 'none', trial_ends_at: null, subscription_grace_ends_at: null }] });
     await expect(inRequest(() => service.assertPlan(7, 'starter', { read: true }))).rejects.toMatchObject({
