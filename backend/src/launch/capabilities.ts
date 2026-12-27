@@ -81,6 +81,14 @@ export const gated: readonly Capability[] = [
   'signatures', 'workflows', 'campaigns', 'messaging', 'sms', 'chat', 'social', 'reviews', 'ai',
 ];
 
+/**
+ * Gated tools in which something may still be waiting or running when a plan
+ * ends. Their pages stay open then, to read and to cancel, pause or switch off.
+ */
+export const stoppable: readonly Capability[] = [
+  'recurring', 'booking', 'calendarSync', 'signatures', 'workflows', 'campaigns', 'chat', 'social',
+];
+
 /** Enrollment without a card. Checkout is how a card gets on file. Never granted by the default set. */
 export const approvalOnly: readonly Capability[] = ['checkout', 'gleam'];
 
