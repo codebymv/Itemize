@@ -21,7 +21,7 @@ import { ORGANIZATION_SCOPED_KEY, REQUIRED_PLAN_KEY } from '../../src/common/met
 import { configureApp } from '../../src/configure-app';
 import { PG_POOL } from '../../src/database/database.module';
 import { approvalOnly, capabilities, Capability, gated, launchSet, pilots, selfServable } from '../../src/launch/capabilities';
-import { allowedAfterPlan, graphqlRule, requires, Rule } from '../../src/launch/operations';
+import { allowedAfterPlan, graphqlRule, onlyReads, requires, Rule } from '../../src/launch/operations';
 import { enabled, loadPolicy, organizationEnabled } from '../../src/launch/policy';
 import { OPEN_TO_VIEWER } from '../../src/organizations/read-only-member';
 import { WorkflowSideEffectJobsRepository } from '../../src/workflow-jobs/workflow-side-effect-jobs.repository';
@@ -694,7 +694,7 @@ describe('product boundary', () => {
     it('opens everything that was made, except the messages that came with Studio', async () => {
       await setBilling('cancelled', old.org);
       const closed: string[] = [];
-      for (const read of operations.filter(({ kind, needsPlan }) => kind === 'query' && needsPlan)) {
+      for (const read of operations.filter(({ kind, name, needsPlan }) => onlyReads(kind, name) && needsPlan)) {
         if (byPlan(await run(read, old.owner, old.org))) closed.push(read.name);
       }
       expect(closed.sort()).toEqual([
@@ -710,7 +710,7 @@ describe('product boundary', () => {
       const [who, org] = which === 'a newer one' ? [fresh.owner, fresh.org] : [old.owner, old.org];
       await setBilling(state, org);
       const answered: string[] = [];
-      for (const change of operations.filter(({ kind, needsPlan }) => kind === 'mutation' && needsPlan)) {
+      for (const change of operations.filter(({ kind, name, needsPlan }) => !onlyReads(kind, name) && needsPlan)) {
         if (!byPlan(await run(change, who, org))) answered.push(change.name);
       }
       expect(answered.sort()).toEqual(operations.filter(({ name }) => allowedAfterPlan(name)).map(({ name }) => name).sort());
