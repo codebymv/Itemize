@@ -9,7 +9,7 @@ else
   code=$?
   # Strip terminal colors, then emit only tracked test paths.
   sed -E $'s/\\x1b\\[[0-9;]*m//g' "$log" |
-    grep -Eo '^[[:space:]]*FAIL[[:space:]]+[a-zA-Z0-9_./-]+\.(ts|tsx|js|cjs)\b' |
+    grep -Eo '^[[:space:]]*FAIL[[:space:]]+[a-zA-Z0-9_./-]+\.(ts|tsx|js|cjs|mjs)\b' |
     awk '{print $2}' | sort -u | while read -r file; do
       for prefix in backend frontend; do
         if git ls-files --error-unmatch -- "$prefix/$file" >/dev/null 2>&1; then

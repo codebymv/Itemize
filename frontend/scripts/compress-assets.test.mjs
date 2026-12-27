@@ -50,6 +50,12 @@ const leaveEarly = (url, accept) => new Promise((resolve, reject) => {
   }).on('error', reject).end();
 });
 const filesOf = () => new Promise((resolve) => { server.once('message', resolve); server.send('count'); });
+/** An answer can arrive a moment before the server has closed its file, so this waits for that. */
+const allClosed = () => vi.waitFor(async () => {
+  const files = await filesOf();
+  expect(files.open).toBe(0);
+  return files;
+}, { timeout: 5000 });
 
 beforeAll(async () => {
   root = await mkdtemp(path.join(tmpdir(), 'itemize-pages-'));
@@ -125,19 +131,17 @@ describe('downloads that end early', () => {
     ['a file compressed on the way', '/long/late.js', 'gzip'],
     ['a file sent as it is', '/long/picture.png', 'br'],
   ])('leave no file open after 50 visitors left in the middle of %s', async (_what, url, accept) => {
-    const before = await filesOf();
-    expect(before.open).toBe(0);
+    const before = await allClosed();
     for (let round = 0; round < 5; round += 1) {
       expect(await Promise.all(Array.from({ length: 10 }, () => leaveEarly(url, accept)))).toEqual(Array(10).fill(200));
     }
-    await vi.waitFor(async () => expect((await filesOf()).open).toBe(0), { timeout: 5000 });
-    expect((await filesOf()).opened - before.opened).toBe(50);
+    expect((await allClosed()).opened - before.opened).toBe(50);
     expect((await get('/assets/app-1.js', 'br')).status).toBe(200);
   });
 
   it('cut the connection when the file can\'t be read, and the server goes on', async () => {
     await expect(get('/long/broken.png')).rejects.toThrow();
     expect((await get('/assets/app-1.js', 'br')).status).toBe(200);
-    expect((await filesOf()).open).toBe(0);
+    await allClosed();
   });
 });
