@@ -480,6 +480,7 @@ export class EstimatesService {
       notes: row.notes,
       termsAndConditions: row.terms_and_conditions,
       sentAt: row.sent_at,
+      emails: aggregate.emails ?? null,
       viewedAt: row.viewed_at,
       acceptedAt: row.status === 'accepted' ? row.accepted_at : null,
       declinedAt: row.declined_at,

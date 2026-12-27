@@ -82,6 +82,16 @@ export class EstimateSender {
   logoUrl: string | null;
 }
 
+/** One email the customer got the estimate with. */
+@ObjectType()
+export class EstimateEmail {
+  @Field(() => GraphQLISODateTime)
+  sentAt: Date;
+
+  @Field()
+  to: string;
+}
+
 @ObjectType()
 export class Estimate {
   @Field(() => Int)
@@ -169,6 +179,10 @@ export class Estimate {
 
   @Field(() => GraphQLISODateTime, { nullable: true })
   sentAt: Date | null;
+
+  /** Every email it went out with, oldest first: `sentAt` is only one of them. With a single estimate, not in a list. */
+  @Field(() => [EstimateEmail], { nullable: true })
+  emails?: EstimateEmail[] | null;
 
   @Field(() => GraphQLISODateTime, { nullable: true })
   viewedAt: Date | null;

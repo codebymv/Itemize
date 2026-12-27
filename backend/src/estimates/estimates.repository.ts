@@ -107,6 +107,7 @@ export type EstimateAggregate = {
   estimate: EstimateRow;
   items: EstimateItemRow[];
   sender?: EstimateSenderRow;
+  emails?: { sentAt: Date; to: string }[];
 };
 
 export type EstimateWriteOutcome =
@@ -1254,7 +1255,13 @@ export class EstimatesRepository {
       `SELECT ${senderColumns} FROM estimates e ${senderJoins} WHERE e.id = $1 AND e.organization_id = $2`,
       [estimateId, organizationId],
     );
-    return { estimate: estimate.rows[0], items: items.rows, sender: sender.rows[0] };
+    const emails = await client.query<{ sentAt: Date; to: string }>(
+      `SELECT sent_at AS "sentAt", recipient_email AS "to" FROM estimate_email_deliveries
+       WHERE estimate_id = $1 AND organization_id = $2 AND delivery_type = 'estimate_sent' AND sent_at IS NOT NULL
+       ORDER BY sent_at, id`,
+      [estimateId, organizationId],
+    );
+    return { estimate: estimate.rows[0], items: items.rows, sender: sender.rows[0], emails: emails.rows };
   }
 
   private async transaction<T>(

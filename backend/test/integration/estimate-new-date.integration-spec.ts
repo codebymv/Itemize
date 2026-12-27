@@ -150,6 +150,28 @@ describe('An estimate whose day has passed', () => {
     for (const id of [own, other]) expect(await sent(id)).toEqual(await from(id));
   });
 
+  it('remembers every email it went out with, and none that did not go out', async () => {
+    const id = await estimate(3);
+    const emails = async () => (await ask('query($id: Int!) { estimate(id: $id) { sentAt emails { sentAt to } } }', { id })).data.estimate;
+    expect(await emails()).toEqual({ sentAt: null, emails: [] });
+    await send(id);
+    const { sentAt } = await emails();
+    await send(id);
+    provider.send.mockResolvedValueOnce({ kind: 'rejected', message: 'Provider unavailable' });
+    await send(id);
+    expect(await state(id)).toEqual({ status: 'sent', emails: ['sent', 'sent', 'retry'] });
+    const now = await emails();
+    // The estimate itself keeps the first time only.
+    expect(now).toEqual({ sentAt, emails: [{ sentAt, to: 'iris@example.test' }, { sentAt: expect.any(String), to: 'iris@example.test' }] });
+    expect(Date.parse(now.emails[1].sentAt)).toBeGreaterThan(Date.parse(sentAt));
+    // It counts from when it does go out.
+    await pool.query(`UPDATE estimate_email_deliveries SET next_attempt_at = to_timestamp(0) WHERE estimate_id = $1 AND status = 'retry'`, [id]);
+    await deliveries.runDue(100);
+    expect((await emails()).emails).toHaveLength(3);
+    // A list doesn't ask for them.
+    expect((await ask('query { estimates { nodes { id emails { to } } } }', {})).data.estimates.nodes).toEqual([{ id, emails: null }]);
+  });
+
   it('isn\'t sent again either, also before the nightly job has called it expired', async () => {
     const id = await estimate(3);
     const key = randomUUID();
@@ -190,6 +212,9 @@ describe('An estimate whose day has passed', () => {
       const now = await row(id);
       expect(now).toMatchObject({ status: 'sent', until, number: was.number, total: was.total, issued: was.issued, viewed_at: null });
       expect(now.sent_at.getTime()).toBeGreaterThan(was.sent_at.getTime());
+      // The first time is still known, though the estimate itself only has the new one.
+      expect((await ask('query($id: Int!) { estimate(id: $id) { emails { sentAt } } }', { id })).data.estimate.emails)
+        .toEqual([was, now].map(({ sent_at }) => ({ sentAt: sent_at.toISOString() })));
       expect(provider.send).toHaveBeenCalledTimes(2);
       const [words] = provider.send.mock.calls[1];
       expect(words.text).toContain('sent you this estimate again: 480.50 USD, valid until');
