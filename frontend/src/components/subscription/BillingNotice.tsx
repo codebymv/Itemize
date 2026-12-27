@@ -28,7 +28,7 @@ export function Notice({ tone, icon: Icon, label, children, action }: {
           : 'border-primary/30 bg-theme-tint text-foreground dark:border-primary/40',
       )}
     >
-      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 sm:flex-nowrap">
         <p className="flex min-w-0 items-center gap-2 text-sm font-medium">
           <Icon className={cn('h-4 w-4 shrink-0', tone === 'quiet' && 'text-icon-accent')} aria-hidden="true" />
           <span>{children}</span>
