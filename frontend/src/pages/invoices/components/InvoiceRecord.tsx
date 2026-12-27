@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { shortDay } from '@/lib/calendar-date';
 import { cn } from '@/lib/utils';
 import type { Invoice, Payment } from '@/services/invoicesApi';
+import { isOpenDispute } from '@/services/paymentDispute';
 import { awaitsPayment } from '../constants/invoiceConstants';
 import { customerMayMiss, returnStory } from '../utils/emailReturn';
 import { emailStory, invoiceDaysLate, paidLines, receivedIn } from '../utils/invoiceAccount';
@@ -16,10 +17,12 @@ const lateBy = (days: number) => (days > 0 ? `${days} ${days === 1 ? 'day' : 'da
 /** The day of the last payment. The invoice's own time is when it was typed in, which can be days later. */
 const paidOn = (invoice: Invoice) => paidLines(invoice).filter(({ on, mistake }) => on && !mistake).at(-1)?.on ?? invoice.paid_at;
 
+const lostToDispute = (invoice: Invoice) => paidLines(invoice).some(({ dispute }) => dispute && dispute.amount > 0);
+
 function StateInWords({ invoice }: { invoice: Invoice }) {
   const { status } = invoice;
   if (status === 'cancelled') return <span>cancelled{invoice.cancelled_at && ` ${shortDay(invoice.cancelled_at)}`}</span>;
-  if (status === 'refunded') return <span>{status}</span>;
+  if (status === 'refunded') return <span>{lostToDispute(invoice) ? 'went back after a dispute' : status}</span>;
   if (!awaitsPayment(invoice)) {
     const day = paidOn(invoice);
     return <span className="text-green-800 dark:text-green-400">{status === 'paid' ? `paid${day ? ` ${shortDay(day)}` : ''}` : 'nothing owed'}</span>;
@@ -66,6 +69,13 @@ function InvoiceAccount({ invoice, onMistake }: { invoice: Invoice; onMistake?: 
                   {line.refunded.all ? 'All' : formatCurrency(line.refunded.amount, currency)} of it refunded{line.refunded.on && ` ${shortDay(line.refunded.on)}`}. It isn’t owed again.
                 </span>
               )}
+              {line.dispute && (
+                <span className="block text-sm">
+                  {line.dispute.amount > 0
+                    ? <>{line.dispute.all ? 'All' : formatCurrency(line.dispute.amount, currency)} of it went back to the cardholder after a dispute{line.dispute.on && ` ${shortDay(line.dispute.on)}`}. It isn’t owed again.</>
+                    : <>Disputed at the bank, and {line.dispute.won ? 'decided for you' : 'lost'}{line.dispute.on && ` ${shortDay(line.dispute.on)}`}.</>}
+                </span>
+              )}
               {onMistake && line.byHand && (
                 <Button
                   variant="link"
@@ -84,7 +94,7 @@ function InvoiceAccount({ invoice, onMistake }: { invoice: Invoice; onMistake?: 
         {(open >= 0.005 || invoice.cancelled_at) && (
           <li className={recordRowClass}>
             <span className="min-w-0 break-words">
-              {status === 'cancelled' ? 'Cancelled' : 'Not asked for after the refund'}
+              {status === 'cancelled' ? 'Cancelled' : `Not asked for after the ${lostToDispute(invoice) ? 'dispute' : 'refund'}`}
               {invoice.cancelled_at && <Day on={invoice.cancelled_at} />}
               {invoice.cancelled_by_name && <span className="block text-sm text-muted-foreground">by {invoice.cancelled_by_name}</span>}
             </span>
@@ -122,6 +132,7 @@ export function InvoiceRecord({ invoice, senderName, actions, onMistake, childre
   const story = open ? emailStory(invoice) : null;
   const back = open ? invoice.email_return : undefined;
   const held = invoice.held_payment;
+  const disputed = (invoice.payments ?? []).map(({ dispute }) => dispute).filter(isOpenDispute);
   return (
     <DocumentRecord
       name={getContactName(invoice)}
@@ -130,8 +141,11 @@ export function InvoiceRecord({ invoice, senderName, actions, onMistake, childre
       phone={invoice.customer_phone}
       figure={formatCurrency(open ? invoice.amount_due : invoice.total, invoice.currency)}
       note={<StateInWords invoice={invoice} />}
-      fact={(story || back || held) && (
+      fact={(story || back || held || disputed.length > 0) && (
         <>
+          {disputed.map(({ stage, opened_at: at, text }) => (
+            <p key={at} role="status" className={cn(stage !== 'inquiry' && 'text-destructive')}>{text}</p>
+          ))}
           {held && (
             <p role="status" className="text-destructive">
               A card payment of {formatCurrency(held.amount, held.currency)} came in {shortDay(held.at)} and isn’t on this invoice.

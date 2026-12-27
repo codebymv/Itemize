@@ -86,6 +86,7 @@ import {
 import { CreatePaymentModal } from './components/CreatePaymentModal';
 import type { PaymentData } from './components/CreatePaymentModal';
 import { getPaymentStatusVisual } from './constants/paymentConstants';
+import { answerInStripe, isOpenDispute } from '@/services/paymentDispute';
 import { usePaymentMistake } from './hooks/usePaymentMistake';
 import { ExportCsvAction } from './components/ExportCsvAction';
 import { exportPaymentsCsv } from './utils/exportLedger';
@@ -284,6 +285,16 @@ export function PaymentsPage() {
     const getPaymentIdentifier = (payment: Payment) => `Payment #${payment.id}`;
 
     const getPaymentAge = (payment: Payment) => {
+        const { dispute } = payment;
+        if (isOpenDispute(dispute)) {
+            return {
+                label: dispute.answer_by ? `Answer in Stripe by ${formatDate(dispute.answer_by)}` : `Since ${formatDateShort(dispute.opened_at)}`,
+                className: dispute.answer_by ? 'text-destructive' : 'text-muted-foreground',
+            };
+        }
+        if (dispute?.stage === 'lost' && dispute.closed_at) {
+            return { label: `Lost ${daysAgo(dispute.closed_at) ?? ''}`.trim(), className: 'text-muted-foreground' };
+        }
         if (payment.refunded_amount > 0 && payment.refunded_at) {
             return {
                 label: `Refunded ${daysAgo(payment.refunded_at) ?? ''}`.trim(),
@@ -573,7 +584,7 @@ export function PaymentsPage() {
                             ? getPaymentStatusVisual('failed').icon
                             : getPaymentStatusVisual('succeeded').icon}
                         description={currencyOverview.refundedAmount > 0
-                            ? `${formatCurrency(currencyOverview.refundedAmount, currencyOverview.currency)} refunded`
+                            ? `${formatCurrency(currencyOverview.refundedAmount, currencyOverview.currency)} returned`
                             : 'After refunds'}
                         colorTheme={netIsNegative
                             ? getPaymentStatusVisual('failed').theme
@@ -650,7 +661,9 @@ export function PaymentsPage() {
                         <div className="divide-y">
                             {payments.map((payment) => {
                                 const isExpanded = expandedId === payment.id;
-                                const statusVisual = getPaymentStatusVisual(payment.status);
+                                const statusVisual = getPaymentStatusVisual(payment.status, payment.dispute);
+                                const back = payment.dispute?.stage === 'lost' ? 'went back' : 'refunded';
+                                const answerable = organization?.role === 'owner' && Boolean(payment.dispute?.answer_by);
                                 const StatusIcon = statusVisual.icon;
                                 const paymentAge = getPaymentAge(payment);
                                 const mistake = payment.status === 'cancelled';
@@ -688,7 +701,7 @@ export function PaymentsPage() {
                                                         </p>
                                                         {payment.refunded_amount > 0 && (
                                                             <p className="text-xs text-muted-foreground">
-                                                                -{formatCurrency(payment.refunded_amount, payment.currency)} refunded
+                                                                -{formatCurrency(payment.refunded_amount, payment.currency)} {back}
                                                             </p>
                                                         )}
                                                     </div>
@@ -811,8 +824,23 @@ export function PaymentsPage() {
                                         {/* Expanded Payment Details */}
                                         {isExpanded && (
                                             <div className="bg-muted/30 border-t px-6 py-6">
-                                                {(payment.invoice_id || payment.receipt_url || canMark) && (
+                                                {isOpenDispute(payment.dispute) && (
+                                                    <p className="mx-auto mb-4 max-w-3xl text-sm">{payment.dispute.text}</p>
+                                                )}
+                                                {(payment.invoice_id || payment.receipt_url || canMark || answerable) && (
                                                     <ExpandedRowActions>
+                                                        {answerable && (
+                                                            <Button
+                                                                size="sm"
+                                                                onClick={(e) => {
+                                                                    e.stopPropagation();
+                                                                    answerInStripe();
+                                                                }}
+                                                            >
+                                                                <ExternalLink />
+                                                                <ExpandedRowActionLabel full="Answer in Stripe" compact="Answer" />
+                                                            </Button>
+                                                        )}
                                                         {payment.invoice_id && (
                                                             <Button
                                                                 variant="outline"
@@ -872,7 +900,7 @@ export function PaymentsPage() {
                                                                 </div>
                                                                 {payment.refunded_amount > 0 && (
                                                                     <div className="flex justify-between items-center py-2 border-b">
-                                                                        <span className="text-sm text-muted-foreground">Refunded</span>
+                                                                        <span className="text-sm text-muted-foreground">{payment.dispute?.stage === 'lost' ? 'Went back' : 'Refunded'}</span>
                                                                         <span className="text-sm font-semibold text-muted-foreground">
                                                                             {formatCurrency(payment.refunded_amount, payment.currency)}
                                                                         </span>

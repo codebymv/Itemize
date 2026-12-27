@@ -2,6 +2,7 @@ import {
   graphqlMutationRequest,
   graphqlRequest,
 } from './graphqlClient';
+import { disputeFields, mapPaymentDispute, type GraphqlPaymentDispute, type PaymentDispute } from './paymentDispute';
 
 export interface InvoicePayment {
   id: number;
@@ -30,6 +31,7 @@ export interface InvoicePayment {
   /** When it was marked as entered by mistake, and by whom. */
   cancelled_at?: string;
   cancelled_by_name?: string;
+  dispute?: PaymentDispute;
   created_at: string;
   updated_at?: string;
 }
@@ -184,6 +186,7 @@ type GraphqlPayment = {
   paidAt: string | null;
   cancelledAt: string | null;
   cancelledByName: string | null;
+  dispute?: GraphqlPaymentDispute | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -236,6 +239,7 @@ const fields = `
   receiptUrl paidAt createdAt updatedAt
   refundedAmount refundableAmount refundedAt refundReason
   cancelledAt cancelledByName
+  ${disputeFields}
 `;
 
 const mapPayment = (payment: GraphqlPayment): InvoicePayment => ({
@@ -264,6 +268,7 @@ const mapPayment = (payment: GraphqlPayment): InvoicePayment => ({
   ...(payment.paidAt === null ? {} : { paid_at: payment.paidAt }),
   ...(payment.cancelledAt ? { cancelled_at: payment.cancelledAt } : {}),
   ...(payment.cancelledByName ? { cancelled_by_name: payment.cancelledByName } : {}),
+  ...mapPaymentDispute(payment.dispute),
   created_at: payment.createdAt,
   updated_at: payment.updatedAt,
 });

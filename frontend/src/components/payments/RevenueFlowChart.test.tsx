@@ -81,7 +81,7 @@ describe('RevenueFlowChart', () => {
     expect(screen.getByRole('img', { name: /revenue flow in usd/i })).toBeInTheDocument();
     expect(screen.getByText('Payment methods')).toBeInTheDocument();
     expect(screen.getByText('Card')).toBeInTheDocument();
-    expect(screen.getByText('$700.00 refunded')).toBeInTheDocument();
+    expect(screen.getByText('$700.00 returned')).toBeInTheDocument();
     expect(container.querySelector('[data-chart-surface="true"]')).toHaveStyle({
       backgroundColor: 'hsl(var(--background-alt))',
     });
@@ -162,7 +162,7 @@ describe('RevenueFlowChart', () => {
       />,
     );
 
-    const refunds = screen.getByRole('button', { name: 'Hide Refunds' });
+    const refunds = screen.getByRole('button', { name: 'Hide Returned' });
     expect(refunds).toHaveAttribute('data-state', 'on');
     expect(refunds).toHaveClass('data-[state=on]:border-red-700');
     fireEvent.click(refunds);

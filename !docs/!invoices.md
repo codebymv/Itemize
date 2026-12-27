@@ -42,6 +42,12 @@ What you give back on a card payment isn’t owed again. A paid invoice stays pa
 
 The dashboard adds up what every customer still owes: first what is late, oldest first, then what isn’t due yet. Choose **Remind** to write to a customer who is late. Below or beside it are approved estimates without an invoice, invoices and estimates you haven’t sent, and estimates that wait for a yes.
 
+### When a client disputes a card payment
+
+A cardholder can ask their bank for a payment back. Stripe takes the money until the bank decides, and the workspace owner gets a notice and an email with the time by which Stripe needs an answer. You answer in Stripe. Without an answer in time the money goes back to the cardholder.
+
+While a payment is disputed, it can’t be refunded. If the bank decides for you, the payment stays yours. If it doesn’t, the invoice says so and doesn’t ask for the money again.
+
 ## Export your records
 
 Choose **Export CSV** on Invoices or Payments. The file holds every row that matches your search and filters, ready for a spreadsheet or your accountant.

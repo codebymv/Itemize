@@ -7,6 +7,7 @@ import type {
   SendInvoiceResponse,
 } from './invoicesApi';
 import { graphqlMutationRequest, graphqlRequest } from './graphqlClient';
+import { disputeFields, mapPaymentDispute, type GraphqlPaymentDispute } from './paymentDispute';
 
 type GraphqlInvoiceItem = {
   id: number;
@@ -99,6 +100,7 @@ export type GraphqlInvoice = {
     paidAt: string | null;
     cancelledAt?: string | null;
     cancelledByName?: string | null;
+    dispute?: GraphqlPaymentDispute | null;
     createdAt: string;
   }>;
   business?: {
@@ -148,6 +150,7 @@ export const invoiceDetailFields = `
   payments {
     id amount currency refundAmount refundedAt paymentMethod status notes paidAt createdAt
     cancelledAt cancelledByName
+    ${disputeFields}
   }
   business { id name email phone address taxId logoUrl }
   sender { name address email phone taxId logoUrl defaultNotes defaultTerms }
@@ -357,6 +360,7 @@ export const mapInvoice = (invoice: GraphqlInvoice): Invoice => ({
           ...(payment.refundedAt ? { refunded_at: payment.refundedAt } : {}),
           ...(payment.cancelledAt ? { cancelled_at: payment.cancelledAt } : {}),
           ...(payment.cancelledByName ? { cancelled_by_name: payment.cancelledByName } : {}),
+          ...mapPaymentDispute(payment.dispute),
           created_at: payment.createdAt,
           updated_at: payment.createdAt,
         })),

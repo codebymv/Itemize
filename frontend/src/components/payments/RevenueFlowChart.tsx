@@ -54,7 +54,7 @@ const SERIES_OPTIONS: Array<{
   },
   {
     id: 'refunds',
-    label: 'Refunds',
+    label: 'Returned',
     markerClassName: 'h-2 w-2 rounded-[1px] bg-red-600 dark:bg-red-400',
     activeClassName: 'data-[state=on]:border-red-700 data-[state=on]:bg-red-500/20 data-[state=on]:text-red-800 data-[state=on]:ring-1 data-[state=on]:ring-red-500/30 dark:data-[state=on]:border-red-400 dark:data-[state=on]:bg-red-400/20 dark:data-[state=on]:text-red-200',
   },
@@ -120,7 +120,7 @@ function MethodBreakdown({ trend }: { trend: RevenueFlowCurrency }) {
                 <span>{method.settledPayments} payment{method.settledPayments === 1 ? '' : 's'}</span>
                 {method.refunds > 0 && (
                   <span className="text-destructive">
-                    {formatCurrency(method.refunds, trend.currency)} refunded
+                    {formatCurrency(method.refunds, trend.currency)} returned
                   </span>
                 )}
               </div>
@@ -306,7 +306,7 @@ function CurrencyRevenueFlow({
                     },
                   },
                   refundImpact: {
-                    label: 'Refunds',
+                    label: 'Returned',
                     theme: {
                       light: 'hsl(0, 72%, 51%)',
                       dark: 'hsl(0, 91%, 71%)',
@@ -364,7 +364,7 @@ function CurrencyRevenueFlow({
                               <span>Net received</span><strong>{formatCurrency(point.netReceived, trend.currency)}</strong>
                             </p> : null}
                             {visibleSeries.includes('refunds') ? <p className="flex justify-between gap-4 text-destructive">
-                              <span>Refunds</span><strong>{formatCurrency(point.refunds, trend.currency)}</strong>
+                              <span>Returned</span><strong>{formatCurrency(point.refunds, trend.currency)}</strong>
                             </p> : null}
                             <p className="flex justify-between gap-4 text-muted-foreground">
                               <span>Gross received</span><strong>{formatCurrency(point.grossReceived, trend.currency)}</strong>

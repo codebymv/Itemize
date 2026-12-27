@@ -4,9 +4,11 @@ import {
   Clock,
   LoaderCircle,
   RotateCcw,
+  ShieldAlert,
   XCircle,
 } from 'lucide-react';
 import type { InvoicePayment } from '@/services/invoicePaymentsApi';
+import type { PaymentDispute } from '@/services/paymentDispute';
 import {
   defineStatus,
   getUnknownStatusVisual,
@@ -24,7 +26,17 @@ export const PAYMENT_STATUS_CONFIG: Record<PaymentStatus, StatusVisual> = {
   cancelled: defineStatus('Entered by mistake', 'gray', Ban),
 };
 
-export function getPaymentStatusVisual(status: string): StatusVisual {
+const DISPUTE_CONFIG: Partial<Record<PaymentDispute['stage'], StatusVisual>> = {
+  inquiry: defineStatus('Bank asks', 'orange', ShieldAlert),
+  dispute: defineStatus('Disputed', 'red', ShieldAlert),
+  appeal: defineStatus('Disputed', 'red', ShieldAlert),
+  lost: defineStatus('Dispute lost', 'gray', RotateCcw),
+};
+
+/** A dispute says more than "Succeeded" while it is open and once it is lost. */
+export function getPaymentStatusVisual(status: string, dispute?: PaymentDispute): StatusVisual {
+  const disputed = dispute && DISPUTE_CONFIG[dispute.stage];
+  if (disputed) return disputed;
   const visual = PAYMENT_STATUS_CONFIG[status.toLowerCase() as PaymentStatus];
   return visual ?? getUnknownStatusVisual(status);
 }

@@ -48,6 +48,33 @@ beforeEach(() => {
   api.mistake.mockReset().mockResolvedValue(undefined);
 });
 
+describe('a card payment that is disputed at the bank', () => {
+  const card = { ...check, payment_method: 'stripe', paid_at: '2026-12-14T18:00:00Z' };
+  const dispute = { stage: 'dispute', amount: 900, currency: 'USD', text: 'The card payment of $900.00 is disputed.', opened_at: '2026-12-24T18:00:00Z', answer_by: '2027-01-08T18:00:00Z' };
+
+  it('says so instead of "Succeeded", with the day Stripe wants an answer by', async () => {
+    await show({ ...card, dispute });
+    expect(screen.getAllByText('Disputed').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Succeeded')).toBeNull();
+    expect(screen.getByText(/^Answer in Stripe by Jan 8, 2027/)).toBeInTheDocument();
+    expect(screen.getByText('The card payment of $900.00 is disputed.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Answer/ })).toBeInTheDocument();
+    cleanup();
+
+    organization.value = { ...organization.value, organization: { name: 'Alder Studio', role: 'admin' } };
+    await show({ ...card, dispute });
+    expect(screen.queryByRole('button', { name: /^Answer/ })).toBeNull();
+  });
+
+  it('does not call it a refund when it was lost', async () => {
+    await show({ ...card, status: 'refunded', refunded_amount: 900, refunded_at: '2026-12-24T18:00:00Z', dispute: { ...dispute, stage: 'lost', answer_by: undefined, closed_at: '2026-12-24T18:00:00Z' } });
+    expect(screen.getAllByText('Dispute lost').length).toBeGreaterThan(0);
+    expect(screen.getByText('-$900.00 went back')).toBeInTheDocument();
+    expect(screen.getByText('Lost 2d ago')).toBeInTheDocument();
+    expect(screen.queryByText(/refunded/i)).toBeNull();
+  });
+});
+
 describe('a payment written down by hand', () => {
   it('has the day that was written down, and no made-up time', async () => {
     await show(check);

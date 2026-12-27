@@ -13,6 +13,7 @@ import { useClientEmail } from '@/hooks/useClientEmail';
 import { useOrganization } from '@/hooks/useOrganization';
 import { useSingleFlightAction } from '@/hooks/useSingleFlightAction';
 import { deleteInvoice, downloadInvoicePdf, type Invoice } from '@/services/invoicesApi';
+import { answerInStripe } from '@/services/paymentDispute';
 import type { InvoiceEditorBootstrapData } from '@/services/salesDocumentEditorGraphql';
 import { InvoiceRecord } from './components/InvoiceRecord';
 import { OverdueInvoiceDialog } from './components/OverdueInvoiceDialog';
@@ -99,7 +100,10 @@ export function SentInvoicePage({ invoice, data, onChanged }: {
     // One filled button: what helps most in this state. The rest of what is likely stands beside it, everything else is in More.
     const pdf = { label: 'Download PDF', onClick: () => void download() };
     const pay = { label: 'Record payment', onClick: () => openPayment(invoice) };
+    // Stripe takes the answer, and only the owner has the account there.
+    const answerable = organization?.role === 'owner' && invoice.payments?.some(({ dispute }) => dispute?.answer_by);
     const buttons = [
+        answerable && { label: 'Answer in Stripe', onClick: answerInStripe },
         blocked ? pdf : missed && canSend && { label: 'Check address and resend', onClick: () => send('resend') },
         canRecord && pay,
         !missed && canSend && { label: 'Send reminder', onClick: () => send('reminder') },

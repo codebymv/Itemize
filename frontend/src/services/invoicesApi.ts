@@ -39,6 +39,7 @@ import {
     removeInvoiceSettingsLogoViaGraphql,
 } from './invoiceSettingsGraphql';
 import { previewInvoiceEmailViaGraphql } from './invoiceEmailPreviewGraphql';
+import type { PaymentDispute } from './paymentDispute';
 
 const unwrapResponse = <T>(payload: unknown): T => {
     if (payload && typeof payload === 'object' && 'data' in payload) {
@@ -188,6 +189,7 @@ export interface Payment {
     /** When it was marked as entered by mistake, and by whom. */
     cancelled_at?: string;
     cancelled_by_name?: string;
+    dispute?: PaymentDispute;
     created_at: string;
     updated_at: string;
 }

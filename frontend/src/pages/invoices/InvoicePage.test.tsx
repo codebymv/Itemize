@@ -91,6 +91,62 @@ beforeEach(() => {
   [api.cancel, api.reopen, api.remove, api.mistake].forEach((request) => request.mockReset().mockResolvedValue({ success: true, amount_due: 1060 }));
 });
 
+describe('a card payment that is disputed at the bank', () => {
+  const text = 'The card payment of $1,060.00 is disputed. Answer in Stripe by January 8 at 11:59 PM, or the money goes back to the cardholder.';
+  const dispute = (more: object = {}) => ({ stage: 'dispute', amount: 1060, currency: 'USD', text, opened_at: '2026-12-24T18:00:00Z', answer_by: '2027-01-09T06:59:00Z', ...more });
+  const withDispute = (more?: object, of: object = {}) => ({
+    ...settled, payments: [payment(1, 900), payment(2, 1060, { payment_method: 'stripe', paid_at: '2026-12-20T18:00:00Z', dispute: dispute(more), ...of })],
+  });
+
+  it('says so on its invoice, and leads the owner to Stripe while there is something to answer', async () => {
+    const opened = vi.spyOn(window, 'open').mockReturnValue(null);
+    const first = await show(withDispute());
+    expect(screen.getByRole('status')).toHaveTextContent(text);
+    expect(page()).toContain('$1,960.00paid Dec 20');
+    expect(buttons()).toEqual(['Answer in Stripe']);
+    expect(await menu()).toContain('Download PDF');
+    await userEvent.click(named('Answer in Stripe')!);
+    expect(opened).toHaveBeenCalledExactlyOnceWith('https://dashboard.stripe.com/disputes', '_blank', 'noopener,noreferrer');
+    opened.mockRestore();
+    first.unmount();
+
+    const answered = await show(withDispute({ answer_by: undefined }));
+    expect(screen.getByRole('status')).toHaveTextContent('disputed');
+    expect(buttons()).toEqual(['Download PDF']);
+    answered.unmount();
+
+    who.role = 'admin';
+    await show(withDispute());
+    expect(screen.getByRole('status')).toHaveTextContent(text);
+    expect(buttons()).toEqual(['Download PDF']);
+  });
+
+  it('tells what a dispute took apart from what was refunded, and asks for neither again', async () => {
+    const lost = { stage: 'lost', closed_at: '2026-12-25T18:00:00Z', answer_by: undefined };
+    const both = await show({
+      ...withDispute({ ...lost, amount: 1000 }, { refund_amount: 1060, refunded_at: '2026-12-25T18:00:00Z', status: 'refunded' }), amount_paid: 900, amount_refunded: 1060,
+    });
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(lines()[2]).toBe('Paid online Dec 20$60.00 of it refunded. It isn’t owed again.$1,000.00 of it went back to the cardholder after a dispute Dec 25. It isn’t owed again.−$1,060.00');
+    expect(owed()).toBe('Paid in full$0.00');
+    both.unmount();
+
+    const all = await show({
+      ...withDispute(lost, { refund_amount: 1060, refunded_at: '2026-12-25T18:00:00Z', status: 'refunded' }), status: 'refunded', total: 1100, amount_paid: 0, amount_refunded: 1060,
+      payments: [payment(2, 1060, { payment_method: 'stripe', paid_at: '2026-12-20T18:00:00Z', refund_amount: 1060, status: 'refunded', dispute: dispute(lost) })],
+    });
+    expect(page()).toContain('$1,100.00went back after a dispute');
+    expect(lines().slice(1)).toEqual([
+      'Paid online Dec 20All of it went back to the cardholder after a dispute Dec 25. It isn’t owed again.−$1,060.00',
+      'Not asked for after the dispute−$40.00',
+    ]);
+    all.unmount();
+
+    await show(withDispute({ stage: 'won', closed_at: '2026-12-25T18:00:00Z', answer_by: undefined }));
+    expect(lines()[2]).toBe('Paid online Dec 20Disputed at the bank, and decided for you Dec 25.−$1,060.00');
+  });
+});
+
 describe('an invoice the customer has', () => {
   it('reads as a record: who, what is owed, how late, and what was paid', async () => {
     await show(late);

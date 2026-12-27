@@ -12,6 +12,8 @@ export interface PaidLine {
   notes?: string;
   /** What went back of it. It is not owed again, so it stands beside the sum and not in it. */
   refunded?: { amount: number; on?: string; all: boolean };
+  /** How a dispute at the bank ended, and what went back because of it. */
+  dispute?: { won: boolean; on?: string; amount: number; all: boolean };
   /** Marked as entered by mistake. It is shown and counts nowhere. */
   mistake?: { on?: string; by?: string };
   /** The payment, when somebody wrote it down by hand and it counts: only that can turn out to be a mistake. */
@@ -39,14 +41,18 @@ export function paidLines(invoice: Invoice): PaidLine[] {
   const lines = (invoice.payments ?? [])
     .filter(({ status, cancelled_at: mistaken }) => status === 'succeeded' || status === 'refunded' || (status === 'cancelled' && mistaken))
     .map((payment): PaidLine => {
-      const back = Math.min(payment.refund_amount, payment.amount);
+      const ended = payment.dispute?.stage === 'won' || payment.dispute?.stage === 'lost' ? payment.dispute : undefined;
+      const lost = ended?.stage === 'lost' ? Math.min(ended.amount, payment.refund_amount, payment.amount) : 0;
+      const back = (cents(Math.min(payment.refund_amount, payment.amount)) - cents(lost)) / 100;
       return {
         key: String(payment.id),
         text: paidHow(payment.payment_method),
         on: payment.paid_at ?? payment.created_at,
         amount: payment.amount,
         notes: payment.notes?.trim() || undefined,
-        refunded: back > 0 ? { amount: back, on: payment.refunded_at, all: cents(back) >= cents(payment.amount) } : undefined,
+        // With both, the day that is known is the later one's.
+        refunded: back > 0 ? { amount: back, on: lost > 0 ? undefined : payment.refunded_at, all: cents(back) >= cents(payment.amount) } : undefined,
+        dispute: ended && { won: ended.stage === 'won', on: ended.closed_at, amount: lost, all: cents(lost) >= cents(payment.amount) },
         mistake: payment.status === 'cancelled' ? { on: payment.cancelled_at, by: payment.cancelled_by_name } : undefined,
         byHand: payment.status === 'succeeded' && payment.payment_method !== 'stripe' ? payment : undefined,
       };
