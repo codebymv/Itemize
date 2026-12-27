@@ -36,6 +36,7 @@ import {
   integrationOAuthToast,
   readIntegrationOAuthResult,
 } from '@/lib/integrationOAuthReturn';
+import { cardPaymentsKey } from '@/components/subscription/useStillWorks';
 import { IntegrationStatusRow } from '@/components/integrations/IntegrationStatusRow';
 import { AVAILABLE_PLANS_PATH } from '@/lib/settingsNavigation';
 import { QUERY_STALE_TIME_MS, shouldRetryQuery } from '@/lib/queryPolicy';
@@ -238,6 +239,7 @@ export function CalendarIntegrationsPage({
     await runIntegrationAction('disconnect-stripe', async () => {
       try {
         await disconnectStripeConnect(organizationId);
+        queryClient.setQueryData(cardPaymentsKey(organizationId), false);
         queryClient.setQueryData<IntegrationOverview>(
           overviewQueryKey,
           (current) =>

@@ -99,7 +99,7 @@ export function ReadOnlyNotice() {
     >
       {subscription?.status === 'trialing' ? 'Your trial has ended. ' : 'Your plan has ended. '}
       {stillWorks}
-      {access.ownerBuys ? ' For anything else, ask the workspace owner to choose a plan.' : ' Anything else needs a plan.'}
+      {access.ownerBuys && ' The workspace owner can choose a plan.'}
     </Notice>
   );
 }

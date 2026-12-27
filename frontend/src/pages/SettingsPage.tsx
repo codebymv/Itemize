@@ -2,6 +2,7 @@ import { UserAvatar } from '@/components/layout/UserAvatar';
 import { AvatarSelector } from '@/pages/settings/components/AvatarSelector';
 import { CLIENT_EMAIL_ALLOWANCE_DESCRIPTION, EMAIL_ALLOWANCE_DESCRIPTION } from '@/lib/subscription';
 import React, { useState, useEffect, useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useTheme } from 'next-themes';
 import { useAISuggest } from '@/contexts/AISuggestContext';
@@ -90,6 +91,7 @@ import {
   integrationOAuthToast,
   readIntegrationOAuthResult,
 } from '@/lib/integrationOAuthReturn';
+import { cardPaymentsKey } from '@/components/subscription/useStillWorks';
 import { disconnectStripeConnect, initiateStripeConnect, stripeConnectProblem } from '@/services/stripeConnectApi';
 import { ManageAccountCard } from './settings/components/ManageAccountCard';
 import { useManageSubscription } from './settings/components/useManageSubscription';
@@ -613,6 +615,7 @@ function PaymentsSettings({ setSaveButton }: {
   const { organizationId, organization } = useOrganization();
   const readOnly = useReadOnlyArea();
   const ownsStripe = organization?.role === 'owner';
+  const queryClient = useQueryClient();
   const { pending: connectingStripe, run: runStripeAction } = useSingleFlightAction();
   const {
     loading,
@@ -701,6 +704,7 @@ function PaymentsSettings({ setSaveButton }: {
     await runStripeAction(async () => {
       try {
         await disconnectStripeConnect(organizationId);
+        queryClient.setQueryData(cardPaymentsKey(organizationId), false);
         toast({ title: 'Disconnected', description: 'Stripe is no longer connected for invoice payments.' });
         await refetchData();
       } catch (error) {
