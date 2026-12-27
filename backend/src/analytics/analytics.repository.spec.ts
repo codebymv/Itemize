@@ -47,7 +47,7 @@ describe('AnalyticsRepository', () => {
     expect(calendarCalls.length).toBeGreaterThan(0);
     for (const call of calendarCalls) {
       expect(call[1]).toEqual([7, asOf, 'America/Phoenix']);
-      expect(String(call[0])).not.toContain("'UTC'");
+      expect(String(call[0])).not.toMatch(/DATE_TRUNC\('\w+', [^)]*'UTC'/);
     }
     expect(client.query).toHaveBeenLastCalledWith('COMMIT');
     expect(client.release).toHaveBeenCalledTimes(1);

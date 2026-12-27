@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Pool, PoolClient, QueryResult } from 'pg';
-import { deadlineDay, shownInvoiceStatus } from '../common/business-day.sql';
+import { deadlineDay, paidMoment, shownInvoiceStatus } from '../common/business-day.sql';
 import { PG_POOL } from '../database/database.module';
 
 type Row = Record<string, unknown>;
@@ -157,7 +157,7 @@ export class AnalyticsRepository {
       const invoicesPaid = await this.many(client, `
         SELECT COALESCE(NULLIF(UPPER(TRIM(currency)), ''), 'USD') AS currency, SUM(amount) AS amount
         FROM (
-          SELECT currency, amount, paid_at AS moment FROM payments
+          SELECT currency, amount, ${paidMoment('payments', '$3::text')} AS moment FROM payments
           WHERE organization_id = $1 AND status IN ('succeeded', 'refunded')
           UNION ALL
           SELECT currency, -amount, completed_at FROM payment_refunds

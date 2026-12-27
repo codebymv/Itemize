@@ -1,3 +1,4 @@
+import { paidMoment } from '../common/business-day.sql';
 import { creditInvoice, InvoiceBalance, isLaterRefundStatus, settleInvoice, settleRefunds, unlistedPaid } from '../common/invoice-balance';
 import { eligibleOrganization } from '../launch/policy';
 import { Inject, Injectable } from '@nestjs/common';
@@ -268,14 +269,14 @@ export class PaymentsRepository {
            COALESCE(SUM(p.amount) FILTER (
              WHERE p.status IN ('succeeded', 'refunded')
                AND p.paid_at IS NOT NULL
-               AND ($2::timestamptz IS NULL OR p.paid_at >= $2)
-               AND p.paid_at < $3
+               AND ($2::timestamptz IS NULL OR ${paidMoment('p', '$4::text')} >= $2)
+               AND ${paidMoment('p', '$4::text')} < $3
            ), 0) AS gross_amount,
            COUNT(*) FILTER (
              WHERE p.status IN ('succeeded', 'refunded')
                AND p.paid_at IS NOT NULL
-               AND ($2::timestamptz IS NULL OR p.paid_at >= $2)
-               AND p.paid_at < $3
+               AND ($2::timestamptz IS NULL OR ${paidMoment('p', '$4::text')} >= $2)
+               AND ${paidMoment('p', '$4::text')} < $3
            ) AS gross_count,
            COALESCE(SUM(p.amount) FILTER (
              WHERE p.status IN ('pending', 'processing')
@@ -325,7 +326,7 @@ export class PaymentsRepository {
        LEFT JOIN payment_metrics payment USING (currency)
        LEFT JOIN refund_metrics refund USING (currency)
        ORDER BY currencies.currency`,
-      [organizationId, range.startAt, range.endAt],
+      [organizationId, range.startAt, range.endAt, range.timeZone],
     );
     return result.rows;
   }
@@ -346,11 +347,11 @@ export class PaymentsRepository {
              FROM deals
              WHERE organization_id = $1 AND won_at IS NOT NULL AND won_at < $2
              UNION ALL
-             SELECT paid_at
+             SELECT ${paidMoment('payments', '$3::text')}
              FROM payments
              WHERE organization_id = $1
                AND status IN ('succeeded', 'refunded')
-               AND paid_at IS NOT NULL AND paid_at < $2
+               AND paid_at IS NOT NULL AND ${paidMoment('payments', '$3::text')} < $2
              UNION ALL
              SELECT created_at
              FROM payments
@@ -364,7 +365,7 @@ export class PaymentsRepository {
                AND status = 'succeeded'
                AND completed_at IS NOT NULL AND completed_at < $2
            ) activity`,
-          [organizationId, range.endAt],
+          [organizationId, range.endAt, range.timeZone],
         );
         startAt = earliest.rows[0]?.start_at ?? null;
       }
@@ -389,6 +390,9 @@ export class PaymentsRepository {
              AND won_at >= $2 AND won_at < $3
            GROUP BY COALESCE(NULLIF(UPPER(TRIM(currency)), ''), 'USD')
          ),
+         paid AS (
+           SELECT *, ${paidMoment('payments', '$4::text')} AS moment FROM payments WHERE organization_id = $1
+         ),
          payment AS (
            SELECT
              COALESCE(NULLIF(UPPER(TRIM(currency)), ''), 'USD') AS currency,
@@ -400,11 +404,11 @@ export class PaymentsRepository {
              ) AS failed_count,
              COALESCE(SUM(amount) FILTER (
                WHERE status IN ('succeeded', 'refunded')
-                 AND paid_at >= $2 AND paid_at < $3
+                 AND moment >= $2 AND moment < $3
              ), 0) AS gross_received,
              COUNT(*) FILTER (
                WHERE status IN ('succeeded', 'refunded')
-                 AND paid_at >= $2 AND paid_at < $3
+                 AND moment >= $2 AND moment < $3
              ) AS settled_payments,
              COALESCE(SUM(amount) FILTER (
                WHERE status IN ('pending', 'processing')
@@ -414,12 +418,9 @@ export class PaymentsRepository {
                WHERE status IN ('pending', 'processing')
                  AND created_at >= $2 AND created_at < $3
              ) AS in_progress_count
-           FROM payments
-           WHERE organization_id = $1
-             AND (
-               (status IN ('succeeded', 'refunded') AND paid_at >= $2 AND paid_at < $3)
-               OR (status IN ('pending', 'processing', 'failed') AND created_at >= $2 AND created_at < $3)
-             )
+           FROM paid
+           WHERE (status IN ('succeeded', 'refunded') AND moment >= $2 AND moment < $3)
+             OR (status IN ('pending', 'processing', 'failed') AND created_at >= $2 AND created_at < $3)
            GROUP BY COALESCE(NULLIF(UPPER(TRIM(currency)), ''), 'USD')
          ),
          refund AS (
@@ -457,7 +458,7 @@ export class PaymentsRepository {
          LEFT JOIN payment USING (currency)
          LEFT JOIN refund USING (currency)
          ORDER BY currencies.currency`,
-        parameters.slice(0, 3),
+        parameters.slice(0, 4),
       );
       const buckets = await client.query<RevenueFlowBucketRow>(
         `WITH events AS (
@@ -476,12 +477,11 @@ export class PaymentsRepository {
            UNION ALL
            SELECT
              COALESCE(NULLIF(UPPER(TRIM(currency)), ''), 'USD'),
-             DATE_TRUNC($5::text, paid_at AT TIME ZONE $4::text) AT TIME ZONE $4::text,
+             DATE_TRUNC($5::text, moment AT TIME ZONE $4::text) AT TIME ZONE $4::text,
              0, 0, amount, 1, 0, 0
-           FROM payments
-           WHERE organization_id = $1
-             AND status IN ('succeeded', 'refunded')
-             AND paid_at >= $2 AND paid_at < $3
+           FROM (SELECT *, ${paidMoment('payments', '$4::text')} AS moment FROM payments WHERE organization_id = $1) paid
+           WHERE status IN ('succeeded', 'refunded')
+             AND moment >= $2 AND moment < $3
            UNION ALL
            SELECT
              COALESCE(NULLIF(UPPER(TRIM(currency)), ''), 'USD'),
@@ -517,7 +517,7 @@ export class PaymentsRepository {
            FROM payments
            WHERE organization_id = $1
              AND status IN ('succeeded', 'refunded')
-             AND paid_at >= $2 AND paid_at < $3
+             AND ${paidMoment('payments', '$4::text')} >= $2 AND ${paidMoment('payments', '$4::text')} < $3
            GROUP BY COALESCE(NULLIF(UPPER(TRIM(currency)), ''), 'USD'), payment_method
          ),
          refund AS (
@@ -554,7 +554,7 @@ export class PaymentsRepository {
          LEFT JOIN gross USING (currency, payment_method)
          LEFT JOIN refund USING (currency, payment_method)
          ORDER BY methods.currency, net_received DESC, methods.payment_method`,
-        parameters.slice(0, 3),
+        parameters.slice(0, 4),
       );
       const boundaries = startAt === null
         ? { rows: [] as Array<{ start_at: Date }> }
@@ -606,12 +606,14 @@ export class PaymentsRepository {
       values.push(paymentMethod);
       predicates.push(`p.payment_method = $${values.length}`);
     }
+    values.push(range.timeZone);
+    const paidAt = paidMoment('p', `$${values.length}::text`);
     if (range.startAt !== null) {
       values.push(range.startAt, range.endAt);
       const start = `$${values.length - 1}`;
       const end = `$${values.length}`;
       predicates.push(`(
-        (p.status IN ('succeeded', 'refunded') AND p.paid_at >= ${start} AND p.paid_at < ${end})
+        (p.status IN ('succeeded', 'refunded') AND ${paidAt} >= ${start} AND ${paidAt} < ${end})
         OR (p.status NOT IN ('succeeded', 'refunded') AND p.created_at >= ${start} AND p.created_at < ${end})
         OR (p.refunded_at >= ${start} AND p.refunded_at < ${end})
       )`);
@@ -619,7 +621,7 @@ export class PaymentsRepository {
       values.push(range.endAt);
       const end = `$${values.length}`;
       predicates.push(`(
-        (p.status IN ('succeeded', 'refunded') AND p.paid_at < ${end})
+        (p.status IN ('succeeded', 'refunded') AND ${paidAt} < ${end})
         OR (p.status NOT IN ('succeeded', 'refunded') AND p.created_at < ${end})
         OR p.refunded_at < ${end}
       )`);
@@ -660,7 +662,7 @@ export class PaymentsRepository {
          (SELECT canceller.name FROM users canceller WHERE canceller.id = p.cancelled_by) AS cancelled_by_name
        ${from}
        WHERE ${where}
-       ORDER BY COALESCE(p.refunded_at, p.paid_at, p.created_at) DESC, p.id DESC
+       ORDER BY COALESCE(p.refunded_at, ${paidAt}, p.created_at) DESC, p.id DESC
        LIMIT $${values.length - 1} OFFSET $${values.length}`,
       values,
     );
@@ -764,7 +766,8 @@ export class PaymentsRepository {
           invoice?.currency ?? values.currency,
           values.paymentMethod,
           values.status,
-          values.paymentDate,
+          // A day without a time is midnight world time, whatever clock the database is set to.
+          values.paymentDate?.length === 10 ? `${values.paymentDate}T00:00:00Z` : values.paymentDate,
           values.notes,
         ],
       );

@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Pool } from 'pg';
+import { businessZone, paidMoment } from '../common/business-day.sql';
 import { PG_POOL } from '../database/database.module';
 
 type ProfileRow = {
@@ -175,7 +176,7 @@ export class ContactProfileRepository {
          WHERE p.organization_id = $1
            AND (p.contact_id = $2 OR i.contact_id = $2)
            AND p.status <> 'cancelled' -- entered by mistake
-         ORDER BY COALESCE(p.paid_at, p.created_at) DESC, p.id DESC
+         ORDER BY COALESCE(${paidMoment('p', businessZone('$1'))}, p.created_at) DESC, p.id DESC
          LIMIT $3`,
         organizationId,
         contactId,

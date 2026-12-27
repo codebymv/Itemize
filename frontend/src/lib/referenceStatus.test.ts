@@ -28,6 +28,11 @@ describe('referenceStatus', () => {
     expect(compactAge('not a date', now)).toBeNull();
   });
 
+  it('counts a day somebody wrote down in days, never in hours', () => {
+    const noon = new Date(2026, 11, 27, 12).getTime();
+    expect(['2026-12-27', '2026-12-26', '2026-12-14', '2026-10-01'].map((day) => compactAge(`${day}T00:00:00.000Z`, noon))).toEqual(['today', '1d', '13d', '2mo']);
+  });
+
   it('describes a money document by status plus the latest recipient event', () => {
     expect(describeReference(reference({ status: 'sent', sentAt: '2026-09-04T12:00:00.000Z', viewedAt: '2026-09-05T12:00:00.000Z' }), now))
       .toBe('sent · viewed 1d');

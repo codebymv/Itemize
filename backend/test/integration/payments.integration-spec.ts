@@ -7,6 +7,7 @@ import request from 'supertest';
 import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/configure-app';
 import { PG_POOL } from '../../src/database/database.module';
+import { creditInvoice, settleInvoice } from '../../src/common/invoice-balance';
 import { PaymentsRepository } from '../../src/payments/payments.repository';
 import { PaymentPeriod } from '../../src/payments/payment.types';
 
@@ -529,6 +530,96 @@ describe('Payment history GraphQL PostgreSQL contract', () => {
     });
   });
 
+  // The check dated January 1 has a day and no time. The card was charged at a moment.
+  it.each([
+    { zone: 'America/Phoenix', january: '9.00', december: '22.00' },
+    { zone: 'Asia/Tokyo', january: '25.00', december: '6.00' },
+    { zone: null, january: '25.00', december: '6.00' },
+  ])('counts a payment dated by hand on that day in $zone, and a card payment at its moment', async ({ zone, january, december }) => {
+    const repository = app.get(PaymentsRepository);
+    const timeZone = zone ?? 'UTC';
+    const { rows: [organization] } = await pool.query<{ id: number }>(
+      `INSERT INTO organizations (name, slug, settings)
+       VALUES ('Payment Days', $1, CASE WHEN $2::text IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('timezone', $2::text) END) RETURNING id`,
+      [`payment-days-${randomUUID()}`, zone]);
+    try {
+      const at = async (local: string) => (await pool.query<{ at: Date }>('SELECT $1::timestamp AT TIME ZONE $2 AS at', [local, timeZone])).rows[0].at;
+      const pay = (amount: number, paidAt: Date, card = false) => pool.query(
+        `INSERT INTO payments (organization_id, amount, currency, payment_method, status, paid_at, stripe_payment_intent_id)
+         VALUES ($1, $2, 'USD', $3, 'succeeded', $4, $5)`,
+        [organization.id, amount, card ? 'stripe' : 'check', paidAt, card ? `pi_${randomUUID()}` : null]);
+      const written = (day: string) => new Date(`${day}T00:00:00.000Z`);
+      await pay(1, written('2026-01-01'));
+      await pay(2, written('2025-12-31'));
+      await pay(4, await at('2025-12-31 23:30'), true);
+      await pay(8, await at('2026-01-01 00:10'), true);
+      // By chance on the second that a written day is kept as.
+      await pay(16, written('2026-01-01'), true);
+
+      const range = async (from: string, to: string, period = PaymentPeriod.LAST_12_MONTHS) =>
+        ({ period, startAt: await at(from), endAt: await at(to), timeZone });
+      const received = async (from: string, to: string) => {
+        const asked = await range(from, to);
+        const [sum] = await repository.overview(organization.id, asked);
+        const flow = await repository.revenueFlow(organization.id, asked);
+        const list = await repository.findPage(organization.id, { pageSize: 25, offset: 0, range: asked });
+        const total = list.rows.reduce((whole, row) => whole + Number(row.amount), 0).toFixed(2);
+        expect([flow.summaries[0].gross_received, flow.methods.reduce((whole, row) => whole + Number(row.gross_received), 0).toFixed(2), total])
+          .toEqual([sum.gross_amount, sum.gross_amount, sum.gross_amount]);
+        expect([Number(sum.gross_count), Number(flow.summaries[0].settled_payments), list.total]).toEqual(Array(3).fill(list.rows.length));
+        return sum.gross_amount;
+      };
+      expect(await received('2026-01-01', '2026-02-01')).toBe(january);
+      expect(await received('2025-12-01', '2026-01-01')).toBe(december);
+
+      const chart = async (asked: Awaited<ReturnType<typeof range>> | (Omit<Awaited<ReturnType<typeof range>>, 'startAt'> & { startAt: null })) =>
+        (await repository.revenueFlow(organization.id, asked)).buckets.map((bucket) => [bucket.start_at, bucket.gross_received]);
+      expect(await chart(await range('2025-12-01', '2026-02-01'))).toEqual([[await at('2025-12-01'), december], [await at('2026-01-01'), january]]);
+      // From the beginning: the earliest day is the 31st, and nothing stands before it.
+      const all = await chart({ ...await range('2025-12-01', '2026-01-20', PaymentPeriod.ALL_TIME), startAt: null });
+      expect(all.map(([day]) => day)).toEqual([await at('2025-12-31'), await at('2026-01-01')]);
+
+      // Newest day first, as the list shows them.
+      const order = (await repository.findPage(organization.id, { pageSize: 25, offset: 0, range: await range('2025-12-01', '2026-02-01') })).rows.map((row) => Number(row.amount));
+      const inJanuary = (amount: number) => amount === 1 || amount === 8 || (amount === 16 && january === '25.00');
+      expect(order.map(inJanuary)).toEqual([...order.map(inJanuary)].sort((a, b) => Number(b) - Number(a)));
+    } finally {
+      await pool.query('DELETE FROM organizations WHERE id = $1', [organization.id]);
+    }
+  });
+
+  it('takes the later day as the day it was paid, also when the card was charged in the evening before', async () => {
+    const { rows: [organization] } = await pool.query<{ id: number }>(
+      `INSERT INTO organizations (name, slug, settings) VALUES ('Payment Evenings', $1, '{"timezone":"America/Phoenix"}') RETURNING id`,
+      [`payment-evenings-${randomUUID()}`]);
+    try {
+      const { rows: [{ id }] } = await pool.query(
+        `INSERT INTO invoices (organization_id, invoice_number, customer_name, issue_date, due_date, subtotal, total, amount_due, currency, status, sent_at)
+         VALUES ($1, 'INV-EVENING', 'Dana Reyes', '2025-12-01', '2025-12-15', 100, 100, 100, 'USD', 'sent', '2025-12-01') RETURNING id`, [organization.id]);
+      await pool.query(
+        `INSERT INTO payments (organization_id, invoice_id, amount, currency, payment_method, status, paid_at, stripe_payment_intent_id)
+         VALUES ($1, $2, 60, 'USD', 'stripe', 'succeeded', '2025-12-31T20:00:00-07', 'pi_evening'), ($1, $2, 40, 'USD', 'check', 'succeeded', '2026-01-01T00:00:00Z', NULL)`,
+        [organization.id, id]);
+      const written = new Date('2026-01-01T00:00:00.000Z');
+      const paidAt = async () => (await pool.query('SELECT paid_at FROM invoices WHERE id = $1', [id])).rows[0].paid_at;
+      const client = await pool.connect();
+      try {
+        await creditInvoice(client, organization.id, id, '100.00');
+        expect(await paidAt()).toEqual(written);
+        await pool.query('UPDATE invoices SET paid_at = NULL WHERE id = $1', [id]);
+        await settleInvoice(client, organization.id, id);
+        expect(await paidAt()).toEqual(written);
+      } finally {
+        client.release();
+      }
+      await pool.query("UPDATE invoices SET paid_at = '2026-01-09T12:00:00Z' WHERE id = $1", [id]);
+      await runInvoicePaidDayMigration(pool);
+      expect(await paidAt()).toEqual(written);
+    } finally {
+      await pool.query('DELETE FROM organizations WHERE id = $1', [organization.id]);
+    }
+  });
+
   it('is paid on the day of its last payment, in whatever order they were typed in', async () => {
     const { rows: [{ id }] } = await pool.query(
       `INSERT INTO invoices (organization_id, invoice_number, customer_name, issue_date, due_date, subtotal, total, amount_due, currency, status, sent_at)
@@ -538,7 +629,7 @@ describe('Payment history GraphQL PostgreSQL contract', () => {
       `mutation Pay($id: Int!, $input: RecordInvoicePaymentInput!, $key: String!) {
         recordInvoicePayment(invoiceId: $id, input: $input, idempotencyKey: $key) { invoice { status } } }`,
       { id, key: `invoice-paid-day-${amount}-${paymentDate}`, input: { amount, paymentMethod: 'CHECK', paymentDate } });
-    const paidAt = async () => (await pool.query('SELECT paid_at::date::text AS day FROM invoices WHERE id = $1', [id])).rows[0].day;
+    const paidAt = async () => (await pool.query("SELECT (paid_at AT TIME ZONE 'UTC')::date::text AS day FROM invoices WHERE id = $1", [id])).rows[0].day;
     expect((await pay('60.00', '2026-07-14')).body.data.recordInvoicePayment.invoice.status).toBe('partial');
     expect(await paidAt()).toBeNull();
     expect((await pay('40.00', '2026-07-09')).body.data.recordInvoicePayment.invoice.status).toBe('paid');

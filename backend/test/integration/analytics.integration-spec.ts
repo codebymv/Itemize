@@ -4,6 +4,7 @@ import { Test } from '@nestjs/testing';
 import express, { Express } from 'express';
 import { Pool } from 'pg';
 import request from 'supertest';
+import { AnalyticsRepository } from '../../src/analytics/analytics.repository';
 import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/configure-app';
 import { PG_POOL } from '../../src/database/database.module';
@@ -290,6 +291,27 @@ describe('Analytics GraphQL PostgreSQL contract', () => {
       expect.objectContaining({ title: 'Own activity', content: { action: 'created' } }),
     ]);
     expect(result.invoiceMetrics).toMatchObject({ pending: 1, countThisMonth: 1 });
+  });
+
+  it.each(['America/Phoenix', 'Asia/Tokyo', null])('counts a payment dated on the 1st in this month in %s, and one dated the day before in the last', async (zone) => {
+    const { rows: [organization] } = await pool.query<{ id: number }>(
+      `INSERT INTO organizations (name, slug, settings)
+       VALUES ('Analytics Days', $1, CASE WHEN $2::text IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('timezone', $2::text) END) RETURNING id`,
+      [`analytics-days-${Date.now()}-${process.pid}`, zone]);
+    try {
+      // Written days are kept as midnight world time. The card was charged at 11:30 PM on the last evening.
+      await pool.query(
+        `INSERT INTO payments (organization_id, amount, currency, payment_method, status, paid_at, stripe_payment_intent_id)
+         SELECT $1, paid.amount, 'USD', CASE WHEN paid.card IS NULL THEN 'check' ELSE 'stripe' END, 'succeeded', paid.at, paid.card
+         FROM (SELECT DATE_TRUNC('month', CURRENT_TIMESTAMP AT TIME ZONE $2::text) AS first) month,
+         LATERAL (VALUES (1, month.first AT TIME ZONE 'UTC', NULL), (2, (month.first - INTERVAL '1 day') AT TIME ZONE 'UTC', NULL),
+           (4, (month.first - INTERVAL '30 minutes') AT TIME ZONE $2::text, 'pi_last_evening')) paid(amount, at, card)`,
+        [organization.id, zone ?? 'UTC']);
+      const { invoicesPaid } = await app.get(AnalyticsRepository).dashboardSnapshot(organization.id);
+      expect(invoicesPaid).toEqual([{ currency: 'USD', amount: '1.00' }]);
+    } finally {
+      await pool.query('DELETE FROM organizations WHERE id = $1', [organization.id]);
+    }
   });
 
   it('leaves no retained HTTP Analytics surface', async () => {

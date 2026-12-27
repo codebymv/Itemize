@@ -1,4 +1,5 @@
 import type { WorkspaceReference } from '@/types';
+import { daysSince, isCalendarDay } from '@/lib/calendar-date';
 import { referenceKey } from '@/lib/mentionTokens';
 
 const DAY_MS = 86_400_000;
@@ -8,7 +9,10 @@ export const compactAge = (iso: string | null | undefined, now = Date.now()): st
   if (!iso) return null;
   const at = new Date(iso).getTime();
   if (!Number.isFinite(at)) return null;
-  const elapsed = Math.max(0, now - at);
+  // A day somebody wrote down has no hours.
+  const written = isCalendarDay(iso) ? daysSince(iso, now) : null;
+  if (written === 0) return 'today';
+  const elapsed = written === null ? Math.max(0, now - at) : written * DAY_MS;
   if (elapsed < 3_600_000) return 'now';
   if (elapsed < DAY_MS) return `${Math.floor(elapsed / 3_600_000)}h`;
   if (elapsed < 30 * DAY_MS) return `${Math.floor(elapsed / DAY_MS)}d`;

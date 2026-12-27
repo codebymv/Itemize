@@ -1,5 +1,5 @@
 import { PoolClient } from 'pg';
-import { deadlineDay } from './business-day.sql';
+import { businessZone, deadlineDay, paidMoment } from './business-day.sql';
 
 /**
  * What an invoice still asks for.
@@ -11,6 +11,10 @@ import { deadlineDay } from './business-day.sql';
 export type InvoiceBalance = { amount_paid: string; amount_due: string; status: string };
 
 const COUNTED = `('succeeded', 'refunded')`;
+
+/** SQL: latest first, by the days they were made on. */
+const latestPaid = (payment: string, organization: string): string =>
+  `COALESCE(${paidMoment(payment, businessZone(organization))}, ${payment}.created_at) DESC, ${payment}.id DESC`;
 
 /** SQL: the part of what one invoice was paid that went back to the customer. */
 export const givenBack = (invoice: string): string => `COALESCE((
@@ -59,9 +63,10 @@ export async function creditInvoice(
          status = CASE WHEN unpaid.amount <= 0 THEN 'paid' ELSE 'partial' END,
          -- The day of the payment, not of the evening it was typed in.
          paid_at = CASE WHEN unpaid.amount <= 0 THEN COALESCE((
-           SELECT MAX(COALESCE(last.paid_at, last.created_at)) FROM payments last
+           SELECT COALESCE(last.paid_at, last.created_at) FROM payments last
            WHERE last.invoice_id = invoice.id AND last.organization_id = invoice.organization_id
-             AND last.status IN ${COUNTED}), CURRENT_TIMESTAMP) ELSE invoice.paid_at END,
+             AND last.status IN ${COUNTED}
+           ORDER BY ${latestPaid('last', '$3')} LIMIT 1), CURRENT_TIMESTAMP) ELSE invoice.paid_at END,
          updated_at = CURRENT_TIMESTAMP
      FROM (SELECT owed.total - COALESCE(owed.amount_paid, 0) - ${givenBack('owed')} - $1::numeric AS amount
            FROM invoices owed WHERE owed.id = $2) unpaid
@@ -171,7 +176,7 @@ export async function settleInvoice(
      FROM (
        SELECT COALESCE(SUM(amount), 0) + $3::numeric AS received,
               COALESCE(SUM(GREATEST(0, amount - COALESCE(refund_amount, 0))), 0) + $3::numeric AS kept,
-              MAX(COALESCE(paid_at, created_at)) AS last_paid_at
+              (ARRAY_AGG(COALESCE(paid_at, created_at) ORDER BY ${latestPaid('payments', '$1')}))[1] AS last_paid_at
        FROM payments
        WHERE organization_id = $1 AND invoice_id = $2 AND status IN ${COUNTED}
      ) money
