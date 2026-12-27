@@ -65,7 +65,8 @@ export function InboxPage() {
     const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null);
     const [loading, setLoading] = useState(true);
     const [messageLoading, setMessageLoading] = useState(false);
-    const { organizationId, error: initError } = useOrganization({ onError: () => 'Failed to initialize.' });
+    const { organizationId, organization, error: initError } = useOrganization({ onError: () => 'Failed to initialize.' });
+    const readOnly = organization?.role === 'viewer';
     const [statusFilter, setStatusFilter] = useState<string>('open');
     const [channelFilter, setChannelFilter] = useState<NonNullable<ConversationsQueryParams['channel']>>('all');
     const [searchQuery, setSearchQuery] = useState('');
@@ -124,12 +125,14 @@ export function InboxPage() {
         void (async () => {
             try {
                 const conversation = await getConversation(linkedConversationId, organizationId);
-                if (conversation.unread_count > 0) {
+                // A conversation is read or unread for the whole workspace, so somebody who may only look leaves it as it is.
+                const read = !readOnly && conversation.unread_count > 0;
+                if (read) {
                     await markConversationRead(linkedConversationId, organizationId);
                 }
                 if (!active) return;
                 setSelectedConversation(conversation);
-                if (conversation.unread_count > 0) {
+                if (read) {
                     setConversations(previous => previous.map(item => (
                         item.id === linkedConversationId ? { ...item, unread_count: 0 } : item
                     )));
@@ -147,7 +150,7 @@ export function InboxPage() {
             }
         })();
         return () => { active = false; };
-    }, [linkedConversationId, organizationId, setConversationRoute, toast]);
+    }, [linkedConversationId, organizationId, readOnly, setConversationRoute, toast]);
 
     const handleSelectConversation = async (conv: Conversation) => {
         if (!organizationId) return;
@@ -156,7 +159,7 @@ export function InboxPage() {
             const fullConv = await getConversation(conv.id, organizationId);
             setSelectedConversation(fullConv);
             setConversationRoute(conv.id);
-            if (conv.unread_count > 0) {
+            if (!readOnly && conv.unread_count > 0) {
                 await markConversationRead(conv.id, organizationId);
                 setConversations(prev => prev.map(c => c.id === conv.id ? { ...c, unread_count: 0 } : c));
             }
@@ -634,9 +637,9 @@ export function InboxPage() {
                                         </div>
                                     </div>
                                     <div className="flex items-center gap-2">
-                                        <Button variant="outline" size="sm" onClick={handleCloseConversation}>
+                                        {!readOnly && <Button variant="outline" size="sm" onClick={handleCloseConversation}>
                                             <Archive />Close
-                                        </Button>
+                                        </Button>}
                                     </div>
                                 </div>
 
@@ -717,7 +720,7 @@ export function InboxPage() {
                                 </ScrollArea>
 
                                 {/* Input */}
-                                <div className="border-t p-4">
+                                {!readOnly && <div className="border-t p-4">
                                     {selectedConversation.channel === 'chat' && selectedConversation.chat_session_status !== 'active' ? (
                                         <div className="rounded-md border bg-muted/50 px-3 py-2 text-sm text-muted-foreground">
                                             This website chat has ended. Start a new email or SMS conversation to follow up.
@@ -759,7 +762,7 @@ export function InboxPage() {
                                         </Button>
                                     </div>
                                     </>}
-                                </div>
+                                </div>}
                             </>
                         )}
                     </div>

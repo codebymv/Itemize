@@ -304,6 +304,16 @@ describe('NestJS realtime host retained Socket.IO contract', () => {
     const forbidden = once<{ code: string }>(foreignAgent, 'realtimeError');
     foreignAgent.emit('agentTyping', { sessionToken: chatSessionToken, isTyping: true });
     expect((await forbidden).code).toBe('FORBIDDEN');
+
+    // Somebody who may only look can't answer, so the visitor isn't told that they type.
+    await pool.query(
+      `INSERT INTO organization_members (organization_id, user_id, role, joined_at) VALUES ($1, $2, 'viewer', NOW())`,
+      [owner.org.id, outsider.user.id],
+    );
+    const onlyLooking = once<{ code: string }>(foreignAgent, 'realtimeError');
+    foreignAgent.emit('agentTyping', { sessionToken: chatSessionToken, isTyping: true });
+    expect((await onlyLooking).code).toBe('FORBIDDEN');
+    await pool.query('DELETE FROM organization_members WHERE organization_id = $1 AND user_id = $2', [owner.org.id, outsider.user.id]);
   });
 
   it('revokes shared capabilities and evicts every viewer', async () => {

@@ -31,6 +31,9 @@ Organization-management operations take an explicit organization ID argument and
 | Change/remove member | yes | yes, except admins/owner | no | no |
 | Delete organization | yes | no | no | no |
 | Leave organization | no | yes | yes | yes |
+| Change anything else that belongs to the workspace | yes | yes | yes | no |
+
+The last row is one rule and not a check in each module; see `docs/Security/authorization-boundaries.md`.
 
 Owner transfer is not implemented in the current REST surface. Do not make owner removal or role demotion possible through the generic member mutations.
 

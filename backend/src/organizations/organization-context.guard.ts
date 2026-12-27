@@ -1,10 +1,13 @@
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { GqlExecutionContext } from '@nestjs/graphql';
 import { Reflector } from '@nestjs/core';
+import { GraphQLResolveInfo } from 'graphql';
 import { ORGANIZATION_SCOPED_KEY } from '../common/metadata';
 import { AuthenticatedGraphqlRequest } from '../auth/graphql-auth.guard';
+import { itemizeGraphqlError } from '../common/graphql-error';
 import { RequestContextService } from '../request-context/request-context.service';
 import { OrganizationContextService } from './organization-context.service';
+import { READ_ONLY_MEMBER, READ_ONLY_MESSAGE, refusedToReadOnly } from './read-only-member';
 
 @Injectable()
 export class OrganizationContextGuard implements CanActivate {
@@ -24,7 +27,8 @@ export class OrganizationContextGuard implements CanActivate {
       ]);
     if (!isOrganizationScoped) return true;
 
-    const request = GqlExecutionContext.create(context).getContext<{
+    const graphql = GqlExecutionContext.create(context);
+    const request = graphql.getContext<{
       req: AuthenticatedGraphqlRequest;
     }>().req;
     const userId = request.user?.id;
@@ -35,6 +39,11 @@ export class OrganizationContextGuard implements CanActivate {
       request.headers['x-organization-id'],
     );
     this.requestContext.setOrganization(organization);
+    // Here, because the role is known here first: before the plan is asked, and whatever the workspace's age.
+    const { fieldName, operation } = graphql.getInfo<GraphQLResolveInfo>();
+    if (operation.operation === 'mutation' && refusedToReadOnly(organization.organizationRole, fieldName)) {
+      throw itemizeGraphqlError(READ_ONLY_MESSAGE, 'FORBIDDEN', { reason: READ_ONLY_MEMBER });
+    }
     return true;
   }
 }

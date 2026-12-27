@@ -471,7 +471,7 @@ export function initializeRealtimeHost(
           `SELECT cs.id
            FROM chat_sessions cs
            JOIN organization_members om
-             ON om.organization_id = cs.organization_id AND om.user_id = $2
+             ON om.organization_id = cs.organization_id AND om.user_id = $2 AND om.role <> 'viewer'
            WHERE cs.session_token = $1 AND cs.status = 'active' AND ${eligibleOrganization('cs.organization_id','chat')}`,
           [sessionToken, userId],
         );
