@@ -24,6 +24,7 @@ import { disconnectChannel, getFacebookConnectUrl } from '@/services/socialApi';
 import {
   disconnectStripeConnect,
   initiateStripeConnect,
+  stripeConnectProblem,
 } from '@/services/stripeConnectApi';
 import {
   getIntegrationOverviewViaGraphql,
@@ -56,9 +57,11 @@ export function CalendarIntegrationsPage({
 
   const {
     organizationId,
+    organization,
     isLoading: organizationLoading,
     error: initError,
   } = useOrganization({ onError: () => 'Failed to initialize.' });
+  const ownsStripe = organization?.role === 'owner';
   const [activeIntegrationAction, setActiveIntegrationAction] = useState<
     string | null
   >(null);
@@ -149,10 +152,10 @@ export function CalendarIntegrationsPage({
           INTEGRATIONS_PATH,
         );
         window.location.href = authUrl;
-      } catch {
+      } catch (error) {
         toast({
           title: 'Error',
-          description: 'Failed to start Stripe connection',
+          description: stripeConnectProblem(error, 'Failed to start Stripe connection'),
           variant: 'destructive',
         });
       }
@@ -247,10 +250,10 @@ export function CalendarIntegrationsPage({
           title: 'Disconnected',
           description: 'Stripe is no longer connected for invoice payments.',
         });
-      } catch {
+      } catch (error) {
         toast({
           title: 'Error',
-          description: 'Failed to disconnect Stripe',
+          description: stripeConnectProblem(error, 'Failed to disconnect Stripe'),
           variant: 'destructive',
         });
       }
@@ -477,11 +480,12 @@ export function CalendarIntegrationsPage({
                         ? 'connected'
                         : 'disconnected'
                   }
+                  detail={ownsStripe ? undefined : 'Only the workspace owner can change this'}
                   icon={<IntegrationProviderMark provider="stripe" />}
                   primaryLabel={
                     !overview?.stripeStatusAvailable
                       ? 'Retry'
-                      : !access.has('connect')
+                      : !access.has('connect') || !ownsStripe
                         ? undefined
                         : stripeConnected
                           ? 'Reconnect'
@@ -495,7 +499,7 @@ export function CalendarIntegrationsPage({
                   }
                   onSecondary={access.allows('/payment-settings') ? () => navigate('/payment-settings') : undefined}
                   onDisconnect={
-                    stripeConnected
+                    stripeConnected && ownsStripe
                       ? () => void handleDisconnectStripe()
                       : undefined
                   }
@@ -516,7 +520,7 @@ export function CalendarIntegrationsPage({
                     <p className="mt-1 text-sm text-muted-foreground">
                       {stripeConnected
                         ? 'Stripe is ready to process card payments from Itemize invoices.'
-                        : 'Connect Stripe to add secure card payment options to invoices.'}
+                        : 'Card payments on invoices start once Stripe is connected.'}
                     </p>
                   </div>
                 ) : null}
