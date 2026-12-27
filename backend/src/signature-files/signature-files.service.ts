@@ -121,7 +121,7 @@ export class SignatureFilesService {
     rawDocumentId: string,
     request: SignatureFileDeliveryRequest = {},
   ): Promise<DeliveredSignatureFile> {
-    await this.assertFeature(organizationId);
+    await this.assertFeature(organizationId, true);
     const documentId = this.id(rawDocumentId, 'Document');
     const row = await this.repository.findDocument(organizationId, documentId);
     if (!row) this.notFound('Document');
@@ -140,7 +140,7 @@ export class SignatureFilesService {
     rawDocumentId: string,
     request: SignatureFileDeliveryRequest = {},
   ): Promise<DeliveredSignatureFile> {
-    await this.assertFeature(organizationId);
+    await this.assertFeature(organizationId, true);
     const documentId = this.id(rawDocumentId, 'Document');
     const row = await this.repository.findDocument(organizationId, documentId);
     if (!row) this.notFound('Document');
@@ -168,7 +168,7 @@ export class SignatureFilesService {
     rawTemplateId: string,
     request: SignatureFileDeliveryRequest = {},
   ): Promise<DeliveredSignatureFile> {
-    await this.assertFeature(organizationId);
+    await this.assertFeature(organizationId, true);
     const templateId = this.id(rawTemplateId, 'Template');
     const row = await this.repository.findTemplate(organizationId, templateId);
     if (!row) this.notFound('Template');
@@ -308,8 +308,8 @@ export class SignatureFilesService {
     };
   }
 
-  private async assertFeature(organizationId: number): Promise<void> {
-    if (!(await this.repository.hasFeatureAccess(organizationId))) {
+  private async assertFeature(organizationId: number, afterPlan = false): Promise<void> {
+    if (!(await this.repository.hasFeatureAccess(organizationId, afterPlan))) {
       throw new ForbiddenException({
         success: false,
         error: {

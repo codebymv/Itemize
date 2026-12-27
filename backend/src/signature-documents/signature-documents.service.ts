@@ -21,7 +21,7 @@ export class SignatureDocumentsService {
   constructor(private readonly repository: SignatureDocumentsRepository) {}
 
   async list(organizationId: number, filter: SignatureDocumentFilterInput = {}, page: PageInput = new PageInput()): Promise<SignatureDocumentPage> {
-    await this.access(organizationId); const normalized = this.page(page);
+    await this.access(organizationId, true); const normalized = this.page(page);
     const statuses = this.statuses(filter);
     const search = this.optionalText(filter.search, 'search', 255) ?? undefined;
     const result = await this.repository.findPage({ organizationId, statuses, search, pageSize: normalized.pageSize, offset: normalized.offset });
@@ -33,14 +33,14 @@ export class SignatureDocumentsService {
   }
 
   async detail(organizationId: number, id: number): Promise<SignatureDocumentDetail> {
-    await this.access(organizationId); this.id(id);
+    await this.access(organizationId, true); this.id(id);
     const result = await this.repository.findDetail(organizationId, id);
     if (!result) throw itemizeGraphqlError('Signature document not found', 'NOT_FOUND');
     return { document: this.document(result.document), recipients: result.recipients.map((row) => this.recipient(row)), fields: result.fields.map((row) => this.field(row)), audit: result.audit.map((row) => this.audit(row)) };
   }
 
   async auditTrail(organizationId: number, id: number): Promise<SignatureAuditEvent[]> {
-    await this.access(organizationId); this.id(id);
+    await this.access(organizationId, true); this.id(id);
     const rows = await this.repository.findAudit(organizationId, id);
     if (!rows) throw itemizeGraphqlError('Signature document not found', 'NOT_FOUND');
     return rows.map((row) => this.audit(row));
@@ -82,14 +82,14 @@ export class SignatureDocumentsService {
   }
 
   async cancel(organizationId:number,id:number):Promise<SignatureDocument>{
-    await this.access(organizationId);this.id(id);
+    await this.access(organizationId, true);this.id(id);
     const result=await this.repository.cancelDocument(organizationId,id);
     if(result.status===null||!result.row)throw itemizeGraphqlError('Signature document not found','NOT_FOUND');
     if(result.status==='completed')throw itemizeGraphqlError('Completed documents cannot be cancelled','CONFLICT',{reason:'SIGNATURE_DOCUMENT_COMPLETED'});
     return this.document(result.row);
   }
 
-  private async access(organizationId: number): Promise<void> { if (!(await this.repository.hasFeatureAccess(organizationId))) throw itemizeGraphqlError('E-Signatures require an upgrade.', 'FORBIDDEN', { reason: 'FEATURE_NOT_AVAILABLE' }); }
+  private async access(organizationId: number, afterPlan = false): Promise<void> { if (!(await this.repository.hasFeatureAccess(organizationId, afterPlan))) throw itemizeGraphqlError('E-Signatures require an upgrade.', 'FORBIDDEN', { reason: 'FEATURE_NOT_AVAILABLE' }); }
   private id(value: number): void { if (!Number.isInteger(value) || value < 1) throw itemizeGraphqlError('id must be a positive integer', 'BAD_USER_INPUT', { field: 'id' }); }
   private page(input: PageInput): { page: number; pageSize: number; offset: number } { const page=input.page??1,pageSize=input.pageSize??20; if(!Number.isInteger(page)||page<1)throw itemizeGraphqlError('page must be a positive integer','BAD_USER_INPUT',{field:'page'}); if(!Number.isInteger(pageSize)||pageSize<1||pageSize>100)throw itemizeGraphqlError('pageSize must be between 1 and 100','BAD_USER_INPUT',{field:'pageSize'}); return {page,pageSize,offset:(page-1)*pageSize}; }
   private statuses(filter: SignatureDocumentFilterInput): SignatureDocumentStatus[] | undefined {

@@ -1010,6 +1010,40 @@ describe('E-signature GraphQL read contract', () => {
     });
   });
 
+  it('opens, hands out and calls off what was sent after the plan has ended, and changes nothing else', async () => {
+    const pdf = '/uploads/signatures/after-the-plan.pdf';
+    storedSignatureFiles.set(pdf, await signaturePdf('after the plan'));
+    const { rows: [sent] } = await pool.query<{ id: number }>(
+      `INSERT INTO signature_documents (organization_id,title,status,file_url,signed_file_url,file_name,file_type,created_by)
+       VALUES ($1,'After the plan','sent',$2,$2,'after.pdf','application/pdf',$3) RETURNING id`,
+      [organizationId, pdf, memberId],
+    );
+    const plan = (await pool.query('SELECT plan, subscription_status FROM organizations WHERE id=$1', [organizationId])).rows[0];
+    await pool.query("UPDATE organizations SET plan='free', subscription_status='canceled' WHERE id=$1", [organizationId]);
+    try {
+      const ask = (document: string, variables = {}) => graphql(memberToken, organizationId, document, variables);
+      const list = await ask('{ signatureDocuments(page:{page:1,pageSize:5}) { nodes { id } } signatureTemplates { id } }');
+      expect(list.body.errors).toBeUndefined();
+      const one = await ask('query One($id:Int!){signatureDocument(id:$id){document{title}} signatureAuditTrail(id:$id){id}}', { id: sent.id });
+      expect(one.body.errors).toBeUndefined();
+      expect((await signatureFile(`/api/signatures/documents/${sent.id}/file`)).status).toBe(200);
+      expect((await signatureFile(`/api/signatures/documents/${sent.id}/download`)).status).toBe(200);
+
+      const called = await ask('mutation Cancel($id:Int!){cancelSignatureDocument(id:$id){status}}', { id: sent.id });
+      expect(called.body.data).toEqual({ cancelSignatureDocument: { status: 'CANCELLED' } });
+      const changed = await ask('mutation Edit($id:Int!){updateSignatureDraft(id:$id,input:{title:"New"}){id}}', { id: secondDocumentId });
+      expect(changed.body.errors[0].extensions.reason).toBe('SUBSCRIPTION_REQUIRED');
+      const added = await signatureUpload('/api/signatures/documents/upload').field('document_id', String(secondDocumentId))
+        .attach('file', await signaturePdf('later'), { filename: 'later.pdf', contentType: 'application/pdf' });
+      expect(added.status).toBe(403);
+    } finally {
+      await pool.query('UPDATE organizations SET plan=$2, subscription_status=$3 WHERE id=$1',
+        [organizationId, plan.plan, plan.subscription_status]);
+      await pool.query('DELETE FROM signature_documents WHERE id=$1', [sent.id]);
+      storedSignatureFiles.delete(pdf);
+    }
+  });
+
   it('removes draft PDF metadata atomically and durably cleans unreferenced owned storage', async () => {
     const sharedUrl = '/uploads/signatures/shared-removal.pdf';
     const inserted = await pool.query<{ id: number }>(

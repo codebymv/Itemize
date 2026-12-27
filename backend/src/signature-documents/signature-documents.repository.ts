@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Pool, PoolClient } from 'pg';
 import { PG_POOL } from '../database/database.module';
-import { hasPaidEntitlement, PaidEntitlementState } from '../billing/billing-entitlement';
+import { hasLapsed, hasPaidEntitlement, PaidEntitlementState } from '../billing/billing-entitlement';
 import { SignatureDocumentStatus } from './signature-document.enums';
 import {
   SignatureCreationOutcome,
@@ -103,11 +103,12 @@ const documentColumns = `d.id, d.organization_id, d.title, d.document_number,
 export class SignatureDocumentsRepository {
   constructor(@Inject(PG_POOL) private readonly pool: Pool) {}
 
-  async hasFeatureAccess(organizationId: number): Promise<boolean> {
+  /** `afterPlan`: opening what was made, and calling it off, outlive the plan. */
+  async hasFeatureAccess(organizationId: number, afterPlan = false): Promise<boolean> {
     const result = await this.pool.query<PaidEntitlementState>(
       'SELECT plan, subscription_status, trial_ends_at, subscription_grace_ends_at FROM organizations WHERE id = $1', [organizationId],
     );
-    return hasPaidEntitlement(result.rows[0]);
+    return hasPaidEntitlement(result.rows[0]) || (afterPlan && hasLapsed(result.rows[0]));
   }
 
   async findPage(input: {
