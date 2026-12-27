@@ -8,6 +8,7 @@ import { formatBillingDate } from '@/lib/billingDate';
 import { AVAILABLE_PLANS_PATH } from '@/lib/settingsNavigation';
 import { cn } from '@/lib/utils';
 import { useManageSubscription } from '@/pages/settings/components/useManageSubscription';
+import { useStillWorks } from './useStillWorks';
 
 export function Notice({ tone, icon: Icon, label, children, action }: {
   tone: 'urgent' | 'quiet';
@@ -44,6 +45,7 @@ export function Notice({ tone, icon: Icon, label, children, action }: {
  */
 export function PaymentFailedNotice() {
   const { isPastDue, isLapsed, subscription } = useSubscriptionState();
+  const stillWorks = useStillWorks();
   const manage = useManageSubscription();
   if (!isPastDue) return null;
 
@@ -69,7 +71,7 @@ export function PaymentFailedNotice() {
     >
       {"The last payment didn't go through. "}
       {manage.available ? 'Update your card ' : 'Ask the workspace owner to update the card '}
-      {graceEnds ? `by ${graceEnds} to keep your plan.` : 'to make changes again. You can still open and export everything.'}
+      {graceEnds ? `by ${graceEnds} to keep your plan.` : `to make changes again. ${stillWorks}`}
     </Notice>
   );
 }
@@ -79,6 +81,7 @@ export function ReadOnlyNotice() {
   const navigate = useNavigate();
   const access = useLaunch();
   const { isPastDue, isLapsed, subscription } = useSubscriptionState();
+  const stillWorks = useStillWorks();
   // An unpaid plan has its own notice.
   if (!isLapsed || isPastDue) return null;
 
@@ -95,9 +98,8 @@ export function ReadOnlyNotice() {
       )}
     >
       {subscription?.status === 'trialing' ? 'Your trial has ended. ' : 'Your plan has ended. '}
-      {access.ownerBuys
-        ? 'You can open and export everything here. Ask the workspace owner to choose a plan to make changes.'
-        : 'You can open and export everything here. Choose a plan to make changes.'}
+      {stillWorks}
+      {access.ownerBuys ? ' For anything else, ask the workspace owner to choose a plan.' : ' Anything else needs a plan.'}
     </Notice>
   );
 }

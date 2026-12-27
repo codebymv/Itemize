@@ -212,7 +212,7 @@ describe('visual language: shared page chrome', () => {
       app.indexOf('{/* Catch-all route */}'),
     );
     const routedComponents = [...protectedRoutes.matchAll(
-      /<Route\s+path="[^"]+"\s+element=\{(?:<AuthenticatedLayout>)?<([A-Z][A-Za-z0-9]+)/g,
+      /<Route\s+path="[^"]+"\s+element=\{(?:<AuthenticatedLayout(?: notice=\{[^}]*\})?>)?<([A-Z][A-Za-z0-9]+)/g,
     )]
       .map(match => match[1])
       .filter(name => name !== 'Navigate' && !name.endsWith('Redirect'));

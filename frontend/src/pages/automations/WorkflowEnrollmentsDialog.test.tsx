@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ReadOnlyArea } from '@/contexts/read-only-area';
 import { WorkflowEnrollmentsDialog } from './WorkflowEnrollmentsDialog';
 
 const api = vi.hoisted(() => ({
@@ -32,13 +33,15 @@ const enrollment = (id: number, status: 'active' | 'paused' | 'failed') => ({
   first_name: status, last_name: 'Contact', email: `${status}@example.test`,
 });
 
-const renderDialog = () => {
+const renderDialog = (area: boolean | 'ended' = false) => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   return render(
     <QueryClientProvider client={queryClient}>
-      <WorkflowEnrollmentsDialog open onOpenChange={vi.fn()} organizationId={4} workflowId={9} />
+      <ReadOnlyArea.Provider value={area}>
+        <WorkflowEnrollmentsDialog open onOpenChange={vi.fn()} organizationId={4} workflowId={9} />
+      </ReadOnlyArea.Provider>
     </QueryClientProvider>,
   );
 };
@@ -69,6 +72,16 @@ describe('WorkflowEnrollmentsDialog', () => {
     });
     for (const mock of [api.enrollContact, api.pauseEnrollment, api.resumeEnrollment,
       api.retryEnrollment, api.cancelEnrollment]) mock.mockResolvedValue({});
+  });
+
+  it('pauses and cancels a run after the plan has ended, and starts none', async () => {
+    renderDialog('ended');
+    await userEvent.click(await screen.findByRole('button', { name: 'Pause' }));
+    await waitFor(() => expect(api.pauseEnrollment).toHaveBeenCalledWith(9, 1, 4));
+    expect(screen.getAllByRole('button', { name: 'Cancel' })).toHaveLength(3);
+    expect(screen.queryByRole('button', { name: /Enroll|Resume|Retry/ })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Find contact')).not.toBeInTheDocument();
+    expect(api.getContacts).not.toHaveBeenCalled();
   });
 
   it('enrolls a selected contact and exposes state-appropriate lifecycle actions', async () => {

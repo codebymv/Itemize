@@ -26,6 +26,7 @@ import {
 } from '@/services/organizationBootstrapGraphql';
 import { useOrganization } from '@/hooks/useOrganization';
 import { useLaunch } from '@/contexts/launch-access';
+import { useReadOnlyArea } from '@/contexts/read-only-area';
 
 const STEP_LABEL: Record<string, string> = {
   first_contact: 'Add a client',
@@ -53,7 +54,8 @@ const STEP_ACTION: Record<string, string> = {
 
 export function GetStartedCard() {
   const navigate = useNavigate();
-  const { organizationId, organization } = useOrganization();
+  const { organizationId } = useOrganization();
+  const readOnly = useReadOnlyArea();
   const queryClient = useQueryClient();
   const access = useLaunch();
   const queryKey = organizationBootstrapQueryKey(organizationId);
@@ -79,8 +81,8 @@ export function GetStartedCard() {
     },
   });
 
-  // Someone who may only read can't take any of these steps.
-  if (isLoading || !data || data.dismissed || organization?.role === 'viewer') return null;
+  // Where nothing can be changed none of these steps can be taken.
+  if (isLoading || !data || data.dismissed || readOnly) return null;
 
   // A step this workspace cannot take is left out, so the list can always be finished.
   const steps = data.steps.filter((step) => access.allows(step.href)

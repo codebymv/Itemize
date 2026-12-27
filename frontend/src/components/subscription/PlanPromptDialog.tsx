@@ -10,6 +10,7 @@ import { windowExplainsRefusal } from '@/hooks/use-toast';
 import { AVAILABLE_PLANS_PATH } from '@/lib/settingsNavigation';
 import { useManageSubscription } from '@/pages/settings/components/useManageSubscription';
 import { onPlanPrompt, type PlanPromptReason } from '@/services/planPrompt';
+import { useStillWorks } from './useStillWorks';
 import { VIEWER_DESCRIPTION, VIEWER_TITLE } from './viewerCopy';
 
 /** The one dialog that says why an action was refused, and leads to the plans or to the card. */
@@ -21,17 +22,18 @@ export function PlanPromptDialog() {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState<PlanPromptReason>('changes');
   const viewer = reason === 'viewer';
+  const stillWorks = useStillWorks();
 
   useEffect(() => onPlanPrompt((next) => {
     setReason(next);
     setOpen(true);
     // Now, not after the next render: the page that asked for the change is about to say that it failed.
-    if (next === 'viewer') windowExplainsRefusal(true);
+    if (next !== 'email') windowExplainsRefusal(true);
   }), []);
   useEffect(() => {
-    if (!open || !viewer) return;
+    if (!open) return;
     return () => windowExplainsRefusal(false);
-  }, [open, viewer]);
+  }, [open]);
 
   const confirming = reason === 'email' && isSubscribed && !isTrialing && !isPastDue;
   const copy = viewer
@@ -72,8 +74,8 @@ export function PlanPromptDialog() {
       icon: Lock,
       title: subscription?.status === 'trialing' ? 'Your trial has ended' : 'Your plan has ended',
       description: access.ownerBuys
-        ? 'You can still open and export everything. Ask the workspace owner to choose a plan to make changes.'
-        : 'You can still open and export everything. Choose a plan to make changes.',
+        ? `This needs a plan. Ask the workspace owner to choose one. ${stillWorks}`
+        : `This needs a plan. ${stillWorks}`,
     };
 
   const close = () => setOpen(false);

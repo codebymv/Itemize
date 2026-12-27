@@ -4,17 +4,16 @@ import { HeaderActionLabel } from '@/components/layout/DesktopHeaderTools';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { useReadOnlyArea } from '@/contexts/read-only-area';
+import { useLeftOut, type Changes } from '@/contexts/read-only-area';
 
 /** The "More" menu in the top bar of an estimate or an invoice. */
 export function RecordMenu({ label, changes = false, children }: {
     label: string;
-    /** Whoever may only look finds all that is left of it on the page itself. */
-    changes?: boolean;
+    /** Where nothing in it can be done, all that is left of it is on the page itself. */
+    changes?: Changes;
     children: ReactNode;
 }) {
-    const readOnly = useReadOnlyArea();
-    if (changes && readOnly) return null;
+    if (useLeftOut(changes)) return null;
     return (
         <DropdownMenu>
             <Tooltip>

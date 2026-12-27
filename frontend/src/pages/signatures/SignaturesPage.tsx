@@ -453,7 +453,7 @@ export function SignaturesPage() {
                                     </>
                                   )}
                                   {(doc.status === 'sent' || doc.status === 'in_progress') && (
-                                    <DropdownMenuItem changes onClick={() => handleCancel(doc.id)}>
+                                    <DropdownMenuItem changes="stop" onClick={() => handleCancel(doc.id)}>
                                       <XCircle className="h-4 w-4 mr-2" />Cancel
                                     </DropdownMenuItem>
                                   )}
@@ -577,7 +577,7 @@ export function SignaturesPage() {
                                 </Button>
                               )}
                               {(doc.status === 'sent' || doc.status === 'in_progress') && (
-                                <Button changes
+                                <Button changes="stop"
                                   size="sm"
                                   variant="outline"
                                   disabled={working}

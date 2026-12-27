@@ -2,7 +2,7 @@ import * as React from "react"
 import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu"
 import { Check, ChevronRight, Circle } from "lucide-react"
 
-import { useReadOnlyArea } from "@/contexts/read-only-area"
+import { useLeftOut, type Changes } from "@/contexts/read-only-area"
 import { cn } from "@/lib/utils"
 
 const DropdownMenu = DropdownMenuPrimitive.Root
@@ -80,12 +80,12 @@ const DropdownMenuItem = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Item> & {
     inset?: boolean
     variant?: "default" | "destructive"
-    /** It changes something of the workspace, so it isn't there for a member who may only look. */
-    changes?: boolean
+    /** It changes something of the workspace, so it isn't there where nothing can be changed. See `ReadOnlyArea`. */
+    changes?: Changes
   }
 >(({ className, inset, variant = "default", changes = false, ...props }, ref) => {
-  const readOnly = useReadOnlyArea()
-  if (changes && readOnly) return null
+  const leftOut = useLeftOut(changes)
+  if (leftOut) return null
   return (
     <DropdownMenuPrimitive.Item
       ref={ref}

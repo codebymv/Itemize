@@ -96,6 +96,7 @@ import { FramedSection } from "@/components/ui/framed-section";
 import { ShellBackButton } from "@/components/layout/ShellBackButton";
 import { StatCard } from "@/components/layout/StatCard";
 import { useOrganization } from "@/hooks/useOrganization";
+import { useReadOnlyArea } from "@/contexts/read-only-area";
 import { useToast } from "@/hooks/use-toast";
 import { useStableMutationKey } from "@/hooks/useStableMutationKey";
 import { useSingleFlightAction } from "@/hooks/useSingleFlightAction";
@@ -248,6 +249,7 @@ export function CampaignDetailPage() {
   const isNew = !params.id || params.id === "new";
   const campaignId = Number(params.id);
   const { toast } = useToast();
+  const readOnly = useReadOnlyArea();
   const queryClient = useQueryClient();
   const {
     organizationId,
@@ -933,16 +935,16 @@ export function CampaignDetailPage() {
           </DropdownMenuItem>
         )}
         {campaign?.status === "scheduled" && (
-          <DropdownMenuItem changes
+          <DropdownMenuItem changes="stop"
             onClick={() => void handleUnschedule()}
-            disabled={dirty}
+            disabled={dirty && !readOnly}
           >
             <CalendarClock className="mr-2 h-4 w-4" />
             Remove schedule
           </DropdownMenuItem>
         )}
         {campaign?.status === "sending" && (
-          <DropdownMenuItem changes onClick={() => void handlePause()}>
+          <DropdownMenuItem changes="stop" onClick={() => void handlePause()}>
             <Pause className="mr-2 h-4 w-4" />
             Pause delivery
           </DropdownMenuItem>

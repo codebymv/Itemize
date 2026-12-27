@@ -14,6 +14,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useReadOnlyArea } from '@/contexts/read-only-area';
 import { useToast } from '@/hooks/use-toast';
 import { useSingleFlightAction } from '@/hooks/useSingleFlightAction';
 import {
@@ -55,6 +56,7 @@ const formatDateTime = (value?: string): string | null => {
 
 export function WorkflowEnrollmentsDialog({ open, onOpenChange, organizationId, workflowId }: Props) {
   const { toast } = useToast();
+  const readOnly = useReadOnlyArea();
   const queryClient = useQueryClient();
   const [selectedContactId, setSelectedContactId] = useState('');
   const [search, setSearch] = useState('');
@@ -75,7 +77,7 @@ export function WorkflowEnrollmentsDialog({ open, onOpenChange, organizationId, 
       page: 1,
       limit: 25,
     }, organizationId, signal),
-    enabled: open,
+    enabled: open && !readOnly,
     staleTime: QUERY_STALE_TIME_MS,
     retry: shouldRetryQuery,
   });
@@ -95,7 +97,7 @@ export function WorkflowEnrollmentsDialog({ open, onOpenChange, organizationId, 
   const contacts = contactsQuery.data?.contacts ?? [];
   const enrollments = enrollmentsQuery.data?.enrollments ?? [];
   const pagination = enrollmentsQuery.data?.pagination ?? { page, limit: 50, total: 0, totalPages: 1 };
-  const loading = contactsQuery.isPending || enrollmentsQuery.isPending;
+  const loading = (!readOnly && contactsQuery.isPending) || enrollmentsQuery.isPending;
   const refreshing = contactsQuery.isFetching || enrollmentsQuery.isFetching;
   const loadError = enrollmentsQuery.error
     ? errorMessage(enrollmentsQuery.error, 'Failed to load automation runs')
@@ -188,7 +190,7 @@ export function WorkflowEnrollmentsDialog({ open, onOpenChange, organizationId, 
           title="Automation runs"
         />
         <ModalBody className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
+          {!readOnly && <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
             <div className="space-y-2">
               <Label htmlFor="workflow-contact-search">Find contact</Label>
               <div className="flex gap-2">
@@ -216,9 +218,9 @@ export function WorkflowEnrollmentsDialog({ open, onOpenChange, organizationId, 
               <UserPlus />
               {activeAction === 'enroll' ? 'Enrolling…' : 'Enroll'}
             </Button>
-          </div>
+          </div>}
 
-          <div className="flex items-center justify-between border-t pt-4">
+          <div className={cn('flex items-center justify-between', !readOnly && 'border-t pt-4')}>
             <div>
               <p className="text-sm font-medium">Run history</p>
               <p className="text-xs text-muted-foreground">{pagination.total} total</p>
@@ -266,22 +268,22 @@ export function WorkflowEnrollmentsDialog({ open, onOpenChange, organizationId, 
                   </div>
                   <div className="flex flex-wrap gap-1">
                     {enrollment.status === 'active' && (
-                      <Button size="sm" variant="outline" disabled={pending} aria-busy={busy || undefined} onClick={() => void changeState(enrollment, 'pause')}>
+                      <Button changes="stop" size="sm" variant="outline" disabled={pending} aria-busy={busy || undefined} onClick={() => void changeState(enrollment, 'pause')}>
                         <Pause className="h-3.5 w-3.5" /> Pause
                       </Button>
                     )}
                     {enrollment.status === 'paused' && (
-                      <Button size="sm" variant="outline" disabled={pending} aria-busy={busy || undefined} onClick={() => void changeState(enrollment, 'resume')}>
+                      <Button changes size="sm" variant="outline" disabled={pending} aria-busy={busy || undefined} onClick={() => void changeState(enrollment, 'resume')}>
                         <Play className="h-3.5 w-3.5" /> Resume
                       </Button>
                     )}
                     {enrollment.status === 'failed' && (
-                      <Button size="sm" variant="outline" disabled={pending} aria-busy={busy || undefined} onClick={() => void changeState(enrollment, 'retry')}>
+                      <Button changes size="sm" variant="outline" disabled={pending} aria-busy={busy || undefined} onClick={() => void changeState(enrollment, 'retry')}>
                         <RotateCcw className="h-3.5 w-3.5" /> Retry
                       </Button>
                     )}
                     {!['completed', 'cancelled'].includes(enrollment.status) && (
-                      <Button size="sm" variant="destructiveGhost" disabled={pending}
+                      <Button changes="stop" size="sm" variant="destructiveGhost" disabled={pending}
                         onClick={() => setEnrollmentToCancel(enrollment)}>
                         <XCircle className="h-3.5 w-3.5" /> Cancel
                       </Button>
