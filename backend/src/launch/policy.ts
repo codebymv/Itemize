@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto';
 import { Pool, PoolClient } from 'pg';
-import { hasPaidEntitlement, inPaymentGrace, PaidEntitlementState } from '../billing/billing-entitlement';
+import { hasLapsed, hasPaidEntitlement, inPaymentGrace, PaidEntitlementState } from '../billing/billing-entitlement';
 import { paidEntitlementSql } from '../billing/paid-entitlement.sql';
 import { itemizeGraphqlError } from '../common/graphql-error';
 import {
   AnyCapability, capabilities, Capability, defaultable, environmentOnly, everyCapability, freeTier, gated,
-  isCapability, isPilot, launchSet, managerOnly, ownerOnly, pilots, selfServable, studioOnly,
+  isCapability, isPilot, launchSet, managerOnly, ownerOnly, pilots, selfServable, stoppable, studioOnly,
 } from './capabilities';
 
 /**
@@ -192,7 +192,8 @@ export const unrestricted = (state: PolicyState) =>
  * What the interface may show. A launch capability is listed whatever the plan,
  * because the interface shows its own upgrade prompt. A gated capability is
  * listed only once the card is on file, and `name:card` says that the card is
- * the one thing missing. `name:studio` says it is sold with Studio and no
+ * the one thing missing. After a plan has ended the ones in `stoppable` are listed
+ * again, because their pages are where something is cancelled or switched off. `name:studio` says it is sold with Studio and no
  * smaller plan, whichever plan this is, and `checkout:owner` that the
  * workspace owner can buy but this member cannot. `membersSend` says that a
  * member may send estimates and invoices here, not only the owner and admins.
@@ -211,7 +212,9 @@ export function projection(state: PolicyState): string[] {
       }
       continue;
     }
-    if (!gated.includes(capability) || enabled(state, capability)) shown.push(capability);
+    const open = !gated.includes(capability) || enabled(state, capability)
+      || (stoppable.includes(capability) && hasLapsed(state));
+    if (open) shown.push(capability);
     else if (!cardOnFile(state)) shown.push(`${capability}:card`);
   }
   if (granted({ ...state, role: 'member' }, 'estimateDelivery', true)
