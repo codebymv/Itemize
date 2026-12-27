@@ -52,8 +52,8 @@ const WORKSPACE: Record<string, string[]> = {
   ],
   InvoiceSettings: ['removeInvoiceSettingsLogo', 'updateInvoiceSettings'],
   Invoices: [
-    'createInvoice', 'createInvoicePaymentLink', 'deleteInvoice', 'previewInvoiceEmail', 'retryInvoiceDelivery',
-    'sendInvoice', 'updateInvoice',
+    'cancelInvoice', 'createInvoice', 'createInvoicePaymentLink', 'deleteInvoice', 'previewInvoiceEmail',
+    'reopenInvoice', 'retryInvoiceDelivery', 'sendInvoice', 'updateInvoice',
   ],
   LandingPageVersions: [
     'createLandingPageVersion', 'deleteLandingPageVersion', 'publishLandingPageVersion',
@@ -65,7 +65,7 @@ const WORKSPACE: Record<string, string[]> = {
     'replaceLandingPageSections', 'setLandingPagePassword', 'updateLandingPage', 'updateLandingPageSection',
   ],
   MessageDelivery: ['enqueueContactEmail', 'enqueueContactSms', 'sendEmailTemplateTest', 'sendSmsTemplateTest'],
-  Payments: ['recordInvoicePayment', 'recordPayment', 'refundPayment'],
+  Payments: ['cancelRecordedPayment', 'recordInvoicePayment', 'recordPayment', 'refundPayment'],
   Pipelines: ['createPipeline', 'deletePipeline', 'updatePipeline'],
   Products: ['createProduct', 'deleteProduct', 'updateProduct'],
   RecurringInvoices: [

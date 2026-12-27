@@ -14,6 +14,7 @@ import { INVOICE_EMAIL_PROVIDER, INVOICE_PDF_RENDERER } from '../../src/invoices
 import { InvoiceEmailDeliveryService } from '../../src/invoices/invoice-email-delivery.service';
 import { InvoicePaymentPageService } from '../../src/invoices/invoice-payment-page.service';
 import { InvoicesRepository } from '../../src/invoices/invoices.repository';
+import { READ_ONLY_MESSAGE } from '../../src/organizations/read-only-member';
 
 const { runInvoiceCancelMigration } = require('../../../db/src/db_invoice_cancel_migrations');
 
@@ -200,9 +201,9 @@ describe('Cancelling an invoice, and a payment entered by mistake', () => {
       await pool.query(`UPDATE organization_members SET role = 'viewer' WHERE organization_id = $1 AND user_id = $2`, [organizationId, partnerId]);
       const attempts = [[CANCEL, id], [REOPEN, id], [MISTAKE, paymentId], [DELETE, id]] as const;
       const look = () => Promise.all(attempts.map(([query, target]) => refused(query, { id: target }, partnerId)));
-      const no = { message: 'You can look at this workspace, but not change it', code: 'FORBIDDEN', reason: 'READ_ONLY_MEMBER' };
+      const no = { message: READ_ONLY_MESSAGE, code: 'FORBIDDEN', reason: 'READ_ONLY_MEMBER' };
       expect(await look()).toEqual([no, no, no, no]);
-      // The same in a workspace that is new enough to have the launch policy, which lets every member stop and remove things.
+      // The same in a workspace that is new enough to have the launch policy.
       const capabilities = process.env.ITEMIZE_DEFAULT_CAPABILITIES;
       await pool.query('UPDATE organizations SET launch_legacy = false WHERE id = $1', [organizationId]);
       process.env.ITEMIZE_DEFAULT_CAPABILITIES = 'private,settings,crm,estimates,invoices,manualPayments';

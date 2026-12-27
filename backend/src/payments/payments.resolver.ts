@@ -2,7 +2,6 @@ import { Args, Int, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { CsrfProtected, OrganizationScoped, RequiresPlan } from '../common/metadata';
 import { PageInput } from '../common/pagination';
 import { itemizeGraphqlError } from '../common/graphql-error';
-import { refuseReadOnlyMember } from '../common/read-only-member';
 import { RequestContextService } from '../request-context/request-context.service';
 import {
   Payment,
@@ -116,7 +115,6 @@ export class PaymentsResolver {
   cancelRecordedPayment(
     @Args('paymentId', { type: () => Int }) paymentId: number,
   ): Promise<RecordPaymentResult> {
-    refuseReadOnlyMember(this.requestContext);
     return this.paymentService.cancelRecorded(this.organizationId(), this.userId(), paymentId);
   }
 
