@@ -9,6 +9,7 @@ import { configureApp } from '../../src/configure-app';
 import { PG_POOL } from '../../src/database/database.module';
 import { EstimateEmailDeliveryService } from '../../src/estimates/estimate-email-delivery.service';
 import { ESTIMATE_EMAIL_PROVIDER } from '../../src/estimates/estimate-email.provider';
+import { InvoiceJobsService } from '../../src/invoice-jobs/invoice-jobs.service';
 
 /** Two places 25 hours apart never share a date, so the same day is over in one and not in the other. */
 const FIRST = 'Pacific/Kiritimati';
@@ -126,6 +127,29 @@ describe('An estimate whose day has passed', () => {
     expect(await state(id)).toEqual({ status: 'sent', emails: ['sent'] });
   });
 
+  it('says before it goes out who it is from, in the words the customer reads', async () => {
+    const business = async (name: string, organization = organizationId) => Number((await pool.query(
+      `INSERT INTO businesses (organization_id, name, email) VALUES ($1, $2, $3) RETURNING id`, [organization, name, `${name.toLowerCase()}@example.test`])).rows[0].id);
+    const from = async (id: number) => (await ask('query($id: Int!) { estimate(id: $id) { sender { name email logoUrl } } }', { id })).data.estimate.sender;
+    const sent = async (id: number) => {
+      expect((await send(id)).data.sendEstimate.emailSent).toBe(true);
+      const token = String(provider.send.mock.calls.at(-1)![0].text).match(/\/estimate\/(\S+)/)![1];
+      const { name, email } = (await request(app.getHttpServer()).get(`/api/public/estimates/${token}`).expect(200)).body.data.business;
+      return { name, email, logoUrl: null };
+    };
+    const plain = await estimate(3);
+    expect(await from(plain)).toEqual({ name: 'Dates', email: null, logoUrl: null });
+    expect(await sent(plain)).toEqual(await from(plain));
+
+    const usual = await business('Usual');
+    await pool.query(`UPDATE organizations SET settings = settings || jsonb_build_object('defaultBusinessId', $2::int) WHERE id = $1`, [organizationId, usual]);
+    const [own, other] = [await estimate(3), await estimate(3)];
+    await pool.query('UPDATE estimates SET business_id = $2 WHERE id = $1', [own, await business('Own')]);
+    expect((await from(own)).name).toBe('Own');
+    expect((await from(other)).name).toBe('Usual');
+    for (const id of [own, other]) expect(await sent(id)).toEqual(await from(id));
+  });
+
   it('isn\'t sent again either, also before the nightly job has called it expired', async () => {
     const id = await estimate(3);
     const key = randomUUID();
@@ -136,6 +160,96 @@ describe('An estimate whose day has passed', () => {
     // The same press once more still gets the answer it got: that one went out.
     expect((await send(id, key)).data.sendEstimate).toEqual({ emailSent: true, status: 'SENT' });
     expect(provider.send).toHaveBeenCalledTimes(1);
+  });
+
+  describe('that ran out without an answer', () => {
+    const again = (id: number, validUntil: string, key: string = randomUUID()) => ask(
+      'mutation($id: Int!, $key: String!, $validUntil: String) { sendEstimate(id: $id, idempotencyKey: $key, validUntil: $validUntil) { emailSent status replayed } }', { id, key, validUntil });
+    const row = async (id: number) => (await pool.query(
+      `SELECT status, valid_until::text AS until, issue_date::text AS issued, estimate_number AS number, total, sent_at, viewed_at FROM estimates WHERE id = $1`, [id])).rows[0];
+    /** The address in an email is the only place its link is written. */
+    const link = (call = provider.send.mock.calls.length - 1) => String(provider.send.mock.calls[call][0].text).match(/\/estimate\/(\S+)/)![1];
+    const open = (token: string) => request(app.getHttpServer()).get(`/api/public/estimates/${token}`);
+    const reason = (body: { errors?: { extensions: Record<string, unknown> }[] }) => body.errors?.[0].extensions.reason;
+    const ranOut = async (nightly = true) => {
+      const id = await estimate(3);
+      await send(id);
+      const old = link();
+      await open(old).expect(200);
+      await dayEnds(id);
+      if (nightly) await app.get(InvoiceJobsService).runEstimateExpiryCheck();
+      expect((await row(id)).status).toBe(nightly ? 'expired' : 'sent');
+      return { id, old };
+    };
+
+    it.each([[true, 'after'], [false, 'before']])('goes out again under a new link, and only its last day is another one (%s: %s the nightly job)', async (nightly) => {
+      const { id, old } = await ranOut(nightly);
+      const [was, until] = [await row(id), await day(30)];
+      await open(old).expect(404);
+      expect((await again(id, until)).data.sendEstimate).toEqual({ emailSent: true, status: 'SENT', replayed: false });
+      const now = await row(id);
+      expect(now).toMatchObject({ status: 'sent', until, number: was.number, total: was.total, issued: was.issued, viewed_at: null });
+      expect(now.sent_at.getTime()).toBeGreaterThan(was.sent_at.getTime());
+      expect(provider.send).toHaveBeenCalledTimes(2);
+      const [words] = provider.send.mock.calls[1];
+      expect(words.text).toContain('sent you this estimate again: 480.50 USD, valid until');
+      const fresh = link();
+      expect(fresh).not.toBe(old);
+      await open(old).expect(404);
+      await open(fresh).expect(200);
+      // Opened anew, so the owner hears of it once more.
+      expect((await pool.query(`SELECT COUNT(*)::int AS count FROM notification_events WHERE organization_id = $1 AND event_type = 'estimate.viewed'`, [organizationId])).rows[0].count).toBe(2);
+      await request(app.getHttpServer()).post(`/api/public/estimates/${fresh}/accept`).expect((answer) => expect([200, 201]).toContain(answer.status));
+      expect((await ask('query($id: Int!) { estimate(id: $id) { status approvalMethod } }', { id })).data.estimate).toEqual({ status: 'accepted', approvalMethod: 'recipient' });
+    });
+
+    it('stays as it was while the email is not out, and goes out once however often it is pressed', async () => {
+      const { id } = await ranOut();
+      const was = await row(id);
+      const until = await day(30);
+      provider.send.mockClear();
+      provider.send.mockResolvedValueOnce({ kind: 'rejected', message: 'Provider unavailable' });
+      expect((await again(id, until)).data.sendEstimate).toMatchObject({ emailSent: false, status: 'RETRY' });
+      expect(await row(id)).toEqual(was);
+      const nextTry = (at: string) => pool.query(`UPDATE estimate_email_deliveries SET next_attempt_at = ${at} WHERE estimate_id = $1 AND status = 'retry'`, [id]);
+      await nextTry(`NOW() + INTERVAL '1 hour'`);
+      // Another person, another press: the same email, still to be tried.
+      expect((await again(id, await day(60))).data.sendEstimate).toMatchObject({ emailSent: false, replayed: true });
+      expect((await state(id)).emails).toEqual(['sent', 'retry']);
+      await nextTry('to_timestamp(0)');
+      await deliveries.runDue(100);
+      expect(await row(id)).toMatchObject({ status: 'sent', until });
+      // The worker also sends what the other tests left. This customer was written to once more, not twice.
+      expect((await state(id)).emails).toEqual(['sent', 'sent']);
+      expect(provider.send.mock.calls.filter(([{ text }]) => String(text).includes('this estimate again'))).toHaveLength(2);
+      expect(reason(await again(id, await day(60)))).toBe('ESTIMATE_NOT_RUN_OUT');
+      expect(await row(id)).toMatchObject({ until });
+    });
+
+    it('sends one email when two people press at the same moment', async () => {
+      const { id } = await ranOut();
+      const until = await day(30);
+      provider.send.mockClear();
+      const answers = await Promise.all([again(id, until), again(id, until)]);
+      expect(provider.send).toHaveBeenCalledTimes(1);
+      expect(answers.some((answer) => answer.data?.sendEstimate.emailSent)).toBe(true);
+      expect(await row(id)).toMatchObject({ status: 'sent', until });
+    });
+
+    it('refuses a day that has passed, one that is none, and an estimate that didn\'t run out', async () => {
+      const { id } = await ranOut();
+      const was = await row(id);
+      provider.send.mockClear();
+      refused(await again(id, await day(-1)));
+      expect(reason(await again(id, '2027-02-30'))).toBe('INVALID_ESTIMATE_DATE');
+      const [open, draft, declined] = [await estimate(3, 'sent'), await estimate(-3), await estimate(-3, 'declined')];
+      expect(reason(await again(open, await day(30)))).toBe('ESTIMATE_NOT_RUN_OUT');
+      for (const other of [draft, declined]) expect(reason(await again(other, await day(30)))).toBe('ESTIMATE_SEND_INVALID_STATE');
+      expect(provider.send).not.toHaveBeenCalled();
+      expect(await row(id)).toEqual(was);
+      // Today is still a day somebody can say yes.
+      expect((await again(id, await day(0))).data.sendEstimate.emailSent).toBe(true);
+    });
   });
 
   describe('that was still waiting for its email when the day ended', () => {

@@ -27,6 +27,12 @@ import { estimateDeliveryToken } from './estimate-public.token';
 
 const KEY = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 
+/** A calendar day as a person writes it. Two texts are compared, so no clock is asked. */
+const longDay = (day: string): string => new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' })
+  .format(new Date(`${day}T00:00:00Z`));
+const isDay = (value: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(value)
+  && !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) && new Date(`${value}T00:00:00Z`).toISOString().startsWith(value);
+
 const escapeHtml = (value: string): string => value.replace(/[&<>"']/g, (character) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 })[character] as string);
@@ -45,6 +51,8 @@ export class EstimateEmailDeliveryService {
     userId: number,
     estimateId: number,
     idempotencyKey: string,
+    /** Given only to send one again that ran out. */
+    validUntil?: string,
   ): Promise<EstimateSendResult> {
     if (!Number.isSafeInteger(estimateId) || estimateId < 1) {
       throw itemizeGraphqlError('id is invalid', 'BAD_USER_INPUT', {
@@ -59,8 +67,13 @@ export class EstimateEmailDeliveryService {
         { field: 'idempotencyKey', reason: 'INVALID_IDEMPOTENCY_KEY' },
       );
     }
+    if (validUntil !== undefined && !isDay(validUntil)) {
+      throw itemizeGraphqlError('validUntil must be a valid date', 'BAD_USER_INPUT', {
+        field: 'validUntil', reason: 'INVALID_ESTIMATE_DATE',
+      });
+    }
     const prepared = await this.estimates.prepareEmailDelivery(
-      organizationId, userId, estimateId, key,
+      organizationId, userId, estimateId, key, validUntil,
     );
     const delivery = this.prepared(prepared);
     if (delivery.status === 'sent') return this.result(delivery, true);
@@ -147,6 +160,11 @@ export class EstimateEmailDeliveryService {
         field: 'validUntil', reason: 'ESTIMATE_DATE_PASSED',
       });
     }
+    if (outcome.kind === 'not-run-out') {
+      throw itemizeGraphqlError('The customer can still answer this estimate', 'CONFLICT', {
+        field: 'validUntil', reason: 'ESTIMATE_NOT_RUN_OUT',
+      });
+    }
     if (outcome.kind === 'email-limit') {
       throw itemizeGraphqlError(emailLimitMessage(outcome.limit), 'FORBIDDEN', {
         reason: 'EMAIL_USAGE_LIMIT_EXCEEDED', limit: outcome.limit,
@@ -188,7 +206,10 @@ export class EstimateEmailDeliveryService {
         Number(delivery.estimate_id),
         delivery.idempotency_key,
       )}`;
-      return `${business} sent you an estimate for ${payload.total} ${payload.currency}.\n\nReview estimate: ${publicUrl}`;
+      const says = payload.sentAgain
+        ? `${business} sent you this estimate again: ${payload.total} ${payload.currency}, valid until ${longDay(payload.validUntil)}.`
+        : `${business} sent you an estimate for ${payload.total} ${payload.currency}.`;
+      return `${says}\n\nReview estimate: ${publicUrl}`;
     }
     const payload = delivery.payload as EstimateResponseEmailPayload;
     const response = delivery.delivery_type === 'estimate_accepted' ? 'accepted' : 'declined';
@@ -224,16 +245,16 @@ export class EstimateEmailDeliveryService {
       : '';
     const bodyHtml =
       `<p style="margin:0 0 16px">Hi ${escapeHtml(customer)},</p>` +
-      `<p style="margin:0 0 22px">${escapeHtml(business)} sent you an estimate to review.</p>` +
+      `<p style="margin:0 0 22px">${escapeHtml(business)} ${payload.sentAgain ? 'sent you this estimate again' : 'sent you an estimate to review'}.</p>` +
       `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;margin:0 0 8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px">` +
       `<tr><td style="padding:16px 18px;color:#64748b;font-size:13px">Total</td><td align="right" style="padding:16px 18px;color:#0f172a;font-size:18px;font-weight:700">${escapeHtml(amount)}</td></tr>` +
-      `<tr><td style="padding:0 18px 16px;color:#64748b;font-size:13px">Valid until</td><td align="right" style="padding:0 18px 16px;color:#334155;font-size:13px;font-weight:600">${escapeHtml(payload.validUntil)}</td></tr>` +
+      `<tr><td style="padding:0 18px 16px;color:#64748b;font-size:13px">Valid until</td><td align="right" style="padding:0 18px 16px;color:#334155;font-size:13px;font-weight:600">${escapeHtml(longDay(payload.validUntil))}</td></tr>` +
       `</table>${businessEmail}`;
     return brandedTransactionalEmail({
       assetOrigin: transactionalEmailAssetOrigin(),
       sender: clientEmailIdentity(this.businessName(payload), payload.businessLogoUrl),
-      previewText: `${business} sent you an estimate for ${amount}.`,
-      heading: `A new estimate from ${business}`,
+      previewText: payload.sentAgain ? `${business} sent you this estimate again, for ${amount}.` : `${business} sent you an estimate for ${amount}.`,
+      heading: payload.sentAgain ? `Your estimate from ${business}` : `A new estimate from ${business}`,
       bodyHtml,
       cta: { label: 'Review estimate', url: publicUrl },
       footerText: 'This private link provides access to your estimate. Please do not forward it.',

@@ -454,6 +454,11 @@ export class EstimatesService {
       estimateNumber: row.estimate_number,
       contactId: row.contact_id === null ? null : Number(row.contact_id),
       businessId: row.business_id === null ? null : Number(row.business_id),
+      sender: aggregate.sender ? {
+        name: aggregate.sender.business_name,
+        email: aggregate.sender.business_email,
+        logoUrl: aggregate.sender.business_logo_url,
+      } : null,
       customerName: row.customer_name,
       customerEmail: row.customer_email,
       customerPhone: row.customer_phone,

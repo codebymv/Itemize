@@ -65,6 +65,19 @@ export class EstimateApprovalDetails {
   reason: string | null;
 }
 
+/** Who the customer reads it is from: on the estimate's page and in its email. */
+@ObjectType()
+export class EstimateSender {
+  @Field()
+  name: string;
+
+  @Field(() => String, { nullable: true })
+  email: string | null;
+
+  @Field(() => String, { nullable: true })
+  logoUrl: string | null;
+}
+
 @ObjectType()
 export class Estimate {
   @Field(() => Int)
@@ -81,6 +94,10 @@ export class Estimate {
 
   @Field(() => Int, { nullable: true })
   businessId: number | null;
+
+  /** Only with a single estimate, not in a list. */
+  @Field(() => EstimateSender, { nullable: true })
+  sender?: EstimateSender | null;
 
   @Field(() => String, { nullable: true })
   customerName: string | null;

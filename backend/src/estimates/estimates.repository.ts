@@ -100,9 +100,13 @@ export type EstimateUpdates = Partial<Omit<EstimateValues, 'items'>> & {
   items?: EstimateItemValues[];
 };
 
+/** Who an estimate says it is from: in its email, on the customer's page and in the window that sends it. */
+export type EstimateSenderRow = { business_name: string; business_email: string | null; business_logo_url: string | null };
+
 export type EstimateAggregate = {
   estimate: EstimateRow;
   items: EstimateItemRow[];
+  sender?: EstimateSenderRow;
 };
 
 export type EstimateWriteOutcome =
@@ -148,6 +152,8 @@ export type EstimateEmailPayload = {
   businessName: string | null;
   businessEmail: string | null;
   businessLogoUrl?: string | null;
+  /** It ran out without an answer and goes out once more, with another last day. */
+  sentAgain?: boolean;
   notes: string | null;
   termsAndConditions: string | null;
   items: Array<{
@@ -206,6 +212,7 @@ export type EstimateEmailPreparation =
   | { kind: 'not-found' }
   | { kind: 'invalid-state' }
   | { kind: 'date-passed' }
+  | { kind: 'not-run-out' }
   | { kind: 'email-limit'; limit: number }
   | { kind: 'missing-email' };
 
@@ -217,6 +224,23 @@ export type EstimateCriteria = {
   pageSize: number;
   offset: number;
 };
+
+/** Its own business, the workspace's usual one, the invoice settings or the workspace's name, whichever comes first. */
+const senderColumns = `COALESCE(NULLIF(b.name, ''), NULLIF(default_business.name, ''),
+    NULLIF(settings.business_name, ''), NULLIF(organization.name, ''), 'Itemize workspace') AS business_name,
+  COALESCE(NULLIF(b.email, ''), NULLIF(default_business.email, ''), NULLIF(settings.business_email, '')) AS business_email,
+  -- One business's name never goes out under another's logo.
+  COALESCE(NULLIF(CASE WHEN b.id IS NOT NULL THEN b.logo_url ELSE default_business.logo_url END, ''),
+    NULLIF(settings.logo_url, '')) AS business_logo_url`;
+const senderJoins = `JOIN organizations organization ON organization.id = e.organization_id
+  LEFT JOIN businesses b ON b.id = e.business_id AND b.organization_id = e.organization_id
+  LEFT JOIN businesses default_business ON default_business.organization_id = e.organization_id
+    AND default_business.is_active = TRUE AND default_business.id = CASE
+      WHEN organization.settings->>'defaultBusinessId' ~ '^[1-9][0-9]*$'
+      THEN (organization.settings->>'defaultBusinessId')::integer
+      ELSE NULL
+    END
+  LEFT JOIN payment_settings settings ON settings.organization_id = e.organization_id`;
 
 /** For queries whose first parameter is the organization. */
 export const estimateListStatus = `CASE WHEN e.status = 'sent' AND e.valid_until < ${deadlineDay('$1')}
@@ -776,6 +800,7 @@ export class EstimatesRepository {
     userId: number,
     estimateId: number,
     idempotencyKey: string,
+    newDay?: string,
   ): Promise<EstimateEmailPreparation> {
     return this.transaction(async (client) => {
       const estimateResult = await client.query<{
@@ -796,47 +821,15 @@ export class EstimatesRepository {
         business_email: string | null;
         business_logo_url: string | null;
         date_passed: boolean;
+        today: string;
       }>(
         `SELECT e.estimate_number, e.customer_name, e.customer_email,
-                e.valid_until < ${deadlineDay('$2')} AS date_passed,
+                e.valid_until < ${deadlineDay('$2')} AS date_passed, ${deadlineDay('$2')}::text AS today,
                 e.issue_date::text, e.valid_until::text, e.subtotal,
                 e.tax_amount, e.discount_amount, e.total, e.currency, e.status,
                 e.notes, e.terms_and_conditions,
-                COALESCE(
-                  NULLIF(b.name, ''),
-                  NULLIF(default_business.name, ''),
-                  NULLIF(settings.business_name, ''),
-                  NULLIF(organization.name, ''),
-                  'Itemize workspace'
-                )
-                  AS business_name,
-                COALESCE(
-                  NULLIF(b.email, ''),
-                  NULLIF(default_business.email, ''),
-                  NULLIF(settings.business_email, '')
-                )
-                  AS business_email,
-                -- One business's name never goes out under another's logo.
-                COALESCE(
-                  NULLIF(CASE WHEN b.id IS NOT NULL THEN b.logo_url ELSE default_business.logo_url END, ''),
-                  NULLIF(settings.logo_url, '')
-                )
-                  AS business_logo_url
-         FROM estimates e
-         JOIN organizations organization
-           ON organization.id = e.organization_id
-         LEFT JOIN businesses b
-           ON b.id = e.business_id AND b.organization_id = e.organization_id
-         LEFT JOIN businesses default_business
-           ON default_business.organization_id = e.organization_id
-          AND default_business.is_active = TRUE
-          AND default_business.id = CASE
-            WHEN organization.settings->>'defaultBusinessId' ~ '^[1-9][0-9]*$'
-            THEN (organization.settings->>'defaultBusinessId')::integer
-            ELSE NULL
-          END
-         LEFT JOIN payment_settings settings
-           ON settings.organization_id = e.organization_id
+                ${senderColumns}
+         FROM estimates e ${senderJoins}
          WHERE e.id = $1 AND e.organization_id = $2
          FOR UPDATE OF e`,
         [estimateId, organizationId],
@@ -855,11 +848,25 @@ export class EstimatesRepository {
       if (existing.rows[0] && !(estimate.date_passed && existing.rows[0].never_opened)) {
         return { kind: 'replayed', delivery: existing.rows[0] };
       }
-      if (!['draft', 'sent'].includes(estimate.status)) {
+      const sentAgain = newDay !== undefined;
+      if (sentAgain) {
+        if (!['sent', 'expired'].includes(estimate.status)) return { kind: 'invalid-state' };
+        if (!estimate.date_passed) return { kind: 'not-run-out' };
+        // Somebody else just pressed it, or that email is still being tried. The customer gets one.
+        const underWay = await client.query<EstimateEmailDeliveryRow>(
+          `SELECT delivery.* FROM estimate_email_deliveries delivery
+           WHERE delivery.organization_id = $1 AND delivery.estimate_id = $2 AND delivery.delivery_type = 'estimate_sent'
+             AND delivery.status IN ('queued', 'processing', 'retry') AND NOT (${outdatedEmail('delivery')})
+           ORDER BY delivery.id DESC LIMIT 1`,
+          [organizationId, estimateId],
+        );
+        if (underWay.rows[0]) return { kind: 'replayed', delivery: underWay.rows[0] };
+      } else if (!['draft', 'sent'].includes(estimate.status)) {
         return { kind: 'invalid-state' };
       }
+      const validUntil = newDay ?? estimate.valid_until;
       // Its link would end before the customer could open it.
-      if (estimate.date_passed) {
+      if (sentAgain ? validUntil < estimate.today : estimate.date_passed) {
         await this.dropOutdatedEmails(client, organizationId, 'estimate_id', estimateId);
         return { kind: 'date-passed' };
       }
@@ -894,7 +901,8 @@ export class EstimatesRepository {
         taxAmount: estimate.tax_amount,
         discountAmount: estimate.discount_amount,
         currency: estimate.currency,
-        validUntil: estimate.valid_until,
+        validUntil,
+        ...(sentAgain ? { sentAgain } : {}),
         businessName,
         businessEmail: estimate.business_email,
         businessLogoUrl: estimate.business_logo_url,
@@ -931,7 +939,7 @@ export class EstimatesRepository {
           estimateId,
           inserted.rows[0].id,
           estimateDeliveryTokenHash(organizationId, estimateId, idempotencyKey),
-          estimate.valid_until,
+          validUntil,
         ],
       );
       return { kind: 'created', delivery: inserted.rows[0] };
@@ -1058,7 +1066,8 @@ export class EstimatesRepository {
         );
         return completed.rows[0];
       }
-      if (!estimate.rows[0] || !['draft', 'sent'].includes(estimate.rows[0].status)) {
+      const { sentAgain, validUntil } = delivery.payload as EstimateEmailPayload;
+      if (!estimate.rows[0] || !(sentAgain ? ['sent', 'expired'] : ['draft', 'sent']).includes(estimate.rows[0].status)) {
         const reconciled = await client.query<EstimateEmailDeliveryRow>(
           `UPDATE estimate_email_deliveries
            SET status = 'reconciliation_required', provider_id = $3,
@@ -1071,12 +1080,16 @@ export class EstimatesRepository {
         );
         return reconciled.rows[0];
       }
+      // One that ran out gets its new last day only now that the email is out. Until then it stays as it was.
+      // Nobody has opened what went out just now.
       await client.query(
         `UPDATE estimates
-         SET status = 'sent', sent_at = COALESCE(sent_at, CURRENT_TIMESTAMP),
+         SET status = 'sent', ${sentAgain
+          ? 'valid_until = $3::date, sent_at = CURRENT_TIMESTAMP, viewed_at = NULL'
+          : 'sent_at = COALESCE(sent_at, CURRENT_TIMESTAMP)'},
              updated_at = CURRENT_TIMESTAMP
          WHERE id = $1 AND organization_id = $2`,
-        [delivery.estimate_id, organizationId],
+        [delivery.estimate_id, organizationId, ...(sentAgain ? [validUntil] : [])],
       );
       await client.query(
         `UPDATE estimate_public_capabilities
@@ -1236,7 +1249,11 @@ export class EstimatesRepository {
        ORDER BY ei.sort_order, ei.id`,
       [estimateId, organizationId],
     );
-    return { estimate: estimate.rows[0], items: items.rows };
+    const sender = await client.query<EstimateSenderRow>(
+      `SELECT ${senderColumns} FROM estimates e ${senderJoins} WHERE e.id = $1 AND e.organization_id = $2`,
+      [estimateId, organizationId],
+    );
+    return { estimate: estimate.rows[0], items: items.rows, sender: sender.rows[0] };
   }
 
   private async transaction<T>(

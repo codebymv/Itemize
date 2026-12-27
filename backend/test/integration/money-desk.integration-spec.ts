@@ -65,7 +65,7 @@ describe('The first screen', () => {
       drafts { total rows { id name amount currency } }
     } }`, { customers, drafts }, id)).moneyDesk;
   const estimateDesk = async (limit = 100, id = organizationId) => (await answer(`query($limit: Int!) { estimateDesk(limit: $limit) {
-    hasEstimates waitingSums { currency amount } approved { total rows { id name amount } } drafts { total rows { id name amount } } waiting { total rows { id name viewedAt sentAt } } } }`, { limit }, id)).estimateDesk;
+    hasEstimates waitingSums { currency amount } approved { total rows { id name amount } } drafts { total rows { id name amount } } waiting { total rows { id name viewedAt sentAt } } ranOut { total rows { name validUntil } } } }`, { limit }, id)).estimateDesk;
   /** The invoice list that is live today, page by page. */
   const listed = async (status: string): Promise<Row[]> => {
     const rows: Row[] = [];
@@ -323,6 +323,9 @@ describe('The first screen', () => {
       [organizationId, `DESK-${++count}`, name, status, String(count)])).rows[0].id);
     await estimate('Valid today', 'sent', 0);
     await estimate('Ran out yesterday', 'sent', -1);
+    await estimate('Ran out 30 days ago', 'expired', -30);
+    await estimate('Ran out before that', 'expired', -31);
+    await estimate('Ran out last week', 'expired', -7);
     await estimate('Waits longest', 'sent', 30);
     const drafts = [await estimate('Draft', 'draft', 5), await estimate('Draft of last month', 'draft', -3)];
     await estimate('Said no', 'declined', 5);
@@ -339,6 +342,9 @@ describe('The first screen', () => {
 
     const seen = await estimateDesk();
     expect(seen.waiting.rows.map((row: { name: string }) => row.name)).toEqual(['Waits longest', 'Valid today']);
+    // They can still be sent again. The last to run out comes first, and after 30 days they are only in the list.
+    expect(seen.ranOut).toEqual({ total: 3, rows: [
+      { name: 'Ran out yesterday', validUntil: await day(-1) }, { name: 'Ran out last week', validUntil: await day(-7) }, { name: 'Ran out 30 days ago', validUntil: await day(-30) }] });
     // The estimate list and its button need the record of a yes; one without it can't be invoiced from here either.
     expect(seen.approved.rows.map((row: { id: number }) => row.id)).toEqual([approved]);
     expect(seen.approved.rows.map((row: { id: number }) => row.id)).not.toContain(unproven);
@@ -353,7 +359,7 @@ describe('The first screen', () => {
     await estimate('Waits too', 'sent', 20);
     expect((await estimateDesk(1)).waitingSums).toEqual([{ currency: 'USD', amount: '200.00' }, { currency: 'EUR', amount: '100.00' }]);
     await pool.query(`DELETE FROM estimates WHERE organization_id = $1 AND customer_name = 'Waits too'`, [organizationId]);
-    expect(await estimateDesk(1)).toMatchObject({ drafts: { total: 2, rows: [{ name: 'Draft of last month' }] }, waiting: { total: 2, rows: [{ name: 'Waits longest' }] } });
+    expect(await estimateDesk(1)).toMatchObject({ drafts: { total: 2, rows: [{ name: 'Draft of last month' }] }, waiting: { total: 2, rows: [{ name: 'Waits longest' }] }, ranOut: { total: 3, rows: [{ name: 'Ran out yesterday' }] } });
   });
 
   describe('one clock', () => {
@@ -370,7 +376,7 @@ describe('The first screen', () => {
         expect((await listed('overdue')).map((row) => row.id)).toEqual(late ? [id] : []);
         await pool.query(`INSERT INTO estimates (organization_id, estimate_number, customer_name, status, issue_date, valid_until, subtotal, total) VALUES ($1, $2, 'Clock', 'sent', $3::date - 30, $3, 1, 1)`,
           [organizationId, `CLOCK-${++count}`, due]);
-        expect((await estimateDesk()).waiting.total).toBe(late ? 0 : 1);
+        expect(await estimateDesk()).toMatchObject({ waiting: { total: late ? 0 : 1 }, ranOut: { total: late ? 1 : 0 } });
       }
     });
 
@@ -392,7 +398,7 @@ describe('The first screen', () => {
   describe('who may see it', () => {
     it('is empty for a new account, and says that there is nothing at all', async () => {
       expect(await desk()).toMatchObject({ hasInvoices: false, totals: [], debtors: [], returnedEmails: [], drafts: { total: 0, rows: [] } });
-      expect(await estimateDesk()).toEqual({ hasEstimates: false, approved: { total: 0, rows: [] }, drafts: { total: 0, rows: [] }, waiting: { total: 0, rows: [] }, waitingSums: [] });
+      expect(await estimateDesk()).toEqual({ hasEstimates: false, approved: { total: 0, rows: [] }, drafts: { total: 0, rows: [] }, waiting: { total: 0, rows: [] }, ranOut: { total: 0, rows: [] }, waitingSums: [] });
       const { id } = await invoice(-1, work('10'));
       await pay(id, '10');
       expect(await desk()).toMatchObject({ hasInvoices: true, totals: [] });
@@ -403,7 +409,7 @@ describe('The first screen', () => {
         input: { customerName: 'Iris Lam', items: [{ name: 'Paint the fence', quantity: '1', unitPrice: '480.50' }] }, key: randomUUID() });
       expect(createEstimate.status).toBe('draft');
       expect(await desk()).toMatchObject({ hasInvoices: false, totals: [], drafts: { total: 0 } });
-      expect(await estimateDesk()).toEqual({ hasEstimates: true, approved: { total: 0, rows: [] }, waiting: { total: 0, rows: [] }, waitingSums: [],
+      expect(await estimateDesk()).toEqual({ hasEstimates: true, approved: { total: 0, rows: [] }, waiting: { total: 0, rows: [] }, ranOut: { total: 0, rows: [] }, waitingSums: [],
         drafts: { total: 1, rows: [{ id: createEstimate.id, name: 'Iris Lam', amount: '480.50' }] } });
     });
 

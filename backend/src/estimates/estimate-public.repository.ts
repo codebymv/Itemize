@@ -73,7 +73,8 @@ export class EstimatePublicRepository {
       eventType: 'estimate.viewed',
       entityType: 'estimate',
       entityId: capability.estimate_id,
-      dedupeKey: `estimate:${capability.estimate_id}:viewed`,
+      // One that was sent again is opened anew.
+      dedupeKey: `estimate:${capability.estimate_id}:viewed${capability.payload.sentAgain ? `:${capability.delivery_id}` : ''}`,
       payload: {
         estimateNumber: capability.estimate_number,
         customerName,

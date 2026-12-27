@@ -7,7 +7,7 @@ import { invoiceEmailReturnSql, type InvoiceEmailReturnRow } from '../invoices/i
 
 type DocumentRow = {
   id: number; number: string; name: string | null; amount: string; currency: string;
-  sentAt: string | null; viewedAt: string | null;
+  sentAt: string | null; viewedAt: string | null; validUntil: string | null;
 };
 type DocumentRows = { total: number; rows: DocumentRow[] };
 export type MoneyDeskRow = {
@@ -21,7 +21,7 @@ export type MoneyDeskRow = {
   drafts: DocumentRows;
   hasInvoices: boolean;
 };
-export type EstimateDeskRow = { approved: DocumentRows; drafts: DocumentRows; waiting: DocumentRows; waitingSums: { currency: string; amount: string }[]; hasEstimates: boolean };
+export type EstimateDeskRow = { approved: DocumentRows; drafts: DocumentRows; waiting: DocumentRows; ranOut: DocumentRows; waitingSums: { currency: string; amount: string }[]; hasEstimates: boolean };
 
 /** The name the document lists show: the one on the document, then the contact's. */
 const customerName = (document: string): string => `COALESCE(NULLIF(TRIM(${document}.customer_name), ''),
@@ -29,6 +29,9 @@ const customerName = (document: string): string => `COALESCE(NULLIF(TRIM(${docum
 const joinContact = (document: string): string =>
   `LEFT JOIN contacts contact ON contact.id = ${document}.contact_id AND contact.organization_id = ${document}.organization_id`;
 const list = (rows: string): string => `COALESCE((${rows}), '[]'::jsonb)`;
+
+/** How long an estimate that ran out without an answer is still brought up. After that it stays in the list of estimates. */
+const RAN_OUT_DAYS = 30;
 
 /** What the first screen shows. The organization is always the first parameter. */
 @Injectable()
@@ -89,7 +92,7 @@ export class MoneyDeskRepository {
            FROM owing WHERE email_return->>'reachedCustomer' = 'false'`)} AS returned,
          jsonb_build_object('total', (SELECT COUNT(*) FROM drafts), 'rows', ${list(`SELECT jsonb_agg(
              jsonb_build_object('id', id, 'number', number, 'name', name, 'amount', total::text, 'currency', currency,
-               'sentAt', NULL, 'viewedAt', NULL) ORDER BY place)
+               'sentAt', NULL, 'viewedAt', NULL, 'validUntil', NULL) ORDER BY place)
            FROM drafts WHERE place <= $3`)}) AS drafts,
          EXISTS (SELECT 1 FROM invoices WHERE organization_id = $1) AS "hasInvoices"`,
       [organizationId, customers, documents],
@@ -97,25 +100,28 @@ export class MoneyDeskRepository {
     return rows[0];
   }
 
-  /** The three kinds of estimate that wait for somebody. The one that has waited longest for a yes comes first, and the newest draft. */
+  /**
+   * The estimates that wait for somebody. The one that has waited longest for a yes comes first, and the newest draft.
+   * One that ran out without an answer waits for the owner a while longer: the customer can't say yes any more.
+   */
   async estimates(organizationId: number, documents: number): Promise<EstimateDeskRow> {
     const part = (status: string) => `jsonb_build_object(
       'total', (SELECT COUNT(*) FROM estimate WHERE status = '${status}'),
       'rows', ${list(`SELECT jsonb_agg(jsonb_build_object('id', id, 'number', number, 'name', name, 'amount', total::text,
-          'currency', currency, 'sentAt', sent_at, 'viewedAt', viewed_at) ORDER BY place)
+          'currency', currency, 'sentAt', sent_at, 'viewedAt', viewed_at, 'validUntil', valid_until::text) ORDER BY place)
         FROM estimate WHERE status = '${status}' AND place <= $2`)})`;
     const { rows } = await this.pool.query<EstimateDeskRow>(
       `WITH estimate AS MATERIALIZED (
          SELECT *, ROW_NUMBER() OVER (PARTITION BY status ORDER BY
-             CASE WHEN status = 'sent' THEN COALESCE(sent_at, created_at) END,
+             CASE WHEN status = 'sent' THEN COALESCE(sent_at, created_at) END, CASE WHEN status = 'expired' THEN valid_until END DESC,
              COALESCE(accepted_at, created_at) DESC, id DESC) AS place
          FROM (SELECT e.id, e.estimate_number AS number, ${customerName('e')} AS name, e.total, e.currency,
-                 e.sent_at, e.viewed_at, e.accepted_at, e.created_at, ${estimateListStatus} AS status
+                 e.sent_at, e.viewed_at, e.accepted_at, e.created_at, e.valid_until, ${estimateListStatus} AS status
                FROM estimates e ${joinContact('e')}
-               WHERE e.organization_id = $1 AND e.status IN ('draft', 'sent', 'accepted') AND e.converted_invoice_id IS NULL) listed
-         WHERE status IN ('draft', 'sent', 'accepted')
+               WHERE e.organization_id = $1 AND e.status IN ('draft', 'sent', 'accepted', 'expired') AND e.converted_invoice_id IS NULL) listed
+         WHERE status IN ('draft', 'sent', 'accepted') OR (status = 'expired' AND valid_until >= ${deadlineDay('$1')} - ${RAN_OUT_DAYS})
        )
-       SELECT ${part('accepted')} AS approved, ${part('draft')} AS drafts, ${part('sent')} AS waiting,
+       SELECT ${part('accepted')} AS approved, ${part('draft')} AS drafts, ${part('sent')} AS waiting, ${part('expired')} AS "ranOut",
          ${list(`SELECT jsonb_agg(jsonb_build_object('currency', currency, 'amount', amount::text) ORDER BY estimates DESC, currency)
            FROM (SELECT currency, SUM(total) AS amount, COUNT(*) AS estimates FROM estimate WHERE status = 'sent' GROUP BY currency) sums`)} AS "waitingSums",
          EXISTS (SELECT 1 FROM estimates WHERE organization_id = $1) AS "hasEstimates"`,

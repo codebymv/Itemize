@@ -111,9 +111,13 @@ export class EstimatesResolver {
   sendEstimate(
     @Args('id', { type: () => Int }) id: number,
     @Args('idempotencyKey') idempotencyKey: string,
+    @Args('validUntil', {
+      type: () => String, nullable: true,
+      description: 'A new last day, for an estimate that ran out without an answer. It goes out again under a new link.',
+    }) validUntil?: string,
   ): Promise<EstimateSendResult> {
     return this.emailDelivery.send(
-      this.organizationId(), this.userId(), id, idempotencyKey,
+      this.organizationId(), this.userId(), id, idempotencyKey, validUntil ?? undefined,
     );
   }
 

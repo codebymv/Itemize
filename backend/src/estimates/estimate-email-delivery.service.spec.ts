@@ -66,6 +66,16 @@ describe('who an estimate email comes from', () => {
     expect(message.html).toContain('cover.png');
   });
 
+  it('says that an estimate that ran out comes again, and until when', async () => {
+    const first = await send('estimate_sent', { businessName: 'Alder Studio', customerName: 'Iris' });
+    expect(first.html).toContain('Alder Studio sent you an estimate to review.');
+    expect(first.html).toContain('January 1, 2027');
+    const again = await send('estimate_sent', { businessName: 'Alder Studio', customerName: 'Iris', sentAgain: true });
+    expect(again.html).toContain('Alder Studio sent you this estimate again.');
+    expect(again.html).not.toContain('A new estimate');
+    expect(again.text).toContain('Alder Studio sent you this estimate again: 10 USD, valid until January 1, 2027.');
+  });
+
   it("keeps the owner's own notice from Itemize", async () => {
     const message = await send('estimate_accepted', { businessName: 'Alder Studio' });
     expect(message.fromName).toBeUndefined();

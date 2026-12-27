@@ -105,6 +105,10 @@ export class MoneyDeskDocument {
 
   @Field(() => GraphQLISODateTime, { nullable: true })
   viewedAt: Date | null;
+
+  /** The last day a customer can say yes to an estimate. An invoice has none. */
+  @Field(() => String, { nullable: true })
+  validUntil: string | null;
 }
 
 @ObjectType()
@@ -161,6 +165,10 @@ export class EstimateDesk {
   /** Out with a customer who can still say yes. */
   @Field(() => MoneyDeskDocuments)
   waiting: MoneyDeskDocuments;
+
+  /** Ran out in the last 30 days without an answer. The one that ran out last comes first. */
+  @Field(() => MoneyDeskDocuments)
+  ranOut: MoneyDeskDocuments;
 
   /** What all of the waiting ones come to, also the ones past the rows asked for. */
   @Field(() => [MoneyDeskSum])
