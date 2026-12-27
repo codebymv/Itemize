@@ -125,9 +125,9 @@ const ReputationWidgetEditorPage = React.lazy(() => import("./pages/reputation/R
 const ReputationSettingsPage = React.lazy(() => import("./pages/reputation/ReputationSettingsPage"));
 const PublicReviewPage = React.lazy(() => import("./pages/reputation/PublicReviewPage"));
 const InvoicesPage = React.lazy(() => import("./pages/invoices/InvoicesPage"));
-const InvoiceEditorPage = React.lazy(() => import("./pages/invoices/InvoiceEditorPage"));
+const InvoicePage = React.lazy(() => import("./pages/invoices/InvoicePage"));
 const EstimatesPage = React.lazy(() => import("./pages/invoices/EstimatesPage"));
-const EstimateEditorPage = React.lazy(() => import("./pages/invoices/EstimateEditorPage"));
+const EstimatePage = React.lazy(() => import("./pages/invoices/EstimatePage"));
 const PublicEstimatePage = React.lazy(() => import("./pages/invoices/PublicEstimatePage"));
 const PublicInvoicePayPage = React.lazy(() => import("./pages/invoices/PublicInvoicePayPage"));
 const PublicInvoicePaymentPage = React.lazy(() => import("./pages/invoices/PublicInvoicePaymentPage"));
@@ -516,11 +516,11 @@ const AppContent = () => {
           <Route path="/reputation-settings" element={<ReputationSettingsPage />} />
           <Route path="/invoices" element={<InvoicesPage />} />
           <Route path="/invoices/recurring" element={<RecurringInvoicesPage />} />
-          <Route path="/invoices/new" element={<InvoiceEditorPage />} />
-          <Route path="/invoices/:id" element={<InvoiceEditorPage />} />
+          <Route path="/invoices/new" element={<InvoicePage />} />
+          <Route path="/invoices/:id" element={<InvoicePage />} />
           <Route path="/estimates" element={<EstimatesPage />} />
-          <Route path="/estimates/new" element={<EstimateEditorPage />} />
-          <Route path="/estimates/:id" element={<EstimateEditorPage />} />
+          <Route path="/estimates/new" element={<EstimatePage />} />
+          <Route path="/estimates/:id" element={<EstimatePage />} />
           <Route path="/recurring-invoices" element={<Navigate to="/invoices/recurring" replace />} />
           <Route path="/invoices/payments" element={<PaymentsPage />} />
           <Route path="/products" element={<ProductsPage />} />

@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useLaunch } from '@/contexts/launch-access';
 import { useClientEmail } from '@/hooks/useClientEmail';
-import { emailLimitMessage } from '@/lib/clientEmailError';
 import { formatCalendarDate } from '@/lib/calendar-date';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -56,8 +55,6 @@ import {
     getInvoice,
     deleteInvoice,
     type InvoiceEmailReturn,
-    sendInvoice,
-    recordPayment,
     createPaymentLink,
     createRecurringTemplateFromInvoice,
     downloadInvoicePdf,
@@ -66,9 +63,8 @@ import {
 } from '@/services/invoicesApi';
 import { Separator } from '@/components/ui/separator';
 import { ExportCsvAction } from './components/ExportCsvAction';
-import { SendInvoiceModal, type SendMode, type SendOptions } from './components/SendInvoiceModal';
+import type { SendMode } from './components/SendInvoiceModal';
 import { MakeRecurringModal, RecurringOptions } from './components/MakeRecurringModal';
-import { RecordPaymentModal, PaymentData } from './components/RecordPaymentModal';
 import { InvoicePreviewCard } from './components/InvoicePreviewCard';
 import { OverdueInvoiceDialog, type OverdueInvoice } from './components/OverdueInvoiceDialog';
 import { PaymentLinkModal } from '@/components/payments/PaymentLinkModal';
@@ -88,12 +84,14 @@ import { StatCard } from '@/components/layout/StatCard';
 import { documentSummary } from './components/DocumentSummary';
 import { LedgerPagination } from './components/LedgerPagination';
 import { useDocumentList } from './hooks/useDocumentList';
+import { useInvoiceSending } from './hooks/useInvoiceSending';
+import { useRecordPayment } from './hooks/useRecordPayment';
 import { ResponsiveCardRail } from '@/components/layout/ResponsiveCardRail';
 import { FramedSection } from '@/components/ui/framed-section';
 import { useOnboardingTrigger } from '@/hooks/useOnboardingTrigger';
 import { OnboardingModal } from '@/components/onboarding/OnboardingModal';
 import { ONBOARDING_CONTENT } from '@/config/onboardingContent';
-import { awaitsPayment, canEditInvoice, canMoveDueDate, getInvoiceStatusVisual } from './constants/invoiceConstants';
+import { awaitsPayment, canMoveDueDate, getInvoiceStatusVisual } from './constants/invoiceConstants';
 import { copyPath } from './utils/documentCopy';
 import { exportInvoicesCsv } from './utils/exportLedger';
 import { getPaidAgeLabel } from './invoiceRowMetadata';
@@ -187,14 +185,13 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
     };
     const reportNotLoaded = () => toast({ title: 'Error', description: toastMessages.failedToLoad('invoice'), variant: 'destructive' });
 
-    // The send window is open while there is one
-    const [sendWindow, setSendWindow] = useState<{ invoice: ApiInvoice; mode: SendMode } | null>(null);
-    const [sending, setSending] = useState(false);
-    const {
-        begin: beginInvoiceSend,
-        release: releaseInvoiceSend,
-        reset: resetInvoiceSend,
-    } = useStableMutationKey('invoice-send');
+    const refresh = () => void fetchInvoices();
+    const { open: openSend, sendWindow } = useInvoiceSending(organizationId, {
+        senderName: organization.organization?.name,
+        onSent: refresh,
+        onAddressSaved: refresh,
+    });
+    const { open: openPayment, paymentWindow } = useRecordPayment(organizationId, refresh);
     const {
         begin: beginPaymentLink,
         release: releasePaymentLink,
@@ -206,11 +203,6 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
     const [recurringWindow, setRecurringWindow] = useState<InvoiceWindow | null>(null);
     const [converting, setConverting] = useState(false);
     const recurringCloneAttempt = useStableMutationKey('recurring-invoice-clone');
-
-    // Record payment modal state
-    const [paymentWindow, setPaymentWindow] = useState<InvoiceWindow | null>(null);
-    const [recordingPayment, setRecordingPayment] = useState(false);
-    const manualPaymentAttempt = useStableMutationKey('invoice-payment-record');
 
     // Payment link modal state
     const [showPaymentLinkModal, setShowPaymentLinkModal] = useState(false);
@@ -237,7 +229,6 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
         navigate('/invoices/new');
     };
 
-    // Open send modal for an invoice
     // The list leaves the notes out, and saving without them would clear them.
     const handleOpenOverdue = async (invoice: Invoice) => {
         if (!organizationId) return;
@@ -249,71 +240,8 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
     const handleOpenSendModal = async (invoice: Invoice, mode: SendMode = 'send') => {
         if (!organizationId) return;
         const loaded = await loadForWindow(invoice, organizationId);
-        if (loaded?.details) setSendWindow({ invoice: loaded.details, mode });
+        if (loaded?.details) openSend(loaded.details, mode);
         else if (loaded) reportNotLoaded();
-    };
-
-    // Actually send the invoice with email options
-    const handleSendInvoice = async (options: SendOptions) => {
-        if (!organizationId || !sendWindow) return;
-        const { invoice, mode } = sendWindow;
-        const isResend = mode !== 'send';
-        const payload = {
-            subject: options.subject,
-            message: options.message,
-            ccEmails: options.ccEmails,
-            includePaymentLink: options.includePaymentLink,
-            resend: isResend,
-            customerEmail: options.customerEmail,
-        };
-        const idempotencyKey = beginInvoiceSend(JSON.stringify({
-            organizationId,
-            invoiceId: invoice.id,
-            payload,
-        }));
-        if (!idempotencyKey) return;
-        setSending(true);
-        try {
-            const result = await sendInvoice(
-                invoice.id,
-                organizationId,
-                payload,
-                idempotencyKey,
-            );
-            resetInvoiceSend();
-            
-            // Show appropriate toast based on email status
-            if (result.emailSent) {
-                toast(mode === 'reminder'
-                    ? { title: 'Reminder sent', description: `Sent to ${options.customerEmail || invoice.customer_email || 'your customer'}.` }
-                    : { title: isResend ? 'Resent' : 'Sent', description: 'Invoice email accepted by the delivery provider' });
-            } else if (result.emailError) {
-                toast({ 
-                    title: 'Sent with warning', 
-                    description: `Invoice ${isResend ? 'resent' : 'marked as sent'} but email failed: ${result.emailError}`,
-                    variant: 'destructive'
-                });
-            } else {
-                toast({ title: isResend ? 'Resent' : 'Sent', description: `Invoice ${isResend ? 'resent' : 'marked as sent'}` });
-            }
-            
-            setSendWindow(null);
-            fetchInvoices();
-        } catch (error: unknown) {
-            releaseInvoiceSend();
-            const errorMessage = emailLimitMessage(error) ?? getApiErrorMessage(error, 'Failed to send invoice');
-            toast({ title: 'Error', description: errorMessage, variant: 'destructive' });
-            // The corrected address is saved before the email goes out, so the window follows even when sending fails.
-            if (invoice.email_return) {
-                void getInvoice(invoice.id, organizationId).then(
-                    (saved) => setSendWindow((open) => open?.invoice.id === saved.id ? { ...open, invoice: saved } : open),
-                    () => undefined,
-                );
-                fetchInvoices();
-            }
-        } finally {
-            setSending(false);
-        }
     };
 
     // Open make recurring modal for an invoice
@@ -374,7 +302,7 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
     };
 
     // Open record payment modal for an invoice
-    const handleOpenPaymentModal = async (invoice: Invoice, e?: React.MouseEvent) => {
+    const handleOpenPaymentModal = (invoice: Invoice, e?: React.MouseEvent) => {
         if (e) e.stopPropagation();
         if (!organizationId) return;
 
@@ -384,41 +312,9 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
             return;
         }
         
-        const loaded = await loadForWindow(invoice, organizationId);
-        if (loaded) setPaymentWindow(loaded);
-    };
-
-    // Record a manual payment (with optimistic update)
-    const handleRecordPayment = async (paymentData: PaymentData) => {
-        if (!organizationId || !paymentWindow) return;
-        const inv = paymentWindow.invoice;
-        const signature = JSON.stringify({ invoiceId: inv.id, ...paymentData });
-        const idempotencyKey = manualPaymentAttempt.begin(signature);
-        if (!idempotencyKey) return;
-        setRecordingPayment(true);
-        try {
-            await recordPayment(
-                inv.id,
-                {
-                    amount: paymentData.amount,
-                    payment_method: paymentData.payment_method,
-                    payment_date: paymentData.payment_date,
-                    notes: paymentData.notes,
-                },
-                organizationId,
-                idempotencyKey,
-            );
-            toast({ title: 'Payment Recorded', description: `Payment of ${formatCurrency(paymentData.amount, inv.currency)} has been recorded.` });
-            manualPaymentAttempt.reset();
-            setPaymentWindow(null);
-            fetchInvoices();
-        } catch (error: unknown) {
-            manualPaymentAttempt.release();
-            const errorMessage = getApiErrorMessage(error, 'Failed to record payment');
-            toast({ title: 'Error', description: errorMessage, variant: 'destructive' });
-        } finally {
-            setRecordingPayment(false);
-        }
+        // The row knows all this window says. One still on its way must not open on top of it.
+        lastWindow.current += 1;
+        openPayment(invoice);
     };
 
     // Open payment link modal
@@ -683,7 +579,7 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                         <div className="divide-y">
                             {invoices.map((invoice) => {
                                 const isExpanded = expandedId === invoice.id;
-                                const editable = canEditInvoice(invoice.status);
+                                const editable = invoice.status === 'draft';
                                 const daysLate = daysPastDeadline(invoice.due_date, pagination?.asOfDate);
                                 const effectiveStatus = daysLate > 0 && invoice.amount_due > 0 && ['sent', 'viewed', 'partial'].includes(invoice.status)
                                     ? 'overdue' : invoice.status;
@@ -1075,21 +971,8 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                     : undefined}
             />
 
-            {/* Send Invoice Modal */}
-            {sendWindow && (
-                <SendInvoiceModal
-                    invoice={sendWindow.invoice}
-                    mode={sendWindow.mode}
-                    senderName={organization.organization?.name}
-                    sending={sending}
-                    onSend={handleSendInvoice}
-                    onClose={() => {
-                        resetInvoiceSend();
-                        setSendWindow(null);
-                    }}
-                />
-            )}
-
+            {sendWindow}
+            {paymentWindow}
             <OverdueInvoiceDialog
                 invoice={overdueInvoice}
                 organizationId={organizationId ?? undefined}
@@ -1113,26 +996,6 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                     total={recurringWindow.invoice.total}
                     currency={recurringWindow.details?.currency || 'USD'}
                     itemCount={recurringWindow.details?.items?.length || 0}
-                />
-            )}
-
-            {/* Record Payment Modal */}
-            {paymentWindow && (
-                <RecordPaymentModal
-                    open
-                    onOpenChange={(open) => {
-                        if (open || recordingPayment) return;
-                        manualPaymentAttempt.reset();
-                        setPaymentWindow(null);
-                    }}
-                    onConfirm={handleRecordPayment}
-                    recording={recordingPayment}
-                    invoiceNumber={paymentWindow.invoice.invoice_number}
-                    customerName={paymentWindow.details?.customer_name || getContactName(paymentWindow.invoice)}
-                    amountDue={paymentWindow.invoice.amount_due}
-                    total={paymentWindow.invoice.total}
-                    amountPaid={paymentWindow.invoice.amount_paid}
-                    currency={paymentWindow.details?.currency || 'USD'}
                 />
             )}
 

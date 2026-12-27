@@ -126,6 +126,8 @@ export interface Invoice {
     as_of_date?: string;
     /** Set when the latest email with this invoice, or a copy of it, came back. */
     email_return?: InvoiceEmailReturn;
+    /** The latest email with this invoice, and the latest opening the mail service reported. Only with a single invoice. */
+    email_times?: { last_sent_at: string; opened_at?: string };
     paid_at?: string;
     is_recurring: boolean;
     recurring_interval?: string;

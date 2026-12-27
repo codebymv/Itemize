@@ -16,8 +16,8 @@ import { getInvoiceEmailPreview, type Invoice } from '@/services/invoicesApi';
 import { usePaymentLinkAvailability } from '../hooks/usePaymentLinkAvailability';
 import { addressRuledOut, customerMayMiss, returnStory } from '../utils/emailReturn';
 import { daysPastDeadline, formatCurrency } from '../utils/invoiceFormatters';
+import { InvoicePaper } from './DocumentPaper';
 import { InvoiceDeliveryStatus } from './InvoiceDeliveryStatus';
-import { InvoicePreviewCard } from './InvoicePreviewCard';
 import { SendWindow } from './SendWindow';
 
 export type SendMode = 'send' | 'resend' | 'reminder';
@@ -176,33 +176,7 @@ export function SendInvoiceModal({ invoice, mode, senderName, paymentLinksAvaila
             )}
         </section>
     );
-    const paper = (
-        <InvoicePreviewCard
-            fit
-            className="min-w-0 self-start"
-            variant="invoice"
-            business={sender}
-            senderName={senderName}
-            documentNumber={invoice.invoice_number}
-            issueDate={invoice.issue_date}
-            dueDate={invoice.due_date}
-            customerName={invoice.customer_name}
-            customerEmail={email || undefined}
-            customerPhone={invoice.customer_phone}
-            customerAddress={invoice.customer_address}
-            items={invoice.items ?? []}
-            subtotal={invoice.subtotal}
-            taxAmount={invoice.tax_amount}
-            discountAmount={invoice.discount_amount}
-            total={invoice.total}
-            amountPaid={Number(invoice.amount_paid || 0) + Number(invoice.amount_refunded || 0)}
-            amountRefunded={Number(invoice.amount_refunded || 0)}
-            amountDue={invoice.amount_due}
-            currency={invoice.currency}
-            notes={invoice.notes || invoice.sender?.default_notes}
-            termsAndConditions={invoice.terms_and_conditions || invoice.sender?.default_terms}
-        />
-    );
+    const paper = <InvoicePaper invoice={invoice} senderName={senderName} email={email} />;
 
     return (
         <SendWindow

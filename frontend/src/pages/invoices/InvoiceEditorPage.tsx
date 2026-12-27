@@ -16,15 +16,9 @@ import {
     Building2,
     CalendarDays,
     FileText,
-    MoreHorizontal,
     WalletCards,
-    Repeat,
-    Network,
-    Bell,
-    CalendarClock,
     Copy,
     Download,
-    RefreshCw,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -46,43 +40,18 @@ import {
 import { CollapsibleCardHeader } from '@/components/ui/collapsible-card-header';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { Switch } from '@/components/ui/switch';
-import { SectionCardTitle } from '@/components/ui/section-card-title';
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { useToast } from '@/hooks/use-toast';
-import { toastMessages } from '@/constants/toastMessages';
 import { PageLayout } from '@/components/layout/PageLayout';
 import { EntityDetailHeader } from '@/components/layout/EntityDetailHeader';
 import { cn } from '@/lib/utils';
-import { awaitsPayment, canEditInvoice, canMoveDueDate } from './constants/invoiceConstants';
-import {
-    HeaderAction,
-    HeaderActionLabel,
-} from '@/components/layout/DesktopHeaderTools';
+import { HeaderAction } from '@/components/layout/DesktopHeaderTools';
 import { ShellBackButton } from '@/components/layout/ShellBackButton';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import { OrganizationErrorState } from '@/components/feedback/OrganizationErrorState';
 import { BusinessLogo } from '@/components/brand/BusinessLogo';
 import { useOrganization } from '@/hooks/useOrganization';
 import { useDirtyState } from '@/hooks/useDirtyState';
-import { useStableMutationKey } from '@/hooks/useStableMutationKey';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 import type { JsonRecord } from '@/types';
 import {
@@ -90,22 +59,15 @@ import {
     PaymentSettings,
     Business,
     Invoice,
-    createRecurringTemplateFromInvoice,
     downloadInvoicePdf,
     getInvoice,
 } from '@/services/invoicesApi';
-import { getInvoiceEditorBootstrapViaGraphql, type WorkspaceReferenceSource } from '@/services/salesDocumentEditorGraphql';
-import { buildCanvasFocusPath } from '@/lib/canvasFocus';
-import {
-    getRecurringInvoice,
-    pauseRecurringInvoice,
-    RecurringInvoice,
-    resumeRecurringInvoice,
-} from '@/services/recurringInvoicesApi';
+import type { WorkspaceReferenceSource } from '@/services/salesDocumentEditorGraphql';
 import { InvoicePreview } from './components/InvoicePreview';
-import { OverdueInvoiceDialog } from './components/OverdueInvoiceDialog';
+import { RecordMenu } from './components/RecordMenu';
+import { RecurringScheduleCard } from './components/RecurringScheduleCard';
+import { ReferencedIn } from './components/ReferencedIn';
 import { CurrencySelect } from './components/CurrencySelect';
-import { SendInvoiceModal, type SendMode, type SendOptions } from './components/SendInvoiceModal';
 import { CustomerInfoSection } from './components/CustomerInfoSection';
 import { LineItemsTable } from './components/LineItemsTable';
 import { useLineItems } from './hooks/useLineItems';
@@ -114,12 +76,12 @@ import { useInvoiceCalculations } from './hooks/useInvoiceCalculations';
 import { useContactSelection } from './hooks/useContactSelection';
 import { useInvoiceForm } from './hooks/useInvoiceForm';
 import { useInvoiceSave } from './hooks/useInvoiceSave';
+import { useInvoiceSending } from './hooks/useInvoiceSending';
+import { useRecurringSchedule } from './hooks/useRecurringSchedule';
+import { documentId, invoiceQuery } from './hooks/documentQueries';
 import { copyPath, readCopyId } from './utils/documentCopy';
-import { customerMayMiss, returnStory } from './utils/emailReturn';
-import { daysPastDeadline, formatCurrency, getPaymentTermsLabel } from './utils/invoiceFormatters';
+import { formatCurrency, getPaymentTermsLabel } from './utils/invoiceFormatters';
 import { getInvoiceStatusVisual } from './constants/invoiceConstants';
-import { getRecurringStatusVisual } from './constants/recurringConstants';
-import { MakeRecurringModal, RecurringOptions } from './components/MakeRecurringModal';
 
 interface Contact {
     id: number;
@@ -155,9 +117,6 @@ export function InvoiceEditorPage() {
     const [settings, setSettings] = useState<PaymentSettings | null>(null);
     const [loadedInvoice, setLoadedInvoice] = useState<Invoice | null>(null);
     const [showPreview, setShowPreview] = useState(false);
-    const [showSendModal, setShowSendModal] = useState(false);
-    const [sendMode, setSendMode] = useState<SendMode>('send');
-    const [overdueOpen, setOverdueOpen] = useState(false);
     const [downloading, setDownloading] = useState(false);
     const access = useLaunch();
     const { offered: sendOffered, guard: guardSend } = useClientEmail('invoiceDelivery');
@@ -166,30 +125,14 @@ export function InvoiceEditorPage() {
     const brandingOffered = access.has('branding');
     const [businessSectionOpen, setBusinessSectionOpen] = useState(true);
     const [footerOpen, setFooterOpen] = useState(false);
-    const [showRecurringModal, setShowRecurringModal] = useState(false);
-    const [recurringSchedule, setRecurringSchedule] = useState<RecurringInvoice | null>(null);
-    const [recurringScheduleLoading, setRecurringScheduleLoading] = useState(false);
-    const [recurringScheduleSaving, setRecurringScheduleSaving] = useState(false);
-    const recurringCloneAttempt = useStableMutationKey('recurring-invoice-clone');
-    const [pauseScheduleOpen, setPauseScheduleOpen] = useState(false);
     const initializedBootstrapRef = useRef<string | null>(null);
-    const invoiceId = !isNew && id
-        && Number.isSafeInteger(Number(id)) && Number(id) > 0
-        ? Number(id)
-        : null;
+    const invoiceId = isNew ? null : documentId(id);
     const hasInvalidInvoiceId = !isNew && invoiceId === null;
     const copyId = isNew ? readCopyId(searchParams) : null;
     const bootstrapKey = `${organizationId ?? 'none'}:${invoiceId ?? 'new'}:${copyId ?? 'blank'}`;
     const [referencedBy, setReferencedBy] = useState<WorkspaceReferenceSource[]>([]);
     const bootstrapQuery = useQuery({
-        queryKey: ['invoice-editor-bootstrap', organizationId, invoiceId],
-        queryFn: ({ signal }) => getInvoiceEditorBootstrapViaGraphql(
-            organizationId as number,
-            invoiceId,
-            signal,
-        ),
-        // The page starts from this once. A kept copy would bring back an address or a text that was changed since.
-        gcTime: 0,
+        ...invoiceQuery(organizationId, invoiceId),
         enabled: Boolean(organizationId) && !hasInvalidInvoiceId,
         refetchOnWindowFocus: false,
     });
@@ -254,10 +197,19 @@ export function InvoiceEditorPage() {
         discountValue,
     });
 
-    const { saving, handleSave: handleSaveInvoice, handleSendInvoice } = useInvoiceSave({
+    // Sent, and opened from its own page to be changed. That page shows what is owed and how late.
+    const changing = !isNew && loadedInvoice !== null && loadedInvoice.status !== 'draft';
+    const leave = () => navigate(changing ? `/invoices/${id}` : '/invoices', { replace: changing });
+
+    const { saving, handleSave: handleSaveInvoice } = useInvoiceSave({
         organizationId,
         isNew,
         invoiceId: id,
+        onUpdated: async () => {
+            // Its own page shows what was saved, not what it showed before.
+            if (changing) await bootstrapQuery.refetch();
+            leave();
+        },
     });
 
     const invoiceDraft = useMemo(() => ({
@@ -361,124 +313,12 @@ export function InvoiceEditorPage() {
         }, lineItems);
     };
 
-    const scheduleId = loadedInvoice?.recurring_source_template_id
-        || loadedInvoice?.recurring_template_id;
-    const recurringStatusVisual = recurringSchedule
-        ? getRecurringStatusVisual(recurringSchedule.status)
-        : null;
-
-    useEffect(() => {
-        if (!organizationId || !scheduleId || !recurringOffered) {
-            setRecurringSchedule(null);
-            return;
-        }
-
-        let active = true;
-        setRecurringScheduleLoading(true);
-        getRecurringInvoice(scheduleId, organizationId)
-            .then((schedule) => {
-                if (active) setRecurringSchedule(schedule);
-            })
-            .catch(() => {
-                if (active) setRecurringSchedule(null);
-            })
-            .finally(() => {
-                if (active) setRecurringScheduleLoading(false);
-            });
-
-        return () => {
-            active = false;
-        };
-    }, [organizationId, recurringOffered, scheduleId]);
-
-    const handleCreateRecurringSchedule = async (options: RecurringOptions) => {
-        if (!organizationId || !loadedInvoice) return;
-        const payload = {
-            template_name: options.template_name,
-            frequency: options.frequency,
-            start_date: options.start_date,
-            end_date: options.end_date,
-        };
-        const idempotencyKey = recurringCloneAttempt.begin(JSON.stringify({
-            organizationId,
-            invoiceId: loadedInvoice.id,
-            recurringInvoice: payload,
-        }));
-        if (!idempotencyKey) return;
-        setRecurringScheduleSaving(true);
-        let result: Awaited<ReturnType<typeof createRecurringTemplateFromInvoice>>;
-        try {
-            result = await createRecurringTemplateFromInvoice(
-                loadedInvoice.id,
-                payload,
-                idempotencyKey,
-                organizationId,
-            );
-            recurringCloneAttempt.reset();
-        } catch {
-            recurringCloneAttempt.release();
-            toast({
-                title: 'Error',
-                description: 'Recurring schedule creation could not be confirmed. An unchanged retry is safe.',
-                variant: 'destructive',
-            });
-            setRecurringScheduleSaving(false);
-            return;
-        }
-        setLoadedInvoice((current) => current ? {
-            ...current,
-            is_recurring_source: true,
-            recurring_source_template_id: result.recurring_template_id,
-        } : current);
-        setShowRecurringModal(false);
-        try {
-            const schedule = await getRecurringInvoice(result.recurring_template_id, organizationId);
-            setRecurringSchedule(schedule);
-            toast({
-                title: 'Recurring schedule created',
-                description: 'The original invoice is unchanged. Future invoices will follow this schedule.',
-            });
-        } catch {
-            toast({
-                title: 'Recurring schedule created',
-                description: 'The schedule was created, but its latest details could not be refreshed.',
-            });
-        } finally {
-            setRecurringScheduleSaving(false);
-        }
-    };
-
-    const handleResumeSchedule = async () => {
-        if (!organizationId || !recurringSchedule) return;
-        setRecurringScheduleSaving(true);
-        try {
-            await resumeRecurringInvoice(recurringSchedule.id, organizationId);
-            setRecurringSchedule(await getRecurringInvoice(recurringSchedule.id, organizationId));
-            toast({ title: 'Schedule resumed', description: 'Future invoices will generate on schedule.' });
-        } catch (error) {
-            toast({ title: 'Error', description: 'Failed to resume the schedule', variant: 'destructive' });
-        } finally {
-            setRecurringScheduleSaving(false);
-        }
-    };
-
-    const handlePauseSchedule = async () => {
-        if (!organizationId || !recurringSchedule) return;
-        setRecurringScheduleSaving(true);
-        try {
-            await pauseRecurringInvoice(recurringSchedule.id, organizationId);
-            setRecurringSchedule(await getRecurringInvoice(recurringSchedule.id, organizationId));
-            setPauseScheduleOpen(false);
-            toast({
-                title: 'Schedule paused',
-                description: 'Existing invoices are unchanged. No future invoices will generate until resumed.',
-            });
-        } catch (error) {
-            toast({ title: 'Error', description: 'Failed to pause the schedule', variant: 'destructive' });
-        } finally {
-            setRecurringScheduleSaving(false);
-        }
-    };
+    const { open: openSend, sendWindow } = useInvoiceSending(organizationId, {
+        senderName: organization?.name,
+        paymentLinksAvailable: Boolean(settings?.stripe_connected),
+        onSent: () => navigate('/invoices'),
+    });
+    const recurring = useRecurringSchedule(organizationId, loadedInvoice, recurringOffered);
 
     // Initialize once per route so a background refetch cannot overwrite edits.
     useEffect(() => {
@@ -561,17 +401,6 @@ export function InvoiceEditorPage() {
         if (initializedBootstrapRef.current !== bootstrapKey) setInitialized(false);
     }, [bootstrapKey]);
 
-    useEffect(() => {
-        if (!bootstrapQuery.isError) return;
-        toast({
-            title: 'Error',
-            description: toastMessages.failedToLoad('invoice data'),
-            variant: 'destructive',
-        });
-    }, [bootstrapQuery.errorUpdatedAt, bootstrapQuery.isError, toast]);
-
-
-
     if (organizationError) {
         return (
             <PageLayout title="INVOICE" icon={<Receipt className="h-5 w-5 flex-shrink-0 text-icon-accent" />}>
@@ -624,48 +453,13 @@ export function InvoiceEditorPage() {
     const canSave = !saving
         && (isDirty || copyId !== null)
         && lineItems.some((item) => item.name.trim().length > 0);
-    const persistedStatus = loadedInvoice?.status || 'draft';
-    // The server takes changes only while an invoice is a draft or newly sent.
-    const locked = !isNew && !canEditInvoice(persistedStatus);
-    // Everything the customer paid counts. What was given back since is not owed again.
-    const amountRefunded = Number(loadedInvoice?.amount_refunded || 0);
-    const amountPaid = Number(loadedInvoice?.amount_paid || 0) + amountRefunded;
-    const amountDue = locked ? Number(loadedInvoice?.amount_due || 0) : Math.max(0, total - amountPaid);
-    const invoiceStatus = !isNew
-        && amountDue > 0
-        && ['sent', 'viewed', 'partial'].includes(persistedStatus)
-        && daysPastDeadline(dueDate, loadedInvoice?.as_of_date) > 0
-        ? 'overdue'
-        : persistedStatus;
-    const invoiceStatusVisual = getInvoiceStatusVisual(invoiceStatus);
+    const invoiceStatusVisual = getInvoiceStatusVisual('draft');
     const InvoiceStatusIcon = invoiceStatusVisual.icon;
-    const dueDateOpen = locked && canMoveDueDate(persistedStatus, invoiceStatus === 'overdue' ? 1 : 0);
-    const awaiting = !isNew && awaitsPayment({ status: persistedStatus, amount_due: amountDue });
-    const emailReturn = awaiting ? loadedInvoice?.email_return : undefined;
-    // Two first steps at most: the send window with its address open, or the PDF for an address the mail service blocks.
-    const resendFirst = customerMayMiss(emailReturn) && emailReturn.cause !== 'blocked';
-    const downloadFirst = customerMayMiss(emailReturn) && emailReturn.cause === 'blocked';
     const primaryActionLabel = saving
         ? 'Saving...'
         : isNew
             ? 'Create invoice'
             : 'Save changes';
-
-    const openSend = (mode: SendMode) => guardSend(() => {
-        setSendMode(mode);
-        setShowSendModal(true);
-    });
-
-    // The corrected address is saved before the email goes out, so the page follows even when sending fails.
-    const handleSend = async (options: SendOptions) => {
-        if (await handleSendInvoice({ ...options, resend: sendMode !== 'send' }) || !emailReturn) return;
-        const saved = (await bootstrapQuery.refetch()).data?.invoice;
-        if (!saved) return;
-        const savedEmail = saved.customer_email ?? '';
-        setLoadedInvoice(saved);
-        setCustomerEmail(savedEmail);
-        markClean({ ...invoiceDraft, customerEmail: savedEmail });
-    };
 
     const handleDuplicate = () => {
         if (invoiceId !== null && confirmLeave()) navigate(copyPath('invoices', invoiceId));
@@ -684,78 +478,46 @@ export function InvoiceEditorPage() {
     };
 
     const invoiceActions = (
-        <DropdownMenu>
-            <Tooltip>
-                <TooltipTrigger asChild>
-                    <DropdownMenuTrigger asChild>
-                        <Button
-                            size="header"
-                            variant="outline"
-                            aria-label="Invoice actions"
+        <RecordMenu label="Invoice actions">
+            <DropdownMenuItem onClick={() => setShowPreview(true)} className="group/menu">
+                <Eye className="mr-2 h-4 w-4" />
+                Preview Invoice
+            </DropdownMenuItem>
+            {/* A sent invoice has the rest of these on its own page. */}
+            {!isNew && !changing && (
+                <>
+                    <DropdownMenuItem onClick={() => void handleDownloadPdf()} disabled={downloading || isDirty} className="group/menu">
+                        <Download className="mr-2 h-4 w-4" />
+                        Download PDF
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={handleDuplicate} className="group/menu">
+                        <Copy className="mr-2 h-4 w-4" />
+                        Duplicate
+                    </DropdownMenuItem>
+                    {(sendOffered || signaturesOffered) && <DropdownMenuSeparator />}
+                    {sendOffered && (
+                        <DropdownMenuItem
+                            onClick={() => loadedInvoice && guardSend(() => openSend(loadedInvoice, 'send'))}
+                            disabled={saving || isDirty}
+                            className="group/menu"
                         >
-                            <MoreHorizontal className="h-4 w-4" />
-                            <HeaderActionLabel>More</HeaderActionLabel>
-                        </Button>
-                    </DropdownMenuTrigger>
-                </TooltipTrigger>
-                <TooltipContent>Invoice actions</TooltipContent>
-            </Tooltip>
-            <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => setShowPreview(true)} className="group/menu">
-                    <Eye className="mr-2 h-4 w-4" />
-                    Preview Invoice
-                </DropdownMenuItem>
-                {!isNew && (
-                    <>
-                        <DropdownMenuItem onClick={() => void handleDownloadPdf()} disabled={downloading || isDirty} className="group/menu">
-                            <Download className="mr-2 h-4 w-4" />
-                            Download PDF
+                            <Send className="mr-2 h-4 w-4" />
+                            Send Invoice
                         </DropdownMenuItem>
-                        <DropdownMenuItem onClick={handleDuplicate} className="group/menu">
-                            <Copy className="mr-2 h-4 w-4" />
-                            Duplicate
+                    )}
+                    {signaturesOffered && (
+                        <DropdownMenuItem
+                            onClick={() => navigate(`/documents/new?invoiceId=${id}`)}
+                            disabled={saving || isDirty}
+                            className="group/menu"
+                        >
+                            <FileSignature className="mr-2 h-4 w-4" />
+                            Send for Signature
                         </DropdownMenuItem>
-                    </>
-                )}
-                {!isNew && ((sendOffered && (persistedStatus === 'draft' || awaiting)) || signaturesOffered) && (
-                    <>
-                        <DropdownMenuSeparator />
-                        {sendOffered && persistedStatus === 'draft' && (
-                            <DropdownMenuItem
-                                onClick={() => openSend('send')}
-                                disabled={saving || isDirty}
-                                className="group/menu"
-                            >
-                                <Send className="mr-2 h-4 w-4" />
-                                Send Invoice
-                            </DropdownMenuItem>
-                        )}
-                        {sendOffered && awaiting && (
-                            <>
-                                <DropdownMenuItem onClick={() => openSend('reminder')} disabled={saving || isDirty} className="group/menu">
-                                    <Bell className="mr-2 h-4 w-4" />
-                                    Send Reminder
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => openSend('resend')} disabled={saving || isDirty} className="group/menu">
-                                    <RefreshCw className="mr-2 h-4 w-4" />
-                                    Resend Invoice
-                                </DropdownMenuItem>
-                            </>
-                        )}
-                        {signaturesOffered && (
-                            <DropdownMenuItem
-                                onClick={() => navigate(`/documents/new?invoiceId=${id}`)}
-                                disabled={saving || isDirty}
-                                className="group/menu"
-                            >
-                                <FileSignature className="mr-2 h-4 w-4" />
-                                Send for Signature
-                            </DropdownMenuItem>
-                        )}
-                    </>
-                )}
-            </DropdownMenuContent>
-        </DropdownMenu>
+                    )}
+                </>
+            )}
+        </RecordMenu>
     );
 
     return (
@@ -763,20 +525,14 @@ export function InvoiceEditorPage() {
             title={(isNew ? 'New Invoice' : 'Invoice').toUpperCase()}
             icon={<Receipt className="h-5 w-5 flex-shrink-0 text-icon-accent" />}
             leading={
-                <ShellBackButton label="Back to invoices" onClick={() => {
-                    if (confirmLeave()) navigate('/invoices');
+                <ShellBackButton label={changing ? 'Back to the invoice' : 'Back to invoices'} onClick={() => {
+                    if (confirmLeave()) leave();
                 }} />
             }
             headerTools={{
-                status: <Badge className={cn('pointer-events-none whitespace-nowrap', invoiceStatusVisual.badgeClass)}>{invoiceStatusVisual.label}</Badge>,
+                status: changing ? undefined : <Badge className={cn('pointer-events-none whitespace-nowrap', invoiceStatusVisual.badgeClass)}>{invoiceStatusVisual.label}</Badge>,
                 secondaryAction: invoiceActions,
-                primaryAction: locked ? (
-                    sendOffered && awaiting && !customerMayMiss(emailReturn) ? (
-                        <HeaderAction label="Send reminder" onClick={() => openSend('reminder')} icon={<Bell className="h-4 w-4" />} />
-                    ) : (
-                        <HeaderAction label="Download PDF" onClick={() => void handleDownloadPdf()} icon={<Download className="h-4 w-4" />} busy={downloading} />
-                    )
-                ) : (
+                primaryAction: (
                     <HeaderAction
                         label={primaryActionLabel}
                         onClick={handleSave}
@@ -788,7 +544,7 @@ export function InvoiceEditorPage() {
             }}
         >
             <div className="space-y-6">
-                <EntityDetailHeader
+                {!changing && <EntityDetailHeader
                     className="mb-0"
                     icon={<InvoiceStatusIcon className={cn('h-6 w-6', invoiceStatusVisual.iconClass)} aria-hidden="true" />}
                     iconClassName={invoiceStatusVisual.iconBackgroundClass}
@@ -797,7 +553,7 @@ export function InvoiceEditorPage() {
                     descriptor={(
                         <span className="inline-flex items-baseline gap-2">
                             Amount due
-                            <span className="text-lg font-semibold text-foreground">{formatCurrency(amountDue, currency)}</span>
+                            <span className="text-lg font-semibold text-foreground">{formatCurrency(total, currency)}</span>
                         </span>
                     )}
                     metadata={(
@@ -806,49 +562,7 @@ export function InvoiceEditorPage() {
                             {issueDate && <span>Issued {new Date(`${issueDate}T00:00:00`).toLocaleDateString()}</span>}
                         </>
                     )}
-                />
-                {emailReturn && (
-                    <div
-                        role="status"
-                        className={cn('flex w-fit max-w-full flex-wrap items-center gap-x-4 gap-y-3 rounded-lg border p-4 text-sm', customerMayMiss(emailReturn) && 'border-destructive/50')}
-                    >
-                        <p>{returnStory(emailReturn)}</p>
-                        {sendOffered && resendFirst && (
-                            <Button type="button" size="sm" disabled={saving || isDirty} onClick={() => openSend('resend')}>
-                                <Send />
-                                Check address and resend
-                            </Button>
-                        )}
-                        {downloadFirst && (
-                            <Button type="button" size="sm" disabled={downloading || isDirty} onClick={() => void handleDownloadPdf()}>
-                                <Download />
-                                Download PDF
-                            </Button>
-                        )}
-                    </div>
-                )}
-                {locked && (
-                    <div className="flex w-fit max-w-full flex-wrap items-center gap-x-4 gap-y-3 rounded-lg border p-4 text-sm">
-                        <p>
-                            {dueDateOpen
-                                ? 'This invoice is overdue, so only its due date and notes can change.'
-                                : `This invoice is ${invoiceStatusVisual.label.toLowerCase()}, so it can no longer be changed.`}
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                            {dueDateOpen && (
-                                <Button type="button" size="sm" onClick={() => setOverdueOpen(true)}>
-                                    <CalendarClock />
-                                    Change due date or notes
-                                </Button>
-                            )}
-                            <Button type="button" variant="outline" size="sm" onClick={handleDuplicate}>
-                                <Copy />
-                                Duplicate
-                            </Button>
-                        </div>
-                    </div>
-                )}
-                <fieldset disabled={locked} className="min-w-0 space-y-6">
+                />}
                 {/* Business identity */}
                 <Collapsible open={businessSectionOpen} onOpenChange={setBusinessSectionOpen}>
                     <Card>
@@ -1042,71 +756,7 @@ export function InvoiceEditorPage() {
                     </Card>
                 </EditorSplit>
 
-                {recurringOffered && (
-                    <Card>
-                        <CardContent padTop className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                            <div className="min-w-0">
-                                <SectionCardTitle icon={Repeat} className="flex-wrap">
-                                    <span>Recurring schedule</span>
-                                    {recurringStatusVisual && (
-                                        <Badge className={`pointer-events-none cursor-default text-xs ${recurringStatusVisual.badgeClass}`}>
-                                            {recurringStatusVisual.label}
-                                        </Badge>
-                                    )}
-                                </SectionCardTitle>
-                                <p className="ml-6 mt-1 text-sm text-muted-foreground">
-                                        {isNew
-                                            ? 'Save this invoice before creating a repeating schedule.'
-                                            : loadedInvoice?.recurring_template_id
-                                                ? 'This invoice was generated by a recurring schedule. Changes here affect only this invoice.'
-                                                : recurringSchedule?.status === 'active'
-                                                    ? `Repeats ${recurringSchedule.frequency}. Next invoice ${recurringSchedule.next_run_date
-                                                        ? new Date(`${recurringSchedule.next_run_date}T00:00:00`).toLocaleDateString()
-                                                        : 'is not scheduled'}.`
-                                                    : recurringSchedule?.status === 'paused'
-                                                        ? 'Paused. Existing invoices remain unchanged.'
-                                                        : recurringSchedule?.status === 'completed'
-                                                            ? 'This schedule has completed and will not generate more invoices.'
-                                                            : 'Turn this on to reuse the invoice details on a schedule.'}
-                                </p>
-                            </div>
-
-                            <div className="flex shrink-0 items-center justify-end gap-3">
-                                {scheduleId && (
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={() => navigate(`/invoices/recurring?schedule=${scheduleId}`)}
-                                    >
-                                        View schedule
-                                    </Button>
-                                )}
-                                {!loadedInvoice?.recurring_template_id && (
-                                    <Switch
-                                        checked={recurringSchedule?.status === 'active'}
-                                        disabled={
-                                            isNew
-                                            || isDirty
-                                            || recurringScheduleLoading
-                                            || recurringScheduleSaving
-                                            || recurringSchedule?.status === 'completed'
-                                        }
-                                        aria-label="Repeat this invoice"
-                                        onCheckedChange={(checked) => {
-                                            if (!recurringSchedule && checked) {
-                                                setShowRecurringModal(true);
-                                            } else if (recurringSchedule?.status === 'paused' && checked) {
-                                                void handleResumeSchedule();
-                                            } else if (recurringSchedule?.status === 'active' && !checked) {
-                                                setPauseScheduleOpen(true);
-                                            }
-                                        }}
-                                    />
-                                )}
-                            </div>
-                        </CardContent>
-                    </Card>
-                )}
+                {recurringOffered && !changing && <RecurringScheduleCard recurring={recurring} isNew={isNew} disabled={isDirty} />}
 
                 {/* Line Items - Table Style */}
                 <LineItemsTable
@@ -1274,33 +924,21 @@ export function InvoiceEditorPage() {
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
                                 <span className="font-semibold">Total</span>
-                                <CurrencySelect value={currency} onChange={setCurrency} disabled={amountPaid > 0} />
+                                <CurrencySelect value={currency} onChange={setCurrency} />
                             </div>
                             <span className="text-lg font-bold">{formatCurrency(total, currency)}</span>
                         </div>
 
-                        {amountPaid > 0 && (
-                            <div className="flex justify-between text-muted-foreground">
-                                <span>Paid</span>
-                                <span>-{formatCurrency(amountPaid, currency)}</span>
-                            </div>
-                        )}
-                        {amountRefunded > 0 && (
-                            <p className="text-sm text-muted-foreground">
-                                {formatCurrency(amountRefunded, currency)} of it was refunded. It isn’t owed again.
-                            </p>
-                        )}
-
                         <div className="flex justify-between pt-2 border-t">
                             <span className="font-semibold">Amount Due</span>
-                            <span className="text-lg font-bold">{formatCurrency(amountDue, currency)}</span>
+                            <span className="text-lg font-bold">{formatCurrency(total, currency)}</span>
                         </div>
                         </CardContent>
                     </Card>
                 </EditorSplit>
 
                 {/* Footer - Collapsible */}
-                <Collapsible open={footerOpen || (locked && Boolean(termsAndConditions))} onOpenChange={setFooterOpen}>
+                <Collapsible open={footerOpen} onOpenChange={setFooterOpen}>
                     <Card>
                         <CollapsibleCardHeader icon={FileText}>Footer</CollapsibleCardHeader>
                         <CollapsibleContent>
@@ -1323,35 +961,12 @@ export function InvoiceEditorPage() {
                     </Card>
                 </Collapsible>
 
-                {/* Where this document is referenced in the workspace */}
-                {referencedBy.length > 0 && (
-                    <Card>
-                        <CardHeader>
-                            <SectionCardTitle icon={Network}>Referenced in</SectionCardTitle>
-                        </CardHeader>
-                        <CardContent surface="inset">
-                            <div className="space-y-2">
-                                {referencedBy.map((source) => (
-                                    <Link
-                                        key={`${source.sourceType}-${source.sourceId}`}
-                                        to={buildCanvasFocusPath(source.sourceType, source.sourceId)}
-                                        className="interaction-row flex min-w-0 items-center justify-between gap-3 rounded-md border border-input p-3"
-                                        aria-label={`Open ${source.title || source.sourceType} on the canvas`}
-                                    >
-                                        <span className="min-w-0 truncate text-sm">{source.title || 'Untitled'}</span>
-                                        <Badge variant="outline" className="shrink-0 text-xs capitalize">{source.sourceType}</Badge>
-                                    </Link>
-                                ))}
-                            </div>
-                        </CardContent>
-                    </Card>
-                )}
+                {!changing && <ReferencedIn sources={referencedBy} />}
 
-                </fieldset>
                 {/* Actions */}
-                <div className={cn('flex justify-end gap-4', locked && 'hidden')}>
+                <div className="flex justify-end gap-4">
                     <Button variant="outline" onClick={() => {
-                        if (confirmLeave()) navigate('/invoices');
+                        if (confirmLeave()) leave();
                     }}>
                         Cancel
                     </Button>
@@ -1385,77 +1000,12 @@ export function InvoiceEditorPage() {
                 currency={currency}
                 notes={notes}
                 termsAndConditions={termsAndConditions}
-                status={isNew ? 'draft' : 'draft'}
+                status="draft"
             />
 
-            {/* Send Invoice Modal */}
-            {showSendModal && loadedInvoice && (
-                <SendInvoiceModal
-                    invoice={{ ...loadedInvoice, email_return: emailReturn, business: loadedInvoice.business ?? businesses.find((business) => business.id === selectedBusinessId) }}
-                    mode={sendMode}
-                    senderName={organization?.name}
-                    paymentLinksAvailable={Boolean(settings?.stripe_connected)}
-                    sending={saving}
-                    onSend={handleSend}
-                    onClose={() => setShowSendModal(false)}
-                />
-            )}
-
-            <OverdueInvoiceDialog
-                invoice={overdueOpen ? loadedInvoice : null}
-                organizationId={organizationId ?? undefined}
-                onClose={() => setOverdueOpen(false)}
-                onSaved={(updated) => {
-                    const next = { dueDate: updated.due_date, notes: updated.notes ?? '' };
-                    setLoadedInvoice((current) => current && { ...current, status: updated.status, due_date: next.dueDate, notes: next.notes });
-                    setDueDate(next.dueDate);
-                    setNotes(next.notes);
-                    markClean({ ...invoiceDraft, ...next });
-                    void bootstrapQuery.refetch();
-                }}
-            />
-
-            {loadedInvoice && (
-                <MakeRecurringModal
-                    open={showRecurringModal}
-                    onOpenChange={(open) => {
-                        if (!open && recurringScheduleSaving) return;
-                        if (!open) recurringCloneAttempt.reset();
-                        setShowRecurringModal(open);
-                    }}
-                    onConfirm={handleCreateRecurringSchedule}
-                    converting={recurringScheduleSaving}
-                    invoiceNumber={loadedInvoice.invoice_number}
-                    customerName={loadedInvoice.customer_name || customerName || 'Customer'}
-                    total={total}
-                    currency={currency}
-                    itemCount={lineItems.filter((item) => item.name.trim()).length}
-                />
-            )}
-
-            <AlertDialog open={pauseScheduleOpen} onOpenChange={setPauseScheduleOpen}>
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>Pause future invoices?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                            Existing invoices and payments will remain unchanged. You can resume this schedule later.
-                        </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                        <AlertDialogCancel disabled={recurringScheduleSaving}>Keep active</AlertDialogCancel>
-                        <AlertDialogAction
-                            onClick={(event) => {
-                                event.preventDefault();
-                                void handlePauseSchedule();
-                            }}
-                            disabled={recurringScheduleSaving}
-                        >
-                            {recurringScheduleSaving ? 'Pausing...' : 'Pause schedule'}
-                        </AlertDialogAction>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
-    </PageLayout>
+            {sendWindow}
+            {recurring.scheduleWindows}
+        </PageLayout>
     );
 }
 

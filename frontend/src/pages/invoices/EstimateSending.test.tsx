@@ -5,14 +5,15 @@ import type { ReactNode } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { EstimateEditorPage } from './EstimateEditorPage';
+import { EstimatePage } from './EstimatePage';
 import { EstimatesPage } from './EstimatesPage';
 import { daysAfter } from './utils/estimateDate';
 
 const api = vi.hoisted(() => ({ page: vi.fn(), estimate: vi.fn(), bootstrap: vi.fn(), send: vi.fn(), update: vi.fn(), toast: vi.fn() }));
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: api.toast }) }));
-vi.mock('@/hooks/useOrganization', () => ({ useOrganization: () => ({ organizationId: 1, organization: { name: 'Northside' }, isLoading: false, error: null }) }));
+vi.mock('@/hooks/useOrganization', () => ({ useOrganization: () => ({ organizationId: 1, organization: { name: 'Northside', role: 'owner' }, isLoading: false, error: null }) }));
 vi.mock('@/contexts/launch-access', () => ({ useLaunch: () => ({ has: () => true, waiting: () => false }) }));
+vi.mock('@/contexts/SubscriptionContext', () => ({ useSubscriptionState: () => ({ isLapsed: false }), useOnPaidPlan: () => true }));
 vi.mock('@/hooks/useOnboardingTrigger', () => ({ useOnboardingTrigger: () => ({}), useRouteOnboarding: () => ({ featureKey: 'invoices' }) }));
 vi.mock('@/components/layout/PageLayout', () => ({
   PageLayout: ({ children, headerTools }: { children: ReactNode; headerTools?: { primaryAction?: ReactNode; secondaryAction?: ReactNode } }) => (
@@ -40,7 +41,7 @@ let saved: typeof open;
 
 const pages = {
   'the estimate': async (action: { page: string }) => {
-    render(tree(<Routes><Route path="/estimates/:id" element={<EstimateEditorPage />} /></Routes>, '/estimates/7'));
+    render(tree(<Routes><Route path="/estimates/:id" element={<EstimatePage />} /></Routes>, '/estimates/7'));
     if (action.page === 'Send again') return userEvent.click(await screen.findByRole('button', { name: 'Send again' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Estimate actions' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: action.page }));

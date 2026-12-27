@@ -5,7 +5,7 @@ import { formatCalendarDate } from '@/lib/calendar-date';
 import type { Estimate } from '@/services/estimatesApi';
 import { daysAfter, sendingOf } from '../utils/estimateDate';
 import { formatCurrency } from '../utils/invoiceFormatters';
-import { InvoicePreviewCard } from './InvoicePreviewCard';
+import { EstimatePaper } from './DocumentPaper';
 import { SendWindow } from './SendWindow';
 
 /** A new estimate is good for this long too. */
@@ -77,26 +77,7 @@ export function SendEstimateModal({ estimate, sending, openedBy, onSend, onClose
                     {' '}Total {formatCurrency(estimate.total, estimate.currency)}, valid until {longDay(validUntil)}.
                 </p>
             )}
-            <InvoicePreviewCard
-                fit
-                variant="estimate"
-                business={sender}
-                documentNumber={estimate.estimate_number}
-                issueDate={estimate.issue_date}
-                dueDate={validUntil}
-                customerName={estimate.customer_name ?? undefined}
-                customerEmail={estimate.customer_email ?? undefined}
-                customerPhone={estimate.customer_phone ?? undefined}
-                customerAddress={estimate.customer_address ?? undefined}
-                items={(estimate.items ?? []).map((item) => ({ ...item, description: item.description ?? undefined }))}
-                subtotal={estimate.subtotal}
-                taxAmount={estimate.tax_amount}
-                discountAmount={estimate.discount_amount}
-                total={estimate.total}
-                currency={estimate.currency}
-                notes={estimate.notes ?? undefined}
-                termsAndConditions={estimate.terms_and_conditions ?? undefined}
-            />
+            <EstimatePaper estimate={estimate} validUntil={validUntil} />
         </SendWindow>
     );
 }

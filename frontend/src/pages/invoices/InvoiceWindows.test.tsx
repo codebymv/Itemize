@@ -127,13 +127,13 @@ describe('a window opened from the invoice list', () => {
 
     it('records a payment under the name of the customer who was chosen', async () => {
         await show();
-        await choose(0, 'Record Payment');
+        await choose(0, 'Resend');
         await choose(1, 'Record Payment');
-        await answerTo(22).answer(will);
-        const dialog = await screen.findByRole('dialog');
+        // The row knows enough, so this window waits for nothing. The one asked for before it stays away.
+        const dialog = await screen.findByRole('dialog', { name: 'Record payment' });
         await answerTo(23).answer(tom);
-        expect(dialog).toHaveTextContent('Will Archer');
-        expect(dialog).not.toHaveTextContent('Tom Becker');
+        expect(screen.getAllByRole('dialog')).toHaveLength(1);
+        expect(dialog).toHaveAccessibleDescription('INV-22 · Will Archer');
         expect(dialog).not.toHaveTextContent('€');
     });
 

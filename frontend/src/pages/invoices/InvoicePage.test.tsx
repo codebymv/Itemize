@@ -1,0 +1,302 @@
+import type { ReactNode } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { TooltipProvider } from '@/components/ui/tooltip';
+import { InvoicePage } from './InvoicePage';
+
+const api = vi.hoisted(() => ({ bootstrap: vi.fn(), get: vi.fn(), update: vi.fn(), send: vi.fn(), pay: vi.fn(), pdf: vi.fn(), schedule: vi.fn(), toast: vi.fn() }));
+const who = vi.hoisted(() => ({ role: 'owner', isLapsed: false, tools: [] as string[] }));
+vi.mock('@/services/salesDocumentEditorGraphql', () => ({ getInvoiceEditorBootstrapViaGraphql: api.bootstrap }));
+vi.mock('@/services/invoicesApi', () => ({
+  getInvoice: api.get, updateInvoice: api.update, sendInvoice: api.send, recordPayment: api.pay, downloadInvoicePdf: api.pdf,
+  createInvoice: vi.fn(), createRecurringTemplateFromInvoice: vi.fn(), getProducts: vi.fn().mockResolvedValue([]), getPaymentSettings: vi.fn().mockResolvedValue({}),
+}));
+vi.mock('@/services/recurringInvoicesApi', () => ({ getRecurringInvoice: api.schedule, pauseRecurringInvoice: vi.fn(), resumeRecurringInvoice: vi.fn() }));
+vi.mock('./components/InvoiceDeliveryStatus', async () => {
+  const { useEffect } = await import('react');
+  return { InvoiceDeliveryStatus: ({ onBlocked }: { onBlocked: (value: boolean) => void }) => { useEffect(() => onBlocked(false), [onBlocked]); return null; } };
+});
+vi.mock('@/hooks/useOrganization', () => ({ useOrganization: () => ({ organizationId: 42, organization: { name: 'Alder Studio', role: who.role, settings: {} } }) }));
+vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: api.toast }) }));
+vi.mock('@/contexts/SubscriptionContext', () => ({ useSubscriptionState: () => ({ isLapsed: who.isLapsed }), useOnPaidPlan: () => true }));
+vi.mock('@/contexts/launch-access', () => ({ useLaunch: () => ({ has: (tool: string) => who.tools.includes(tool), waiting: () => false }) }));
+vi.mock('@/components/layout/PageLayout', () => ({
+  PageLayout: ({ children, headerTools }: { children: ReactNode; headerTools?: { primaryAction?: ReactNode; secondaryAction?: ReactNode; status?: ReactNode } }) => (
+    <TooltipProvider><header>{headerTools?.status}{headerTools?.secondaryAction}{headerTools?.primaryAction}</header><main>{children}</main></TooltipProvider>
+  ),
+}));
+
+const payment = (id: number, amount: number, more: object = {}) => ({
+  id, amount, payment_method: 'check', status: 'succeeded', refund_amount: 0, paid_at: '2026-12-14', created_at: '2026-12-14T18:00:00Z', ...more,
+});
+const late = {
+  id: 9, invoice_number: 'INV-1026', status: 'overdue', currency: 'USD', contact_id: 3, customer_name: 'Dana Reyes', customer_email: 'dana@example.com', customer_phone: '(520) 555-0142',
+  issue_date: '2026-12-05', due_date: '2026-12-15', as_of_date: '2026-12-25', sent_at: '2026-12-05T17:00:00Z', email_times: { last_sent_at: '2026-12-05T17:00:00Z', opened_at: '2026-12-06T17:00:00Z' },
+  notes: 'Side gate is open', discount_type: 'fixed', discount_value: 0, tax_rate: 0, subtotal: 1960, tax_amount: 0, discount_amount: 0,
+  total: 1960, amount_paid: 900, amount_refunded: 0, amount_due: 1060, payments: [payment(1, 900)],
+  items: [{ name: 'Tile the kitchen', description: '', quantity: 1, unit_price: 1960, tax_rate: 0 }],
+};
+const sent = { ...late, status: 'sent', due_date: '2027-01-15', amount_paid: 0, amount_due: 1960, payments: [] };
+const settled = { ...late, status: 'paid', amount_paid: 1960, amount_due: 0, paid_at: '2026-12-20T18:00:00Z', payments: [payment(1, 900), payment(2, 1060, { payment_method: 'stripe', paid_at: '2026-12-20T18:00:00Z' })] };
+const EVERYTHING = ['invoiceDelivery', 'manualPayments', 'recurring', 'signatures'];
+
+// The year is only said when it is another one.
+beforeAll(() => { vi.useFakeTimers({ now: new Date(2026, 11, 26, 12), toFake: ['Date'] }); });
+afterAll(() => { vi.useRealTimers(); });
+
+let saved: object;
+function Address() {
+  const { pathname, search } = useLocation();
+  return <div data-testid="address">{pathname + search}</div>;
+}
+const visit = (path = '/invoices/9') => render(
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <MemoryRouter initialEntries={[path]}><Routes><Route path="/invoices/:id" element={<InvoicePage />} /><Route path="*" element={null} /></Routes><Address /></MemoryRouter>
+  </QueryClientProvider>,
+);
+const record = () => screen.findByRole('region', { name: 'What was paid' }, { timeout: 5_000 });
+const show = async (invoice: object) => {
+  saved = invoice;
+  const page = visit();
+  await record();
+  return page;
+};
+const lines = () => within(screen.getByRole('region', { name: 'What was paid' })).getAllByRole('listitem').map((line) => line.textContent!.replace(/\u2002/g, ' '));
+const owed = () => screen.getByRole('region', { name: 'What was paid' }).querySelector(':scope > p')?.textContent;
+const named = (name: string) => screen.queryByRole('button', { name });
+const buttons = () => within(screen.getByRole('main')).getAllByRole('button').map((button) => button.textContent);
+const menu = async () => {
+  await userEvent.click(screen.getByRole('button', { name: 'Invoice actions' }));
+  const items = (await screen.findAllByRole('menuitem')).map((item) => item.textContent);
+  await userEvent.keyboard('{Escape}');
+  return items;
+};
+/** What the page says besides the paper. */
+const page = () => document.querySelector('main h2')!.parentElement!.textContent;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  Object.assign(who, { role: 'owner', isLapsed: false, tools: EVERYTHING });
+  api.bootstrap.mockImplementation(async () => ({ contacts: [], businesses: [], settings: {}, invoice: saved, referencedBy: [] }));
+  api.send.mockResolvedValue({ emailSent: true });
+  api.pay.mockResolvedValue({});
+  api.pdf.mockResolvedValue(undefined);
+});
+
+describe('an invoice the customer has', () => {
+  it('reads as a record: who, what is owed, how late, and what was paid', async () => {
+    await show(late);
+    expect(screen.getByRole('heading', { name: 'Dana Reyes' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Dana Reyes' })).toHaveAttribute('href', '/contacts/3');
+    expect(screen.getByRole('link', { name: '(520) 555-0142' })).toHaveAttribute('href', 'tel:5205550142');
+    expect(page()).toContain('$1,060.00owed, 10 days late');
+    expect(page()).toContain('Sent Dec 5, email opened Dec 6');
+    expect(lines()).toEqual(['Invoiced on INV-1026 Dec 5$1,960.00', 'Paid by check Dec 14−$900.00']);
+    expect(owed()).toBe('Still owed$1,060.00');
+    expect(buttons()).toEqual(['Record payment', 'Send reminder', 'Change due date or notes']);
+    expect(await menu()).toEqual(['Download PDF', 'Duplicate', 'Make Recurring', 'Resend Invoice', 'Send for Signature']);
+    // No form, and no badge that repeats the words.
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.queryByText('Overdue')).toBeNull();
+  });
+
+  it.each([
+    ['sent', sent, '$1,960.00owed by Jan 15', ['Record payment', 'Send reminder', 'Change this invoice']],
+    ['opened', { ...sent, status: 'viewed' }, '$1,960.00owed by Jan 15', ['Record payment', 'Send reminder']],
+    ['late by the business\'s own clock, though nothing marked it yet', { ...late, status: 'viewed', as_of_date: '2026-12-16' }, 'owed, 1 day late', ['Record payment', 'Send reminder', 'Change due date or notes']],
+    ['not late yet by that clock', { ...late, status: 'partial', as_of_date: '2026-12-15' }, 'owed by Dec 15', ['Record payment', 'Send reminder']],
+    ['paid', settled, '$1,960.00paid Dec 20', ['Download PDF']],
+    ['cancelled', { ...sent, status: 'cancelled' }, '$1,960.00cancelled', ['Download PDF']],
+    ['for nothing', { ...sent, total: 0, amount_due: 0, items: [] }, '$0.00nothing owed', ['Download PDF', 'Change this invoice']],
+  ])('says what it is and offers what helps when it is %s', async (_state, invoice, words, offered) => {
+    await show(invoice);
+    expect(page()).toContain(words);
+    expect(buttons()).toEqual(offered);
+  });
+
+  it('writes down a payment, and shows what is left', async () => {
+    await show(late);
+    await userEvent.click(named('Record payment')!);
+    saved = settled;
+    await userEvent.dblClick(screen.getByRole('button', { name: 'Record $1,060.00' }));
+    await waitFor(() => expect(page()).toContain('paid Dec 20'));
+    expect(api.pay).toHaveBeenCalledTimes(1);
+    expect(api.pay).toHaveBeenCalledWith(9, expect.objectContaining({ amount: 1060 }), 42, expect.any(String));
+    expect(owed()).toBe('Paid in full$0.00');
+    expect(named('Record payment')).toBeNull();
+  });
+
+  it('sends a reminder and stays on the invoice', async () => {
+    await show(late);
+    await userEvent.click(named('Send reminder')!);
+    saved = { ...late, email_times: { last_sent_at: '2026-12-25T17:00:00Z', opened_at: '2026-12-06T17:00:00Z' } };
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Send reminder' }));
+    await waitFor(() => expect(page()).toContain('Sent Dec 5, email opened Dec 6, emailed again Dec 25'));
+    expect(api.send).toHaveBeenCalledWith(9, 42, expect.objectContaining({ resend: true }), expect.any(String));
+    expect(screen.getByTestId('address')).toHaveTextContent('/invoices/9');
+  });
+
+  it('gives a late one another due date and other notes, and nothing else', async () => {
+    api.update.mockImplementation(async (_id: number, changes: object) => { saved = { ...late, ...changes, status: 'partial' }; return saved; });
+    await show(late);
+    await userEvent.click(named('Change due date or notes')!);
+    const dialog = within(screen.getByRole('dialog'));
+    const save = dialog.getByRole('button', { name: 'Save changes' });
+    expect(save).toBeDisabled();
+    fireEvent.change(dialog.getByLabelText('Due date'), { target: { value: '2026-01-01' } });
+    expect(screen.getByText('Choose a date on or after the issue date.')).toBeInTheDocument();
+    expect(save).toBeDisabled();
+    fireEvent.change(dialog.getByLabelText('Due date'), { target: { value: '2027-01-15' } });
+    fireEvent.change(dialog.getByLabelText('Notes'), { target: { value: 'Agreed by phone' } });
+    fireEvent.click(save);
+    await waitFor(() => expect(page()).toContain('owed by Jan 15'));
+    expect(api.update).toHaveBeenCalledWith(9, { due_date: '2027-01-15', notes: 'Agreed by phone' }, 42);
+    expect(screen.getByText('Agreed by phone')).toBeInTheDocument();
+  });
+
+  it('opens the form for a change the server still takes, and only then', async () => {
+    const first = await show(sent);
+    await userEvent.click(named('Change this invoice')!);
+    expect(await screen.findByDisplayValue('Tile the kitchen')).toBeEnabled();
+    expect(screen.getByTestId('address')).toHaveTextContent('/invoices/9?edit=1');
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await record();
+    first.unmount();
+    // An old link to change it, after a part was paid.
+    saved = late;
+    visit('/invoices/9?edit=1');
+    await record();
+  });
+
+  it('is still a form while it is a draft', async () => {
+    saved = { ...sent, status: 'draft', sent_at: undefined, email_times: undefined };
+    visit();
+    expect(await screen.findByDisplayValue('Tile the kitchen')).toBeEnabled();
+  });
+
+  it('says that it did not load, and shows no zero', async () => {
+    api.bootstrap.mockRejectedValueOnce(new Error('down'));
+    saved = late;
+    visit();
+    expect(await screen.findByText('Invoice unavailable')).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent('$0.00');
+    await userEvent.click(screen.getByRole('button', { name: /try again/i }));
+    expect(await screen.findByText('owed, 10 days late')).toBeInTheDocument();
+  });
+});
+
+describe('what is offered to whom', () => {
+  it.each([['a viewer', { role: 'viewer' }], ['a workspace whose plan ended', { isLapsed: true }]])('lets %s read and download', async (_who, state) => {
+    Object.assign(who, state);
+    await show(late);
+    expect(buttons()).toEqual(['Download PDF']);
+    expect(await menu()).toEqual(['Download PDF', 'Duplicate']);
+    await userEvent.click(named('Download PDF')!);
+    expect(api.pdf).toHaveBeenCalledWith(9, 42);
+  });
+
+  it('leaves out what the workspace does not have', async () => {
+    who.tools = ['manualPayments'];
+    await show(late);
+    expect(buttons()).toEqual(['Record payment', 'Change due date or notes']);
+    expect(await menu()).toEqual(['Download PDF', 'Duplicate']);
+  });
+});
+
+describe('money', () => {
+  it('does not ask again for money that was given back, and its sums add up', async () => {
+    const back = payment(3, 50, { payment_method: 'cash', refund_amount: 10, refunded_at: '2026-12-18T18:00:00Z', status: 'succeeded' });
+    const first = await show({ ...late, status: 'partial', due_date: '2027-01-15', total: 86.4, amount_paid: 40, amount_refunded: 10, amount_due: 36.4, payments: [back] });
+    expect(lines()).toEqual(['Invoiced on INV-1026 Dec 5$86.40', 'Paid in cash Dec 14$10.00 of it refunded Dec 18. It isn’t owed again.−$50.00']);
+    expect(owed()).toBe('Still owed$36.40');
+    first.unmount();
+    // Closed because everything went back, though some of it was never paid.
+    await show({ ...late, status: 'refunded', total: 86.4, amount_paid: 0, amount_refunded: 50, amount_due: 0, payments: [{ ...back, refund_amount: 50, status: 'refunded' }] });
+    expect(page()).toContain('$86.40refunded');
+    expect(lines().slice(1)).toEqual(['Paid in cash Dec 14All of it refunded Dec 18. It isn’t owed again.−$50.00', 'Not asked for after the refund−$36.40']);
+    expect(owed()).toBe('Nothing owed$0.00');
+  });
+
+  it.each([
+    ['a payment nobody wrote down', { status: 'partial', amount_paid: 900, amount_due: 1060, payments: [] }, ['Paid, no payment on record−$900.00'], 'Still owed$1,060.00'],
+    ['more than was asked', { status: 'paid', amount_paid: 2000, amount_due: 0, payments: [payment(1, 2000, { notes: ' No. 2041 ' })] }, ['Paid by check Dec 14No. 2041−$2,000.00', 'Paid over the total$40.00'], 'Paid in full$0.00'],
+    ['one that is not through', { status: 'sent', amount_paid: 0, amount_due: 1960, payments: [payment(1, 1960, { status: 'pending' }), payment(2, 50, { status: 'failed' })] }, [], 'Still owed$1,960.00'],
+    ['one on a cancelled invoice', { status: 'cancelled', amount_paid: 900, amount_due: 1060, payments: [payment(1, 900)] }, ['Paid by check Dec 14−$900.00', 'Cancelled−$1,060.00'], 'Nothing owed$0.00'],
+  ])('adds up with %s', async (_case, state, expected, rest) => {
+    await show({ ...late, ...state });
+    expect(lines().slice(1)).toEqual(expected);
+    expect(owed()).toBe(rest);
+  });
+});
+
+describe('when its email came back', () => {
+  const returned = (cause: string, more: object = {}) => ({
+    ...late, email_return: { to: 'dana@example.com', addresses: ['dana@example.com'], cause, at: '2026-12-06T15:00:00Z', reached_customer: false, arrived_before: false, ...more },
+  });
+
+  it('says so instead of that it was sent, and opens the window with the address ready to change', async () => {
+    await show(returned('address'));
+    expect(screen.getByRole('status')).toHaveTextContent('The email to dana@example.com came back on Dec 6.');
+    expect(page()).not.toContain('Sent Dec 5');
+    expect(buttons()).toEqual(['Check address and resend', 'Record payment', 'Change due date or notes']);
+    expect(await menu()).toContain('Send Reminder');
+    await userEvent.click(named('Check address and resend')!);
+    expect(await screen.findByLabelText('Send it to')).toHaveValue('dana@example.com');
+    expect(screen.getByRole('button', { name: 'Resend invoice' })).toBeDisabled();
+  });
+
+  it('keeps the corrected address when the outcome of sending is not known', async () => {
+    await show(returned('address'));
+    api.send.mockRejectedValue(new Error('Email acceptance could not be verified'));
+    await userEvent.click(named('Check address and resend')!);
+    fireEvent.change(await screen.findByLabelText('Send it to'), { target: { value: 'dana.reyes@example.com' } });
+    saved = { ...late, customer_email: 'dana.reyes@example.com' };
+    api.get.mockResolvedValue(saved);
+    await userEvent.click(screen.getByRole('button', { name: 'Resend invoice' }));
+    await waitFor(() => expect(page()).toContain('dana.reyes@example.com'));
+    expect(api.send).toHaveBeenCalledWith(9, 42, expect.objectContaining({ customerEmail: 'dana.reyes@example.com' }), expect.any(String));
+    expect(screen.queryByText(/came back/)).toBeNull();
+    expect(document.body).not.toHaveTextContent('dana@example.com');
+  });
+
+  it('offers the PDF first for an address the mail service blocks', async () => {
+    await show(returned('blocked'));
+    expect(screen.getByRole('status')).toHaveTextContent('The mail service blocks that address.');
+    expect(buttons().slice(0, 2)).toEqual(['Download PDF', 'Record payment']);
+    expect(await menu()).toEqual(expect.arrayContaining(['Resend Invoice', 'Send Reminder']));
+  });
+
+  it('only mentions a copy that came back', async () => {
+    await show(returned('address', { addresses: ['books@example.com'], reached_customer: true }));
+    expect(page()).toContain('Sent Dec 5, email opened Dec 6The copy to books@example.com came back on Dec 6.');
+    expect(named('Check address and resend')).toBeNull();
+  });
+
+  it('is no news any more once it is paid', async () => {
+    await show({ ...returned('address'), ...settled });
+    expect(screen.queryByText(/came back/)).toBeNull();
+  });
+});
+
+describe('its schedule', () => {
+  it('shows the one it started, and does not offer another', async () => {
+    api.schedule.mockResolvedValue({ id: 5, status: 'active', frequency: 'monthly', next_run_date: '2027-01-05' });
+    await show({ ...late, recurring_source_template_id: 5 });
+    expect(await screen.findByText(/Repeats monthly\. Next invoice/)).toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: 'Repeat this invoice' })).toBeChecked();
+    expect(await menu()).not.toContain('Make Recurring');
+  });
+
+  it('says that it did not load instead of offering to start one', async () => {
+    api.schedule.mockRejectedValue(new Error('down'));
+    await show({ ...late, recurring_source_template_id: 5 });
+    expect(await screen.findByText('The schedule did not load.')).toBeInTheDocument();
+    expect(screen.queryByRole('switch')).toBeNull();
+    api.schedule.mockResolvedValue({ id: 5, status: 'paused', frequency: 'monthly' });
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Paused. Existing invoices remain unchanged.')).toBeInTheDocument();
+  });
+});

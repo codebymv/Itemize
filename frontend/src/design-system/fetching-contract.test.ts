@@ -38,14 +38,17 @@ describe('fetching contract', () => {
     const estimateEditor = read('pages/invoices/EstimateEditorPage.tsx');
     const service = read('services/salesDocumentEditorGraphql.ts');
 
-    expect(invoiceEditor).toContain("['invoice-editor-bootstrap', organizationId, invoiceId]");
-    expect(invoiceEditor).toContain('queryFn: ({ signal })');
-    expect(invoiceEditor).toContain('getInvoiceEditorBootstrapViaGraphql(');
+    // The form and the record of a sent document share one read.
+    const queries = read('pages/invoices/hooks/documentQueries.ts');
+    expect(queries).toContain("['invoice-editor-bootstrap', organizationId, invoiceId]");
+    expect(queries.match(/queryFn: \(\{ signal \}\)/g)).toHaveLength(2);
+    expect(queries).toContain('getInvoiceEditorBootstrapViaGraphql(');
+    for (const page of [invoiceEditor, read('pages/invoices/InvoicePage.tsx')]) expect(page).toContain('...invoiceQuery(organizationId, invoiceId)');
     expect(invoiceEditor.indexOf('const bootstrapQuery = useQuery({'))
       .toBeLessThan(invoiceEditor.indexOf('// Auto-resize textareas when content loads'));
-    expect(estimateEditor).toContain("'estimate-editor-bootstrap',");
-    expect(estimateEditor).toContain('queryFn: ({ signal })');
-    expect(estimateEditor).toContain('getEstimateEditorBootstrapViaGraphql(');
+    expect(queries).toContain("['estimate-editor-bootstrap', organizationId, estimateId, contactId]");
+    expect(queries).toContain('getEstimateEditorBootstrapViaGraphql(');
+    for (const page of [estimateEditor, read('pages/invoices/EstimatePage.tsx')]) expect(page).toContain('...estimateQuery(organizationId, estimateId,');
     expect(service).toContain('query InvoiceEditorBootstrap(');
     expect(service).toContain('query EstimateEditorBootstrap(');
     expect(service).toContain('resetSalesDocumentEditorCapabilities');

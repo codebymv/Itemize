@@ -80,7 +80,7 @@ const coreFields = `
 
 export const estimateDetailFields = `
   ${coreFields}
-  approvalDetails { approvedAt recordedBy reason }
+  approvalDetails { approvedAt recordedBy recordedByName reason }
   sender { name email logoUrl }
   items {
     id estimateId organizationId productId productName name description

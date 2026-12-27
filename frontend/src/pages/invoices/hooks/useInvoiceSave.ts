@@ -1,5 +1,5 @@
 /**
- * Hook for invoice save and send operations
+ * Hook for saving an invoice
  */
 
 import { useNavigate } from 'react-router-dom';
@@ -7,11 +7,9 @@ import { useToast } from '@/hooks/use-toast';
 import { useStableMutationKey } from '@/hooks/useStableMutationKey';
 import { useSingleFlightAction } from '@/hooks/useSingleFlightAction';
 import { toastMessages } from '@/constants/toastMessages';
-import { emailLimitMessage } from '@/lib/clientEmailError';
 import {
   createInvoice,
   updateInvoice,
-  sendInvoice,
 } from '@/services/invoicesApi';
 import type { LineItem } from './useLineItems';
 
@@ -19,6 +17,8 @@ interface UseInvoiceSaveParams {
   organizationId: number | undefined;
   isNew: boolean;
   invoiceId?: string;
+  /** After a change to an existing invoice was saved. */
+  onUpdated: () => Promise<void> | void;
 }
 
 interface InvoiceData {
@@ -47,45 +47,20 @@ interface InvoiceData {
   terms_and_conditions?: string;
 }
 
-interface SendOptions {
-  subject: string;
-  message: string;
-  ccEmails?: string[];
-  includePaymentLink?: boolean;
-  resend?: boolean;
-  customerEmail?: string;
-}
-
 interface UseInvoiceSaveReturn {
   saving: boolean;
   handleSave: (data: InvoiceData, lineItems: LineItem[]) => Promise<void>;
-  /** Says whether the server took it. If not, a corrected address may be saved all the same. */
-  handleSendInvoice: (options: SendOptions) => Promise<boolean>;
 }
-
-const getApiErrorMessage = (error: unknown, fallback: string): string => {
-  if (error && typeof error === 'object' && 'response' in error) {
-    const response = (error as { response?: { data?: { error?: unknown } } }).response;
-    if (typeof response?.data?.error === 'string') {
-      return response.data.error;
-    }
-  }
-  return fallback;
-};
 
 export function useInvoiceSave({
   organizationId,
   isNew,
   invoiceId,
+  onUpdated,
 }: UseInvoiceSaveParams): UseInvoiceSaveReturn {
   const { pending: saving, run } = useSingleFlightAction();
   const navigate = useNavigate();
   const { toast } = useToast();
-  const {
-    begin: beginInvoiceSend,
-    release: releaseInvoiceSend,
-    reset: resetInvoiceSend,
-  } = useStableMutationKey('invoice-editor-send');
   const {
     begin: beginInvoiceCreate,
     release: releaseInvoiceCreate,
@@ -139,7 +114,7 @@ export function useInvoiceSave({
         } else if (invoiceId) {
           await updateInvoice(parseInt(invoiceId), invoiceData, organizationId);
           toast({ title: 'Saved', description: toastMessages.saved('invoice') });
-          navigate('/invoices');
+          await onUpdated();
         }
       } catch (error) {
         if (createAttemptStarted) releaseInvoiceCreate();
@@ -152,64 +127,8 @@ export function useInvoiceSave({
     });
   };
 
-  const handleSendInvoice = async (options: SendOptions) => {
-    if (!organizationId || !invoiceId || isNew) return false;
-    let accepted = false;
-    const payload = {
-      subject: options.subject,
-      message: options.message,
-      ccEmails: options.ccEmails,
-      includePaymentLink: options.includePaymentLink,
-      resend: options.resend ?? false,
-      customerEmail: options.customerEmail,
-    };
-    await run(async () => {
-      const idempotencyKey = beginInvoiceSend(JSON.stringify({
-        organizationId,
-        invoiceId,
-        payload,
-      }));
-      if (!idempotencyKey) return;
-      try {
-        const result = await sendInvoice(
-          parseInt(invoiceId), organizationId, payload, idempotencyKey,
-        );
-        resetInvoiceSend();
-        accepted = true;
-
-      // Show appropriate toast based on email status
-      if (result.emailSent) {
-        toast({
-          title: 'Sent',
-          description: 'Invoice email accepted by the delivery provider',
-        });
-      } else if (result.emailError) {
-        toast({
-          title: 'Sent with warning',
-          description: `Invoice marked as sent but email failed: ${result.emailError}`,
-          variant: 'destructive',
-        });
-      } else {
-        toast({
-          title: 'Sent',
-          description:
-            'Invoice marked as sent (email service not configured)',
-        });
-      }
-
-        navigate('/invoices');
-      } catch (error: unknown) {
-        releaseInvoiceSend();
-        const errorMessage = emailLimitMessage(error) ?? getApiErrorMessage(error, toastMessages.failedToSend('invoice'));
-        toast({ title: 'Error', description: errorMessage, variant: 'destructive' });
-      }
-    });
-    return accepted;
-  };
-
   return {
     saving,
     handleSave,
-    handleSendInvoice,
   };
 }

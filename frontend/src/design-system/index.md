@@ -606,7 +606,7 @@ The shell header identifies the current section or task. It is not a toolbar.
 - When a page's labeled section navigation column is hidden, `compactNavigation` may replace the static shell identity with one icon-bearing destination selector until the same breakpoint. It must show the complete active label on one row, use the same icons and labels as the navigation column, and disappear when that column appears.
 - Search, filters, one secondary action, and, when applicable, one primary action use the named `headerTools` slots. Pages may not inject an untyped toolbar or declare a second mobile copy of those commands.
 - When exactly one secondary action is present and no primary action is declared, `ResponsiveHeaderTools` promotes it into the primary slot and applies the accented primary treatment. A page must not leave its sole actionable destination visually subordinate to filters or passive context. Multi-action secondary groups remain secondary and follow the normal overflow rules.
-- A record that can no longer be changed has no Save. Its primary action becomes the next useful step (send a reminder, convert, download the PDF), its fields sit in a disabled `<fieldset>`, and one short notice as wide as its text says why and offers Duplicate. Name the row action View with `Eye`, not Edit with `Pencil`.
+- A document the customer already has is a record, not a form with its fields disabled. `DocumentRecord` shows it: who, the amount with its state in words, one filled button for the most likely next step, what happened, and the document itself as the customer sees it. The shell carries only the More menu, and no icon disc or status badge repeats the words. Name the row action View with `Eye`, not Edit with `Pencil`.
 - A list that holds money offers `ExportCsvAction` in the secondary slot. It exports every row that matches the current filters, not only the page on screen.
 - A shell-level refresh command uses `HeaderRefreshAction` in the appropriate named action slot. Its text label follows the shell container query and yields to the accessible 44 by 44 pixel icon control when space is constrained.
 - Route-level administration sections use the same `compactNavigation` contract as Settings: one icon-bearing selector with the complete active label until the labeled navigation column appears.
@@ -714,6 +714,9 @@ Every routed entity page renders `EntityDetailHeader`:
 - The title uses `min-w-0` and wraps; it does not truncate. A detail page is
   where the full name should be readable.
 - Left group is `flex-1 min-w-0`; right actions are `shrink-0`.
+
+A sent invoice or estimate is the other exception: `DocumentRecord` says the same in
+words (see the header rules above), so it has no disc and no badge.
 
 `WorkflowBuilderPage` is a deliberate exception: it is a full-bleed builder on
 `frame="flush"` with viewport-height math and no identity block, closer to the

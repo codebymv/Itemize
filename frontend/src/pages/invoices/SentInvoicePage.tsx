@@ -1,0 +1,162 @@
+import { useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Bell, Copy, Download, FileSignature, Receipt, RefreshCw, Repeat } from 'lucide-react';
+import { PageLayout } from '@/components/layout/PageLayout';
+import { ShellBackButton } from '@/components/layout/ShellBackButton';
+import { Button } from '@/components/ui/button';
+import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
+import { useLaunch } from '@/contexts/launch-access';
+import { useSubscriptionState } from '@/contexts/SubscriptionContext';
+import { useToast } from '@/hooks/use-toast';
+import { useClientEmail } from '@/hooks/useClientEmail';
+import { useOrganization } from '@/hooks/useOrganization';
+import { useSingleFlightAction } from '@/hooks/useSingleFlightAction';
+import { downloadInvoicePdf, type Invoice } from '@/services/invoicesApi';
+import type { InvoiceEditorBootstrapData } from '@/services/salesDocumentEditorGraphql';
+import { InvoiceRecord } from './components/InvoiceRecord';
+import { OverdueInvoiceDialog } from './components/OverdueInvoiceDialog';
+import { RecordMenu } from './components/RecordMenu';
+import { RecurringScheduleCard } from './components/RecurringScheduleCard';
+import { ReferencedIn } from './components/ReferencedIn';
+import type { SendMode } from './components/SendInvoiceModal';
+import { awaitsPayment, canEditInvoice, canMoveDueDate } from './constants/invoiceConstants';
+import { useInvoiceSending } from './hooks/useInvoiceSending';
+import { useRecordPayment } from './hooks/useRecordPayment';
+import { useRecurringSchedule } from './hooks/useRecurringSchedule';
+import { copyPath } from './utils/documentCopy';
+import { customerMayMiss } from './utils/emailReturn';
+import { invoiceDaysLate } from './utils/invoiceAccount';
+
+/** An invoice the customer has: read here, and changed only where the server still takes a change. */
+export function SentInvoicePage({ invoice, data, onChanged }: {
+    invoice: Invoice;
+    data: Pick<InvoiceEditorBootstrapData, 'settings' | 'referencedBy'>;
+    /** Something was sent, paid or changed, and the page has to be read again. */
+    onChanged: () => void;
+}) {
+    const navigate = useNavigate();
+    const [, setSearchParams] = useSearchParams();
+    const { toast } = useToast();
+    const { organizationId, organization } = useOrganization();
+    const access = useLaunch();
+    const { isLapsed } = useSubscriptionState();
+    const { offered: emailOffered, guard: guardSend } = useClientEmail('invoiceDelivery');
+    const [dateOpen, setDateOpen] = useState(false);
+    const { pending: downloading, run: runDownload } = useSingleFlightAction();
+
+    const canChange = organization?.role !== 'viewer' && !isLapsed;
+    const awaiting = awaitsPayment(invoice);
+    const canSend = canChange && emailOffered && awaiting;
+    const canRecord = canChange && awaiting && access.has('manualPayments');
+    const canSign = canChange && access.has('signatures');
+    const missed = awaiting && customerMayMiss(invoice.email_return) ? invoice.email_return : null;
+    // The mail service won't take this address, so the first way out is around it.
+    const blocked = missed?.cause === 'blocked';
+
+    const recurring = useRecurringSchedule(organizationId, invoice, access.has('recurring'));
+    const canRepeat = canChange && access.has('recurring') && !recurring.id && !['cancelled', 'refunded'].includes(invoice.status);
+    const { open: openPayment, paymentWindow } = useRecordPayment(organizationId, onChanged);
+    const { open: openSend, sendWindow } = useInvoiceSending(organizationId, {
+        senderName: organization?.name,
+        paymentLinksAvailable: Boolean(data.settings?.stripe_connected),
+        onSent: onChanged,
+        onAddressSaved: onChanged,
+    });
+    const send = (mode: SendMode) => guardSend(() => openSend(invoice, mode));
+
+    const download = () => runDownload(async () => {
+        if (!organizationId) return;
+        try {
+            await downloadInvoicePdf(invoice.id, organizationId);
+        } catch {
+            toast({ title: 'Error', description: 'Failed to download invoice PDF', variant: 'destructive' });
+        }
+    });
+
+    // One filled button: what helps most in this state. The rest of what is likely stands beside it, everything else is in More.
+    const pdf = { label: 'Download PDF', onClick: () => void download() };
+    const pay = { label: 'Record payment', onClick: () => openPayment(invoice) };
+    const buttons = [
+        blocked ? pdf : missed && canSend && { label: 'Check address and resend', onClick: () => send('resend') },
+        canRecord && pay,
+        !missed && canSend && { label: 'Send reminder', onClick: () => send('reminder') },
+    ].filter((button) => Boolean(button)) as { label: string; onClick: () => void }[];
+    if (!buttons.length) buttons.push(pdf);
+
+    const change = !canChange ? null
+        : canMoveDueDate(invoice.status, invoiceDaysLate(invoice)) ? { label: 'Change due date or notes', onClick: () => setDateOpen(true) }
+            : canEditInvoice(invoice.status) ? { label: 'Change this invoice', onClick: () => setSearchParams({ edit: '1' }) } : null;
+
+    return (
+        <PageLayout
+            title="INVOICE"
+            icon={<Receipt className="h-5 w-5 flex-shrink-0 text-icon-accent" />}
+            leading={<ShellBackButton label="Back to invoices" onClick={() => navigate('/invoices')} />}
+            headerTools={{
+                primaryAction: (
+                    <RecordMenu label="Invoice actions">
+                        <DropdownMenuItem onClick={pdf.onClick} disabled={downloading} className="group/menu">
+                            <Download className="mr-2 h-4 w-4" />Download PDF
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => navigate(copyPath('invoices', invoice.id))} className="group/menu">
+                            <Copy className="mr-2 h-4 w-4" />Duplicate
+                        </DropdownMenuItem>
+                        {canRepeat && (
+                            <DropdownMenuItem onClick={recurring.start} className="group/menu">
+                                <Repeat className="mr-2 h-4 w-4" />Make Recurring
+                            </DropdownMenuItem>
+                        )}
+                        {(canSend || canSign) && <DropdownMenuSeparator />}
+                        {canSend && (
+                            <>
+                                {missed && (
+                                    <DropdownMenuItem onClick={() => send('reminder')} className="group/menu">
+                                        <Bell className="mr-2 h-4 w-4" />Send Reminder
+                                    </DropdownMenuItem>
+                                )}
+                                {(!missed || blocked) && (
+                                    <DropdownMenuItem onClick={() => send('resend')} className="group/menu">
+                                        <RefreshCw className="mr-2 h-4 w-4" />Resend Invoice
+                                    </DropdownMenuItem>
+                                )}
+                            </>
+                        )}
+                        {canSign && (
+                            <DropdownMenuItem onClick={() => navigate(`/documents/new?invoiceId=${invoice.id}`)} className="group/menu">
+                                <FileSignature className="mr-2 h-4 w-4" />Send for Signature
+                            </DropdownMenuItem>
+                        )}
+                    </RecordMenu>
+                ),
+            }}
+        >
+            <InvoiceRecord
+                invoice={invoice}
+                senderName={organization?.name}
+                actions={(
+                    <>
+                        <div className="mt-4 flex flex-wrap gap-2">
+                            {buttons.map(({ label, onClick }, index) => (
+                                <Button key={label} variant={index === 0 ? 'default' : 'outline'} onClick={onClick} disabled={label === pdf.label && downloading}>{label}</Button>
+                            ))}
+                        </div>
+                        {change && <Button variant="link" className="mt-1 px-0" onClick={change.onClick}>{change.label}</Button>}
+                    </>
+                )}
+            >
+                {access.has('recurring') && recurring.id && <RecurringScheduleCard recurring={recurring} disabled={!canChange} className="mt-6" />}
+                <ReferencedIn sources={data.referencedBy} className="mt-6" />
+            </InvoiceRecord>
+
+            {sendWindow}
+            {paymentWindow}
+            {recurring.scheduleWindows}
+            <OverdueInvoiceDialog
+                invoice={dateOpen ? invoice : null}
+                organizationId={organizationId ?? undefined}
+                onClose={() => setDateOpen(false)}
+                onSaved={onChanged}
+            />
+        </PageLayout>
+    );
+}

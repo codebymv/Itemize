@@ -1,24 +1,20 @@
 import type { ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { InvoiceEditorPage } from './InvoiceEditorPage';
 
 const api = vi.hoisted(() => ({
-  bootstrap: vi.fn(), getInvoice: vi.fn(), createInvoice: vi.fn(), updateInvoice: vi.fn(), sendInvoice: vi.fn(),
+  bootstrap: vi.fn(), getInvoice: vi.fn(), createInvoice: vi.fn(), updateInvoice: vi.fn(),
 }));
 vi.mock('@/services/salesDocumentEditorGraphql', () => ({ getInvoiceEditorBootstrapViaGraphql: api.bootstrap }));
 vi.mock('@/services/invoicesApi', () => ({
   getInvoice: api.getInvoice, createInvoice: api.createInvoice, updateInvoice: api.updateInvoice,
-  sendInvoice: api.sendInvoice, downloadInvoicePdf: vi.fn(), getProducts: vi.fn().mockResolvedValue([]),
+  downloadInvoicePdf: vi.fn(), getProducts: vi.fn().mockResolvedValue([]),
   getPaymentSettings: vi.fn().mockResolvedValue({ stripe_connected: false }),
 }));
-vi.mock('./components/InvoiceDeliveryStatus', async () => {
-  const { useEffect } = await import('react');
-  return { InvoiceDeliveryStatus: ({ onBlocked }: { onBlocked: (value: boolean) => void }) => { useEffect(() => onBlocked(false), [onBlocked]); return null; } };
-});
 vi.mock('./components/ProductCatalogPicker', () => ({
   ProductCatalogPicker: ({ label, onSelect }: { label: string; onSelect: (product: object) => void }) => (
     <button type="button" onClick={() => onSelect({ id: 5, name: 'Sealant', price: 50, tax_rate: 6 })}>{label}</button>
@@ -26,8 +22,7 @@ vi.mock('./components/ProductCatalogPicker', () => ({
 }));
 vi.mock('@/hooks/useOrganization', () => ({ useOrganization: () => ({ organizationId: 42, organization: { name: 'Alder Studio', settings: {} } }) }));
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
-const plan = vi.hoisted(() => ({ has: false }));
-vi.mock('@/contexts/launch-access', () => ({ useLaunch: () => ({ has: () => plan.has, waiting: () => false }) }));
+vi.mock('@/contexts/launch-access', () => ({ useLaunch: () => ({ has: () => false, waiting: () => false }) }));
 vi.mock('@/components/layout/PageLayout', () => ({
   PageLayout: ({ children }: { children: ReactNode }) => <TooltipProvider>{children}</TooltipProvider>,
 }));
@@ -47,17 +42,20 @@ const visit = (path: string, client = new QueryClient({ defaultOptions: { querie
   <QueryClientProvider client={client}>
     <MemoryRouter initialEntries={[path]}><Routes>
       <Route path="/invoices/new" element={<InvoiceEditorPage />} />
-      <Route path="/invoices/:id" element={<InvoiceEditorPage />} />
+      <Route path="/invoices/:id" element={<><InvoiceEditorPage /><Address /></>} />
       <Route path="*" element={null} />
     </Routes></MemoryRouter>
   </QueryClientProvider>,
 );
+function Address() {
+  const { pathname, search } = useLocation();
+  return search ? null : <output data-testid="address">{pathname}</output>;
+}
 const daysApart = (from: string, to: string) => (Date.parse(to) - Date.parse(from)) / 86_400_000;
 
 describe('InvoiceEditorPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    plan.has = false;
     api.bootstrap.mockResolvedValue({ contacts: [], businesses: [], settings, invoice: null, referencedBy: [] });
     api.createInvoice.mockResolvedValue({ id: 10 });
     api.updateInvoice.mockResolvedValue({ id: 9 });
@@ -92,64 +90,18 @@ describe('InvoiceEditorPage', () => {
     expect(input.due_date).toBe(input.issue_date);
   });
 
-  it('shows a paid invoice without offering changes the server would refuse', async () => {
-    api.bootstrap.mockResolvedValue({ contacts: [], businesses: [], settings, invoice: paid, referencedBy: [] });
-    visit('/invoices/9');
-    expect(await screen.findByText('This invoice is paid, so it can no longer be changed.')).toBeInTheDocument();
-    expect(screen.getAllByPlaceholderText('Item name')[0]).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Duplicate' })).toBeEnabled();
-  });
-
-  it('does not ask for money that was given back, and its sums add up', async () => {
-    const part = { ...paid, currency: 'USD', status: 'partial', total: 86.4, amount_paid: 40, amount_refunded: 10, amount_due: 36.4 };
-    api.bootstrap.mockResolvedValue({ contacts: [], businesses: [], settings, invoice: part, referencedBy: [] });
-    const page = visit('/invoices/9');
-    expect(await screen.findByText('-$50.00')).toBeInTheDocument();
-    expect(screen.getByText('$10.00 of it was refunded. It isn’t owed again.')).toBeInTheDocument();
-    expect(screen.getAllByText('$36.40')).toHaveLength(2);
-    page.unmount();
-    // Closed because everything went back, though some of it was never paid.
-    api.bootstrap.mockResolvedValue({ contacts: [], businesses: [], settings, referencedBy: [],
-      invoice: { ...part, status: 'refunded', amount_paid: 0, amount_refunded: 50, amount_due: 0 } });
-    visit('/invoices/9');
-    await screen.findByText('-$50.00');
-    expect(screen.queryByText('$36.40')).toBeNull();
-  });
-
-  it('lets an overdue invoice change its due date and notes, and nothing else', async () => {
-    const overdue = { ...paid, status: 'overdue', amount_paid: 0, amount_due: 86.4 };
-    api.bootstrap.mockResolvedValue({ contacts: [], businesses: [], settings, invoice: overdue, referencedBy: [] });
-    api.updateInvoice.mockImplementation(async (_id: number, changes: object) => ({ ...overdue, ...changes, status: 'sent' }));
-    visit('/invoices/9');
-    fireEvent.click(await screen.findByRole('button', { name: 'Change due date or notes' }));
-    expect(screen.getAllByPlaceholderText('Item name')[0]).toBeDisabled();
-
-    const dialog = within(screen.getByRole('dialog'));
-    const save = dialog.getByRole('button', { name: 'Save changes' });
-    expect(save).toBeDisabled();
-    fireEvent.change(dialog.getByLabelText('Due date'), { target: { value: '2026-01-01' } });
-    expect(screen.getByText('Choose a date on or after the issue date.')).toBeInTheDocument();
-    expect(save).toBeDisabled();
-    fireEvent.change(dialog.getByLabelText('Due date'), { target: { value: '2099-02-01' } });
-    fireEvent.change(dialog.getByLabelText('Notes'), { target: { value: 'Agreed by phone' } });
-    fireEvent.click(save);
-
-    await waitFor(() => expect(api.updateInvoice).toHaveBeenCalledWith(9, { due_date: '2099-02-01', notes: 'Agreed by phone' }, 42));
-    // It is a sent invoice again, so the whole form opens and has nothing to save.
-    await waitFor(() => expect(screen.getAllByPlaceholderText('Item name')[0]).toBeEnabled());
-    expect(screen.getByDisplayValue('Agreed by phone')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
-  });
-
-  it.each([
-    ['2026-01-05', false],
-    ['2026-01-06', true],
-  ])('is late by the date of the business, not of this device: on %s there %s', async (asOfDate, late) => {
-    const opened = { ...paid, status: 'viewed', amount_paid: 0, amount_due: 86.4, as_of_date: asOfDate };
-    api.bootstrap.mockResolvedValue({ contacts: [], businesses: [], settings, invoice: opened, referencedBy: [] });
-    visit('/invoices/9');
-    expect(await screen.findByText(late ? 'Overdue' : 'Viewed')).toBeInTheDocument();
-    expect(screen.queryByText(late ? 'Viewed' : 'Overdue')).toBeNull();
+  it('changes a sent invoice and goes back to its own page, which shows what was saved', async () => {
+    const sent = { ...paid, status: 'sent', due_date: '2099-01-05', amount_paid: 0, amount_due: 86.4 };
+    api.bootstrap.mockResolvedValue({ contacts: [], businesses: [], settings, invoice: sent, referencedBy: [{ sourceType: 'note', sourceId: 1, title: 'Kitchen' }] });
+    visit('/invoices/9?edit=1');
+    fireEvent.change(await screen.findByDisplayValue('Two visits'), { target: { value: 'Agreed by phone' } });
+    // Its own page has the state, the schedule and where it is mentioned.
+    for (const words of ['Sent', 'INV-00009', 'Kitchen']) expect(screen.queryByText(words)).toBeNull();
+    const reads = api.bootstrap.mock.calls.length;
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(await screen.findByTestId('address')).toHaveTextContent(/^\/invoices\/9$/);
+    expect(api.updateInvoice).toHaveBeenCalledWith(9, expect.objectContaining({ notes: 'Agreed by phone' }), 42);
+    expect(api.bootstrap.mock.calls.length).toBe(reads + 1);
   });
 
   it('clears a note for good when it is emptied', async () => {
@@ -158,69 +110,6 @@ describe('InvoiceEditorPage', () => {
     fireEvent.change(await screen.findByDisplayValue('Two visits'), { target: { value: '' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(api.updateInvoice).toHaveBeenCalledWith(9, expect.objectContaining({ notes: '' }), 42));
-  });
-
-  describe('when its email came back', () => {
-    const returned = (cause: string, more: object = {}) => ({
-      ...paid, status: 'overdue', amount_paid: 0, amount_due: 86.4,
-      email_return: { to: 'dana@example.com', addresses: ['dana@example.com'], cause, at: '2026-01-06T15:00:00Z', reached_customer: false, arrived_before: false, ...more },
-    });
-    const open = (invoice: object) => {
-      plan.has = true;
-      api.bootstrap.mockResolvedValue({ contacts: [], businesses: [], settings, invoice, referencedBy: [] });
-      visit('/invoices/9');
-    };
-
-    it('says so on a late invoice and opens the send window with the address ready to change', async () => {
-      open(returned('address'));
-      expect(await screen.findByText(/The email to dana@example\.com came back on Jan 6\./)).toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: 'Check address and resend' }));
-      expect(await screen.findByLabelText('Send it to')).toHaveValue('dana@example.com');
-      expect(screen.getByRole('button', { name: 'Resend invoice' })).toBeDisabled();
-    });
-
-    it('keeps the corrected address when the outcome of sending is not known', async () => {
-      open(returned('address'));
-      api.sendInvoice.mockRejectedValue(new Error('Email acceptance could not be verified'));
-      fireEvent.click(await screen.findByRole('button', { name: 'Check address and resend' }));
-      fireEvent.change(await screen.findByLabelText('Send it to'), { target: { value: 'dana.reyes@example.com' } });
-      const saved = { ...returned('address'), customer_email: 'dana.reyes@example.com', email_return: undefined };
-      api.bootstrap.mockResolvedValue({ contacts: [], businesses: [], settings, invoice: saved, referencedBy: [] });
-      fireEvent.click(screen.getByRole('button', { name: 'Resend invoice' }));
-
-      // The page takes over what was saved, so nothing written later brings the old address back.
-      await waitFor(() => expect(screen.getByDisplayValue('dana.reyes@example.com')).toBeInTheDocument());
-      expect(api.sendInvoice).toHaveBeenCalledWith(9, 42, expect.objectContaining({ customerEmail: 'dana.reyes@example.com' }), expect.any(String));
-      expect(screen.queryByText(/came back/)).toBeNull();
-      expect(screen.queryByDisplayValue('dana@example.com')).toBeNull();
-    });
-
-    it('opens with what is saved now, not with what it showed before', async () => {
-      const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 300_000 } } });
-      api.bootstrap.mockResolvedValueOnce({ contacts: [], businesses: [], settings, invoice: returned('address'), referencedBy: [] });
-      const first = visit('/invoices/9', client);
-      expect(await screen.findByText(/came back on Jan 6/)).toBeInTheDocument();
-      first.unmount();
-      await waitFor(() => expect(client.getQueryCache().findAll({ queryKey: ['invoice-editor-bootstrap'] })).toHaveLength(0));
-      const saved = { ...returned('address'), customer_email: 'dana.reyes@example.com', email_return: undefined };
-      api.bootstrap.mockResolvedValue({ contacts: [], businesses: [], settings, invoice: saved, referencedBy: [] });
-      visit('/invoices/9', client);
-      expect(await screen.findByDisplayValue('dana.reyes@example.com')).toBeInTheDocument();
-      expect(screen.queryByText(/came back/)).toBeNull();
-    });
-
-    it('offers the PDF for an address the mail service blocks', async () => {
-      open(returned('blocked'));
-      expect(await screen.findByText(/The mail service blocks that address\./)).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Check address and resend' })).toBeNull();
-      expect(screen.getByRole('button', { name: 'Download PDF' })).toBeEnabled();
-    });
-
-    it('only mentions a copy that came back', async () => {
-      open(returned('address', { addresses: ['books@example.com'], reached_customer: true }));
-      expect(await screen.findByText('The copy to books@example.com came back on Jan 6.')).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Check address and resend' })).toBeNull();
-    });
   });
 
   // A converted estimate and a repeat invoice carry their tax on the lines, with no rate of their own.

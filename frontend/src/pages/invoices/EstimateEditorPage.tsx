@@ -1,10 +1,9 @@
 import { EmailDeliveryStatus } from '@/components/email/EmailDeliveryStatus';
 import { useClientEmail } from '@/hooks/useClientEmail';
 import { EditorSplit } from '@/components/layout/EditorSplit';
-import { hasPendingEmailOutcome } from '@/lib/emailDelivery';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useParams, useNavigate, useSearchParams, useLocation, Link } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { readEstimatePrefill } from '@/lib/workspaceActions';
 import {
     Save,
@@ -12,17 +11,10 @@ import {
     Plus,
     Trash2,
     FileText,
-    ArrowRight,
-    CheckCircle,
-    Eye,
-    XCircle,
-    MoreHorizontal,
     CalendarDays,
     WalletCards,
-    Network,
     Copy,
     Download,
-    RefreshCw,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -30,7 +22,6 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { SectionCardTitle } from '@/components/ui/section-card-title';
 import {
     Select,
     SelectContent,
@@ -45,22 +36,13 @@ import {
     CollapsibleContent,
 } from '@/components/ui/collapsible';
 import { CollapsibleCardHeader } from '@/components/ui/collapsible-card-header';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { useToast } from '@/hooks/use-toast';
 import { toastMessages } from '@/constants/toastMessages';
 import { PageLayout } from '@/components/layout/PageLayout';
 import { EntityDetailHeader } from '@/components/layout/EntityDetailHeader';
 import { cn } from '@/lib/utils';
-import {
-    HeaderAction,
-    HeaderActionLabel,
-} from '@/components/layout/DesktopHeaderTools';
+import { HeaderAction } from '@/components/layout/DesktopHeaderTools';
 import { ShellBackButton } from '@/components/layout/ShellBackButton';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import { OrganizationErrorState } from '@/components/feedback/OrganizationErrorState';
@@ -74,21 +56,21 @@ import { downloadDocumentPdf } from '@/services/documentPdf';
 import { CurrencySelect } from './components/CurrencySelect';
 import { useCopySource } from './hooks/useCopySource';
 import { copyPath, readCopyId } from './utils/documentCopy';
+import { documentId, estimateQuery } from './hooks/documentQueries';
 import { useEstimateSending } from './hooks/useEstimateSending';
 import {
-    convertEstimateToInvoice,
-    recordManualEstimateApproval,
     createEstimate,
     EstimateItem,
     updateEstimate,
     getEstimate,
 } from '@/services/estimatesApi';
-import { getEstimateEditorBootstrapViaGraphql, type WorkspaceReferenceSource } from '@/services/salesDocumentEditorGraphql';
-import { buildCanvasFocusPath } from '@/lib/canvasFocus';
+import type { WorkspaceReferenceSource } from '@/services/salesDocumentEditorGraphql';
 import type { JsonRecord } from '@/types';
 import { CustomerInfoSection } from './components/CustomerInfoSection';
 import { LineItemsTable } from './components/LineItemsTable';
-import { daysPastDeadline, formatCurrency, getTodayDateString } from './utils/invoiceFormatters';
+import { RecordMenu } from './components/RecordMenu';
+import { ReferencedIn } from './components/ReferencedIn';
+import { formatCurrency, getTodayDateString } from './utils/invoiceFormatters';
 import { getEstimateStatusVisual } from './constants/estimateConstants';
 import { calculateInvoiceTotals } from './hooks/useInvoiceCalculations';
 
@@ -171,15 +153,6 @@ export function EstimateEditorPage() {
         { id: crypto.randomUUID(), name: '', description: '', quantity: 1, unit_price: 0, tax_rate: 0 }
     ]);
     const { offered: sendOffered, guard: guardSend } = useClientEmail('estimateDelivery');
-    const [approvalReason, setApprovalReason] = useState('');
-    const reasonLength = Array.from(approvalReason.trim()).length;
-    useEffect(() => setApprovalReason(''), [id, organizationId]);
-    const [status, setStatus] = useState<string>('draft');
-    const [lifecycle, setLifecycle] = useState<{
-        viewedAt?: string | null;
-        acceptedAt?: string | null;
-        declinedAt?: string | null;
-    }>({});
 
     const estimateDraft = useMemo(() => ({
         contactId,
@@ -236,10 +209,7 @@ export function EstimateEditorPage() {
         }
     }, [isNew, issueDate, validUntil]);
 
-    const estimateId = !isNew && id
-        && Number.isSafeInteger(Number(id)) && Number(id) > 0
-        ? Number(id)
-        : null;
+    const estimateId = isNew ? null : documentId(id);
     const hasInvalidEstimateId = !isNew && estimateId === null;
     // A list's `/turn into estimate` hands its items over through router state.
     const prefill = useMemo(
@@ -261,21 +231,8 @@ export function EstimateEditorPage() {
     ].join(':');
     const [referencedBy, setReferencedBy] = useState<WorkspaceReferenceSource[]>([]);
     const bootstrapQuery = useQuery({
-        queryKey: [
-            'estimate-editor-bootstrap',
-            organizationId,
-            estimateId,
-            initialContactId,
-        ],
-        queryFn: ({ signal }) => getEstimateEditorBootstrapViaGraphql(
-            organizationId as number,
-            estimateId,
-            initialContactId,
-            signal,
-        ),
+        ...estimateQuery(organizationId, estimateId, initialContactId),
         enabled: Boolean(organizationId) && !hasInvalidEstimateId,
-        refetchOnWindowFocus: true,
-        refetchInterval: query => query.state.data?.estimate && hasPendingEmailOutcome(query.state.data.estimate) ? 15_000 : false,
     });
     const { source: copySource, failed: copyFailed, refetch: refetchCopy } = useCopySource('estimate', organizationId, copyId, getEstimate);
     // Only for the currency on screen: if it cannot be read, an estimate starts in dollars as before.
@@ -317,12 +274,6 @@ export function EstimateEditorPage() {
             setTermsAndConditions(estimate.terms_and_conditions || '');
             setDiscountType(estimate.discount_type || 'fixed');
             setDiscountValue(estimate.discount_value || 0);
-            setStatus(copied ? 'draft' : estimate.status || 'draft');
-            setLifecycle(copied ? {} : {
-                viewedAt: estimate.viewed_at,
-                acceptedAt: estimate.status === 'accepted' && estimate.approval_method !== 'manual' ? estimate.accepted_at : null,
-                declinedAt: estimate.declined_at,
-            });
             if (estimate.items && estimate.items.length > 0) {
                 setLineItems((estimate.items as EstimateItem[]).map((item) => ({
                     id: crypto.randomUUID(),
@@ -355,15 +306,6 @@ export function EstimateEditorPage() {
     useEffect(() => {
         if (initializedBootstrapRef.current !== bootstrapKey) setInitialized(false);
     }, [bootstrapKey]);
-
-    useEffect(() => {
-        if (!bootstrapQuery.isError) return;
-        toast({
-            title: 'Error',
-            description: toastMessages.failedToLoad('estimate data'),
-            variant: 'destructive',
-        });
-    }, [bootstrapQuery.errorUpdatedAt, bootstrapQuery.isError, toast]);
 
     const loadError = bootstrapQuery.isError || copyFailed || hasInvalidEstimateId;
     const loading = !loadError && (bootstrapQuery.isPending || !initialized);
@@ -425,9 +367,7 @@ export function EstimateEditorPage() {
     });
 
     // Save estimate
-    const locked = !isNew && (status !== 'draft' || Boolean(bootstrapQuery.data?.estimate?.terms_locked));
     const handleSave = async () => {
-        if (locked) return;
         if (!organizationId) return;
 
         const validItems = lineItems.filter(i => i.name.trim());
@@ -502,33 +442,16 @@ export function EstimateEditorPage() {
         });
     };
 
-    /** What the window saved: a new last day, and that it went out. */
+    /** What the window saved: a new last day. Once it went out, its own page takes over. */
     const followSaved = async () => {
         const now = (await bootstrapQuery.refetch()).data?.estimate;
         if (!now) return;
         const until = now.valid_until?.split('T')[0] || '';
-        setStatus(now.status);
         setValidUntil(until);
-        setLifecycle((before) => ({ ...before, viewedAt: now.viewed_at }));
         markClean({ ...estimateDraft, validUntil: until });
     };
-    const { open: openSend, opening, sendWindow } = useEstimateSending(organizationId, () => void followSaved());
+    const { open: openSend, sendWindow } = useEstimateSending(organizationId, () => void followSaved());
     const send = () => guardSend(() => openSend(Number(id)));
-
-    // Convert to invoice
-    const handleConvertToInvoice = async () => {
-        if (!organizationId || !id || isNew) return;
-
-        await runMutation(async () => {
-            try {
-                const response = await convertEstimateToInvoice(Number(id), organizationId);
-                toast({ title: 'Converted', description: 'Estimate converted to invoice successfully' });
-                navigate(`/invoices/${response.invoice_id}`);
-            } catch {
-                toast({ title: 'Error', description: toastMessages.failedToConvert('estimate'), variant: 'destructive' });
-            }
-        });
-    };
 
     if (organizationError) {
         return (
@@ -579,7 +502,7 @@ export function EstimateEditorPage() {
         );
     }
 
-    const canSave = !locked && !saving
+    const canSave = !saving
         && (isDirty || copyId !== null)
         && lineItems.some((item) => item.name.trim().length > 0);
     const primaryActionLabel = saving
@@ -587,16 +510,8 @@ export function EstimateEditorPage() {
         : isNew
             ? 'Create estimate'
             : 'Save changes';
-    const effectiveStatus = !isNew
-        && status === 'sent'
-        && daysPastDeadline(validUntil, bootstrapQuery.data?.estimate?.as_of_date) > 0
-        ? 'expired'
-        : status;
-    const statusVisual = getEstimateStatusVisual(effectiveStatus);
+    const statusVisual = getEstimateStatusVisual('draft');
     const EstimateStatusIcon = statusVisual.icon;
-    const manual = bootstrapQuery.data?.estimate?.approval_method === 'manual';
-    const approval = bootstrapQuery.data?.estimate?.approval_details;
-    const canConvert = status === 'accepted' && !bootstrapQuery.data?.estimate?.converted_invoice_id;
     const handleDuplicate = () => {
         if (id && confirmLeave()) navigate(copyPath('estimates', id));
     };
@@ -609,63 +524,26 @@ export function EstimateEditorPage() {
         }
     });
     const estimateActions = !isNew ? (
-        <DropdownMenu>
-            <Tooltip>
-                <TooltipTrigger asChild>
-                    <DropdownMenuTrigger asChild>
-                        <Button
-                            size="header"
-                            variant="outline"
-                            aria-label="Estimate actions"
-                        >
-                            <MoreHorizontal className="h-4 w-4" />
-                            <HeaderActionLabel>More</HeaderActionLabel>
-                        </Button>
-                    </DropdownMenuTrigger>
-                </TooltipTrigger>
-                <TooltipContent>Estimate actions</TooltipContent>
-            </Tooltip>
-            <DropdownMenuContent align="end">
-                {sendOffered && status === 'draft' && (
-                    <DropdownMenuItem
-                        onClick={send}
-                        disabled={saving || isDirty}
-                        className="group/menu"
-                    >
-                        <Send className="mr-2 h-4 w-4" />
-                        Send Estimate
-                    </DropdownMenuItem>
-                )}
-                {sendOffered && effectiveStatus === 'sent' && (
-                    <DropdownMenuItem
-                        onClick={send}
-                        disabled={saving}
-                        className="group/menu"
-                    >
-                        <RefreshCw className="mr-2 h-4 w-4" />
-                        Resend Estimate
-                    </DropdownMenuItem>
-                )}
-                {canConvert && (
-                    <DropdownMenuItem
-                        onClick={handleConvertToInvoice}
-                        disabled={saving || isDirty}
-                        className="group/menu"
-                    >
-                        <ArrowRight className="mr-2 h-4 w-4" />
-                        Convert to Invoice
-                    </DropdownMenuItem>
-                )}
-                <DropdownMenuItem onClick={() => void handleDownloadPdf()} disabled={saving || isDirty} className="group/menu">
-                    <Download className="mr-2 h-4 w-4" />
-                    Download PDF
+        <RecordMenu label="Estimate actions">
+            {sendOffered && (
+                <DropdownMenuItem
+                    onClick={send}
+                    disabled={saving || isDirty}
+                    className="group/menu"
+                >
+                    <Send className="mr-2 h-4 w-4" />
+                    Send Estimate
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleDuplicate} className="group/menu">
-                    <Copy className="mr-2 h-4 w-4" />
-                    Duplicate
-                </DropdownMenuItem>
-            </DropdownMenuContent>
-        </DropdownMenu>
+            )}
+            <DropdownMenuItem onClick={() => void handleDownloadPdf()} disabled={saving || isDirty} className="group/menu">
+                <Download className="mr-2 h-4 w-4" />
+                Download PDF
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={handleDuplicate} className="group/menu">
+                <Copy className="mr-2 h-4 w-4" />
+                Duplicate
+            </DropdownMenuItem>
+        </RecordMenu>
     ) : undefined;
 
     return (
@@ -678,17 +556,9 @@ export function EstimateEditorPage() {
                 }} />
             }
             headerTools={{
-                status: <div className="flex flex-wrap items-center gap-2"><Badge className={cn('pointer-events-none whitespace-nowrap', statusVisual.badgeClass)}>{manual ? 'Manually approved' : statusVisual.label}</Badge><EmailDeliveryStatus status={bootstrapQuery.data?.estimate?.email_delivery_status} /></div>,
+                status: <div className="flex flex-wrap items-center gap-2"><Badge className={cn('pointer-events-none whitespace-nowrap', statusVisual.badgeClass)}>{statusVisual.label}</Badge><EmailDeliveryStatus status={bootstrapQuery.data?.estimate?.email_delivery_status} /></div>,
                 secondaryAction: estimateActions,
-                primaryAction: locked ? (
-                    sendOffered && effectiveStatus === 'expired' ? (
-                        <HeaderAction label="Send again" onClick={send} icon={<Send className="h-4 w-4" />} busy={opening !== null} />
-                    ) : canConvert ? (
-                        <HeaderAction label="Convert to invoice" onClick={() => void handleConvertToInvoice()} icon={<ArrowRight className="h-4 w-4" />} busy={saving} />
-                    ) : (
-                        <HeaderAction label="Download PDF" onClick={() => void handleDownloadPdf()} icon={<Download className="h-4 w-4" />} busy={saving} />
-                    )
-                ) : (
+                primaryAction: (
                     <HeaderAction
                         label={primaryActionLabel}
                         onClick={handleSave}
@@ -705,7 +575,7 @@ export function EstimateEditorPage() {
                     icon={<EstimateStatusIcon className={cn('h-6 w-6', statusVisual.iconClass)} aria-hidden="true" />}
                     iconClassName={statusVisual.iconBackgroundClass}
                     title={estimateNumber || 'New estimate'}
-                    mobileStatus={<div className="flex flex-wrap items-center gap-2"><Badge className={statusVisual.badgeClass}>{manual ? 'Manually approved' : statusVisual.label}</Badge><EmailDeliveryStatus status={bootstrapQuery.data?.estimate?.email_delivery_status} /></div>}
+                    mobileStatus={<div className="flex flex-wrap items-center gap-2"><Badge className={statusVisual.badgeClass}>{statusVisual.label}</Badge><EmailDeliveryStatus status={bootstrapQuery.data?.estimate?.email_delivery_status} /></div>}
                     descriptor={(
                         <span className="inline-flex items-baseline gap-2">
                             Estimate total
@@ -720,73 +590,6 @@ export function EstimateEditorPage() {
                     )}
                 />
 
-                {!isNew && (lifecycle.viewedAt || lifecycle.acceptedAt || lifecycle.declinedAt) && (
-                    <Card className="border-border/80 bg-muted/20 shadow-none">
-                        <CardContent padTop className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
-                            {lifecycle.viewedAt && (
-                                <span className="inline-flex items-center gap-2 text-muted-foreground">
-                                    <Eye className="h-4 w-4" />
-                                    Viewed {new Date(lifecycle.viewedAt).toLocaleString()}
-                                </span>
-                            )}
-                            {lifecycle.acceptedAt && (
-                                <span className="inline-flex items-center gap-2 font-medium text-emerald-700 dark:text-emerald-300">
-                                    <CheckCircle className="h-4 w-4" />
-                                    Accepted {new Date(lifecycle.acceptedAt).toLocaleString()}
-                                </span>
-                            )}
-                            {lifecycle.declinedAt && (
-                                <span className="inline-flex items-center gap-2 font-medium text-red-700 dark:text-red-300">
-                                    <XCircle className="h-4 w-4" />
-                                    Declined {new Date(lifecycle.declinedAt).toLocaleString()}
-                                </span>
-                            )}
-                        </CardContent>
-                    </Card>
-                )}
-
-                {locked && (
-                    <div className="space-y-3 rounded-lg border p-4 text-sm">
-                        {approval && (
-                            <div className="space-y-1 break-words">
-                                <p>{manual ? 'Recorded' : 'Approved by recipient'} {new Date(approval.approvedAt).toLocaleString()}
-                                    {approval.recordedBy != null && <> by user #{approval.recordedBy}</>}</p>
-                                {approval.reason && <p className="whitespace-pre-wrap">{approval.reason}</p>}
-                            </div>
-                        )}
-                        <p>{status === 'unknown' ? 'The original approval could not be verified. ' : ''}
-                            {status === 'draft' ? 'Delivery is pending or needs review. You can edit again if delivery fails.' :
-                                'These terms are locked. Duplicate this estimate to change them.'}</p>
-                        {effectiveStatus === 'sent' && ['owner', 'admin'].includes(organization?.role ?? '') && (
-                            <>
-                                <Label className="block font-normal leading-normal" htmlFor="approval-evidence">
-                                    Already approved outside Itemize? Record when and how the customer agreed.
-                                    This closes the public link and records your name with the decision. Use 8 to 500 characters.
-                                </Label>
-                                <Textarea id="approval-evidence"
-                                    value={approvalReason} disabled={saving}
-                                    onChange={event => setApprovalReason(event.target.value)} />
-                                <Button type="button" variant="outline" disabled={saving || reasonLength < 8 || reasonLength > 500}
-                                    onClick={() => runMutation(async () => {
-                                        if (!organizationId || !id) return;
-                                        try {
-                                            await recordManualEstimateApproval(Number(id), approvalReason.trim(), organizationId);
-                                            setStatus('accepted');
-                                            setApprovalReason('');
-                                            toast({ title: 'Manual approval recorded' });
-                                        } catch {
-                                            toast({ title: 'Could not record approval. Check the latest status.', variant: 'destructive' });
-                                        } finally {
-                                            await bootstrapQuery.refetch();
-                                        }
-                                    })}>
-                                    Record manual approval
-                                </Button>
-                            </>
-                        )}
-                    </div>
-                )}
-                <fieldset disabled={locked} className="min-w-0 space-y-6">
                 <EditorSplit previewMinRem={22} previewShare="1fr">
                     <CustomerInfoSection
                         idPrefix="estimate"
@@ -957,7 +760,7 @@ export function EstimateEditorPage() {
                     </Card>
                 </EditorSplit>
 
-                <Collapsible open={footerOpen || (locked && Boolean(termsAndConditions))} onOpenChange={setFooterOpen}>
+                <Collapsible open={footerOpen} onOpenChange={setFooterOpen}>
                     <Card>
                         <CollapsibleCardHeader icon={FileText}>Footer</CollapsibleCardHeader>
                         <CollapsibleContent>
@@ -975,32 +778,9 @@ export function EstimateEditorPage() {
                     </Card>
                 </Collapsible>
 
-                {/* Where this document is referenced in the workspace */}
-                {referencedBy.length > 0 && (
-                    <Card>
-                        <CardHeader>
-                            <SectionCardTitle icon={Network}>Referenced in</SectionCardTitle>
-                        </CardHeader>
-                        <CardContent surface="inset">
-                            <div className="space-y-2">
-                                {referencedBy.map((source) => (
-                                    <Link
-                                        key={`${source.sourceType}-${source.sourceId}`}
-                                        to={buildCanvasFocusPath(source.sourceType, source.sourceId)}
-                                        className="interaction-row flex min-w-0 items-center justify-between gap-3 rounded-md border border-input p-3"
-                                        aria-label={`Open ${source.title || source.sourceType} on the canvas`}
-                                    >
-                                        <span className="min-w-0 truncate text-sm">{source.title || 'Untitled'}</span>
-                                        <Badge variant="outline" className="shrink-0 text-xs capitalize">{source.sourceType}</Badge>
-                                    </Link>
-                                ))}
-                            </div>
-                        </CardContent>
-                    </Card>
-                )}
+                <ReferencedIn sources={referencedBy} />
 
-                </fieldset>
-                <div className={cn('flex justify-end gap-4', locked && 'hidden')}>
+                <div className="flex justify-end gap-4">
                     <Button variant="outline" onClick={() => {
                         if (confirmLeave()) navigate('/estimates');
                     }}>
@@ -1017,7 +797,7 @@ export function EstimateEditorPage() {
                 </div>
             </div>
             {sendWindow}
-    </PageLayout>
+        </PageLayout>
     );
 }
 

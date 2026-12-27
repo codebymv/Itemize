@@ -68,6 +68,7 @@ export type GraphqlInvoice = {
     reachedCustomer: boolean;
     arrivedBefore: boolean;
   } | null;
+  emailTimes?: { lastSentAt: string; openedAt: string | null } | null;
   paidAt: string | null;
   isRecurring: boolean;
   recurringInterval: string | null;
@@ -87,6 +88,8 @@ export type GraphqlInvoice = {
     id: number;
     amount: string;
     currency: string;
+    refundAmount?: string;
+    refundedAt?: string | null;
     paymentMethod: string;
     status: string;
     notes: string | null;
@@ -138,10 +141,11 @@ export const invoiceDetailFields = `
     taxAmount discountAmount total sortOrder productName
   }
   payments {
-    id amount currency paymentMethod status notes paidAt createdAt
+    id amount currency refundAmount refundedAt paymentMethod status notes paidAt createdAt
   }
   business { id name email phone address taxId logoUrl }
   sender { name address email phone taxId logoUrl defaultNotes defaultTerms }
+  emailTimes { lastSentAt openedAt }
 `;
 
 export const legacyInvoiceDetailFields = `
@@ -285,6 +289,12 @@ export const mapInvoice = (invoice: GraphqlInvoice): Invoice => ({
       arrived_before: invoice.emailReturn.arrivedBefore,
     },
   } : {}),
+  ...(invoice.emailTimes ? {
+    email_times: {
+      last_sent_at: invoice.emailTimes.lastSentAt,
+      ...(invoice.emailTimes.openedAt ? { opened_at: invoice.emailTimes.openedAt } : {}),
+    },
+  } : {}),
   ...optional<Invoice, 'paid_at'>('paid_at', invoice.paidAt),
   is_recurring: invoice.isRecurring,
   ...optional<Invoice, 'recurring_interval'>(
@@ -332,7 +342,8 @@ export const mapInvoice = (invoice: GraphqlInvoice): Invoice => ({
             payment.status.toLowerCase() as Payment['status'],
           ...(payment.notes === null ? {} : { notes: payment.notes }),
           ...(payment.paidAt === null ? {} : { paid_at: payment.paidAt }),
-          refund_amount: 0,
+          refund_amount: Number(payment.refundAmount ?? 0),
+          ...(payment.refundedAt ? { refunded_at: payment.refundedAt } : {}),
           created_at: payment.createdAt,
           updated_at: payment.createdAt,
         })),

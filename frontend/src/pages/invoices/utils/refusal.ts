@@ -13,3 +13,10 @@ export const keptBecause = (error: unknown, invoiceNumber: string): string | nul
             return null;
     }
 };
+
+/** What the server says about a request that failed, or `fallback` when it says nothing. */
+export const refusalText = (error: unknown, fallback: string): string => {
+    if (!error || typeof error !== 'object') return fallback;
+    const { response, message } = error as { response?: { data?: { error?: string } }; message?: string };
+    return response?.data?.error || message || fallback;
+};

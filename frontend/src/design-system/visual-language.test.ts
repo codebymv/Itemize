@@ -147,6 +147,8 @@ describe('visual language: shared page chrome', () => {
     'pages/StatusPage.tsx',
     'pages/canvas.tsx',
     'pages/automations/WorkflowBuilderPage.tsx',
+    'pages/invoices/SentEstimatePage.tsx',
+    'pages/invoices/SentInvoicePage.tsx',
   ];
 
   const PROTECTED_ROUTE_COMPONENTS = [
@@ -166,12 +168,12 @@ describe('visual language: shared page chrome', () => {
     'DashboardPage',
     'EmailTemplateEditorPage',
     'EmailTemplatesPage',
-    'EstimateEditorPage',
+    'EstimatePage',
     'EstimatesPage',
     'FormEditorPage',
     'FormsPage',
     'InboxPage',
-    'InvoiceEditorPage',
+    'InvoicePage',
     'InvoicesPage',
     'LandingPagesPage',
     'PageEditorPage',
