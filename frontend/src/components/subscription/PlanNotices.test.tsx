@@ -66,15 +66,15 @@ describe('ReadOnlyNotice', () => {
   it('says what still works after a trial and leads to the plans', () => {
     Object.assign(state, { isLapsed: true, subscription: { status: 'trialing' } });
     show(<ReadOnlyNotice />);
-    expect(screen.getByRole('status', { name: 'Plan status' })).toHaveTextContent('Your trial has ended. You can still open and export everything, cancel and refund. Anything else needs a plan.');
+    expect(screen.getByRole('status', { name: 'Plan status' })).toHaveTextContent('Your trial has ended. You can still open and export everything, cancel and refund. Your clients can still open, accept and pay what you sent. Anything else needs a plan.');
     fireEvent.click(screen.getByRole('button', { name: 'See plans' }));
     expect(screen.getByText('/settings?section=plans')).toBeInTheDocument();
   });
 
   it.each([
-    ['an owner', 'owner', ['recurring', 'chat'], 'cancel, pause, refund and switch things off.'],
+    ['an owner', 'owner', ['recurring', 'chat'], 'cancel, pause, refund and switch things off. Your clients can still open, accept and pay what you sent.'],
     ['a member', 'member', ['recurring', 'pages'], 'cancel, pause and switch things off.'],
-    ['a member without such a tool', 'member', [], 'and cancel what you sent.'],
+    ['a member without such a tool', 'member', [], 'and cancel what you sent. Your clients can still open, accept and pay it.'],
     ['a viewer', 'viewer', ['recurring', 'chat'], 'open and export everything. Anything else needs a plan.'],
   ])('names to %s only what they can do', (_who, role, tools, words) => {
     who.role = role;

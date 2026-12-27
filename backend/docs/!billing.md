@@ -37,7 +37,9 @@ Paid tools keep working for seven days while the payment is retried. The owner g
 
 ## After a trial or plan ends
 
-Your contacts, estimates and invoices stay open to read and export. Changing them or emailing clients needs a plan. Lists and notes stay free. If your organization uses public forms or calendars, they stop accepting new submissions and bookings.
+Your contacts, estimates and invoices stay open to read and export. Changing them or emailing clients needs a plan. Lists and notes stay free.
+
+What is already running can still be stopped: cancel an invoice or a booking, pause a schedule or a campaign, refund a card payment, switch off your website chat or take a landing page offline. Your clients can still open, accept and pay what you sent. If your organization uses public forms or calendars, they stop accepting new submissions and bookings.
 
 ## Organization ownership
 
