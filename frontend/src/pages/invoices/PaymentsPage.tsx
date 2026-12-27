@@ -128,6 +128,7 @@ const EMPTY_PAYMENT_OVERVIEW: PaymentOverviewCurrency = {
     inProgressAmount: 0,
     inProgressCount: 0,
     refundedAmount: 0,
+    disputedAmount: 0,
     refundedCount: 0,
     netAmount: 0,
 };
@@ -583,9 +584,13 @@ export function PaymentsPage() {
                         icon={netIsNegative
                             ? getPaymentStatusVisual('failed').icon
                             : getPaymentStatusVisual('succeeded').icon}
-                        description={currencyOverview.refundedAmount > 0
-                            ? `${formatCurrency(currencyOverview.refundedAmount, currencyOverview.currency)} returned`
-                            : 'After refunds'}
+                        description={([
+                            [currencyOverview.refundedAmount, 'returned'],
+                            [currencyOverview.disputedAmount, 'disputed'],
+                        ] as const).filter(([amount]) => amount > 0)
+                            // Kept in one piece each, so a narrow card breaks between the two.
+                            .map(([amount, word]) => `${formatCurrency(amount, currencyOverview.currency)}\u00a0${word}`)
+                            .join(', ') || 'After refunds'}
                         colorTheme={netIsNegative
                             ? getPaymentStatusVisual('failed').theme
                             : getPaymentStatusVisual('succeeded').theme}
@@ -825,20 +830,21 @@ export function PaymentsPage() {
                                         {isExpanded && (
                                             <div className="bg-muted/30 border-t px-6 py-6">
                                                 {isOpenDispute(payment.dispute) && (
-                                                    <p className="mx-auto mb-4 max-w-3xl text-sm">{payment.dispute.text}</p>
+                                                    <p className="mx-auto mb-4 max-w-3xl text-sm">{payment.dispute.story} {payment.dispute.deadline}</p>
                                                 )}
                                                 {(payment.invoice_id || payment.receipt_url || canMark || answerable) && (
                                                     <ExpandedRowActions>
                                                         {answerable && (
                                                             <Button
                                                                 size="sm"
+                                                                className="expanded-row-action--named"
                                                                 onClick={(e) => {
                                                                     e.stopPropagation();
                                                                     answerInStripe();
                                                                 }}
                                                             >
                                                                 <ExternalLink />
-                                                                <ExpandedRowActionLabel full="Answer in Stripe" compact="Answer" />
+                                                                Answer in Stripe
                                                             </Button>
                                                         )}
                                                         {payment.invoice_id && (

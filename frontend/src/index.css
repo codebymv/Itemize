@@ -410,6 +410,13 @@
   margin: 0;
 }
 
+/* The one thing the row asks for keeps its words, however narrow the row. */
+.expanded-row-actions > .expanded-row-action--named {
+  width: auto;
+  padding-inline: 0.75rem;
+  gap: 0.5rem;
+}
+
 .expanded-row-action-label--full,
 .expanded-row-action-label--compact {
   display: none;

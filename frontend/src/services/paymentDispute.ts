@@ -5,8 +5,10 @@ export interface PaymentDispute {
   /** For a lost one, what went back of this payment because of it. */
   amount: number;
   currency: string;
-  /** What the owner was told about it, in the notice and by email. */
-  text: string;
+  /** What happened, while it is open. */
+  story?: string;
+  /** What to do in Stripe, and by when. Only while Stripe waits for an answer. */
+  deadline?: string;
   /** Only while Stripe waits for an answer. */
   answer_by?: string;
   opened_at: string;
@@ -14,19 +16,20 @@ export interface PaymentDispute {
 }
 
 export type GraphqlPaymentDispute = {
-  stage: string; amount: string; currency: string; text: string;
+  stage: string; amount: string; currency: string; story: string | null; deadline: string | null;
   answerBy: string | null; openedAt: string; closedAt: string | null;
 };
 
-export const disputeFields = 'dispute { stage amount currency text answerBy openedAt closedAt }';
+export const disputeFields = 'dispute { stage amount currency story deadline answerBy openedAt closedAt }';
 
 export const mapPaymentDispute = (dispute: GraphqlPaymentDispute | null | undefined): { dispute?: PaymentDispute } => (dispute ? {
   dispute: {
     stage: dispute.stage as PaymentDispute['stage'],
     amount: Number(dispute.amount),
     currency: dispute.currency,
-    text: dispute.text,
     opened_at: dispute.openedAt,
+    ...(dispute.story ? { story: dispute.story } : {}),
+    ...(dispute.deadline ? { deadline: dispute.deadline } : {}),
     ...(dispute.answerBy ? { answer_by: dispute.answerBy } : {}),
     ...(dispute.closedAt ? { closed_at: dispute.closedAt } : {}),
   },

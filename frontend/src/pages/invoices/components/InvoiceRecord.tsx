@@ -17,6 +17,12 @@ const lateBy = (days: number) => (days > 0 ? `${days} ${days === 1 ? 'day' : 'da
 /** The day of the last payment. The invoice's own time is when it was typed in, which can be days later. */
 const paidOn = (invoice: Invoice) => paidLines(invoice).filter(({ on, mistake }) => on && !mistake).at(-1)?.on ?? invoice.paid_at;
 
+const openDisputes = (invoice: Invoice) => (invoice.payments ?? []).map(({ dispute }) => dispute).filter(isOpenDispute);
+
+/** What Stripe has taken back for now, until the bank decides. A bank that only asks has taken nothing. */
+const heldInDispute = (invoice: Invoice): number => openDisputes(invoice)
+  .reduce((sum, { stage, amount }) => sum + (stage === 'inquiry' ? 0 : amount), 0);
+
 const lostToDispute = (invoice: Invoice) => paidLines(invoice).some(({ dispute }) => dispute && dispute.amount > 0);
 
 function StateInWords({ invoice }: { invoice: Invoice }) {
@@ -24,6 +30,10 @@ function StateInWords({ invoice }: { invoice: Invoice }) {
   if (status === 'cancelled') return <span>cancelled{invoice.cancelled_at && ` ${shortDay(invoice.cancelled_at)}`}</span>;
   if (status === 'refunded') return <span>{lostToDispute(invoice) ? 'went back after a dispute' : status}</span>;
   if (!awaitsPayment(invoice)) {
+    const held = heldInDispute(invoice);
+    if (held > 0) {
+      return <span className="text-destructive">{held > invoice.total - 0.005 ? 'disputed' : `${formatCurrency(held, invoice.currency)} of it disputed`}</span>;
+    }
     const day = paidOn(invoice);
     return <span className="text-green-800 dark:text-green-400">{status === 'paid' ? `paid${day ? ` ${shortDay(day)}` : ''}` : 'nothing owed'}</span>;
   }
@@ -109,7 +119,7 @@ function InvoiceAccount({ invoice, onMistake }: { invoice: Invoice; onMistake?: 
         )}
       </ul>
       <p className={cn(recordRowClass, 'border-t-2 border-foreground/70 text-lg font-semibold')}>
-        <span>{owed > 0 ? 'Still owed' : status === 'paid' ? 'Paid in full' : 'Nothing owed'}</span>
+        <span>{owed > 0 ? 'Still owed' : status === 'paid' && !heldInDispute(invoice) ? 'Paid in full' : 'Nothing owed'}</span>
         <span className={amountClass}>{formatCurrency(owed, currency)}</span>
       </p>
     </section>
@@ -132,7 +142,9 @@ export function InvoiceRecord({ invoice, senderName, actions, onMistake, childre
   const story = open ? emailStory(invoice) : null;
   const back = open ? invoice.email_return : undefined;
   const held = invoice.held_payment;
-  const disputed = (invoice.payments ?? []).map(({ dispute }) => dispute).filter(isOpenDispute);
+  const disputed = openDisputes(invoice);
+  // A settled invoice says "disputed" beside its total. Anywhere else, and with a second one, each needs its amount.
+  const named = open || disputed.length > 1 || ['cancelled', 'refunded'].includes(invoice.status);
   return (
     <DocumentRecord
       name={getContactName(invoice)}
@@ -143,8 +155,10 @@ export function InvoiceRecord({ invoice, senderName, actions, onMistake, childre
       note={<StateInWords invoice={invoice} />}
       fact={(story || back || held || disputed.length > 0) && (
         <>
-          {disputed.map(({ stage, opened_at: at, text }) => (
-            <p key={at} role="status" className={cn(stage !== 'inquiry' && 'text-destructive')}>{text}</p>
+          {disputed.map(({ stage, amount, currency, opened_at: at, story: happened }) => (
+            <p key={at}>
+              {named && stage !== 'inquiry' && `The card payment of ${formatCurrency(amount, currency)} is disputed. `}{happened}
+            </p>
           ))}
           {held && (
             <p role="status" className="text-destructive">
@@ -154,6 +168,9 @@ export function InvoiceRecord({ invoice, senderName, actions, onMistake, childre
           )}
           {story && !customerMayMiss(back) && <p>{story}</p>}
           {back && <p role="status" className={cn(customerMayMiss(back) && 'text-destructive')}>{returnStory(back)}</p>}
+          {disputed.map(({ opened_at: at, deadline }) => deadline && (
+            <p key={at} role="status" className="mt-2 text-destructive">{deadline}</p>
+          ))}
         </>
       )}
       actions={actions}

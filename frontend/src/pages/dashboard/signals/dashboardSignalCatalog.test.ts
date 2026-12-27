@@ -26,6 +26,7 @@ const revenue: RevenueFlow = {
       refunds: 200,
       refundedPayments: 1,
       netReceived: 5200,
+      disputed: 0,
     },
     buckets: [],
     methods: [],

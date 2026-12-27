@@ -31,8 +31,9 @@ const ledger = (payment: object) => ({
   overview: { period: 'all', endAt: '2026-12-26', timeZone: 'America/Phoenix', currencies: [] },
   revenueFlow: { period: 'all', endAt: '2026-12-26', timeZone: 'America/Phoenix', bucketUnit: 'day', currencies: [] },
 });
-const show = async (payment: object) => {
-  api.ledger.mockResolvedValue(ledger(payment));
+const show = async (payment: object, currencies: object[] = []) => {
+  const answer = ledger(payment);
+  api.ledger.mockResolvedValue({ ...answer, overview: { ...answer.overview, currencies } });
   render(<ReadOnlyArea.Provider value={who.role === 'viewer' ? true : who.isLapsed ? 'ended' : false}><MemoryRouter><TooltipProvider><PaymentsPage /></TooltipProvider></MemoryRouter></ReadOnlyArea.Provider>);
   await userEvent.click(await screen.findByRole('button', { name: 'Expand payment details' }));
 };
@@ -50,20 +51,35 @@ beforeEach(() => {
 
 describe('a card payment that is disputed at the bank', () => {
   const card = { ...check, payment_method: 'stripe', paid_at: '2026-12-14T18:00:00Z' };
-  const dispute = { stage: 'dispute', amount: 900, currency: 'USD', text: 'The card payment of $900.00 is disputed.', opened_at: '2026-12-24T18:00:00Z', answer_by: '2027-01-08T18:00:00Z' };
+  const dispute = { stage: 'dispute', amount: 900, currency: 'USD', story: 'The cardholder says they paid twice, and asked their bank for the money back.', deadline: 'Answer in Stripe by January 8 at 11:00 AM, or the money goes back to the cardholder.', opened_at: '2026-12-24T18:00:00Z', answer_by: '2027-01-08T18:00:00Z' };
 
   it('says so instead of "Succeeded", with the day Stripe wants an answer by', async () => {
     await show({ ...card, dispute });
     expect(screen.getAllByText('Disputed').length).toBeGreaterThan(0);
     expect(screen.queryByText('Succeeded')).toBeNull();
     expect(screen.getByText(/^Answer in Stripe by Jan 8, 2027/)).toBeInTheDocument();
-    expect(screen.getByText('The card payment of $900.00 is disputed.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^Answer/ })).toBeInTheDocument();
+    expect(screen.getByText(`${dispute.story} ${dispute.deadline}`)).toBeInTheDocument();
+    // In words at every width, unlike the buttons beside it.
+    expect(screen.getByRole('button', { name: 'Answer in Stripe' })).toHaveTextContent(/^Answer in Stripe$/);
     cleanup();
 
     organization.value = { ...organization.value, organization: { name: 'Alder Studio', role: 'admin' } };
     await show({ ...card, dispute });
     expect(screen.queryByRole('button', { name: /^Answer/ })).toBeNull();
+  });
+
+  it('names what Stripe holds beside what was received, without taking it off', async () => {
+    const totals = { currency: 'USD', failedAmount: 0, failedCount: 0, grossAmount: 5165, grossCount: 3, inProgressAmount: 0, inProgressCount: 0, refundedAmount: 1075, refundedCount: 1, netAmount: 4090, disputedAmount: 4090 };
+    const net = () => screen.getByRole('group', { name: 'Net received' }).textContent;
+    await show({ ...card, dispute }, [totals]);
+    expect(net()).toContain('$4,090.00');
+    expect(net()).toMatch(/\$1,075\.00\sreturned, \$4,090\.00\sdisputed$/);
+    cleanup();
+    await show(card, [{ ...totals, refundedAmount: 0 }]);
+    expect(net()).toMatch(/\$4,090\.00\sdisputed$/);
+    cleanup();
+    await show(card, [{ ...totals, refundedAmount: 0, disputedAmount: 0 }]);
+    expect(net()).toMatch(/After refunds$/);
   });
 
   it('does not call it a refund when it was lost', async () => {

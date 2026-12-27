@@ -44,6 +44,7 @@ const flow: RevenueFlow = {
       refunds: 700,
       refundedPayments: 1,
       netReceived: 4115.5,
+      disputed: 0,
     },
     buckets: [{
       startAt: '2026-08-20T07:00:00.000Z',

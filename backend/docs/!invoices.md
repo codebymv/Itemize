@@ -46,6 +46,8 @@ The dashboard adds up what every customer still owes: first what is late, oldest
 
 A cardholder can ask their bank for a payment back. Stripe takes the money until the bank decides, and the workspace owner gets a notice and an email with the time by which Stripe needs an answer. You answer in Stripe. Without an answer in time the money goes back to the cardholder.
 
+Stripe takes a fee from your Stripe account when a payment is disputed, and usually keeps it even if you win. For answering it can take a second one, which you get back if you win.
+
 While a payment is disputed, it can’t be refunded. If the bank decides for you, the payment stays yours. If it doesn’t, the invoice says so and doesn’t ask for the money again.
 
 ## Export your records

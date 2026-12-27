@@ -92,8 +92,9 @@ beforeEach(() => {
 });
 
 describe('a card payment that is disputed at the bank', () => {
-  const text = 'The card payment of $1,060.00 is disputed. Answer in Stripe by January 8 at 11:59 PM, or the money goes back to the cardholder.';
-  const dispute = (more: object = {}) => ({ stage: 'dispute', amount: 1060, currency: 'USD', text, opened_at: '2026-12-24T18:00:00Z', answer_by: '2027-01-09T06:59:00Z', ...more });
+  const story = 'The cardholder says they didn’t get what they paid for, and asked their bank for the money back. Stripe holds it until the bank decides.';
+  const deadline = 'Answer in Stripe by January 8 at 11:59 PM, or the money goes back to the cardholder.';
+  const dispute = (more: object = {}) => ({ stage: 'dispute', amount: 1060, currency: 'USD', story, deadline, opened_at: '2026-12-24T18:00:00Z', answer_by: '2027-01-09T06:59:00Z', ...more });
   const withDispute = (more?: object, of: object = {}) => ({
     ...settled, payments: [payment(1, 900), payment(2, 1060, { payment_method: 'stripe', paid_at: '2026-12-20T18:00:00Z', dispute: dispute(more), ...of })],
   });
@@ -101,8 +102,13 @@ describe('a card payment that is disputed at the bank', () => {
   it('says so on its invoice, and leads the owner to Stripe while there is something to answer', async () => {
     const opened = vi.spyOn(window, 'open').mockReturnValue(null);
     const first = await show(withDispute());
-    expect(screen.getByRole('status')).toHaveTextContent(text);
-    expect(page()).toContain('$1,960.00paid Dec 20');
+    expect(screen.getByRole('status')).toHaveTextContent(new RegExp(`^${deadline}$`));
+    expect(screen.getByRole('status')).toHaveClass('text-destructive');
+    expect(screen.getByText(story)).not.toHaveClass('text-destructive');
+    // The day it was paid stays in the account below, and "paid" is nowhere beside "disputed".
+    expect(page()).toContain(`$1,960.00$1,060.00 of it disputed${story}${deadline}`);
+    expect(page()).not.toMatch(/paid Dec 20|Paid in full/);
+    expect(lines()[2]).toBe('Paid online Dec 20−$1,060.00');
     expect(buttons()).toEqual(['Answer in Stripe']);
     expect(await menu()).toContain('Download PDF');
     await userEvent.click(named('Answer in Stripe')!);
@@ -110,15 +116,35 @@ describe('a card payment that is disputed at the bank', () => {
     opened.mockRestore();
     first.unmount();
 
-    const answered = await show(withDispute({ answer_by: undefined }));
-    expect(screen.getByRole('status')).toHaveTextContent('disputed');
+    const answered = await show(withDispute({ answer_by: undefined, deadline: undefined }));
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(page()).toContain(`of it disputed${story}`);
     expect(buttons()).toEqual(['Download PDF']);
     answered.unmount();
 
     who.role = 'admin';
     await show(withDispute());
-    expect(screen.getByRole('status')).toHaveTextContent(text);
+    expect(screen.getByRole('status')).toHaveTextContent(deadline);
     expect(buttons()).toEqual(['Download PDF']);
+  });
+
+  it('says "disputed" alone when it is about the whole invoice, and "paid" as long as a bank only asks', async () => {
+    const whole = { payments: [payment(2, 1960, { payment_method: 'stripe', paid_at: '2026-12-20T18:00:00Z', dispute: dispute({ amount: 1960 }) })] };
+    const all = await show({ ...settled, ...whole });
+    expect(page()).toContain(`$1,960.00disputed${story}`);
+    all.unmount();
+
+    const asks = 'The cardholder’s bank asks about the card payment of $1,060.00. The money is still yours.';
+    await show(withDispute({ stage: 'inquiry', story: asks, deadline: 'Answer in Stripe by January 8 at 11:59 PM, or it can become a dispute.' }));
+    expect(page()).toContain(`$1,960.00paid Dec 20${asks}`);
+    expect(owed()).toBe('Paid in full$0.00');
+    expect(screen.getByRole('status')).toHaveTextContent('or it can become a dispute.');
+  });
+
+  it('names the disputed payment while the rest of the invoice is still owed', async () => {
+    await show({ ...withDispute(), status: 'partial', total: 2960, amount_paid: 1960, amount_due: 1000 });
+    expect(page()).toContain('$1,000.00owed');
+    expect(page()).toContain(`The card payment of $1,060.00 is disputed. ${story}`);
   });
 
   it('tells what a dispute took apart from what was refunded, and asks for neither again', async () => {

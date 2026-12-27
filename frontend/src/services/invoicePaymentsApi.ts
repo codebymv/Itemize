@@ -67,6 +67,8 @@ export interface PaymentOverviewCurrency {
   refundedAmount: number;
   refundedCount: number;
   netAmount: number;
+  /** Part of the net amount that Stripe holds for now, until disputes are decided. */
+  disputedAmount: number;
 }
 
 export interface PaymentOverview {
@@ -89,6 +91,7 @@ export interface RevenueFlowSummary {
   refunds: number;
   refundedPayments: number;
   netReceived: number;
+  disputed: number;
 }
 
 export interface RevenueFlowBucket {
@@ -211,6 +214,7 @@ export type GraphqlRevenueFlow = {
       refunds: string;
       refundedPayments: number;
       netReceived: string;
+      disputed: string;
     };
     buckets: Array<{
       startAt: string;
@@ -296,7 +300,7 @@ export const revenueFlowFields = `
     summary {
       bookedSales bookedDeals failedAmount failedCount
       grossReceived settledPayments inProgressAmount inProgressCount
-      refunds refundedPayments netReceived
+      refunds refundedPayments netReceived disputed
     }
     buckets {
       startAt bookedSales bookedDeals grossReceived settledPayments
@@ -331,6 +335,7 @@ export const mapRevenueFlow = (
       refunds: Number(currency.summary.refunds),
       refundedPayments: currency.summary.refundedPayments,
       netReceived: Number(currency.summary.netReceived),
+      disputed: Number(currency.summary.disputed),
     },
     buckets: currency.buckets.map((bucket) => ({
       startAt: bucket.startAt,
@@ -427,6 +432,7 @@ export const getInvoicePaymentLedger = async (
         refundedAmount: currency.summary.refunds,
         refundedCount: currency.summary.refundedPayments,
         netAmount: currency.summary.netReceived,
+        disputedAmount: currency.summary.disputed,
       })),
     },
     revenueFlow,

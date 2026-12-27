@@ -67,7 +67,7 @@ describe('invoice payment GraphQL transport', () => {
             failedAmount: '0.00', failedCount: 0,
             grossReceived: '10.50', settledPayments: 1,
             inProgressAmount: '0.00', inProgressCount: 0,
-            refunds: '0.00', refundedPayments: 0, netReceived: '10.50',
+            refunds: '0.00', refundedPayments: 0, netReceived: '10.50', disputed: '0.00',
           },
           buckets: [],
           methods: [],
@@ -121,7 +121,7 @@ describe('invoice payment GraphQL transport', () => {
             failedAmount: '5.00', failedCount: 1,
             grossReceived: '100.00', settledPayments: 2,
             inProgressAmount: '20.00', inProgressCount: 1,
-            refunds: '25.00', refundedPayments: 1, netReceived: '75.00',
+            refunds: '25.00', refundedPayments: 1, netReceived: '75.00', disputed: '40.00',
           },
           buckets: [{
             startAt: '2026-07-12T07:00:00.000Z',
@@ -146,7 +146,7 @@ describe('invoice payment GraphQL transport', () => {
       overview: {
         period: '7days',
         timeZone: 'America/Phoenix',
-        currencies: [{ grossAmount: 100, refundedAmount: 25, netAmount: 75 }],
+        currencies: [{ grossAmount: 100, refundedAmount: 25, netAmount: 75, disputedAmount: 40 }],
       },
       revenueFlow: {
         bucketUnit: 'day',
