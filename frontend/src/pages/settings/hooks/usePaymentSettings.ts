@@ -29,7 +29,7 @@ export const usePaymentSettings = (): UsePaymentSettingsReturn => {
     invoice_prefix: 'INV-',
     next_invoice_number: 1,
     default_payment_terms: 30,
-    default_tax_rate: 10,
+    default_tax_rate: 0,
     default_currency: 'USD',
     stripe_connected: false,
   });
