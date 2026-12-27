@@ -215,6 +215,10 @@ export class RevenueFlowSummary {
 
   @Field(() => String)
   netReceived: string;
+
+  /** Part of `netReceived` that Stripe has taken back for now, until the disputes over it are decided. */
+  @Field(() => String)
+  disputed: string;
 }
 
 @ObjectType()

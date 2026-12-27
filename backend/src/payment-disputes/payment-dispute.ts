@@ -38,16 +38,16 @@ export const awaitsAnswer = (status: string): boolean => status.endsWith('needs_
 export const lossKey = (disputeId: string): string => `stripe:dispute:${disputeId}`;
 
 const SAID: Record<string, string> = {
-  fraudulent: 'The cardholder says they didn’t make this payment.',
-  unrecognized: 'The cardholder doesn’t recognize this payment.',
-  duplicate: 'The cardholder says they paid twice.',
-  product_not_received: 'The cardholder says they didn’t get what they paid for.',
-  product_unacceptable: 'The cardholder says it wasn’t what was agreed.',
-  credit_not_processed: 'The cardholder says a refund they were promised never came.',
-  subscription_canceled: 'The cardholder says they had cancelled.',
+  fraudulent: 'The cardholder says they didn’t make this payment',
+  unrecognized: 'The cardholder doesn’t recognize this payment',
+  duplicate: 'The cardholder says they paid twice',
+  product_not_received: 'The cardholder says they didn’t get what they paid for',
+  product_unacceptable: 'The cardholder says it wasn’t what was agreed',
+  credit_not_processed: 'The cardholder says a refund they were promised never came',
+  subscription_canceled: 'The cardholder says they had cancelled',
 };
 
-/** What the cardholder told their bank, for the reasons that can be said in a sentence. */
+/** What the cardholder told their bank, without the full stop, for the reasons that can be said in a sentence. */
 export const whatTheySaid = (reason: string | null): string | null => (reason && SAID[reason]) || null;
 
 /** SQL: the dispute of a payment that matters most, an open one first. Null when there is nothing to say. */
@@ -67,3 +67,13 @@ export const disputeOf = (payment: string): string => `(
 export const heldByDispute = (payment: string): string => `EXISTS (
   SELECT 1 FROM payment_disputes open
   WHERE open.payment_id = ${payment}.id AND open.closed_at IS NULL AND NOT open.refundable)`;
+
+/**
+ * SQL: how much of a payment Stripe has taken back for now, until its disputes are decided. Null for none:
+ * without a row to add up, LEAST would give the whole payment.
+ */
+export const takenByDispute = (payment: string): string => `(
+  SELECT LEAST(SUM(open.amount), ${payment}.amount) FROM payment_disputes open
+  WHERE open.payment_id = ${payment}.id AND open.closed_at IS NULL AND open.stage IN ('dispute', 'appeal')
+    AND open.currency = UPPER(TRIM(${payment}.currency))
+  HAVING COUNT(*) > 0)`;

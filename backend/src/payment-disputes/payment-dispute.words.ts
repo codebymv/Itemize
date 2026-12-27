@@ -19,51 +19,65 @@ const until = (moment: Date, timeZone: string): string => new Intl.DateTimeForma
   month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone,
 }).format(moment);
 
+export type DisputeWords = {
+  title: string;
+  /** Under the title in the app's notices, which have a line or two each. */
+  notice: string;
+  /** What happened, for a page that shows the amount already. Only while it is open. */
+  story: string | null;
+  /** What to do in Stripe, and by when. Only while Stripe waits for an answer. */
+  deadline: string | null;
+  /** All of it, for the email. */
+  letter: string | null;
+};
+
 /** What the owner is told, in the app and by email. Null when there is nothing they need to know. */
-export function disputeNotice(facts: DisputeFacts): { title: string; body: string } | null {
+export function disputeWords(facts: DisputeFacts): DisputeWords | null {
   const amount = money(facts.amount, facts.currency);
   const invoice = facts.invoiceNumber ? ` for ${facts.invoiceNumber}` : '';
-  const payment = `The card payment of ${amount}${invoice}`;
   const day = facts.answerBy && until(facts.answerBy, facts.zone);
   const said = whatTheySaid(facts.reason);
-  const sentences = (...parts: (string | null | false)[]) => parts.filter(Boolean).join(' ');
+  const open = (title: string, words: { asked: string; story: string; calm: string }, deadline: string | null): DisputeWords => ({
+    title,
+    notice: deadline ?? words.calm,
+    story: words.story,
+    deadline,
+    letter: [words.asked, deadline].filter(Boolean).join(' '),
+  });
+  const over = (title: string, notice: string): DisputeWords => ({ title, notice, story: null, deadline: null, letter: null });
   switch (facts.stage) {
-    case 'inquiry':
-      return {
-        title: `The bank asks about a card payment${invoice}`,
-        body: sentences(
-          `The cardholder’s bank asks about the card payment of ${amount}${invoice}. The money is still yours.`, said,
-          day && `Answer in Stripe by ${day}, or it can become a dispute.`,
-        ),
-      };
-    case 'dispute':
-      return {
-        title: `Card payment${invoice} disputed`,
-        body: sentences(
-          `${payment} is disputed. The cardholder asked their bank for it back, and Stripe has taken the money until the bank decides.`, said,
-          day && `Answer in Stripe by ${day}, or the money goes back to the cardholder.`,
-        ),
-      };
-    case 'appeal':
-      return {
-        title: `The dispute${invoice} can be appealed`,
-        body: sentences(
-          `The dispute over the card payment of ${amount}${invoice} isn’t over.`,
-          day && `You can appeal in Stripe until ${day}. Stripe charges a fee for that.`,
-        ),
-      };
+    case 'inquiry': {
+      const story = (which: string) => [
+        `The cardholder’s bank asks about the card payment of ${amount}${which}. The money is still yours.`, said && `${said}.`,
+      ].filter(Boolean).join(' ');
+      return open(
+        `The bank asks about a card payment${invoice}`,
+        { asked: story(invoice), story: story(''), calm: 'The money is still yours.' },
+        day && `Answer in Stripe by ${day}, or it can become a dispute.`,
+      );
+    }
+    case 'dispute': {
+      const story = `${said ? `${said}, and` : 'The cardholder'} asked their bank for the money back. Stripe holds it until the bank decides.`;
+      return open(
+        `Card payment${invoice} disputed`,
+        { asked: `The card payment of ${amount}${invoice} is disputed. ${story}`, story, calm: `Stripe holds ${amount} until the bank decides.` },
+        day && `Answer in Stripe by ${day}, or the money goes back to the cardholder.`,
+      );
+    }
+    case 'appeal': {
+      const story = 'The dispute isn’t over. Stripe holds the money until it is.';
+      return open(
+        `The dispute${invoice} can be appealed`,
+        { asked: `The card payment of ${amount}${invoice} is still disputed. ${story}`, story, calm: `Stripe holds ${amount} until the dispute is over.` },
+        day && `You can appeal in Stripe until ${day}, for a fee.`,
+      );
+    }
     case 'won':
-      return { title: `Dispute${invoice} won`, body: `The bank decided for you. ${payment} stays yours.` };
+      return over(`Dispute${invoice} won`, `The ${amount} stays yours.`);
     case 'lost':
-      return {
-        title: `Dispute${invoice} lost`,
-        body: `${payment} went back to the cardholder.${facts.invoiceNumber ? ' The invoice doesn’t ask for it again.' : ''}`,
-      };
+      return over(`Dispute${invoice} lost`, `${amount} went back to the cardholder${facts.invoiceNumber ? ' and isn’t owed again' : ''}.`);
     case 'inquiry_closed':
-      return {
-        title: `The bank’s question${invoice} is closed`,
-        body: `The bank’s question about the card payment of ${amount}${invoice} is closed without a dispute.`,
-      };
+      return over(`The bank’s question${invoice} is closed`, 'It didn’t become a dispute.');
     default:
       return null;
   }

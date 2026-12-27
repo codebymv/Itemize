@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import * as Sentry from '@sentry/node';
 import { brandedTransactionalEmail, transactionalEmailAssetOrigin } from '../common/branded-transactional-email';
-import { disputeNotice } from './payment-dispute.words';
+import { disputeWords } from './payment-dispute.words';
 import { DisputeEmail, EMAIL_TRIES, PaymentDisputesRepository } from './payment-disputes.repository';
 
 const escapeHtml = (value: string): string => value.replace(/[&<>"']/g, (character) => ({
@@ -12,19 +12,19 @@ const escapeHtml = (value: string): string => value.replace(/[&<>"']/g, (charact
 export const STRIPE_DISPUTES = 'https://dashboard.stripe.com/disputes';
 
 export function disputeEmail(email: DisputeEmail): { subject: string; text: string; html: string } | null {
-  const notice = disputeNotice(email);
-  if (!notice) return null;
+  const words = disputeWords(email);
+  if (!words?.letter) return null;
   const invoiceUrl = `${process.env.FRONTEND_URL || 'https://itemize.cloud'}${email.invoiceId ? `/invoices/${email.invoiceId}` : '/invoices/payments'}`;
   const greeting = `Hi ${email.name || 'there'},`;
   return {
-    subject: notice.title,
-    text: `${greeting}\n\n${notice.body}\n\nStripe: ${STRIPE_DISPUTES}\nIn Itemize: ${invoiceUrl}`,
+    subject: words.title,
+    text: `${greeting}\n\n${words.letter}\n\nStripe: ${STRIPE_DISPUTES}\nIn Itemize: ${invoiceUrl}`,
     html: brandedTransactionalEmail({
       assetOrigin: transactionalEmailAssetOrigin(),
-      previewText: notice.body,
-      heading: notice.title,
+      previewText: words.letter,
+      heading: words.title,
       bodyHtml: `<p style="margin:0 0 16px">${escapeHtml(greeting)}</p>`
-        + `<p style="margin:0 0 16px">${escapeHtml(notice.body)}</p>`
+        + `<p style="margin:0 0 16px">${escapeHtml(words.letter)}</p>`
         + `<p style="margin:0"><a href="${escapeHtml(invoiceUrl)}">See the payment in Itemize</a></p>`,
       cta: { label: 'Open Stripe', url: STRIPE_DISPUTES },
       footerText: 'You get this because you own this workspace.',

@@ -141,6 +141,7 @@ describe('PaymentsService', () => {
         refunds: '40.00',
         refunded_payments: '1',
         net_received: '160.00',
+        disputed: '60.00',
       }],
       buckets: [{
         currency: 'USD',
@@ -171,7 +172,7 @@ describe('PaymentsService', () => {
       bucketUnit: 'day',
       currencies: [{
         currency: 'USD',
-        summary: { bookedSales: '300.00', netReceived: '160.00' },
+        summary: { bookedSales: '300.00', netReceived: '160.00', disputed: '60.00' },
         buckets: [
           { grossReceived: '200.00', refunds: '40.00' },
           { grossReceived: '0.00', refunds: '0.00', netReceived: '0.00' },
