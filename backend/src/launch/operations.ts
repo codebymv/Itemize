@@ -183,6 +183,31 @@ export function graphqlRule(resolver: string, operation: string): Rule | undefin
   return classified.default;
 }
 
+/**
+ * What a workspace may still do after its trial or plan has ended: end what it
+ * promised, give money back, and stop what keeps running. Making, sending,
+ * changing and deleting need a plan.
+ */
+const AFTER_PLAN = new Set([
+  'cancelBooking', 'cancelInvoice', 'cancelRecordedPayment', 'cancelSignatureDocument', 'cancelWorkflowEnrollment',
+  'deactivateWorkflow', 'disconnectCalendar', 'disconnectSocialChannel', 'pauseCampaign', 'pauseRecurringInvoice',
+  'pauseWorkflowEnrollment', 'refundPayment', 'unscheduleCampaign',
+]);
+
+/** The same operation edits as well. Only a request to switch off, with nothing else in it, counts. */
+const SWITCHES_OFF: Record<string, [field: string, off: unknown]> = {
+  updateChatWidget: ['isActive', false],
+  updateLandingPage: ['status', 'draft'],
+};
+
+export function allowedAfterPlan(operation: string, args: Record<string, any> = {}): boolean {
+  if (AFTER_PLAN.has(operation)) return true;
+  if (!Object.prototype.hasOwnProperty.call(SWITCHES_OFF, operation)) return false;
+  const [field, off] = SWITCHES_OFF[operation];
+  const fields = Object.keys(args.input ?? {});
+  return fields.length === 1 && fields[0] === field && args.input[field] === off;
+}
+
 /** Capabilities an operation needs only for some arguments. */
 export function argumentRule(operation: string, args: Record<string, any>): readonly Capability[] {
   if (operation === 'sendInvoice' && args.input?.includePaymentLink) return need('connect');

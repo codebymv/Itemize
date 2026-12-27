@@ -13,19 +13,23 @@ export class BillingEntitlementService {
     private readonly requestContext: RequestContextService,
   ) {}
 
-  /** `read` is for a request that changes nothing: a lapsed customer keeps their own records. */
+  /**
+   * `read` is for a request that changes nothing: a lapsed customer keeps their own records.
+   * `stops` is for one that ends or stops something they still have.
+   */
   async assertPlan(
     organizationId: number,
     requiredPlan: RequiredPlan,
-    { read = false }: { read?: boolean } = {},
+    { read = false, stops = false }: { read?: boolean; stops?: boolean } = {},
   ): Promise<void> {
     const state = await this.state(organizationId);
     if (hasPlanEntitlement(state, requiredPlan)) return;
     if (read && requiredPlan === 'starter' && hasLapsed(state)) return;
+    if (stops && hasLapsed(state)) return;
 
     throw itemizeGraphqlError(
       requiredPlan === 'starter' && hasLapsed(state)
-        ? 'Your plan has ended. You can still open and export everything. Choose a plan in Settings to make changes.'
+        ? 'Your plan has ended. You can still open and export everything, cancel, pause, refund and switch things off. Choose a plan in Settings to make other changes.'
         : `This feature requires the ${this.displayName(requiredPlan)} plan or higher`,
       'FORBIDDEN',
       {

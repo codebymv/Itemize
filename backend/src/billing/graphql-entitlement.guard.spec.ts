@@ -13,11 +13,11 @@ describe('GraphqlEntitlementGuard', () => {
     entitlements as unknown as BillingEntitlementService,
     requestContext as unknown as RequestContextService,
   );
-  const request = (operation: string) => ({
+  const request = (operation: string, fieldName = 'updateContact', args = {}) => ({
     getType: () => 'graphql',
     getHandler: () => function handler() {},
     getClass: () => class Resolver {},
-    getArgs: () => [undefined, {}, {}, { operation: { operation } }],
+    getArgs: () => [undefined, args, {}, { operation: { operation }, fieldName }],
   } as unknown as ExecutionContext);
   const context = request('mutation');
 
@@ -38,9 +38,13 @@ describe('GraphqlEntitlementGuard', () => {
     entitlements.assertPlan.mockResolvedValue(undefined);
 
     await expect(guard.canActivate(context)).resolves.toBe(true);
-    expect(entitlements.assertPlan).toHaveBeenCalledWith(42, 'unlimited', { read: false });
+    expect(entitlements.assertPlan).toHaveBeenCalledWith(42, 'unlimited', { read: false, stops: false });
     await expect(guard.canActivate(request('query'))).resolves.toBe(true);
-    expect(entitlements.assertPlan).toHaveBeenLastCalledWith(42, 'unlimited', { read: true });
+    expect(entitlements.assertPlan).toHaveBeenLastCalledWith(42, 'unlimited', { read: true, stops: false });
+    await guard.canActivate(request('mutation', 'pauseRecurringInvoice', { id: 1 }));
+    expect(entitlements.assertPlan).toHaveBeenLastCalledWith(42, 'unlimited', { read: false, stops: true });
+    await guard.canActivate(request('mutation', 'updateChatWidget', { input: { isActive: false } }));
+    expect(entitlements.assertPlan).toHaveBeenLastCalledWith(42, 'unlimited', { read: false, stops: true });
   });
 
   it('fails closed when plan metadata is used without organization scope', async () => {

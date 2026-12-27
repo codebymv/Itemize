@@ -17,11 +17,11 @@ import { AppModule } from '../../src/app.module';
 import { AuthEmailService } from '../../src/auth/auth-email.service';
 import { AuthRepository } from '../../src/auth/auth.repository';
 import { SignupMode } from '../../src/auth/auth.inputs';
-import { ORGANIZATION_SCOPED_KEY } from '../../src/common/metadata';
+import { ORGANIZATION_SCOPED_KEY, REQUIRED_PLAN_KEY } from '../../src/common/metadata';
 import { configureApp } from '../../src/configure-app';
 import { PG_POOL } from '../../src/database/database.module';
 import { approvalOnly, capabilities, Capability, gated, launchSet, pilots, selfServable } from '../../src/launch/capabilities';
-import { graphqlRule, requires, Rule } from '../../src/launch/operations';
+import { allowedAfterPlan, graphqlRule, requires, Rule } from '../../src/launch/operations';
 import { enabled, loadPolicy, organizationEnabled } from '../../src/launch/policy';
 import { OPEN_TO_VIEWER } from '../../src/organizations/read-only-member';
 import { WorkflowSideEffectJobsRepository } from '../../src/workflow-jobs/workflow-side-effect-jobs.repository';
@@ -35,6 +35,7 @@ type Operation = {
   rule: Rule;
   /** It acts in one workspace, in the role its caller has there. */
   inWorkspace: boolean;
+  needsPlan: boolean;
   field: GraphQLField<unknown, unknown>;
 };
 type Body = { data?: Record<string, any> | null; errors?: Array<{ message: string; extensions?: Record<string, any> }> };
@@ -251,7 +252,7 @@ describe('product boundary', () => {
     baseUrl = `http://127.0.0.1:${address.port}`;
 
     // Every root field, paired with the resolver that owns it and its place in the boundary.
-    const owners = new Map<string, { resolver: string; inWorkspace: boolean }>();
+    const owners = new Map<string, Pick<Operation, 'resolver' | 'inWorkspace' | 'needsPlan'>>();
     for (const module of app.get(ModulesContainer).values()) {
       for (const wrapper of module.providers.values()) {
         const instance = wrapper.instance as object | null | undefined;
@@ -266,6 +267,7 @@ describe('product boundary', () => {
           owners.set(`${kind}.${Reflect.getMetadata('graphql:resolver_name', handler) ?? method}`, {
             resolver: instance.constructor.name,
             inWorkspace: Boolean(Reflect.getMetadata(ORGANIZATION_SCOPED_KEY, handler) ?? Reflect.getMetadata(ORGANIZATION_SCOPED_KEY, instance.constructor)),
+            needsPlan: Boolean(Reflect.getMetadata(REQUIRED_PLAN_KEY, handler) ?? Reflect.getMetadata(REQUIRED_PLAN_KEY, instance.constructor)),
           });
         }
       }
@@ -276,10 +278,10 @@ describe('product boundary', () => {
       return Object.values(root?.getFields() ?? {}).map((field) => {
         const owner = owners.get(`${kind}.${field.name}`);
         if (!owner) throw new Error(`No resolver found for ${kind}.${field.name}`);
-        const { resolver, inWorkspace } = owner;
+        const { resolver, ...marks } = owner;
         const rule = graphqlRule(resolver, field.name);
         if (rule === undefined) throw new Error(`${resolver}.${field.name} has no place in the boundary`);
-        return { kind: kind === 'Query' ? 'query' as const : 'mutation' as const, name: field.name, resolver, rule, inWorkspace, field };
+        return { kind: kind === 'Query' ? 'query' as const : 'mutation' as const, name: field.name, resolver, rule, ...marks, field };
       });
     });
 
@@ -667,6 +669,98 @@ describe('product boundary', () => {
     }, 240_000);
   });
 
+  describe('after a plan has ended', () => {
+    type Role = 'owner' | 'admin' | 'member' | 'viewer';
+    let old: { org: number } & Record<Role, Person>;
+    beforeAll(async () => {
+      const owner = await person('over-owner');
+      const org = await organizationFor(owner, 'over', true);
+      old = { org, owner, admin: await person('over-admin'), member: await person('over-member'), viewer: await person('over-viewer') };
+      for (const role of ['admin', 'member', 'viewer'] as const) await join(org, old[role], role);
+      for (const id of [org, fresh.org]) {
+        await pool.query(`INSERT INTO chat_widgets (organization_id, name, widget_key) VALUES ($1, 'Over', $2)
+          ON CONFLICT (organization_id) DO UPDATE SET is_active = TRUE`, [id, `cw_${randomBytes(16).toString('hex')}`]);
+      }
+    });
+    afterAll(async () => {
+      await pool.query('DELETE FROM chat_widgets WHERE organization_id = ANY($1::int[])', [[old.org, fresh.org]]);
+      await pool.query('DELETE FROM pages WHERE organization_id = ANY($1::int[])', [[old.org, fresh.org]]);
+    });
+    beforeEach(async () => { everyPilotOn(); await enroll(); });
+    // The last one is how the signature tools ask for a plan themselves.
+    const byPlan = (body: Body) =>
+      ['SUBSCRIPTION_REQUIRED', 'FEATURE_UNAVAILABLE', 'FEATURE_NOT_AVAILABLE'].includes(reasonOf(body) ?? '');
+
+    it('opens everything that was made, except the messages that came with Studio', async () => {
+      await setBilling('cancelled', old.org);
+      const closed: string[] = [];
+      for (const read of operations.filter(({ kind, needsPlan }) => kind === 'query' && needsPlan)) {
+        if (byPlan(await run(read, old.owner, old.org))) closed.push(read.name);
+      }
+      expect(closed.sort()).toEqual([
+        // A look at an email before it goes out. Nothing goes out any more.
+        'previewSignatureEmail', 'socialAnalytics', 'socialChannels', 'socialConversation', 'socialConversations',
+      ]);
+    }, 120_000);
+
+    it.each([
+      ['a workspace older than the policy', 'lapsed'], ['a workspace older than the policy', 'cancelled'],
+      ['a newer one', 'ended'], ['a newer one', 'cancelled'],
+    ] as const)('stops, and does nothing else, in %s: %s', async (which, state) => {
+      const [who, org] = which === 'a newer one' ? [fresh.owner, fresh.org] : [old.owner, old.org];
+      await setBilling(state, org);
+      const answered: string[] = [];
+      for (const change of operations.filter(({ kind, needsPlan }) => kind === 'mutation' && needsPlan)) {
+        if (!byPlan(await run(change, who, org))) answered.push(change.name);
+      }
+      expect(answered.sort()).toEqual(operations.filter(({ name }) => allowedAfterPlan(name)).map(({ name }) => name).sort());
+      expect(answered).toHaveLength(13);
+    }, 240_000);
+
+    it('switches the chat window off and takes a page offline, for whoever may switch them on', async () => {
+      const live = async (org: number) => (await pool.query<{ on: boolean }>(
+        'SELECT is_active AS on FROM chat_widgets WHERE organization_id = $1', [org])).rows[0].on;
+      const page = async (org: number) => Number((await pool.query<{ id: string }>(
+        `INSERT INTO pages (organization_id, name, slug, status, published_at) VALUES ($1, 'Over', $2, 'published', NOW()) RETURNING id`,
+        [org, `over-${randomUUID()}`])).rows[0].id);
+      const chat = (input: string) => `mutation { updateChatWidget(input: {${input}}) { isActive } }`;
+      const site = (id: number, input: string) => `mutation { updateLandingPage(id: ${id}, input: {${input}}) { status } }`;
+      await setBilling('lapsed', old.org);
+      await setBilling('ended');
+
+      for (const [org, people] of [[old.org, [old.owner, old.admin, old.member]], [fresh.org, [fresh.owner]]] as const) {
+        const id = await page(org);
+        for (const input of ['isActive: true', 'isActive: false, welcomeTitle: "Hi"', 'welcomeTitle: "Hi"']) {
+          expect(byPlan(await gql(people[0], org, chat(input)))).toBe(true);
+        }
+        for (const input of ['status: "published"', 'status: "draft", name: "New"', 'name: "New"']) {
+          expect(byPlan(await gql(people[0], org, site(id, input)))).toBe(true);
+        }
+        expect(await live(org)).toBe(true);
+        for (const who of people) {
+          await pool.query('UPDATE chat_widgets SET is_active = TRUE WHERE organization_id = $1', [org]);
+          expect((await gql(who, org, chat('isActive: false'))).data).toEqual({ updateChatWidget: { isActive: false } });
+          await pool.query(`UPDATE pages SET status = 'published' WHERE id = $1`, [id]);
+          expect((await gql(who, org, site(id, 'status: "draft"'))).data).toEqual({ updateLandingPage: { status: 'draft' } });
+        }
+      }
+
+      // In a newer workspace the owner and admins run the chat window, with a plan and without one.
+      await pool.query('UPDATE chat_widgets SET is_active = TRUE WHERE organization_id = $1', [fresh.org]);
+      expect(byPlan(await gql(fresh.member, fresh.org, chat('isActive: false')))).toBe(true);
+      expect(refusedToReadOnly(await gql(old.viewer, old.org, chat('isActive: false')))).toBe(true);
+      expect(refusedToReadOnly(await gql(fresh.viewer, fresh.org, chat('isActive: false')))).toBe(true);
+      expect(await live(fresh.org)).toBe(true);
+    });
+
+    it('keeps a viewer to reading, whatever may be stopped', async () => {
+      await setBilling('lapsed', old.org);
+      for (const change of operations.filter(({ name }) => allowedAfterPlan(name))) {
+        expect([change.name, refusedToReadOnly(await run(change, old.viewer, old.org))]).toEqual([change.name, true]);
+      }
+    });
+  });
+
   describe('a member who may only look', () => {
     type Role = 'owner' | 'admin' | 'member' | 'viewer';
     let old: { org: number } & Record<Role, Person>;
@@ -794,6 +888,10 @@ describe('product boundary', () => {
       // Nothing is claimed for an organization with no paid plan, as before.
       await setBilling('free');
       expect(await claimed(await queued('booking-notification:launch', 'email'))).toBe(false);
+      // Except for whoever has an appointment that was called off: they would still come.
+      await setBilling('ended');
+      expect(await claimed(await queued('booking-notification:confirmed:1', 'email'))).toBe(false);
+      expect(await claimed(await queued('booking-notification:cancelled:1', 'email'))).toBe(true);
     });
 
     it('publishes a chat widget and a booking page only with both', async () => {
