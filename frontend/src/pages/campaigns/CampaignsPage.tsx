@@ -439,7 +439,7 @@ export function CampaignsPage() {
                           </DropdownMenuItem>
                         )}
                         {campaign.status === 'sending' && (
-                          <DropdownMenuItem changes onClick={() => void handlePause(campaign)}><Pause className="mr-2 h-4 w-4" />Pause delivery</DropdownMenuItem>
+                          <DropdownMenuItem changes="stop" onClick={() => void handlePause(campaign)}><Pause className="mr-2 h-4 w-4" />Pause delivery</DropdownMenuItem>
                         )}
                         {campaign.status === 'paused' && (
                           <DropdownMenuItem changes onClick={() => void handleResume(campaign)} className="group/menu"><Play className="mr-2 h-4 w-4" />Resume delivery</DropdownMenuItem>

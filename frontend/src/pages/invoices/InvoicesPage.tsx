@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useLaunch } from '@/contexts/launch-access';
-import { useSubscriptionState } from '@/contexts/SubscriptionContext';
 import { useClientEmail } from '@/hooks/useClientEmail';
 import { formatCalendarDate } from '@/lib/calendar-date';
 import { useNavigate } from 'react-router-dom';
@@ -173,7 +172,6 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
     
     // What this workspace is offered decides which invoice actions are drawn.
     const access = useLaunch();
-    const { isLapsed } = useSubscriptionState();
     const { edit, view } = useWayIn();
     const { offered: sendOffered, guard: guardSend } = useClientEmail('invoiceDelivery');
     const linkOffered = access.has('connect');
@@ -593,9 +591,9 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                                 const StatusIcon = statusVisual.icon;
                                 const emailReturned = awaitsPayment(invoice) && customerMayMiss(invoice.email_return)
                                     ? invoice.email_return : null;
-                                const canCancel = !isLapsed && canCancelInvoice(invoice.status);
-                                const canReopen = !isLapsed && invoice.status === 'cancelled';
-                                const canDelete = !isLapsed && !canCancel && invoice.deletable;
+                                const canCancel = canCancelInvoice(invoice.status);
+                                const canReopen = invoice.status === 'cancelled';
+                                const canDelete = !canCancel && invoice.deletable;
                                 const paidAgeLabel = invoice.status === 'paid'
                                     ? getPaidAgeLabel(invoice.paid_at)
                                     : null;
@@ -702,7 +700,7 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                                                                 )}
                                                                 {(canCancel || canReopen || canDelete) && <DropdownMenuSeparator />}
                                                                 {canCancel && (
-                                                                    <DropdownMenuItem changes onClick={() => askToCancel(invoice)} className="group/menu">
+                                                                    <DropdownMenuItem changes="stop" onClick={() => askToCancel(invoice)} className="group/menu">
                                                                         <Ban className="h-4 w-4 mr-2" />Cancel invoice
                                                                     </DropdownMenuItem>
                                                                 )}
@@ -903,7 +901,7 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                                                         </Button>
                                                     )}
                                                     {canCancel && (
-                                                        <Button changes
+                                                        <Button changes="stop"
                                                             size="sm"
                                                             variant="outline"
                                                             className="text-xs sm:text-sm"

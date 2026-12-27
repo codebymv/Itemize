@@ -53,6 +53,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { useReadOnlyArea } from '@/contexts/read-only-area';
 import { useToast } from '@/hooks/use-toast';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import { OrganizationErrorState } from '@/components/feedback/OrganizationErrorState';
@@ -122,6 +123,7 @@ export function PageEditorPage() {
     const { id } = useParams<{ id: string }>();
     const navigate = useNavigate();
     const { toast } = useToast();
+    const readOnly = useReadOnlyArea();
     const [page, setPage] = useState<Page | null>(null);
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState<string | null>(null);
@@ -376,7 +378,7 @@ export function PageEditorPage() {
         </DropdownMenu>
     );
     const publishAction = (
-        <Button changes size="header" variant="outline" onClick={handleTogglePublish} disabled={saving || isDirty} aria-busy={saving || undefined} aria-label={page.status === 'published' ? 'Unpublish page' : 'Publish page'}>
+        <Button changes={page.status === 'published' ? 'stop' : true} size="header" variant="outline" onClick={handleTogglePublish} disabled={saving || (isDirty && !readOnly)} aria-busy={saving || undefined} aria-label={page.status === 'published' ? 'Unpublish page' : 'Publish page'}>
             {page.status === 'published' ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             <span className="hidden xl:inline">{page.status === 'published' ? 'Unpublish' : 'Publish'}</span>
         </Button>

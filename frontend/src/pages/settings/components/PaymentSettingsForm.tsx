@@ -223,6 +223,7 @@ export const PaymentSettingsForm: React.FC<PaymentSettingsFormProps> = ({
                         ? 'Continue setup'
                         : 'Connect'}
                   onPrimary={onConnectStripe}
+                  primaryChanges
                   onDisconnect={settings.stripe_connected ? onDisconnectStripe : undefined}
                   disconnectEffect={STRIPE_DISCONNECT_EFFECT}
                   busy={connectingStripe}

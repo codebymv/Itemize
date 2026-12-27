@@ -7,8 +7,7 @@ import { Button } from '@/components/ui/button';
 import { DeleteDialog } from '@/components/ui/delete-dialog';
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { useLaunch } from '@/contexts/launch-access';
-import { useReadOnlyArea } from '@/contexts/read-only-area';
-import { useSubscriptionState } from '@/contexts/SubscriptionContext';
+import { useLeftOut } from '@/contexts/read-only-area';
 import { useToast } from '@/hooks/use-toast';
 import { useClientEmail } from '@/hooks/useClientEmail';
 import { useOrganization } from '@/hooks/useOrganization';
@@ -44,18 +43,18 @@ export function SentInvoicePage({ invoice, data, onChanged }: {
     const { toast } = useToast();
     const { organizationId, organization } = useOrganization();
     const access = useLaunch();
-    const { isLapsed } = useSubscriptionState();
     const { offered: emailOffered, guard: guardSend } = useClientEmail('invoiceDelivery');
     const [dateOpen, setDateOpen] = useState(false);
     const [deleting, setDeleting] = useState(false);
     const { pending: downloading, run: runDownload } = useSingleFlightAction();
 
-    const canChange = !useReadOnlyArea() && !isLapsed;
+    const canChange = !useLeftOut(true);
+    const canStop = !useLeftOut('stop');
     const awaiting = awaitsPayment(invoice);
     const canSend = canChange && emailOffered && awaiting;
     const canRecord = canChange && awaiting && access.has('manualPayments');
     const cancelled = invoice.status === 'cancelled';
-    const canCancel = canChange && canCancelInvoice(invoice.status);
+    const canCancel = canStop && canCancelInvoice(invoice.status);
     const canDelete = canChange && cancelled && invoice.deletable;
     const canSign = canChange && !cancelled && access.has('signatures');
     const missed = awaiting && customerMayMiss(invoice.email_return) ? invoice.email_return : null;
@@ -119,11 +118,11 @@ export function SentInvoicePage({ invoice, data, onChanged }: {
             leading={<ShellBackButton label="Back to invoices" onClick={() => navigate('/invoices')} />}
             headerTools={{
                 primaryAction: (
-                    <RecordMenu label="Invoice actions" changes>
+                    <RecordMenu label="Invoice actions" changes={canCancel ? 'stop' : true}>
                         <DropdownMenuItem onClick={pdf.onClick} disabled={downloading} className="group/menu">
                             <Download className="mr-2 h-4 w-4" />Download PDF
                         </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => navigate(copyPath('invoices', invoice.id))} className="group/menu">
+                        <DropdownMenuItem changes onClick={() => navigate(copyPath('invoices', invoice.id))} className="group/menu">
                             <Copy className="mr-2 h-4 w-4" />Duplicate
                         </DropdownMenuItem>
                         {canRepeat && (
@@ -169,7 +168,7 @@ export function SentInvoicePage({ invoice, data, onChanged }: {
             <InvoiceRecord
                 invoice={invoice}
                 senderName={organization?.name}
-                onMistake={canChange ? (payment) => askAboutMistake({ ...payment, invoice_number: invoice.invoice_number }) : undefined}
+                onMistake={canStop ? (payment) => askAboutMistake({ ...payment, invoice_number: invoice.invoice_number }) : undefined}
                 actions={(
                     <>
                         <div className="mt-4 flex flex-wrap gap-2">
@@ -181,7 +180,7 @@ export function SentInvoicePage({ invoice, data, onChanged }: {
                     </>
                 )}
             >
-                {access.has('recurring') && recurring.id && <RecurringScheduleCard recurring={recurring} disabled={!canChange} className="mt-6" />}
+                {access.has('recurring') && recurring.id && <RecurringScheduleCard recurring={recurring} className="mt-6" />}
                 <ReferencedIn sources={data.referencedBy} className="mt-6" />
             </InvoiceRecord>
 

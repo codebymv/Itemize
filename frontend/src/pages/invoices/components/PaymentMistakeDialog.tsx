@@ -36,7 +36,7 @@ export function PaymentMistakeDialog({ payment, marking, onConfirm, onClose }: {
                 </ModalBody>
                 <ModalFooter>
                     <Button variant="outline" onClick={onClose} disabled={marking}>Keep it</Button>
-                    <Button changes onClick={onConfirm} disabled={marking} aria-busy={marking || undefined}>
+                    <Button changes="stop" onClick={onConfirm} disabled={marking} aria-busy={marking || undefined}>
                         {marking ? 'Marking…' : 'Mark as a mistake'}
                     </Button>
                 </ModalFooter>

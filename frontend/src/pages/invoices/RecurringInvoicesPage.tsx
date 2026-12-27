@@ -751,7 +751,7 @@ export function RecurringInvoicesPage() {
                                                             )}
                                                             <DropdownMenuSeparator />
                                                             {recurring.status === 'active' && (
-                                                                <DropdownMenuItem changes onClick={() => handlePause(recurring.id)} className="group/menu">
+                                                                <DropdownMenuItem changes="stop" onClick={() => handlePause(recurring.id)} className="group/menu">
                                                                     <Pause className="h-4 w-4 mr-2" />Pause
                                                                 </DropdownMenuItem>
                                                             )}
@@ -841,7 +841,7 @@ export function RecurringInvoicesPage() {
                                                         </Button>
                                                     )}
                                                     {recurring.status === 'active' && (
-                                                        <Button changes
+                                                        <Button changes="stop"
                                                             variant="outline"
                                                             size="sm"
                                                             onClick={(e) => {

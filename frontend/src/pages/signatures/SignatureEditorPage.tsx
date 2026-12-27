@@ -635,7 +635,7 @@ export default function SignatureEditorPage() {
     document && hasMoreActions ? (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button changes
+          <Button changes={document.status === "draft" || "stop"}
             size="header"
             variant="outline"
             aria-label="Document actions"
@@ -648,7 +648,7 @@ export default function SignatureEditorPage() {
         <DropdownMenuContent align="end">
           {(document.status === "sent" ||
             document.status === "in_progress") && (
-            <DropdownMenuItem changes
+            <DropdownMenuItem changes="stop"
               onClick={() => void handleCancel()}
               variant="destructive"
             >

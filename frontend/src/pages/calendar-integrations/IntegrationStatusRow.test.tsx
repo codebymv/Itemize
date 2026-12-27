@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { IntegrationStatusRow } from '@/components/integrations/IntegrationStatusRow';
+import { ReadOnlyArea } from '@/contexts/read-only-area';
 
 describe('IntegrationStatusRow', () => {
   it('presents a disconnected provider with one primary connection action', () => {
@@ -40,6 +41,21 @@ describe('IntegrationStatusRow', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }));
     expect(onDisconnect).toHaveBeenCalledOnce();
+  });
+
+  it('leaves only the way out once the plan has ended', () => {
+    render(
+      <ReadOnlyArea.Provider value="ended">
+        <IntegrationStatusRow name="Stripe" description="Card payments." status="connected" icon={<span>S</span>}
+          primaryLabel="Reconnect" primaryChanges onPrimary={() => undefined}
+          secondaryLabel="Payments" onSecondary={() => undefined} onDisconnect={() => undefined} />
+        <IntegrationStatusRow name="Facebook" description="Page messages." status="disconnected" icon={<span>f</span>}
+          primaryLabel="Connect" onPrimary={() => undefined} />
+      </ReadOnlyArea.Provider>,
+    );
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Payments', 'Disconnect']);
+    fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }));
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('You can reconnect it once you have a plan.');
   });
 
   it('does not misrepresent an unavailable status read as disconnected', () => {

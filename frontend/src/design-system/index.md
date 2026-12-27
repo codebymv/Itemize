@@ -856,6 +856,13 @@ says `changes={false}`, and so does the button of an `EmptyState` that isn't
 `kind="results"`. When nothing in a menu is left, mark its trigger as well. The way
 into a record takes its word and icon from `useWayIn`: a viewer opens what others edit.
 
+After a plan has ended the same pages are open to read. What ends, pauses, refunds,
+switches off or takes offline stays there: mark it `changes="stop"`. A viewer doesn't
+get it either. A menu with one such item in it carries `changes="stop"` on its trigger
+too. `App.tsx` and `SettingsPage.tsx` say which of the two a page is in, and
+`allowedAfterPlan` in `backend/src/launch/operations.ts` is the list of what the server
+accepts. What still works is said by `useStillWorks`, nowhere else.
+
 Primary actions inside a page or mobile command bar use the default `Button`,
 which already has the 44 pixel target.
 
