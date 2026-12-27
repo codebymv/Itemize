@@ -168,6 +168,13 @@ export function enabled(state: PolicyState, feature: Capability, { write = false
   return state.launch_legacy || preserving() || planAllows(state, feature);
 }
 
+/** The caller's role lets them run this tool, whatever the plan covers today. */
+export const runsTool = (state: PolicyState, feature: Capability): boolean => {
+  if (state.role === 'owner') return true;
+  if (state.role === 'viewer' || ownerOnly.includes(feature)) return false;
+  return state.role === 'admin' || state.launch_legacy || preserving() || !managerOnly.includes(feature);
+};
+
 /**
  * A read of existing records. Allowed wherever the organization already has
  * history, and for the launch set after its plan ends. The plan guard has

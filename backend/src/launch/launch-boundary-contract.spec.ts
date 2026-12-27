@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
 import { capabilities, Capability, environmentOnly } from './capabilities';
-import { graphqlRule, graphqlRules, httpRule, httpRules, requires, signupGated } from './operations';
+import { allowedAfterPlan, graphqlRule, graphqlRules, httpRule, httpRules, requires, signupGated } from './operations';
 
 /**
  * Reads the source rather than a running application, so a resolver or a
@@ -215,6 +215,29 @@ describe('product boundary classification', () => {
       'pauseCampaign', 'pauseRecurringInvoice', 'pauseWorkflowEnrollment', 'refundPayment',
       'removeInvoiceBusinessLogo', 'removeInvoiceSettingsLogo', 'removeSignatureDraftPdf', 'unscheduleCampaign',
     ]);
+  });
+
+  it('keeps the list of what still works after a plan has ended under review', () => {
+    // The owner's decision: cancel, pause, refund, switch off, take offline. Nothing that makes, sends or deletes.
+    const allowed = operations.filter(({ name }) => allowedAfterPlan(name)).map(({ name }) => name).sort();
+    expect(allowed).toEqual([
+      'cancelBooking', 'cancelInvoice', 'cancelRecordedPayment', 'cancelSignatureDocument', 'cancelWorkflowEnrollment',
+      'deactivateWorkflow', 'disconnectCalendar', 'disconnectSocialChannel', 'pauseCampaign', 'pauseRecurringInvoice',
+      'pauseWorkflowEnrollment', 'refundPayment', 'unscheduleCampaign',
+    ]);
+    // None of them is fenced for a tool this workspace may not use any more.
+    expect(operations.filter(({ owner, name }) => allowedAfterPlan(name) && graphqlRule(owner, name) !== 'retained')).toEqual([]);
+  });
+
+  it('lets a chat window or a page go off after a plan has ended, and nothing else be changed with it', () => {
+    expect(allowedAfterPlan('updateChatWidget', { input: { isActive: false } })).toBe(true);
+    expect(allowedAfterPlan('updateLandingPage', { id: 4, input: { status: 'draft' } })).toBe(true);
+    for (const [name, input] of [
+      ['updateChatWidget', { isActive: true }], ['updateChatWidget', {}], ['updateChatWidget', undefined],
+      ['updateChatWidget', { isActive: false, welcomeTitle: 'Hello' }], ['updateChatWidget', { isActive: null }],
+      ['updateLandingPage', { status: 'published' }], ['updateLandingPage', { status: 'draft', name: 'New' }],
+      ['updateForm', { status: 'draft' }], ['toString', { status: 'draft' }],
+    ] as const) expect([name, input, allowedAfterPlan(name, { input })]).toEqual([name, input, false]);
   });
 
   it('fences every way of sending to a real person behind its own capability', () => {

@@ -36,6 +36,10 @@ const automationAllowed = () => `(outbox.idempotency_key NOT LIKE 'workflow-%' O
   ${eligibleOrganization('organization.id', 'workflows')}
   AND (outbox.effect_type <> 'sms' OR ${eligibleOrganization('organization.id', 'sms')})))`;
 
+/** Everything here needs a paid plan, except telling somebody that their appointment was called off. */
+const paidOrCalledOff = () => `(${paidEntitlementSql('organization')}
+  OR outbox.idempotency_key LIKE 'booking-notification:cancelled:%')`;
+
 @Injectable()
 export class WorkflowSideEffectJobsRepository {
   constructor(@Inject(PG_POOL) private readonly pool: Pool) {}
@@ -65,7 +69,7 @@ export class WorkflowSideEffectJobsRepository {
           SELECT outbox.id FROM workflow_side_effect_outbox outbox
           JOIN organizations organization ON organization.id=outbox.organization_id
           WHERE ($2::bigint IS NULL OR outbox.id=$2) AND outbox.cancelled_at IS NULL
-            AND ${paidEntitlementSql('organization')} AND ${automationAllowed()} AND (
+            AND ${paidOrCalledOff()} AND ${automationAllowed()} AND (
             (outbox.status IN ('queued','retry') AND COALESCE(outbox.next_attempt_at,outbox.created_at) <= NOW()) OR
             (outbox.status='processing' AND outbox.effect_type <> 'sms' AND outbox.lease_expires_at <= NOW()))
           ORDER BY COALESCE(outbox.next_attempt_at,outbox.created_at),outbox.created_at,outbox.id
