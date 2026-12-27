@@ -115,13 +115,13 @@ describe('InvoiceEditorPage', () => {
     await waitFor(() => expect(api.updateInvoice).toHaveBeenCalledWith(9, expect.objectContaining({ notes: '' }), 42));
   });
 
-  it.each([['while the plan runs', false], ['after it has ended', 'ended'], ['to a viewer', true]] as const)('offers a logo, a line, a discount and tax only where they can be added: %s', async (_when, area) => {
+  it.each([['while the plan runs', false], ['after it has ended', 'ended'], ['to a viewer', true]] as const)('offers a logo and a line, a discount and tax only where they can be changed: %s', async (_when, area) => {
     tools.open = ['branding'];
     api.bootstrap.mockResolvedValue({ contacts: [], businesses: [], settings, invoice: { ...paid, status: 'draft', amount_paid: 0 }, referencedBy: [] });
     visit('/invoices/9', undefined, area);
     await screen.findByDisplayValue('Two visits');
     expect(screen.queryAllByRole('link', { name: 'Add logo' })).toHaveLength(area ? 0 : 1);
-    for (const name of ['Add an item', 'Add a discount', 'Add tax', 'Cancel']) expect(screen.queryAllByRole('button', { name })).toHaveLength(area ? 0 : 1);
+    for (const name of ['Add an item', 'Add a discount', 'Remove tax', 'Cancel']) expect(screen.queryAllByRole('button', { name })).toHaveLength(area ? 0 : 1);
   });
 
   // A converted estimate and a repeat invoice carry their tax on the lines, with no rate of their own.
