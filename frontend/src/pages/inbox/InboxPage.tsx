@@ -14,6 +14,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { useReadOnlyArea } from '@/contexts/read-only-area';
 import { useToast } from '@/hooks/use-toast';
 import { useOnboardingTrigger } from '@/hooks/useOnboardingTrigger';
 import { useStableMutationKey } from '@/hooks/useStableMutationKey';
@@ -65,8 +66,8 @@ export function InboxPage() {
     const [selectedConversation, setSelectedConversation] = useState<Conversation | null>(null);
     const [loading, setLoading] = useState(true);
     const [messageLoading, setMessageLoading] = useState(false);
-    const { organizationId, organization, error: initError } = useOrganization({ onError: () => 'Failed to initialize.' });
-    const readOnly = organization?.role === 'viewer';
+    const { organizationId, error: initError } = useOrganization({ onError: () => 'Failed to initialize.' });
+    const readOnly = useReadOnlyArea();
     const [statusFilter, setStatusFilter] = useState<string>('open');
     const [channelFilter, setChannelFilter] = useState<NonNullable<ConversationsQueryParams['channel']>>('all');
     const [searchQuery, setSearchQuery] = useState('');

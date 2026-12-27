@@ -184,7 +184,7 @@ const openMenu = async (Page: typeof InvoicesPage, name: string, row: object = {
         pagination: { page: 1, limit: 20, total: 1, totalPages: 1, asOfDate: '2031-01-01' },
     });
     render(<QueryClientProvider client={new QueryClient()}><MemoryRouter>
-        <TooltipProvider><ReadOnlyArea.Provider value={fixture.role === 'viewer'}><Page /></ReadOnlyArea.Provider><Address /></TooltipProvider>
+        <TooltipProvider><ReadOnlyArea.Provider value={fixture.role === 'viewer' ? true : fixture.isLapsed ? 'ended' : false}><Page /></ReadOnlyArea.Provider><Address /></TooltipProvider>
     </MemoryRouter></QueryClientProvider>);
     await userEvent.click(await screen.findByRole('button', { name }));
 };
@@ -226,6 +226,20 @@ it.each([['a viewer', { role: 'viewer' }], ['a workspace whose plan ended', { is
     await openMenu(InvoicesPage, 'Invoice actions', { deletable: true, status: 'cancelled' });
     expect(await screen.findByRole('menuitem', { name: 'Download PDF' })).toBeInTheDocument();
     expect(screen.queryAllByRole('menuitem', { name: /Cancel|Open again|Delete/ })).toHaveLength(0);
+});
+
+it('offers a workspace whose plan ended nothing but to read, export and cancel', async () => {
+    fixture.isLapsed = true;
+    await openMenu(InvoicesPage, 'Invoice actions', { deletable: true });
+    expect((await screen.findAllByRole('menuitem')).map((item) => item.textContent)).toEqual(['Open', 'Download PDF', 'Cancel invoice']);
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Cancel invoice' }));
+    const window = screen.getByRole('dialog', { name: 'Cancel INV-4?' });
+    expect(window).toHaveTextContent('INV-4 keeps its number, and you can open it again once you have a plan.');
+    await userEvent.click(within(window).getByRole('button', { name: 'Cancel invoice' }));
+    expect(fixture.cancel).toHaveBeenCalledExactlyOnceWith(4, 1);
+    cleanup();
+    await openMenu(EstimatesPage as typeof InvoicesPage, 'Estimate actions');
+    expect((await screen.findAllByRole('menuitem')).map((item) => item.textContent)).toEqual(['Open', 'Download PDF']);
 });
 
 // "Edit" would promise something the page then refuses.

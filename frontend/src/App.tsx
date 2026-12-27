@@ -327,7 +327,7 @@ const EntitledRoute = ({ requiredPlan = 'starter' }: { requiredPlan?: Plan }) =>
   ) : <Outlet />;
 
   return (
-    <ReadOnlyArea.Provider value={looksOnly}>
+    <ReadOnlyArea.Provider value={looksOnly ? true : gate === 'readOnly' ? 'ended' : false}>
       <AuthenticatedLayout notice={gate === 'readOnly' ? <ReadOnlyNotice /> : undefined}>{page}</AuthenticatedLayout>
     </ReadOnlyArea.Provider>
   );
@@ -488,8 +488,8 @@ const AppContent = () => {
         <Route path="/settings" element={<AuthenticatedLayout><SettingsPage /></AuthenticatedLayout>} />
         <Route path="/organization-settings" element={<AuthenticatedLayout><SettingsPage /></AuthenticatedLayout>} />
         <Route path="/preferences" element={<AuthenticatedLayout><SettingsPage /></AuthenticatedLayout>} />
-        <Route path="/payment-settings" element={<AuthenticatedLayout><SettingsPage /></AuthenticatedLayout>} />
-        <Route path="/settings/integrations" element={<AuthenticatedLayout><SettingsPage /></AuthenticatedLayout>} />
+        <Route path="/payment-settings" element={<AuthenticatedLayout notice={<ReadOnlyNotice />}><SettingsPage /></AuthenticatedLayout>} />
+        <Route path="/settings/integrations" element={<AuthenticatedLayout notice={<ReadOnlyNotice />}><SettingsPage /></AuthenticatedLayout>} />
         <Route path="/calendar-integrations" element={<LegacyIntegrationsRedirect />} />
         <Route path="/admin/*" element={<AuthenticatedLayout><AdminPage /></AuthenticatedLayout>} />
 

@@ -138,6 +138,7 @@ export function SettingsFieldLabel({
 /**
  * Shared row for a saved availability/configuration boolean. Status remains a
  * read-only badge elsewhere; this control only edits the pending form value.
+ * After a plan has ended nothing can be saved, and switching off happens at once.
  */
 export function AvailabilitySettingRow({
   id,

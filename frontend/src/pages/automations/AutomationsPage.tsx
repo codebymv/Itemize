@@ -470,7 +470,7 @@ export function AutomationsPage() {
                             <wayIn.Icon className="h-4 w-4 mr-2" />
                             {wayIn.word} Workflow
                           </DropdownMenuItem>
-                          <DropdownMenuItem changes onClick={() => void handleToggleWorkflow(workflow)}>
+                          <DropdownMenuItem changes={workflow.is_active ? 'stop' : true} onClick={() => void handleToggleWorkflow(workflow)}>
                             {workflow.is_active ? <Pause className="mr-2 h-4 w-4" /> : <Play className="mr-2 h-4 w-4" />}
                             {workflow.is_active ? 'Deactivate automation' : 'Activate automation'}
                           </DropdownMenuItem>

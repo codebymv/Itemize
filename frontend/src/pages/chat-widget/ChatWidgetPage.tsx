@@ -48,6 +48,7 @@ import {
 } from "@/components/settings/SettingsPrimitives";
 import { OnboardingModal } from "@/components/onboarding/OnboardingModal";
 import { ONBOARDING_CONTENT } from "@/config/onboardingContent";
+import { useLeftOut } from "@/contexts/read-only-area";
 import { useToast } from "@/hooks/use-toast";
 import { useDirtyState } from "@/hooks/useDirtyState";
 import { useOrganization } from "@/hooks/useOrganization";
@@ -125,6 +126,8 @@ const isHexColor = (value: string) => /^#[0-9a-f]{6}$/i.test(value);
 
 export function ChatWidgetPage() {
   const { toast } = useToast();
+  const canChange = !useLeftOut(true);
+  const canSwitchOff = !useLeftOut("stop");
   const {
     showModal: showOnboarding,
     handleComplete: completeOnboarding,
@@ -242,6 +245,22 @@ export function ChatWidgetPage() {
       }
     });
   };
+
+  /** Nothing can be saved here any more, so switching off happens at once, and only that is sent. */
+  const switchOff = () => runSave(async () => {
+    if (!organizationId) return;
+    let saved: LocalChatWidgetConfig;
+    try {
+      saved = toLocalConfig(await updateChatWidget({ is_active: false }, organizationId));
+    } catch {
+      toast({ title: "The chat widget is still on", description: "Switching it off didn't work. Try again.", variant: "destructive" });
+      return;
+    }
+    setConfig(saved);
+    setPersistedIsActive(saved.is_active);
+    markClean(saved);
+    toast({ title: "Chat widget switched off" });
+  });
 
   const copyEmbedCode = async () => {
     if (!embedCode) return;
@@ -392,9 +411,11 @@ export function ChatWidgetPage() {
                     id="chat-widget-active"
                     label="Show chat widget"
                     checked={config.is_active}
-                    onCheckedChange={(checked) =>
-                      updateConfig("is_active", checked)
-                    }
+                    disabled={!canChange && (!canSwitchOff || !persistedIsActive || saving)}
+                    onCheckedChange={(checked) => {
+                      if (canChange) updateConfig("is_active", checked);
+                      else void switchOff();
+                    }}
                     help="The launcher appears on websites where the Itemize widget is installed."
                     helpLabel="About chat widget availability"
                   />

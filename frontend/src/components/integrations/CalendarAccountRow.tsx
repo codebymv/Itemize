@@ -86,6 +86,7 @@ export function CalendarAccountRow({
       primaryLabel="Sync"
       primaryVariant="outline"
       onPrimary={() => void handleSync()}
+      primaryChanges
       onDisconnect={onDisconnect}
       busy={syncing || externalBusy}
     />

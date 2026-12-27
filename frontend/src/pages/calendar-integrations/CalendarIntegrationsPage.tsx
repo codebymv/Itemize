@@ -51,8 +51,10 @@ export function CalendarIntegrationsPage({
   const { toast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
-  const { isLoading: subscriptionLoading, isSubscribed } =
+  const { isLoading: subscriptionLoading, isSubscribed, isLapsed } =
     useSubscriptionState();
+  // After a plan has ended what is connected can still be seen and disconnected.
+  const opens = isSubscribed || isLapsed;
   const queryClient = useQueryClient();
   const access = useLaunch();
 
@@ -81,7 +83,7 @@ export function CalendarIntegrationsPage({
     queryKey: overviewQueryKey,
     queryFn: ({ signal }) =>
       getIntegrationOverviewViaGraphql(organizationId as number, signal),
-    enabled: organizationId !== null && !subscriptionLoading && isSubscribed,
+    enabled: organizationId !== null && !subscriptionLoading && opens,
     staleTime: QUERY_STALE_TIME_MS,
     retry: shouldRetryQuery,
   });
@@ -92,7 +94,7 @@ export function CalendarIntegrationsPage({
   const loading =
     subscriptionLoading ||
     organizationLoading ||
-    (isSubscribed && overviewQuery.isPending);
+    (opens && overviewQuery.isPending);
   const loadError = Boolean(overviewQuery.error && !overviewQuery.data);
 
   const runIntegrationAction = useCallback(
@@ -276,7 +278,7 @@ export function CalendarIntegrationsPage({
     );
   };
 
-  if (!subscriptionLoading && !isSubscribed) {
+  if (!subscriptionLoading && !opens) {
     const planGate = (
       <SettingsPlanGate
         title="Unlock integrations"
@@ -363,6 +365,7 @@ export function CalendarIntegrationsPage({
                   icon={<IntegrationProviderMark provider="google-calendar" />}
                   primaryLabel={!access.has('calendarSync') ? undefined : googleConnection ? 'Add account' : 'Connect'}
                   onPrimary={access.has('calendarSync') ? () => void handleConnectGoogle() : undefined}
+                  primaryChanges
                   busy={connecting === 'google'}
                   expanded={expandedIntegration === 'google'}
                   onToggle={() => toggleIntegration('google')}
@@ -431,7 +434,9 @@ export function CalendarIntegrationsPage({
                       ? () => void overviewQuery.refetch()
                       : () => void handleConnectFacebook()
                   }
-                  onSecondary={access.allows('/social') ? () => navigate('/social') : undefined}
+                  primaryChanges={overview?.facebookStatusAvailable}
+                  // Conversations close with the plan.
+                  onSecondary={isSubscribed && access.allows('/social') ? () => navigate('/social') : undefined}
                   onDisconnect={
                     facebookChannel
                       ? () => void handleDisconnectFacebook()
@@ -498,6 +503,7 @@ export function CalendarIntegrationsPage({
                       ? () => void overviewQuery.refetch()
                       : () => void handleConnectStripe()
                   }
+                  primaryChanges={overview?.stripeStatusAvailable}
                   onSecondary={access.allows('/payment-settings') ? () => navigate('/payment-settings') : undefined}
                   onDisconnect={
                     stripeConnected && ownsStripe

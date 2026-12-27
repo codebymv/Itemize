@@ -13,6 +13,8 @@ const state = vi.hoisted(() => ({
   subscription: null as { status: string; graceEndsAt?: string | null } | null,
 }));
 const openBillingPortal = vi.hoisted(() => vi.fn());
+const who = vi.hoisted(() => ({ role: 'owner' }));
+vi.mock('@/hooks/useOrganization', () => ({ useOrganization: () => ({ organization: who }) }));
 vi.mock('@/contexts/SubscriptionContext', () => ({
   useSubscriptionState: () => state,
   useSubscriptionFeatures: () => ({ openBillingPortal }),
@@ -28,6 +30,7 @@ const show = (ui: React.ReactNode, keys: string[] = [...LAUNCH_SET, 'checkout'])
 
 beforeEach(() => {
   openBillingPortal.mockReset().mockResolvedValue(undefined);
+  who.role = 'owner';
   Object.assign(state, {
     isSubscribed: false, isTrialing: false, isPastDue: false, isLapsed: false, canManageBilling: false, subscription: null,
   });
@@ -63,9 +66,21 @@ describe('ReadOnlyNotice', () => {
   it('says what still works after a trial and leads to the plans', () => {
     Object.assign(state, { isLapsed: true, subscription: { status: 'trialing' } });
     show(<ReadOnlyNotice />);
-    expect(screen.getByRole('status', { name: 'Plan status' })).toHaveTextContent('Your trial has ended. You can open and export everything here.');
+    expect(screen.getByRole('status', { name: 'Plan status' })).toHaveTextContent('Your trial has ended. You can still open and export everything, cancel and refund. Anything else needs a plan.');
     fireEvent.click(screen.getByRole('button', { name: 'See plans' }));
     expect(screen.getByText('/settings?section=plans')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['an owner', 'owner', ['recurring', 'chat'], 'cancel, pause, refund and switch things off.'],
+    ['a member', 'member', ['recurring', 'pages'], 'cancel, pause and switch things off.'],
+    ['a member without such a tool', 'member', [], 'and cancel what you sent.'],
+    ['a viewer', 'viewer', ['recurring', 'chat'], 'open and export everything. Anything else needs a plan.'],
+  ])('names to %s only what they can do', (_who, role, tools, words) => {
+    who.role = role;
+    Object.assign(state, { isLapsed: true, subscription: { status: 'canceled' } });
+    show(<ReadOnlyNotice />, [...LAUNCH_SET, 'checkout', ...tools]);
+    expect(screen.getByRole('status', { name: 'Plan status' })).toHaveTextContent(words);
   });
 
   it('leaves an unpaid plan to the payment notice', () => {
@@ -114,7 +129,7 @@ describe('PlanPromptDialog', () => {
     Object.assign(state, { isLapsed: true, subscription: { status: 'trialing' } });
     const { unmount } = show(<PlanPromptDialog />);
     act(() => requestPlanPrompt('changes'));
-    expect(screen.getByRole('dialog', { name: 'Your trial has ended' })).toHaveTextContent('You can still open and export everything.');
+    expect(screen.getByRole('dialog', { name: 'Your trial has ended' })).toHaveTextContent('This needs a plan. You can still open and export everything, cancel and refund.');
     unmount();
 
     Object.assign(state, { isPastDue: true, canManageBilling: true, subscription: { status: 'past_due' } });
@@ -137,24 +152,28 @@ describe('PlanPromptDialog', () => {
     expect(screen.queryByRole('button', { name: /See plans|Update card/ })).not.toBeInTheDocument();
   });
 
-  it('says a refusal to a viewer once: no red message beside the window, and none kept back after it', () => {
+  it.each([
+    ['a viewer', 'viewer', 'You can look, but not change', 'OK'],
+    ['a workspace whose plan ended', 'changes', 'Your plan has ended', 'Not now'],
+  ] as const)('says a refusal to %s once: no red message beside the window, and none kept back after it', (_who, reason, title, close) => {
+    Object.assign(state, { isLapsed: true, subscription: { status: 'canceled' } });
     const Page = () => {
       const { toast, toasts } = useToast();
-      const save = (then?: () => void) => { then?.(); toast({ title: 'Unable to save', variant: 'destructive' }); };
+      const save = (then?: () => void) => { then?.(); toast({ title: `Unable to save (${reason})`, variant: 'destructive' }); };
       return (
         <>
-          <button onClick={() => save(() => requestPlanPrompt('viewer'))}>Refused by the role</button>
+          <button onClick={() => save(() => requestPlanPrompt(reason))}>Refused</button>
           <button onClick={() => save()}>Failed</button>
           <p>{toasts.filter(({ open }) => open).map(({ title }) => title)}</p>
         </>
       );
     };
     show(<><Page /><PlanPromptDialog /></>);
-    fireEvent.click(screen.getByText('Refused by the role'));
-    expect(screen.getByRole('dialog', { name: 'You can look, but not change' })).toBeInTheDocument();
-    expect(screen.queryByText('Unable to save')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'OK' }));
+    fireEvent.click(screen.getByText('Refused'));
+    expect(screen.getByRole('dialog', { name: title })).toBeInTheDocument();
+    expect(screen.queryByText(`Unable to save (${reason})`)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: close }));
     fireEvent.click(screen.getByText('Failed'));
-    expect(screen.getByText('Unable to save')).toBeInTheDocument();
+    expect(screen.getByText(`Unable to save (${reason})`)).toBeInTheDocument();
   });
 });

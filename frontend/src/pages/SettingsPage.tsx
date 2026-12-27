@@ -607,7 +607,9 @@ function PaymentsSettings({ setSaveButton }: {
   const { toast } = useToast();
   const location = useLocation();
   const navigate = useNavigate();
-  const { isLoading: subscriptionLoading, isSubscribed } = useSubscriptionState();
+  const { isLoading: subscriptionLoading, isSubscribed, isLapsed } = useSubscriptionState();
+  // After a plan has ended they can still be read, and Stripe disconnected.
+  const opens = isSubscribed || isLapsed;
   const { organizationId, organization } = useOrganization();
   const readOnly = useReadOnlyArea();
   const ownsStripe = organization?.role === 'owner';
@@ -645,7 +647,7 @@ function PaymentsSettings({ setSaveButton }: {
     setBusinessDialogOpen,
     setBusinessFormData,
     setDeleteDialogOpen,
-  } = usePaymentsTab({ enabled: !subscriptionLoading && isSubscribed });
+  } = usePaymentsTab({ enabled: !subscriptionLoading && opens });
 
   // Set save button in header
   useEffect(() => {
@@ -713,7 +715,7 @@ function PaymentsSettings({ setSaveButton }: {
 
   // Resolve the plan gate before mounting protected payment data. This keeps
   // Free accounts on the same stable entitlement-first path as Integrations.
-  if (!subscriptionLoading && !isSubscribed) {
+  if (!subscriptionLoading && !opens) {
     return (
       <PaymentsTabErrorState
         error="subscription"
@@ -796,6 +798,7 @@ export function SettingsPage() {
   const { toast } = useToast();
   const { refreshSubscription } = useSubscriptionFeatures();
   const { organization } = useOrganization();
+  const { isLapsed } = useSubscriptionState();
   const [saveButton, setSaveButton] = useState<React.ReactNode>(null);
   const [showCheckoutSuccess, setShowCheckoutSuccess] = useState(false);
 
@@ -836,7 +839,7 @@ export function SettingsPage() {
           <OrganizationSettings setSaveButton={setSaveButton} />
         )}
         {/* These two belong to the workspace. The others are the person's own, or ask for the role themselves. */}
-        <ReadOnlyArea.Provider value={organization?.role === 'viewer'}>
+        <ReadOnlyArea.Provider value={organization?.role === 'viewer' ? true : isLapsed ? 'ended' : false}>
           {location.pathname === '/settings/integrations' && <IntegrationsSettings embedded />}
           {location.pathname === '/payment-settings' && (
             <PaymentsSettings
