@@ -192,7 +192,7 @@ export class StripeConnectService {
          organization_id, stripe_account_id, stripe_connected,
          invoice_prefix, next_invoice_number, default_payment_terms,
          default_tax_rate, default_currency
-       ) VALUES ($1, $2, FALSE, 'INV-', 1, 30, 10, 'USD')
+       ) VALUES ($1, $2, FALSE, 'INV-', 1, 30, 0, 'USD')
        ON CONFLICT (organization_id) DO UPDATE SET
          stripe_account_id = EXCLUDED.stripe_account_id,
          stripe_publishable_key = NULL,

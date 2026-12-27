@@ -81,7 +81,7 @@ export class InvoiceSettingsRepository {
         `INSERT INTO payment_settings (
            organization_id, invoice_prefix, next_invoice_number,
            default_payment_terms, default_tax_rate, default_currency
-         ) VALUES ($1, 'INV-', 1, 30, 10, 'USD')
+         ) VALUES ($1, 'INV-', 1, 30, 0, 'USD')
          ON CONFLICT (organization_id) DO NOTHING`,
         [organizationId],
       );

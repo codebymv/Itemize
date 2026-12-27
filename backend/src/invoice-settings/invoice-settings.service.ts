@@ -224,7 +224,7 @@ export class InvoiceSettingsService {
       defaultPaymentTerms: 30,
       defaultNotes: null,
       defaultTerms: null,
-      defaultTaxRate: '10.00',
+      defaultTaxRate: '0.00',
       taxId: null,
       businessName: null,
       businessAddress: null,

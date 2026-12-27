@@ -51,7 +51,7 @@ describe('InvoiceSettingsService', () => {
       invoicePrefix: 'INV-',
       nextInvoiceNumber: 1,
       defaultPaymentTerms: 30,
-      defaultTaxRate: '10.00',
+      defaultTaxRate: '0.00',
       defaultCurrency: 'USD',
       stripeConnected: false,
     });
