@@ -1,7 +1,7 @@
 import { Field, GraphQLISODateTime, Int, ObjectType } from '@nestjs/graphql';
 import { GraphQLJSON } from 'graphql-scalars';
 import { PageInfo } from '../common/pagination';
-import { InvoiceEmailReturn } from './invoice-email-return';
+import { InvoiceEmailReturn, InvoiceEmailTimes } from './invoice-email-return';
 
 @ObjectType()
 export class InvoiceItem {
@@ -115,6 +115,13 @@ export class InvoicePaymentSummary {
 
   @Field()
   currency: string;
+
+  /** The part of it that went back to the customer. */
+  @Field()
+  refundAmount: string;
+
+  @Field(() => GraphQLISODateTime, { nullable: true })
+  refundedAt: Date | null;
 
   @Field()
   paymentMethod: string;
@@ -246,6 +253,10 @@ export class Invoice {
   /** Set when the latest email with this invoice, or a copy of it, came back. */
   @Field(() => InvoiceEmailReturn, { nullable: true })
   emailReturn: InvoiceEmailReturn | null;
+
+  /** Only with a single invoice, not in a list. Null when no email went out. */
+  @Field(() => InvoiceEmailTimes, { nullable: true })
+  emailTimes: InvoiceEmailTimes | null;
 
   @Field(() => GraphQLISODateTime, { nullable: true })
   paidAt: Date | null;

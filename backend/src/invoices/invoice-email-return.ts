@@ -38,6 +38,29 @@ export class InvoiceEmailReturn {
   arrivedBefore: boolean;
 }
 
+/** The times of an invoice's emails, over all of them. The first one went out on the invoice's own `sentAt`. */
+@ObjectType()
+export class InvoiceEmailTimes {
+  @Field(() => GraphQLISODateTime)
+  lastSentAt: Date;
+
+  /** The latest opening the mail provider reported. Without one nobody knows whether an email was read. */
+  @Field(() => GraphQLISODateTime, { nullable: true })
+  openedAt: Date | null;
+}
+
+/** SQL for one invoice: `$1` is its id and `$2` its organization. No row when no email went out. */
+export const INVOICE_EMAIL_TIMES = `
+  SELECT MAX(delivery.sent_at) AS "lastSentAt",
+         MAX(GREATEST(opening.at, CASE WHEN receipt.provider_status IN ('opened', 'clicked') THEN receipt.provider_status_at END)) AS "openedAt"
+  FROM invoice_email_deliveries delivery
+  LEFT JOIN delivery_provider_receipts receipt ON receipt.source = 'invoice'
+    AND receipt.delivery_id = delivery.id AND receipt.organization_id = delivery.organization_id
+  LEFT JOIN LATERAL (SELECT MAX(event_created_at) AS at FROM email_webhook_events
+    WHERE external_id = receipt.provider_id AND event_type IN ('email.opened', 'email.clicked')) opening ON TRUE
+  WHERE delivery.invoice_id = $1 AND delivery.organization_id = $2 AND delivery.sent_at IS NOT NULL
+  HAVING COUNT(*) > 0`;
+
 /**
  * The one rule for a returned invoice email, as SQL. The list, the invoice and
  * the notice all use it, so they can't disagree. It reads every event of the

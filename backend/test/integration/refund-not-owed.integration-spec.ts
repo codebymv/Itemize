@@ -155,6 +155,9 @@ describe('Money given back is not owed again', () => {
     expect(await shown(id)).toMatchObject({
       status: 'partial', amountPaid: '400.00', amountRefunded: '100.00', amountDue: '500.00', paidAt: null,
     });
+    // The payment says for itself how much of it went back, and when.
+    expect((await ask('query($id: Int!) { invoice(id: $id) { payments { amount refundAmount refundedAt status } } }', { id })).invoice.payments)
+      .toEqual([{ amount: '500.00', refundAmount: '100.00', refundedAt: expect.any(String), status: 'succeeded' }]);
     expect(await totals()).toEqual({ overdue: '1: 500.00' });
     await app.get(InvoiceJobsService).runOverdueDetection();
     // Another refund doesn't change that it is late, so the owner isn't told a second time.

@@ -95,6 +95,25 @@ describe('an invoice email that came back', () => {
     expect(await bell()).toEqual([]);
   });
 
+  it('gives one invoice the times of its emails, whichever of them was opened', async () => {
+    const times = async () => (await invoices.findById(organizationId, invoiceId))!.emailTimes;
+    expect(await times()).toBeUndefined();
+    await email([delivered]);
+    expect(await times()).toEqual({ lastSentAt: expect.any(Date), openedAt: null });
+    const first = await email([opened]);
+    const read = (await times())!.openedAt!;
+    expect(read.toISOString().slice(0, 10)).toBe('2026-12-20');
+    // A reminder nobody opened yet doesn't take the earlier opening away, and a later opening counts.
+    await email([]);
+    const reminded = (await times())!;
+    expect(reminded.openedAt).toEqual(read);
+    expect(Date.now() - reminded.lastSentAt.getTime()).toBeLessThan(60_000);
+    await report(first, [opened]);
+    expect((await times())!.openedAt!.getTime()).toBeGreaterThan(read.getTime());
+    // Another workspace can't ask for them.
+    expect(await invoices.findById(organizationId + 1, invoiceId)).toBeNull();
+  });
+
   it('tells the owner once, on the day it happens, with a way to the invoice', async () => {
     const providerId = await email([permanent]);
     await report(providerId, [permanent]);

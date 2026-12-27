@@ -61,6 +61,10 @@ export class EstimateApprovalDetails {
   @Field(() => Int, { nullable: true })
   recordedBy: number | null;
 
+  /** Null when the customer approved it, or when that person's account is gone. */
+  @Field(() => String, { nullable: true })
+  recordedByName: string | null;
+
   @Field(() => String, { nullable: true })
   reason: string | null;
 }

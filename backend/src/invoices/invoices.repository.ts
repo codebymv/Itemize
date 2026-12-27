@@ -1,7 +1,7 @@
 import { businessToday, deadlineDay, shownInvoiceStatus } from '../common/business-day.sql';
 import { givenBack, hadPayment } from '../common/invoice-balance';
 import type { DocumentStatusSummary } from '../common/document-summary';
-import { invoiceEmailReturnSql, type InvoiceEmailReturnRow } from './invoice-email-return';
+import { INVOICE_EMAIL_TIMES, invoiceEmailReturnSql, type InvoiceEmailReturnRow, type InvoiceEmailTimes } from './invoice-email-return';
 import { eligibleOrganization } from '../launch/policy';
 import { Inject, Injectable } from '@nestjs/common';
 import { Pool, PoolClient } from 'pg';
@@ -94,6 +94,8 @@ export type InvoicePaymentRow = {
   id: number;
   amount: string;
   currency: string;
+  refund_amount: string;
+  refunded_at: Date | null;
   payment_method: string;
   status: string;
   notes: string | null;
@@ -116,6 +118,7 @@ export type InvoiceAggregate = {
   items: InvoiceItemRow[];
   payments: InvoicePaymentRow[];
   sender?: ReturnType<typeof printedSender>;
+  emailTimes?: InvoiceEmailTimes;
 };
 
 export type InvoicePdfSnapshot = {
@@ -359,6 +362,7 @@ export class InvoicesRepository {
       return aggregate && {
         ...aggregate,
         sender: printedSender(businessOf(aggregate.invoice), await senderSettings(client, organizationId)),
+        emailTimes: (await client.query<InvoiceEmailTimes>(INVOICE_EMAIL_TIMES, [invoiceId, organizationId])).rows[0],
       };
     } finally {
       client.release();
@@ -1070,8 +1074,8 @@ export class InvoicesRepository {
       [invoiceId, organizationId],
     );
     const payments = await client.query<InvoicePaymentRow>(
-      `SELECT id, amount, currency, payment_method, status, notes,
-              paid_at, created_at
+      `SELECT id, amount, currency, COALESCE(refund_amount, 0) AS refund_amount, refunded_at,
+              payment_method, status, notes, paid_at, created_at
        FROM payments
        WHERE invoice_id = $1 AND organization_id = $2
        ORDER BY created_at DESC, id DESC`,
