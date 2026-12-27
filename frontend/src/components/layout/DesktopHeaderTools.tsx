@@ -18,12 +18,13 @@ import {
 } from 'lucide-react';
 import { AppHeaderIconButton } from '@/components/ui/app-header-icon-button';
 import { Button } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { NavigationRow } from '@/components/ui/navigation-row';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { SearchField } from '@/components/ui/search-field';
 import { IconTabsList, IconTabsTrigger, Tabs } from '@/components/ui/tabs';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { useLeftOut, type Changes } from '@/contexts/read-only-area';
+import { useIsLeftOut, useLeftOut, type Changes } from '@/contexts/read-only-area';
 import { cn } from '@/lib/utils';
 
 export interface DesktopHeaderToolsProps {
@@ -166,10 +167,11 @@ function MobileHeaderOverflow({ children }: { children: ReactNode }) {
   );
 }
 
-function countMobileActions(node: ReactNode): number {
+/** With `leftOut`, only what is drawn in this workspace counts, so no menu opens empty. */
+function countMobileActions(node: ReactNode, leftOut?: (changes: Changes) => boolean): number {
   if (node == null || typeof node === 'boolean') return 0;
   if (Array.isArray(node)) {
-    return node.reduce((total, child) => total + countMobileActions(child), 0);
+    return node.reduce((total, child) => total + countMobileActions(child, leftOut), 0);
   }
   if (!isValidElement(node)) return 1;
 
@@ -177,12 +179,19 @@ function countMobileActions(node: ReactNode): number {
   // own. Count their controls so dense editor groups can collapse as a unit.
   if (node.type === Fragment || node.type === 'div' || node.type === 'span') {
     return Children.toArray(node.props.children).reduce<number>(
-      (total, child) => total + countMobileActions(child),
+      (total, child) => total + countMobileActions(child, leftOut),
       0,
     );
   }
 
-  return 1;
+  if (!leftOut) return 1;
+  if (node.type === DropdownMenu) {
+    const trigger = Children.toArray(node.props.children).find(
+      (child) => isValidElement(child) && child.type === DropdownMenuTrigger,
+    );
+    return isValidElement(trigger) ? countMobileActions(trigger.props.children, leftOut) : 1;
+  }
+  return leftOut(node.props.changes ?? node.type === HeaderAction) ? 0 : 1;
 }
 
 function MobileHeaderTools({
@@ -194,6 +203,7 @@ function MobileHeaderTools({
   secondaryAction,
   primaryAction,
 }: ResponsiveHeaderToolsProps) {
+  const leftOut = useIsLeftOut();
   const promoteSecondary = Boolean(
     secondaryAction && !primaryAction && countMobileActions(secondaryAction) === 1,
   );
@@ -204,7 +214,7 @@ function MobileHeaderTools({
   const visibleContext = modeNavigation ?? preferredQuery;
   const overflowQuery = modeNavigation ? preferredQuery : extraQuery;
   const hasVisibleContext = Boolean(visibleContext);
-  const secondaryActionCount = countMobileActions(effectiveSecondaryAction);
+  const secondaryActionCount = countMobileActions(effectiveSecondaryAction, leftOut);
   const overflowSecondary = effectiveSecondaryAction && effectivePrimaryAction && secondaryActionCount > 1
     ? effectiveSecondaryAction
     : null;

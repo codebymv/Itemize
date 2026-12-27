@@ -1,6 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { Button } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { ReadOnlyArea } from '@/contexts/read-only-area';
 import { Palette, Save, Settings } from 'lucide-react';
 import {
   DesktopHeaderTools,
@@ -97,6 +100,35 @@ describe('ResponsiveHeaderTools', () => {
     expect(mobile?.querySelector('[aria-label="More page actions"]')).toBeInTheDocument();
     expect(mobile).not.toHaveTextContent('Runs');
     expect(mobile).toHaveTextContent('Save automation');
+  });
+
+  it.each([
+    ['a member who may only look', true, ['Preview'], false],
+    ['a workspace whose plan has ended', 'ended', [], true],
+    ['everybody else', false, ['Save'], true],
+  ] as const)('opens no empty menu for %s', (_, area, shown, menu) => {
+    const nothing = () => undefined;
+    const { container } = render(
+      <TooltipProvider>
+        <ReadOnlyArea.Provider value={area}>
+          <ResponsiveHeaderTools
+            secondaryAction={(
+              <div>
+                <button type="button">Preview</button>
+                <HeaderAction label="Deactivate" icon={<Settings />} onClick={nothing} changes="stop" />
+                <DropdownMenu><DropdownMenuTrigger asChild><Button changes>Document actions</Button></DropdownMenuTrigger></DropdownMenu>
+              </div>
+            )}
+            primaryAction={<HeaderAction label="Save" icon={<Save />} onClick={nothing} />}
+          />
+        </ReadOnlyArea.Provider>
+      </TooltipProvider>,
+    );
+
+    const mobile = container.querySelector('[data-mobile-header-tools]')!;
+    const more = mobile.querySelector('[aria-label="More page actions"]');
+    expect(Boolean(more)).toBe(menu);
+    expect([...mobile.querySelectorAll('button')].filter((button) => button !== more).map((button) => button.textContent)).toEqual(shown);
   });
 
   it('counts fragment action groups as separate mobile commands', () => {

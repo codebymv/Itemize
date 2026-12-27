@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { globSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -44,6 +44,13 @@ describe('control primitive contract', () => {
     expect(read('components/layout/GlobalSearch.tsx')).toContain('<SearchField')
     expect(read('components/email/EmailTemplateBrowserDialog.tsx')).toContain('<SearchField')
     expect(read('pages/campaigns/CampaignDetailPage.tsx')).toContain('<SearchField')
+  })
+
+  it('lets no page be filled in where it cannot be saved', () => {
+    const editors = globSync('pages/**/*Page.tsx', { cwd: SRC }).filter((path) => read(path).includes('useUnsavedChangesGuard('))
+
+    expect(editors.length).toBeGreaterThan(12)
+    for (const path of editors) expect(read(path), path).toContain('<PageLayout record')
   })
 
   it('documents role, density, overlay, and responsive search rules', () => {
