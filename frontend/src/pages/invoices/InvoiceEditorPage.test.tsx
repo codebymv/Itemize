@@ -4,11 +4,13 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { ReadOnlyArea } from '@/contexts/read-only-area';
 import { InvoiceEditorPage } from './InvoiceEditorPage';
 
 const api = vi.hoisted(() => ({
   bootstrap: vi.fn(), getInvoice: vi.fn(), createInvoice: vi.fn(), updateInvoice: vi.fn(),
 }));
+const tools = vi.hoisted(() => ({ open: [] as string[] }));
 vi.mock('@/services/salesDocumentEditorGraphql', () => ({ getInvoiceEditorBootstrapViaGraphql: api.bootstrap }));
 vi.mock('@/services/invoicesApi', () => ({
   getInvoice: api.getInvoice, createInvoice: api.createInvoice, updateInvoice: api.updateInvoice,
@@ -22,7 +24,7 @@ vi.mock('./components/ProductCatalogPicker', () => ({
 }));
 vi.mock('@/hooks/useOrganization', () => ({ useOrganization: () => ({ organizationId: 42, organization: { name: 'Alder Studio', settings: {} } }) }));
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
-vi.mock('@/contexts/launch-access', () => ({ useLaunch: () => ({ has: () => false, waiting: () => false }) }));
+vi.mock('@/contexts/launch-access', () => ({ useLaunch: () => ({ has: (tool: string) => tools.open.includes(tool), waiting: () => false }) }));
 vi.mock('@/components/layout/PageLayout', () => ({
   PageLayout: ({ children }: { children: ReactNode }) => <TooltipProvider>{children}</TooltipProvider>,
 }));
@@ -38,13 +40,13 @@ const paid = {
   tax_rate: 8, total: 86.4, amount_paid: 86.4, amount_refunded: 0, amount_due: 0,
   items: [{ name: 'Tile the kitchen', description: '', quantity: 2, unit_price: 40, tax_rate: 0 }],
 };
-const visit = (path: string, client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 300_000 } } })) => render(
+const visit = (path: string, client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 300_000 } } }), area: boolean | 'ended' = false) => render(
   <QueryClientProvider client={client}>
-    <MemoryRouter initialEntries={[path]}><Routes>
+    <ReadOnlyArea.Provider value={area}><MemoryRouter initialEntries={[path]}><Routes>
       <Route path="/invoices/new" element={<InvoiceEditorPage />} />
       <Route path="/invoices/:id" element={<><InvoiceEditorPage /><Address /></>} />
       <Route path="*" element={null} />
-    </Routes></MemoryRouter>
+    </Routes></MemoryRouter></ReadOnlyArea.Provider>
   </QueryClientProvider>,
 );
 function Address() {
@@ -56,6 +58,7 @@ const daysApart = (from: string, to: string) => (Date.parse(to) - Date.parse(fro
 describe('InvoiceEditorPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    tools.open = [];
     api.bootstrap.mockResolvedValue({ contacts: [], businesses: [], settings, invoice: null, referencedBy: [] });
     api.createInvoice.mockResolvedValue({ id: 10 });
     api.updateInvoice.mockResolvedValue({ id: 9 });
@@ -110,6 +113,14 @@ describe('InvoiceEditorPage', () => {
     fireEvent.change(await screen.findByDisplayValue('Two visits'), { target: { value: '' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(api.updateInvoice).toHaveBeenCalledWith(9, expect.objectContaining({ notes: '' }), 42));
+  });
+
+  it.each([['while the plan runs', false], ['after it has ended', 'ended'], ['to a viewer', true]] as const)('offers a logo only where one can be added: %s', async (_when, area) => {
+    tools.open = ['branding'];
+    api.bootstrap.mockResolvedValue({ contacts: [], businesses: [], settings, invoice: { ...paid, status: 'draft', amount_paid: 0 }, referencedBy: [] });
+    visit('/invoices/9', undefined, area);
+    await screen.findByDisplayValue('Two visits');
+    expect(screen.queryAllByRole('link', { name: 'Add logo' })).toHaveLength(area ? 0 : 1);
   });
 
   // A converted estimate and a repeat invoice carry their tax on the lines, with no rate of their own.

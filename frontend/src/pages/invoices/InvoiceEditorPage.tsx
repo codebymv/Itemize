@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useLaunch } from '@/contexts/launch-access';
+import { useLeftOut } from '@/contexts/read-only-area';
 import { useClientEmail } from '@/hooks/useClientEmail';
 import { EditorSplit } from '@/components/layout/EditorSplit';
 import { useQuery } from '@tanstack/react-query';
@@ -122,7 +123,8 @@ export function InvoiceEditorPage() {
     const { offered: sendOffered, guard: guardSend } = useClientEmail('invoiceDelivery');
     const signaturesOffered = access.has('signatures');
     const recurringOffered = access.has('recurring');
-    const brandingOffered = access.has('branding');
+    const cannotChange = useLeftOut(true);
+    const brandingOffered = access.has('branding') && !cannotChange;
     const [businessSectionOpen, setBusinessSectionOpen] = useState(true);
     const [footerOpen, setFooterOpen] = useState(false);
     const initializedBootstrapRef = useRef<string | null>(null);
