@@ -20,6 +20,10 @@ export class InvoiceSettings {
   @Field(() => GraphQLISODateTime, { nullable: true })
   stripeConnectedAt: Date | null;
 
+  /** Set while the owner wants no connection. Null while an account is being set up, connected or was never there. */
+  @Field(() => GraphQLISODateTime, { nullable: true })
+  stripeDisconnectedAt: Date | null;
+
   @Field(() => String)
   invoicePrefix: string;
 

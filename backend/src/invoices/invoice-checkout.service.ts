@@ -29,6 +29,8 @@ export type CardPageState = 'closed' | 'paid' | 'open';
 
 const WAIT_MS = 400;
 const WAITS = 15;
+/** Card pages closed at the same time when a whole business is meant. */
+const AT_ONCE = 10;
 /** Nobody should lose the card page while typing, so one that ends sooner isn't handed out again. */
 const TIME_TO_PAY_MS = 15 * 60_000;
 
@@ -169,7 +171,23 @@ export class InvoiceCheckoutService {
    * only moment they are known. Money on one still open would belong to no invoice.
    */
   async closeAll(organizationId: number, invoiceId: number): Promise<CardPageState> {
-    const sessions = await this.pages.openSessions(organizationId, invoiceId);
+    return this.closeEach(await this.pages.openSessions(organizationId, invoiceId));
+  }
+
+  /**
+   * The same for every invoice of a business, before it disconnects Stripe. Open means that at
+   * least one can still be paid.
+   */
+  async closeForOrganization(organizationId: number): Promise<'closed' | 'open'> {
+    const sessions = await this.pages.openSessions(organizationId, null);
+    let unreachable = false;
+    for (let from = 0; from < sessions.length && !unreachable; from += AT_ONCE) {
+      unreachable = await this.closeEach(sessions.slice(from, from + AT_ONCE)) === 'open';
+    }
+    return unreachable ? 'open' : 'closed';
+  }
+
+  private async closeEach(sessions: OutdatedSession[]): Promise<CardPageState> {
     const states = await Promise.all(sessions.map((session) => this.closeOne(session)));
     return states.find((state) => state === 'paid') ?? states.find((state) => state === 'open') ?? 'closed';
   }

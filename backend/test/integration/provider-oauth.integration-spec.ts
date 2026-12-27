@@ -380,7 +380,8 @@ describe('Provider OAuth protocol', () => {
         `INSERT INTO payment_settings (organization_id, stripe_account_id, stripe_connected, stripe_connected_at)
          VALUES ($1, 'acct_parity123', FALSE, NULL)
          ON CONFLICT (organization_id) DO UPDATE SET
-           stripe_account_id = EXCLUDED.stripe_account_id, stripe_connected = FALSE, stripe_connected_at = NULL`,
+           stripe_account_id = EXCLUDED.stripe_account_id, stripe_connected = FALSE, stripe_connected_at = NULL,
+           stripe_disconnected_at = NULL`,
         [owner.org.id],
       );
     });
@@ -488,6 +489,29 @@ describe('Provider OAuth protocol', () => {
       );
       expect((await follow('return', current)).headers.location)
         .toBe('https://app.itemize.test/payment-settings?stripe_connected=true');
+      expect(await settings()).toMatchObject({ stripe_connected: true });
+    });
+
+    it('stays disconnected on a way back from before, and connects again only after a new start', async () => {
+      const connected = 'https://app.itemize.test/payment-settings?stripe_connected=true';
+      await start(owner.token, owner.org.id);
+      const [before] = fakeStripe.onboardingStates;
+      expect((await follow('return', before)).headers.location).toBe(connected);
+
+      const off = await request(app.getHttpServer())
+        .post('/graphql')
+        .set('Cookie', `itemize_auth=${owner.token}; csrf-token=stripe-owner-csrf`)
+        .set('x-csrf-token', 'stripe-owner-csrf')
+        .set('x-organization-id', String(owner.org.id))
+        .send({ query: 'mutation { disconnectStripe }' });
+      expect(off.body.data).toEqual({ disconnectStripe: true });
+      expect((await follow('return', before)).headers.location).toContain('error=onboarding_failed');
+      expect((await follow('refresh', before)).headers.location).toContain('error=onboarding_expired');
+      expect(fakeStripe.onboardingStates).toHaveLength(1);
+      expect(await settings()).toMatchObject({ stripe_connected: false });
+
+      await start(owner.token, owner.org.id);
+      expect((await follow('return', fakeStripe.onboardingStates[1])).headers.location).toBe(connected);
       expect(await settings()).toMatchObject({ stripe_connected: true });
     });
   });

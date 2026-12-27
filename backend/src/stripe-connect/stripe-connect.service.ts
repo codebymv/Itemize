@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { Pool, PoolClient } from 'pg';
 import { itemizeGraphqlError } from '../common/graphql-error';
 import { PG_POOL } from '../database/database.module';
+import { InvoiceCheckoutService } from '../invoices/invoice-checkout.service';
 import { eligibleOrganization } from '../launch/policy';
 import {
   createStripeConnectState,
@@ -34,6 +35,7 @@ export class StripeConnectService {
     @Inject(STRIPE_CONNECT_CLIENT)
     private readonly stripeConnect: StripeConnectClient,
     @Inject(PG_POOL) private readonly pool: Pool,
+    private readonly checkout: InvoiceCheckoutService,
   ) {}
 
   async start(
@@ -54,6 +56,12 @@ export class StripeConnectService {
       returnUrl,
     });
     const account = await this.findOrCreateAccount(organizationId);
+    // They want it again, so what Stripe reports about the account counts again.
+    await this.pool.query(
+      `UPDATE payment_settings SET stripe_disconnected_at = NULL
+       WHERE organization_id = $1 AND stripe_disconnected_at IS NOT NULL`,
+      [organizationId],
+    );
     return this.stripeConnect.createOnboardingLink(
       account.stripeAccountId,
       state,
@@ -62,6 +70,7 @@ export class StripeConnectService {
 
   async refresh(state: unknown): Promise<string> {
     const verified = await this.verifiedState(state);
+    await this.stillWanted(verified.organizationId);
     const account = await this.findOrCreateAccount(verified.organizationId);
     return this.stripeConnect.createOnboardingLink(
       account.stripeAccountId,
@@ -71,31 +80,32 @@ export class StripeConnectService {
 
   async complete(state: unknown): Promise<StripeOnboardingResult> {
     const verified = await this.verifiedState(state);
-    const current = await this.pool.query<{ stripe_account_id: string | null }>(
-      `SELECT stripe_account_id
-       FROM payment_settings
-       WHERE organization_id = $1`,
-      [verified.organizationId],
-    );
-    const accountId = current.rows[0]?.stripe_account_id?.trim() || '';
+    const accountId = await this.stillWanted(verified.organizationId);
     if (!STRIPE_ACCOUNT_ID.test(accountId)) {
       throw new Error('Stripe connected account was not found');
     }
     const account = await this.stripeConnect.retrieveAccount(accountId);
     if (!account) throw new Error('Stripe connected account was not found');
     const connected = account.chargesEnabled && account.detailsSubmitted;
-    await this.pool.query(
+    const saved = await this.pool.query(
       `UPDATE payment_settings
        SET stripe_connected = $2,
            stripe_connected_at = CASE WHEN $2 THEN COALESCE(stripe_connected_at, NOW()) ELSE NULL END,
            updated_at = NOW()
-       WHERE organization_id = $1`,
+       WHERE organization_id = $1 AND stripe_disconnected_at IS NULL`,
       [verified.organizationId, connected],
     );
+    if (saved.rowCount === 0) throw new Error('Stripe was disconnected in the meantime');
     return { connected, returnPath: verified.returnPath };
   }
 
-  /** The owner connects, so the owner disconnects. It asks for no plan: they can still do it after theirs has ended. */
+  /**
+   * The owner connects, so the owner disconnects. It asks for no plan: they can still do it after theirs has ended.
+   *
+   * A customer may have a card page open. Every one is closed first, and when Stripe can't be
+   * reached for that, the account stays connected: half off would take money that nobody expects.
+   * Afterwards only the owner's Connect turns it on again, whatever Stripe reports in between.
+   */
   async disconnect(userId: number, organizationId: number): Promise<boolean> {
     if (!(await this.isOwner(userId, organizationId))) {
       throw itemizeGraphqlError(
@@ -104,16 +114,38 @@ export class StripeConnectService {
         { reason: 'OWNER_REQUIRED' },
       );
     }
+    if (await this.checkout.closeForOrganization(organizationId) === 'open') {
+      throw itemizeGraphqlError(
+        'Stripe did not answer, so an open card page could not be closed. The payment account is still connected',
+        'CONFLICT',
+        { reason: 'STRIPE_UNREACHABLE' },
+      );
+    }
     await this.pool.query(
       `UPDATE payment_settings
        SET stripe_publishable_key = NULL,
            stripe_connected = FALSE,
            stripe_connected_at = NULL,
+           stripe_disconnected_at = NOW(),
            updated_at = NOW()
        WHERE organization_id = $1`,
       [organizationId],
     );
+    // A page somebody opened between the two. No new one can follow, and the next cycle tries again if this fails.
+    await this.checkout.closeForOrganization(organizationId);
     return true;
+  }
+
+  /** The account that is being set up. Stripe's way back stays valid for a day, and by then the owner may have changed their mind. */
+  private async stillWanted(organizationId: number): Promise<string> {
+    const { rows } = await this.pool.query<{ stripe_account_id: string | null; stripe_disconnected_at: Date | null }>(
+      `SELECT stripe_account_id, stripe_disconnected_at
+       FROM payment_settings
+       WHERE organization_id = $1`,
+      [organizationId],
+    );
+    if (rows[0]?.stripe_disconnected_at) throw new Error('Stripe was disconnected in the meantime');
+    return rows[0]?.stripe_account_id?.trim() || '';
   }
 
   private async findOrCreateAccount(
