@@ -331,6 +331,27 @@ describe('Invoice business GraphQL PostgreSQL contract', () => {
     ).not.toContain(id);
   });
 
+  it('says on one invoice what its PDF prints about the sender, line by line', async () => {
+    await pool.query(
+      `INSERT INTO payment_settings (organization_id, business_name, business_phone, tax_id, default_notes) VALUES ($1, 'Saved name', '520 555 0100', 'TAX-1', 'Thank you')
+       ON CONFLICT (organization_id) DO UPDATE SET business_name = 'Saved name', business_phone = '520 555 0100', tax_id = 'TAX-1', default_notes = 'Thank you'`,
+      [organizationId]);
+    const { rows: [business] } = await pool.query<{ id: number }>(
+      `INSERT INTO businesses (organization_id, name, email, address) VALUES ($1, 'Own business', 'own@test.itemize', '1 Main St') RETURNING id`, [organizationId]);
+    const invoice = async (number: string, businessId: number | null) => Number((await pool.query(
+      `INSERT INTO invoices (organization_id, invoice_number, business_id, issue_date, due_date, status) VALUES ($1, $2, $3, CURRENT_DATE, CURRENT_DATE, 'draft') RETURNING id`,
+      [organizationId, number, businessId])).rows[0].id);
+    const senderOf = async (id: number) => (await graphql(memberToken, organizationId,
+      'query($id: Int!) { invoice(id: $id) { sender { name address email phone taxId logoUrl defaultNotes defaultTerms } } }', { id }).expect(200)).body.data.invoice.sender;
+
+    expect(await senderOf(await invoice('SENDER-1', Number(business.id)))).toEqual({
+      name: 'Own business', address: '1 Main St', email: 'own@test.itemize', phone: '520 555 0100', taxId: 'TAX-1', logoUrl: null, defaultNotes: 'Thank you', defaultTerms: null });
+    const plain = await invoice('SENDER-2', null);
+    expect(await senderOf(plain)).toMatchObject({ name: 'Saved name', address: null, email: null });
+    await pool.query('UPDATE payment_settings SET business_name = NULL WHERE organization_id = $1', [organizationId]);
+    expect(await senderOf(plain)).toMatchObject({ name: 'Business Primary' });
+  });
+
   it('replays concurrent business creation exactly and rejects changed or unavailable results', async () => {
     const document = `mutation Create($input: CreateInvoiceBusinessInput!, $key: String!) {
       createInvoiceBusiness(input: $input, idempotencyKey: $key) { id name }

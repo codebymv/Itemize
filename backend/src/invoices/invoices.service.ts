@@ -660,6 +660,7 @@ export class InvoicesService {
               taxId: row.business_tax_id,
               logoUrl: row.business_logo_url,
             },
+      sender: aggregate.sender ?? null,
     };
   }
 

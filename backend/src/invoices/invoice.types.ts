@@ -75,6 +75,36 @@ export class InvoiceBusinessSummary {
   logoUrl: string | null;
 }
 
+/** What the customer reads about the sender, line by line as the PDF prints it. */
+@ObjectType()
+export class InvoiceSender {
+  @Field()
+  name: string;
+
+  @Field(() => String, { nullable: true })
+  address: string | null;
+
+  @Field(() => String, { nullable: true })
+  email: string | null;
+
+  @Field(() => String, { nullable: true })
+  phone: string | null;
+
+  @Field(() => String, { nullable: true })
+  taxId: string | null;
+
+  @Field(() => String, { nullable: true })
+  logoUrl: string | null;
+
+  /** Printed when the invoice has no notes of its own. */
+  @Field(() => String, { nullable: true })
+  defaultNotes: string | null;
+
+  /** Printed when the invoice has no terms of its own. */
+  @Field(() => String, { nullable: true })
+  defaultTerms: string | null;
+}
+
 @ObjectType()
 export class InvoicePaymentSummary {
   @Field(() => Int)
@@ -267,6 +297,10 @@ export class Invoice {
 
   @Field(() => InvoiceBusinessSummary, { nullable: true })
   business: InvoiceBusinessSummary | null;
+
+  /** Only with a single invoice, not in a list. */
+  @Field(() => InvoiceSender, { nullable: true })
+  sender?: InvoiceSender | null;
 }
 
 @ObjectType()

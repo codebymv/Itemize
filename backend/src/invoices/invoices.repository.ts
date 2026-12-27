@@ -8,7 +8,7 @@ import { Pool, PoolClient } from 'pg';
 import { clientEmailAllowance, recordEmailUsage } from '../billing/email-allowance';
 import { paidEntitlementSql } from '../billing/paid-entitlement.sql';
 import { PG_POOL } from '../database/database.module';
-import { senderSettings } from './sender-settings';
+import { printedSender, senderSettings } from './sender-settings';
 import { documentTotals } from './document-totals';
 
 export type InvoiceRow = {
@@ -101,10 +101,21 @@ export type InvoicePaymentRow = {
   created_at: Date;
 };
 
+const businessOf = (row: InvoiceRow) => (row.business_id === null ? null : {
+  id: row.business_id,
+  name: row.business_name,
+  email: row.business_email,
+  phone: row.business_phone,
+  address: row.business_address,
+  tax_id: row.business_tax_id,
+  logo_url: row.business_logo_url,
+});
+
 export type InvoiceAggregate = {
   invoice: InvoiceRow;
   items: InvoiceItemRow[];
   payments: InvoicePaymentRow[];
+  sender?: ReturnType<typeof printedSender>;
 };
 
 export type InvoicePdfSnapshot = {
@@ -344,7 +355,11 @@ export class InvoicesRepository {
   ): Promise<InvoiceAggregate | null> {
     const client = await this.pool.connect();
     try {
-      return await this.load(client, organizationId, invoiceId);
+      const aggregate = await this.load(client, organizationId, invoiceId);
+      return aggregate && {
+        ...aggregate,
+        sender: printedSender(businessOf(aggregate.invoice), await senderSettings(client, organizationId)),
+      };
     } finally {
       client.release();
     }
@@ -364,15 +379,7 @@ export class InvoicesRepository {
         invoice: {
           ...row,
           items: aggregate.items,
-          business: row.business_id === null ? null : {
-            id: row.business_id,
-            name: row.business_name,
-            email: row.business_email,
-            phone: row.business_phone,
-            address: row.business_address,
-            tax_id: row.business_tax_id,
-            logo_url: row.business_logo_url,
-          },
+          business: businessOf(row),
         },
         settings,
       };
@@ -728,15 +735,7 @@ export class InvoicesRepository {
         invoice: {
           ...row,
           items: aggregate.items,
-          business: row.business_id === null ? null : {
-            id: row.business_id,
-            name: row.business_name,
-            email: row.business_email,
-            phone: row.business_phone,
-            address: row.business_address,
-            tax_id: row.business_tax_id,
-            logo_url: row.business_logo_url,
-          },
+          business: businessOf(row),
         },
         settings,
       };

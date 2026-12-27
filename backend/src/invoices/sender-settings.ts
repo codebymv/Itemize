@@ -29,3 +29,30 @@ export const senderSettings = async (
     paid_plan: hasPaidEntitlement(row) && row.subscription_status !== 'trialing',
   };
 };
+
+const filled = (...values: unknown[]): string | null => {
+  for (const value of values) {
+    const text = String(value ?? '').trim();
+    if (text) return text;
+  }
+  return null;
+};
+
+/**
+ * What an invoice says about its sender: each line from the business on it,
+ * or else from what is saved for the workspace. The PDF prints this, and the
+ * window that sends the invoice shows it.
+ */
+export const printedSender = (
+  business: Record<string, unknown> | null | undefined,
+  settings: Record<string, unknown>,
+) => ({
+  name: filled(business?.name, settings.business_name) ?? 'Itemize',
+  address: filled(business?.address, settings.business_address),
+  email: filled(business?.email, settings.business_email),
+  phone: filled(business?.phone, settings.business_phone),
+  taxId: filled(business?.tax_id, settings.tax_id),
+  logoUrl: filled(business?.logo_url, settings.logo_url),
+  defaultNotes: filled(settings.default_notes),
+  defaultTerms: filled(settings.default_terms),
+});

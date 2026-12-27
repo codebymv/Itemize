@@ -9,6 +9,7 @@ import {
   InvoicePdfBrandAssets,
   InvoicePdfImageAsset,
 } from './invoice-pdf-brand-assets';
+import { printedSender } from './sender-settings';
 
 const PAGE_WIDTH = 612;
 const PAGE_HEIGHT = 792;
@@ -151,8 +152,8 @@ export class PdfLibInvoiceRenderer implements InvoicePdfRenderer {
 
     const invoice = snapshot.invoice;
     const settings = snapshot.settings || {};
-    const business = (invoice.business || {}) as Record<string, unknown>;
-    const businessName = text(business.name || settings.business_name || 'Itemize');
+    const sender = printedSender(invoice.business as Record<string, unknown> | null | undefined, settings);
+    const businessName = text(sender.name);
     document.setAuthor(businessName);
     const footer = settings.paid_plan === true ? SMALL_FOOTER : BANNER_FOOTER;
     const currency = invoice.currency || 'USD';
@@ -161,7 +162,7 @@ export class PdfLibInvoiceRenderer implements InvoicePdfRenderer {
     const [fontAssets, itemizeAssets, businessLogoAsset] = await Promise.all([
       this.assets.fonts(),
       footer === BANNER_FOOTER ? this.assets.itemize() : { icon: null, wordmark: null },
-      this.assets.businessLogo(business.logo_url || settings.logo_url),
+      this.assets.businessLogo(sender.logoUrl),
     ]);
     // Raleway's default figures hang below the line; its lining set keeps amounts level.
     const face = { subset: true, features: { lnum: true } };
@@ -304,11 +305,7 @@ export class PdfLibInvoiceRenderer implements InvoicePdfRenderer {
       x: MARGIN, y: businessY, size: 12, font: semibold, color: TOKENS.foreground,
     });
     businessY -= 16;
-    const businessDetails = [
-      business.address || settings.business_address,
-      business.email || settings.business_email,
-      business.phone || settings.business_phone,
-    ].map(text).filter(Boolean).join('\n');
+    const businessDetails = [sender.address, sender.email, sender.phone].map(text).filter(Boolean).join('\n');
     for (const line of wrap(regular, businessDetails, 8.5, 255)) {
       page.drawText(line, {
         x: MARGIN, y: businessY, size: 8.5, font: regular, color: TOKENS.muted,
@@ -434,7 +431,7 @@ export class PdfLibInvoiceRenderer implements InvoicePdfRenderer {
       y -= 22;
     }
 
-    const notes = text(invoice.notes || (isEstimate ? '' : settings.default_notes));
+    const notes = text(invoice.notes || (isEstimate ? '' : sender.defaultNotes));
     if (notes) {
       const noteLines = wrap(regular, notes, 9, CONTENT_WIDTH - 28);
       const noteHeight = Math.max(48, noteLines.length * 13 + 29);
@@ -453,9 +450,9 @@ export class PdfLibInvoiceRenderer implements InvoicePdfRenderer {
       y -= 14;
     }
 
-    const terms = text(invoice.terms_and_conditions || (isEstimate ? '' : settings.default_terms))
+    const terms = text(invoice.terms_and_conditions || (isEstimate ? '' : sender.defaultTerms))
       || (isEstimate ? '' : 'Thank you for your business!');
-    const taxId = text(business.tax_id || settings.tax_id);
+    const taxId = text(sender.taxId);
     const closing = [taxId ? `Tax ID: ${taxId}` : '', terms].filter(Boolean).join('\n');
     const closingLines = wrap(regular, closing, 8.5, CONTENT_WIDTH);
     ensure(closingLines.length * 12 + 10);
