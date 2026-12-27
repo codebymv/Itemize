@@ -67,6 +67,7 @@ import { RevenueFlowSizeControls } from '@/components/payments/RevenueFlowSizeCo
 import { useRouteOnboarding } from '@/hooks/useOnboardingTrigger';
 import { OnboardingModal } from '@/components/onboarding/OnboardingModal';
 import { ONBOARDING_CONTENT } from '@/config/onboardingContent';
+import { dayOf, daysSince, formatCalendarDate, isCalendarDay } from '@/lib/calendar-date';
 import { cn } from '@/lib/utils';
 import {
     DropdownMenu,
@@ -251,23 +252,21 @@ export function PaymentsPage() {
         fetchPayments();
     }, [fetchPayments]);
 
-    const formatDate = (dateString: string) => {
-        return new Date(dateString).toLocaleDateString('en-US', {
+    const formatDateShort = (dateString: string) => formatCalendarDate(dayOf(dateString), {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+    }, 'en-US');
+
+    // A payment that was written down by hand has a day and no time.
+    const formatDate = (dateString: string) => (isCalendarDay(dateString) ? formatDateShort(dateString)
+        : new Date(dateString).toLocaleDateString('en-US', {
             month: 'short',
             day: 'numeric',
             year: 'numeric',
             hour: '2-digit',
             minute: '2-digit',
-        });
-    };
-
-    const formatDateShort = (dateString: string) => {
-        return new Date(dateString).toLocaleDateString('en-US', {
-            month: 'short',
-            day: 'numeric',
-            year: 'numeric',
-        });
-    };
+        }));
 
     const getContactName = (payment: Payment) => {
         if (payment.contact_name) return payment.contact_name;
@@ -279,21 +278,14 @@ export function PaymentsPage() {
 
     const getPaymentIdentifier = (payment: Payment) => `Payment #${payment.id}`;
 
-    const getWholeDaysSince = (dateString: string) => Math.max(
-        0,
-        Math.floor((Date.now() - new Date(dateString).getTime()) / 86_400_000),
-    );
-
     const getPaymentAge = (payment: Payment) => {
         if (payment.refunded_amount > 0 && payment.refunded_at) {
             return {
-                label: `Refunded ${getWholeDaysSince(payment.refunded_at)}d ago`,
+                label: `Refunded ${daysSince(payment.refunded_at) ?? 0}d ago`,
                 className: 'text-muted-foreground',
             };
         }
-        const days = getWholeDaysSince(
-            payment.paid_at || payment.created_at,
-        );
+        const days = daysSince(payment.paid_at || payment.created_at) ?? 0;
 
         switch (payment.status) {
             case 'succeeded':

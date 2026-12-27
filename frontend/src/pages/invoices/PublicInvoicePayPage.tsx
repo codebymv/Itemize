@@ -16,6 +16,7 @@ import {
   type PaymentPage,
 } from '@/services/publicInvoicePagesApi';
 import { useSingleFlightAction } from '@/hooks/useSingleFlightAction';
+import * as calendar from '@/lib/calendar-date';
 import { formatCurrency } from './utils/invoiceFormatters';
 
 /** What the last press on Pay led to. It stands above the button until the next one. */
@@ -44,7 +45,8 @@ const calendarDay = (value: string) => {
   return longDate.format(new Date(year, month - 1, day));
 };
 const telephone = (number: string) => `tel:${number.replace(/[^\d+]/g, '')}`;
-const dayOf = (moment: string) => longDate.format(new Date(moment));
+/** A payment that was written down by hand has a day and no time. */
+const dayOf = (moment: string) => calendarDay(calendar.dayOf(moment));
 
 export default function PublicInvoicePayPage() {
   const { token = '' } = useParams();

@@ -128,6 +128,12 @@ describe('PublicInvoicePayPage', () => {
     expect(screen.getByText(/\$552\.00, December 15\. Nothing more is due/)).toBeInTheDocument();
   });
 
+  it('says the day a check was written down for, also west of Greenwich', async () => {
+    api.getPaymentPage.mockResolvedValue(page('paid', { amountPaid: '552.00', amountDue: '0.00', paidAt: '2026-12-14T00:00:00.000Z' }));
+    show();
+    expect(await screen.findByText(/\$552\.00, December 14\./)).toBeInTheDocument();
+  });
+
   it.each([
     ['cancelled', 'This invoice was cancelled'],
     ['refunded', 'This invoice was refunded'],
