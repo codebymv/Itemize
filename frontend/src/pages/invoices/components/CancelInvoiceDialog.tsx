@@ -24,7 +24,7 @@ export function CancelInvoiceDialog({ invoice, cancelling, onConfirm, onClose }:
                 <ModalHeader icon={Ban} title={`Cancel ${number}?`} />
                 <ModalBody>
                     <ul id="cancel-invoice-facts" className="list-disc space-y-2 pl-5 text-sm">
-                        {due > 0 && <li>The {formatCurrency(due, currency)} still owed isn’t asked for any more.</li>}
+                        {due > 0 && <li>The {formatCurrency(due, currency)} {kept > 0 ? 'still open is' : 'is'} no longer owed.</li>}
                         {kept > 0 && <li>The {formatCurrency(kept, currency)} already paid stays on it. Cancelling gives nothing back.</li>}
                         <li>Your customer isn’t told. The link they have says that the invoice was cancelled, and takes no payment.</li>
                         {invoice.is_recurring_source && <li>Its recurring schedule goes on. You can pause it under Recurring schedules.</li>}

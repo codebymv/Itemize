@@ -68,7 +68,7 @@ describe('a payment written down by hand', () => {
     expect(api.mistake).toHaveBeenCalledExactlyOnceWith(1, 42);
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getAllByText('Entered by mistake').length).toBeGreaterThan(0);
-    expect(screen.getByText('Marked 0d ago')).toBeInTheDocument();
+    expect(screen.getByText('Marked today')).toBeInTheDocument();
     expect(screen.queryByText(/^Paid |Received|Cancelled/)).toBeNull();
     screen.getAllByText('$900.00').forEach((amount) => expect(amount).toHaveClass('line-through'));
     expect(mistakes()).toHaveLength(0);

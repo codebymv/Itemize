@@ -67,25 +67,13 @@ import { FramedSection } from '@/components/ui/framed-section';
 import { useRouteOnboarding } from '@/hooks/useOnboardingTrigger';
 import { OnboardingModal } from '@/components/onboarding/OnboardingModal';
 import { ONBOARDING_CONTENT } from '@/config/onboardingContent';
+import { daysAgo } from '@/lib/calendar-date';
 import { daysPastDeadline, formatCurrency, formatDateOnly, getContactName } from './utils/invoiceFormatters';
 import { DeleteDialog } from '@/components/ui/delete-dialog';
 import { InvoicePreviewCard } from './components/InvoicePreviewCard';
 import { ExpandedRowHeader, ExpandedRowToggle } from '@/components/ui/expanded-row-header';
 import { getEstimateStatusVisual } from './constants/estimateConstants';
 import { ExpandedRowActionLabel, ExpandedRowActions } from '@/components/ui/expanded-row';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-const getWholeDaysSince = (value: string): number => {
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return 0;
-
-    const now = new Date();
-    const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-    const then = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
-
-    return Math.max(0, Math.round((today - then) / DAY_MS));
-};
 
 export function EstimatesPage() {
     const organization = useOrganization();
@@ -396,22 +384,22 @@ function WorkspaceEstimates({ organization }: { organization: ReturnType<typeof 
                                                         )}
                                                         {effectiveStatus === 'accepted' && estimate.accepted_at && (
                                                             <span className="font-medium text-green-700 dark:text-green-400">
-                                                                Accepted {getWholeDaysSince(estimate.accepted_at)}d ago
+                                                                Accepted {daysAgo(estimate.accepted_at)}
                                                             </span>
                                                         )}
                                                         {effectiveStatus === 'declined' && estimate.declined_at && (
                                                             <span className="font-medium text-destructive">
-                                                                Declined {getWholeDaysSince(estimate.declined_at)}d ago
+                                                                Declined {daysAgo(estimate.declined_at)}
                                                             </span>
                                                         )}
                                                         {effectiveStatus === 'sent' && estimate.viewed_at && (
                                                             <span className="font-medium text-orange-700 dark:text-orange-400">
-                                                                Viewed {getWholeDaysSince(estimate.viewed_at)}d ago
+                                                                Viewed {daysAgo(estimate.viewed_at)}
                                                             </span>
                                                         )}
                                                         {effectiveStatus === 'sent' && !estimate.viewed_at && estimate.sent_at && (
                                                             <span className="font-medium text-orange-700 dark:text-orange-400">
-                                                                Sent {getWholeDaysSince(estimate.sent_at)}d ago
+                                                                Sent {daysAgo(estimate.sent_at)}
                                                             </span>
                                                         )}
                                                     </>

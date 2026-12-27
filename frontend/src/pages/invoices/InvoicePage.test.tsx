@@ -232,7 +232,7 @@ describe('cancelling', () => {
     await choose('Cancel invoice');
     const dialog = screen.getByRole('dialog', { name: 'Cancel INV-1026?' });
     expect(dialog).toHaveAccessibleDescription([
-      'The $1,060.00 still owed isn’t asked for any more.',
+      'The $1,060.00 still open is no longer owed.',
       'The $900.00 already paid stays on it. Cancelling gives nothing back.',
       'Your customer isn’t told. The link they have says that the invoice was cancelled, and takes no payment.',
       'INV-1026 keeps its number, and you can open it again.',
@@ -262,6 +262,7 @@ describe('cancelling', () => {
     await choose('Cancel invoice');
     const said = screen.getByRole('dialog');
     expect(said).not.toHaveTextContent('already paid');
+    expect(said).toHaveTextContent('The $1,960.00 is no longer owed.');
     expect(said).toHaveTextContent('Its recurring schedule goes on.');
   });
 

@@ -8,12 +8,13 @@ describe('invoice row age metadata', () => {
     expect(getPaidAgeLabel(new Date(2026, 7, 25, 21).toISOString(), now)).toBe('Paid 3d ago');
   });
 
-  it('shows a same-day payment as zero days ago', () => {
-    expect(getPaidAgeLabel(new Date(2026, 7, 28, 12).toISOString(), now)).toBe('Paid 0d ago');
+  it('says today and yesterday instead of counting', () => {
+    expect(getPaidAgeLabel(new Date(2026, 7, 28, 12).toISOString(), now)).toBe('Paid today');
+    expect(getPaidAgeLabel(new Date(2026, 7, 27, 23).toISOString(), now)).toBe('Paid yesterday');
   });
 
   it('takes a day somebody wrote down as that day, also west of Greenwich', () => {
-    expect(getPaidAgeLabel('2026-08-28T00:00:00.000Z', now)).toBe('Paid 0d ago');
+    expect(getPaidAgeLabel('2026-08-28T00:00:00.000Z', now)).toBe('Paid today');
     expect(getPaidAgeLabel('2026-08-14T00:00:00.000Z', now)).toBe('Paid 14d ago');
   });
 

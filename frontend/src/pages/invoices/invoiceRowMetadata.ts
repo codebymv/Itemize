@@ -1,4 +1,4 @@
-import { daysSince } from '@/lib/calendar-date';
+import { daysAgo } from '@/lib/calendar-date';
 
 export const getPaidAgeLabel = (
   paidAt?: string,
@@ -6,6 +6,6 @@ export const getPaidAgeLabel = (
 ): string | null => {
   if (!paidAt) return null;
 
-  const days = daysSince(paidAt, now);
-  return days === null ? null : `Paid ${days}d ago`;
+  const ago = daysAgo(paidAt, now);
+  return ago && `Paid ${ago}`;
 };

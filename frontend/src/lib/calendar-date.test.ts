@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { dayOf, daysSince, formatCalendarDate, shortDay } from './calendar-date';
+import { dayOf, daysAgo, daysSince, formatCalendarDate, shortDay } from './calendar-date';
 
 describe('invoice calendar dates', () => {
   it('preserves date-only and serialized date fields even when a western timezone is requested', () => {
@@ -27,6 +27,11 @@ describe('the day something happened', () => {
     expect(daysSince(new Date(2026, 11, 26, 23, 50).toISOString(), noon)).toBe(1);
     expect(daysSince(new Date(2026, 11, 27, 23, 50).toISOString(), noon)).toBe(0);
     expect(daysSince('not-a-date', noon)).toBeNull();
+  });
+
+  it('is said as people say it', () => {
+    const noon = new Date(2026, 11, 27, 12).getTime();
+    expect(['2026-12-27', '2026-12-26', '2026-12-25', 'not-a-date'].map((day) => daysAgo(day, noon))).toEqual(['today', 'yesterday', '2d ago', null]);
   });
 
   it('says the year only when it is another one', () => {

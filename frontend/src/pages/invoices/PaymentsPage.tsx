@@ -69,7 +69,7 @@ import { RevenueFlowSizeControls } from '@/components/payments/RevenueFlowSizeCo
 import { useRouteOnboarding } from '@/hooks/useOnboardingTrigger';
 import { OnboardingModal } from '@/components/onboarding/OnboardingModal';
 import { ONBOARDING_CONTENT } from '@/config/onboardingContent';
-import { dayOf, daysSince, formatCalendarDate, isCalendarDay } from '@/lib/calendar-date';
+import { dayOf, daysAgo, daysSince, formatCalendarDate, isCalendarDay } from '@/lib/calendar-date';
 import { cn } from '@/lib/utils';
 import {
     DropdownMenu,
@@ -287,25 +287,27 @@ export function PaymentsPage() {
     const getPaymentAge = (payment: Payment) => {
         if (payment.refunded_amount > 0 && payment.refunded_at) {
             return {
-                label: `Refunded ${daysSince(payment.refunded_at) ?? 0}d ago`,
+                label: `Refunded ${daysAgo(payment.refunded_at) ?? ''}`.trim(),
                 className: 'text-muted-foreground',
             };
         }
-        const days = daysSince(payment.paid_at || payment.created_at) ?? 0;
+        const since = payment.paid_at || payment.created_at;
+        const ago = daysAgo(since) ?? '';
+        const waiting = daysSince(since) ? `${daysSince(since)}d` : 'since today';
 
         switch (payment.status) {
             case 'succeeded':
-                return { label: `Received ${days}d ago`, className: 'text-green-700 dark:text-green-400' };
+                return { label: `Received ${ago}`.trim(), className: 'text-green-700 dark:text-green-400' };
             case 'pending':
-                return { label: `Pending ${days}d`, className: 'text-orange-700 dark:text-orange-400' };
+                return { label: `Pending ${waiting}`, className: 'text-orange-700 dark:text-orange-400' };
             case 'processing':
-                return { label: `Processing ${days}d`, className: 'text-orange-700 dark:text-orange-400' };
+                return { label: `Processing ${waiting}`, className: 'text-orange-700 dark:text-orange-400' };
             case 'failed':
-                return { label: `Failed ${days}d ago`, className: 'text-destructive' };
+                return { label: `Failed ${ago}`.trim(), className: 'text-destructive' };
             case 'refunded':
-                return { label: `Refunded ${days}d ago`, className: 'text-muted-foreground' };
+                return { label: `Refunded ${ago}`.trim(), className: 'text-muted-foreground' };
             case 'cancelled':
-                return { label: `Marked ${daysSince(payment.cancelled_at ?? payment.created_at) ?? 0}d ago`, className: 'text-muted-foreground' };
+                return { label: `Marked ${daysAgo(payment.cancelled_at ?? payment.created_at) ?? ''}`.trim(), className: 'text-muted-foreground' };
             default:
                 return null;
         }

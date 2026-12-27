@@ -18,6 +18,13 @@ export function daysSince(value: string, now: number = Date.now()): number | nul
   return Number.isNaN(days) ? null : Math.max(0, Math.round(days / 86_400_000));
 }
 
+/** "today", "yesterday", "3d ago". Null when it is no date. */
+export function daysAgo(value: string, now?: number): string | null {
+  const days = daysSince(value, now);
+  if (days === null) return null;
+  return days === 0 ? 'today' : days === 1 ? 'yesterday' : `${days}d ago`;
+}
+
 /** Invoice dates are calendar days, not UTC instants. Preserve their day in every timezone. */
 export function formatCalendarDate(value: string, options?: Intl.DateTimeFormatOptions, locale?: string): string {
   if (!value) return '';
