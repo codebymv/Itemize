@@ -55,6 +55,7 @@ const settings = {
   stripePublishableKey: null,
   stripeConnected: false,
   stripeConnectedAt: null,
+  stripeDisconnectedAt: null,
   invoicePrefix: 'INV-',
   nextInvoiceNumber: 1,
   defaultPaymentTerms: 30,

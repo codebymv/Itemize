@@ -11,11 +11,18 @@ export const initiateStripeConnect = async (
   return startStripeConnectViaGraphql(organizationId, returnUrl);
 };
 
-/** Said where somebody else tries it: with an old page, or after their role has changed. */
+const PROBLEMS: Record<string, string> = {
+  /** Somebody else tries it: with an old page, or after their role has changed. */
+  OWNER_REQUIRED: 'Only the workspace owner can connect or disconnect Stripe.',
+  /** A client may have the card page open, and it has to be closed first. */
+  STRIPE_UNREACHABLE: 'Stripe didn’t answer, so it is still connected. Try again in a minute.',
+};
+
 export const stripeConnectProblem = (error: unknown, otherwise: string): string =>
-  error instanceof GraphqlRequestError && error.reason === 'OWNER_REQUIRED'
-    ? 'Only the workspace owner can connect or disconnect Stripe.'
-    : otherwise;
+  (error instanceof GraphqlRequestError && PROBLEMS[error.reason ?? '']) || otherwise;
+
+/** Asked before it is disconnected. The links in emails and messages stay, only the card page behind them closes. */
+export const STRIPE_DISCONNECT_EFFECT = 'Clients can’t pay your invoices by card any more, also those you already sent. What they paid stays.';
 
 export const disconnectStripeConnect = async (
   organizationId?: number,

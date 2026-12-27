@@ -42,4 +42,9 @@ describe('stripeConnectApi', () => {
     expect(stripeConnectProblem(refused, 'Failed to disconnect Stripe')).toBe('Only the workspace owner can connect or disconnect Stripe.');
     expect(stripeConnectProblem(new Error('offline'), 'Failed to disconnect Stripe')).toBe('Failed to disconnect Stripe');
   });
+
+  it('says that nothing changed when Stripe does not answer', () => {
+    const unreachable = new GraphqlRequestError('Refused', 200, 'CONFLICT', 'STRIPE_UNREACHABLE');
+    expect(stripeConnectProblem(unreachable, 'Failed to disconnect Stripe')).toBe('Stripe didn’t answer, so it is still connected. Try again in a minute.');
+  });
 });

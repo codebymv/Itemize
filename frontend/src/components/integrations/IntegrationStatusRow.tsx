@@ -43,6 +43,8 @@ interface IntegrationStatusRowProps {
   secondaryLabel?: string;
   onSecondary?: () => void;
   disconnectLabel?: string;
+  /** What stops the moment it is disconnected, when that is more than "Itemize will stop using this connection". */
+  disconnectEffect?: string;
   onDisconnect?: () => void;
   busy?: boolean;
   expanded?: boolean;
@@ -72,6 +74,7 @@ export function IntegrationStatusRow({
   secondaryLabel,
   onSecondary,
   disconnectLabel = 'Disconnect',
+  disconnectEffect,
   onDisconnect,
   busy = false,
   expanded = false,
@@ -139,8 +142,8 @@ export function IntegrationStatusRow({
               <AlertDialogHeader>
                 <AlertDialogTitle>Disconnect {name}?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Itemize will stop using this connection. You can reconnect it
-                  later.
+                  {disconnectEffect ?? 'Itemize will stop using this connection.'} You can reconnect
+                  it later.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>

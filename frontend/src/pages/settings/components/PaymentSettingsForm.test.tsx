@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { LaunchContext, projectAccess } from '@/contexts/launch-access';
 import type { PaymentSettings } from '@/services/invoicesApi';
@@ -50,6 +50,27 @@ describe('PaymentSettingsForm', () => {
 
   it('keeps a connected account visible after Stripe stops being offered', () => {
     expect(renderForm(['private', 'invoices'], { stripe_connected: true })).toContain('Online Payments');
+  });
+
+  it('tells an account the owner disconnected from one that is still being set up', () => {
+    const account = { stripe_account_id: 'acct_123' };
+    renderForm(['legacy'], account, { onConnectStripe: vi.fn() });
+    expect(screen.getByText('Setup in progress')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Continue setup' })).toBeInTheDocument();
+    cleanup();
+
+    renderForm(['legacy'], { ...account, stripe_disconnected_at: '2026-12-27T18:00:00.000Z' }, { onConnectStripe: vi.fn() });
+    expect(screen.getByText(/^Disconnected \d/)).toBeInTheDocument();
+    expect(screen.queryByText('Setup in progress')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Connect' })).toBeInTheDocument();
+  });
+
+  it('says what stops before it disconnects', () => {
+    const disconnect = vi.fn();
+    renderForm(['legacy'], { stripe_connected: true }, { onConnectStripe: vi.fn(), onDisconnectStripe: disconnect });
+    fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }));
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Clients can’t pay your invoices by card any more, also those you already sent. What they paid stays. You can reconnect it later.');
+    expect(disconnect).not.toHaveBeenCalled();
   });
 
   it('offers the Stripe buttons to the owner and tells everybody else whose they are', () => {

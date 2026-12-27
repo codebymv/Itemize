@@ -19,6 +19,7 @@ const settings = {
   stripePublishableKey: 'pk_test_123',
   stripeConnected: true,
   stripeConnectedAt: '2026-07-20T12:00:00.000Z',
+  stripeDisconnectedAt: null,
   invoicePrefix: 'BILL-',
   nextInvoiceNumber: 42,
   defaultPaymentTerms: 14,
