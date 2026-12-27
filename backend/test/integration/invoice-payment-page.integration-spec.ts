@@ -1051,17 +1051,17 @@ describe('The page an invoice is paid from', () => {
       expect(notices).toHaveLength(1);
       expect(notices[0]).toMatchObject({ title: expect.stringMatching(/^Card payment for PAGE-.* disputed$/), href: `/invoices/${id}` });
       // In the business's own time, where it is still the day before.
-      expect(notices[0].body).toMatch(/\$552\.00 .* The cardholder says they didn’t get what they paid for\. Answer in Stripe by January 8 at 11:59\sPM/);
+      expect(notices[0].body).toMatch(/^Answer in Stripe by January 8 at 11:59\sPM, or the money goes back to the cardholder\.$/);
       expect((await shown(id)).dispute).toEqual({
         stage: 'dispute', amount: '552.00', currency: 'USD',
-        // The same words as the notice, only without the number the page shows anyway.
-        text: notices[0].body.replace(/ for PAGE-\S+/, ''),
+        story: 'The cardholder says they didn’t get what they paid for, and asked their bank for the money back. Stripe holds it until the bank decides.',
+        deadline: notices[0].body,
         answerBy: new Date(answerBy * 1000), openedAt: new Date(opened * 1000), closedAt: null,
       });
       expect(await listed(id)).toMatchObject({ refundableAmount: '0.00', dispute: { stage: 'dispute' } });
       await expect(giveBack(id, '552.00')).rejects.toThrow(/disputed/);
       await dispute(session, 'under_review', { at: 60 });
-      expect((await shown(id)).dispute).toMatchObject({ stage: 'dispute', answerBy: null });
+      expect((await shown(id)).dispute).toMatchObject({ stage: 'dispute', story: expect.stringContaining('Stripe holds it'), deadline: null, answerBy: null });
       expect(await told(id, 'payment.dispute_dispute')).toHaveLength(1);
     });
 
@@ -1073,7 +1073,7 @@ describe('The page an invoice is paid from', () => {
       expect(await balance(id)).toEqual({ status: 'refunded', amount_paid: '0.00', amount_due: '0.00' });
       expect(await listed(id)).toMatchObject({ status: 'refunded', refundedAmount: '552.00', dispute: { stage: 'lost', amount: '552.00' } });
       expect((await told(id, 'payment.dispute_lost')).map((notice) => notice.body)).toEqual([
-        expect.stringMatching(/^The card payment of \$552\.00 for PAGE-.* went back to the cardholder\. The invoice doesn’t ask for it again\.$/),
+        '$552.00 went back to the cardholder and isn’t owed again.',
       ]);
       expect(await pressed(token, '552.00')).toMatchObject({ outcome: 'changed', page: { state: 'refunded' } });
       // An appeal can still turn it round.
@@ -1121,12 +1121,30 @@ describe('The page an invoice is paid from', () => {
     it('leaves the money alone while a bank only asks, and says so when that is over', async () => {
       const { id, session } = await paid();
       await dispute(session, 'warning_needs_response');
-      expect((await told(id, 'payment.dispute_inquiry'))[0].body).toContain('The money is still yours.');
+      expect((await told(id, 'payment.dispute_inquiry'))[0].body).toMatch(/^Answer in Stripe by January 8 at 11:59\sPM, or it can become a dispute\.$/);
+      expect((await shown(id)).dispute?.story).toContain('The money is still yours.');
       expect(await listed(id)).toMatchObject({ refundableAmount: '552.00', dispute: { stage: 'inquiry' } });
       await dispute(session, 'warning_closed', { at: 60 });
       expect(await told(id, 'payment.dispute_inquiry_closed')).toHaveLength(1);
       expect((await shown(id)).dispute).toBeNull();
       expect(await balance(id)).toMatchObject({ status: 'paid', amount_paid: '552.00' });
+    });
+
+    it('is named beside what was received for as long as Stripe holds the money, without changing the sum', async () => {
+      const total = async () => (await app.get(PaymentsService).revenueFlow(organizationId, PaymentPeriod.ALL_TIME))
+        .currencies.find(({ currency }) => currency === 'USD')!.summary;
+      const { session } = await paid();
+      const asked = await paid();
+      const before = await total();
+      await dispute(asked.session, 'warning_needs_response');
+      expect(await total()).toEqual(before);
+      await dispute(session, 'needs_response', { dollars: 200 });
+      // A second one over the same payment, for more than is left of it.
+      await dispute(session, 'needs_response', { id: `du_more${session.slice(8)}` });
+      expect(await total()).toEqual({ ...before, disputed: (Number(before.disputed) + 552).toFixed(2) });
+      await dispute(session, 'won', { dollars: 200, at: 60 });
+      await dispute(session, 'won', { id: `du_more${session.slice(8)}`, at: 60 });
+      expect(await total()).toEqual(before);
     });
 
     it('ignores disputes over payments that were not made here', async () => {
@@ -1175,7 +1193,7 @@ describe('The page an invoice is paid from', () => {
           key: `payment-dispute:du_${session.slice(8)}:dispute`,
           to: [expect.stringMatching(/^page-owner-/)],
           subject: expect.stringMatching(/^Card payment for PAGE-.* disputed$/),
-          text: expect.stringMatching(new RegExp(`January 8 at 11:59\\sPM[^]*https://dashboard\\.stripe\\.com/disputes[^]*/invoices/${id}$`)),
+          text: expect.stringMatching(new RegExp(`The card payment of \\$552\\.00 for PAGE-\\S+ is disputed\\. The cardholder says [^]*January 8 at 11:59\\sPM[^]*https://dashboard\\.stripe\\.com/disputes[^]*/invoices/${id}$`)),
         });
         await dispute(session, 'under_review', { at: 60 });
         expect(await emails.runDue(10)).toEqual({ disputeEmails: 0, disputeEmailsFailed: 0 });

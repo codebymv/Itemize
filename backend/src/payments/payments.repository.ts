@@ -6,7 +6,7 @@ import { Pool, PoolClient } from 'pg';
 import { PG_POOL } from '../database/database.module';
 import { PaymentMethod, PaymentPeriod, PaymentStatus } from './payment.types';
 import { NotificationsService } from '../notifications/notifications.service';
-import { disputeOf, heldByDispute } from '../payment-disputes/payment-dispute';
+import { disputeOf, heldByDispute, takenByDispute } from '../payment-disputes/payment-dispute';
 import type { DisputeJson } from '../payment-disputes/payment-dispute.types';
 
 export type PaymentRow = {
@@ -133,6 +133,7 @@ export type RevenueFlowSummaryRow = {
   refunds: string;
   refunded_payments: string;
   net_received: string;
+  disputed: string;
 };
 
 export type RevenueFlowBucketRow = {
@@ -411,6 +412,10 @@ export class PaymentsRepository {
                WHERE status IN ('succeeded', 'refunded')
                  AND moment >= $2 AND moment < $3
              ), 0) AS gross_received,
+             COALESCE(SUM(${takenByDispute('paid')}) FILTER (
+               WHERE status IN ('succeeded', 'refunded')
+                 AND moment >= $2 AND moment < $3
+             ), 0) AS disputed,
              COUNT(*) FILTER (
                WHERE status IN ('succeeded', 'refunded')
                  AND moment >= $2 AND moment < $3
@@ -457,7 +462,8 @@ export class PaymentsRepository {
            COALESCE(refund.refunds, 0)::numeric(14,2) AS refunds,
            COALESCE(refund.refunded_payments, 0)::text AS refunded_payments,
            (COALESCE(payment.gross_received, 0) - COALESCE(refund.refunds, 0))::numeric(14,2)
-             AS net_received
+             AS net_received,
+           COALESCE(payment.disputed, 0)::numeric(14,2) AS disputed
          FROM currencies
          LEFT JOIN booked USING (currency)
          LEFT JOIN payment USING (currency)

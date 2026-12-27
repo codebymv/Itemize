@@ -1,6 +1,6 @@
 import { Field, GraphQLISODateTime, ObjectType } from '@nestjs/graphql';
 import { DisputeStage } from './payment-dispute';
-import { disputeNotice } from './payment-dispute.words';
+import { disputeWords } from './payment-dispute.words';
 
 /** As `disputeOf` gives it. */
 export type DisputeJson = {
@@ -21,9 +21,13 @@ export class PaymentDispute {
   @Field()
   currency: string;
 
-  /** What the owner was told about it, word for word, without the invoice's number. */
-  @Field()
-  text: string;
+  /** What happened, while it is open. */
+  @Field(() => String, { nullable: true })
+  story: string | null;
+
+  /** What to do in Stripe, and by when. Only while Stripe waits for an answer. */
+  @Field(() => String, { nullable: true })
+  deadline: string | null;
 
   /** Only while Stripe waits for an answer. */
   @Field(() => GraphQLISODateTime, { nullable: true })
@@ -39,11 +43,13 @@ export class PaymentDispute {
 export const mapDispute = (row: DisputeJson | null | undefined): PaymentDispute | null => {
   if (!row) return null;
   const answerBy = row.answer_by ? new Date(row.answer_by) : null;
+  const words = disputeWords({ ...row, answerBy, invoiceNumber: null });
   return {
     stage: row.stage,
     amount: row.amount,
     currency: row.currency,
-    text: disputeNotice({ ...row, answerBy, invoiceNumber: null })?.body ?? '',
+    story: words?.story ?? null,
+    deadline: words?.deadline ?? null,
     answerBy,
     openedAt: new Date(row.opened_at),
     closedAt: row.closed_at ? new Date(row.closed_at) : null,

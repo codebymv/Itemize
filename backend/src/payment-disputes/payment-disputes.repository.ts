@@ -6,7 +6,7 @@ import { HELD_FOR_THE_BUSINESS, settleRefunds } from '../common/invoice-balance'
 import { PG_POOL } from '../database/database.module';
 import { NotificationsService } from '../notifications/notifications.service';
 import { DisputeStage, disputeStage, isOver, lossKey, StripeDispute } from './payment-dispute';
-import { DisputeFacts, disputeNotice } from './payment-dispute.words';
+import { DisputeFacts, disputeWords } from './payment-dispute.words';
 
 /** Stops within the day Resend remembers a key for, so a retry can never be a second email. */
 export const EMAIL_TRIES = 9;
@@ -170,9 +170,9 @@ export class PaymentDisputesRepository {
   private async tell(client: PoolClient, dispute: DisputeRow, about: Disputed): Promise<void> {
     const news = dispute.stage !== dispute.told_stage;
     // The notice about a held payment that went back says this one already.
-    const notice = news && !(about.payment_id === null && dispute.stage === 'lost')
-      ? disputeNotice(this.facts(dispute, about)) : null;
-    if (notice) {
+    const words = news && !(about.payment_id === null && dispute.stage === 'lost')
+      ? disputeWords(this.facts(dispute, about)) : null;
+    if (words) {
       await this.notifications.createForOrganizationOwnerWithClient(client, {
         organizationId: about.organization_id,
         eventType: `payment.dispute_${dispute.stage}`,
@@ -187,8 +187,8 @@ export class PaymentDisputesRepository {
         },
         category: 'billing',
         priority: isOver(dispute.stage) && dispute.stage !== 'lost' ? 'normal' : 'high',
-        title: notice.title,
-        body: notice.body,
+        title: words.title,
+        body: words.notice,
         href: about.invoice_id ? `/invoices/${about.invoice_id}` : '/invoices/payments',
       });
     }

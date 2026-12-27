@@ -142,6 +142,7 @@ export class PaymentsService {
           refunds: summary.refunds,
           refundedPayments: Number(summary.refunded_payments),
           netReceived: summary.net_received,
+          disputed: summary.disputed,
         },
         buckets: snapshot.boundaries.map((startAt) => {
           const row = bucketRows.get(`${summary.currency}:${startAt.toISOString()}`);
