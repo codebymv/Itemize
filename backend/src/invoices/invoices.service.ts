@@ -288,9 +288,9 @@ export class InvoicesService {
     // Asked before anything else, so a refusal leaves the customer's card page alone.
     const found = await this.invoices.findForDeletion(organizationId, invoiceId);
     if (!found) this.notFound();
-    if (!found.deletable) this.hasPayment(found.invoice_number);
-    const cardPage = await this.checkout.closeBeforeDelete(organizationId, invoiceId);
-    if (cardPage === 'paid') this.hasPayment(found.invoice_number);
+    if (!found.deletable) this.stays(found.invoice_number, found.had_payment);
+    const cardPage = await this.checkout.closeAll(organizationId, invoiceId);
+    if (cardPage === 'paid') this.stays(found.invoice_number, true);
     if (cardPage === 'open') {
       throw itemizeGraphqlError(
         `${found.invoice_number} can't be deleted just now, because its card page couldn't be closed`,
@@ -300,16 +300,48 @@ export class InvoicesService {
     }
     const outcome = await this.invoices.delete(organizationId, invoiceId);
     if (outcome.kind === 'not-found') this.notFound();
-    if (outcome.kind === 'has-payment') this.hasPayment(outcome.invoiceNumber);
+    if (outcome.kind !== 'deleted') this.stays(outcome.invoiceNumber, outcome.kind === 'has-payment');
     return { success: true, deletedId: outcome.id, invoiceNumber: outcome.invoiceNumber };
   }
 
-  private hasPayment(invoiceNumber: string): never {
-    throw itemizeGraphqlError(
-      `${invoiceNumber} has a payment, so it can't be deleted`,
-      'CONFLICT',
-      { reason: 'INVOICE_HAS_PAYMENT' },
-    );
+  private stays(invoiceNumber: string, hadPayment: boolean): never {
+    throw hadPayment
+      ? itemizeGraphqlError(`${invoiceNumber} has a payment on record, so it can't be deleted`, 'CONFLICT', { reason: 'INVOICE_HAS_PAYMENT' })
+      : itemizeGraphqlError(`${invoiceNumber} was sent, so it can't be deleted. Cancel it instead`, 'CONFLICT', { reason: 'INVOICE_WAS_SENT' });
+  }
+
+  async cancel(organizationId: number, userId: number, invoiceId: number): Promise<Invoice> {
+    this.id(invoiceId, 'id');
+    // Asked before anything else, so a refusal leaves the customer's card page alone.
+    const found = await this.invoices.findForCancelling(organizationId, invoiceId);
+    if (!found) this.notFound();
+    if (found.cancellable && await this.checkout.closeAll(organizationId, invoiceId) === 'paid') {
+      throw itemizeGraphqlError(
+        `A card payment for ${found.invoice_number} is coming in right now, so it wasn't cancelled`,
+        'CONFLICT',
+        { reason: 'INVOICE_BEING_PAID' },
+      );
+    }
+    // A card page that could not be closed now is tried again until it is. Money that comes in on
+    // it meanwhile is held and told to the owner, never added to a cancelled invoice.
+    const outcome = await this.invoices.cancel(organizationId, userId, invoiceId);
+    if (outcome.kind === 'refused') {
+      throw itemizeGraphqlError(
+        outcome.status === 'draft'
+          ? `${outcome.invoiceNumber} was never sent, so there is nothing to cancel. Delete it instead`
+          : `${outcome.invoiceNumber} is ${outcome.status}, so there is nothing to cancel`,
+        'CONFLICT',
+        { reason: 'INVOICE_NOT_CANCELLABLE', status: outcome.status },
+      );
+    }
+    this.checkout.closeOutdated(invoiceId);
+    return this.get(organizationId, invoiceId);
+  }
+
+  async reopen(organizationId: number, invoiceId: number): Promise<Invoice> {
+    this.id(invoiceId, 'id');
+    await this.invoices.reopen(organizationId, invoiceId);
+    return this.get(organizationId, invoiceId);
   }
 
   private saved(outcome: InvoiceWriteOutcome): Invoice {
@@ -606,6 +638,9 @@ export class InvoicesService {
       deletable: row.deletable,
       currency: row.currency,
       status: row.status,
+      cancelledAt: row.cancelled_at === null ? null : new Date(row.cancelled_at),
+      cancelledByName: aggregate.cancelledByName ?? null,
+      heldPayment: aggregate.heldPayment ?? null,
       paymentTerms: row.payment_terms,
       paymentInstructions: row.payment_instructions,
       notes: row.notes,
@@ -650,6 +685,8 @@ export class InvoicesService {
         notes: payment.notes,
         paidAt: payment.paid_at === null ? null : new Date(payment.paid_at),
         createdAt: new Date(payment.created_at),
+        cancelledAt: payment.cancelled_at === null ? null : new Date(payment.cancelled_at),
+        cancelledByName: payment.cancelled_by_name,
       })),
       business:
         row.business_id === null || row.business_name === null

@@ -202,7 +202,7 @@ describe('product boundary classification', () => {
       .filter((operation) => graphqlRule(operation.owner, operation.name) === 'retained')
       .map((operation) => operation.name).sort();
     expect(retained).toEqual([
-      'cancelBooking', 'cancelSignatureDocument', 'cancelWorkflowEnrollment', 'deactivateWorkflow', 'deleteCalendar',
+      'cancelBooking', 'cancelInvoice', 'cancelRecordedPayment', 'cancelSignatureDocument', 'cancelWorkflowEnrollment', 'deactivateWorkflow', 'deleteCalendar',
       'deleteCampaign', 'deleteCategory', 'deleteContact', 'deleteDeal', 'deleteEmailTemplate', 'deleteEstimate',
       'deleteForm', 'deleteFormSubmission', 'deleteInvoice', 'deleteInvoiceBusiness', 'deleteLandingPage',
       'deleteLandingPageVersion', 'deletePipeline', 'deleteProduct', 'deleteRecurringInvoice',

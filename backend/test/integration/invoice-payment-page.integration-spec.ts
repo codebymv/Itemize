@@ -302,7 +302,7 @@ describe('The page an invoice is paid from', () => {
     expect(stripe.of(id).map(({ status }) => status)).toEqual(['expired', 'open']);
   });
 
-  it('closes the card page when the owner saves another amount, records cash, or deletes the invoice', async () => {
+  it('closes the card page when the owner saves another amount, records cash, or cancels the invoice', async () => {
     const until = async (check: () => boolean) => {
       for (let i = 0; i < 40 && !check(); i += 1) await new Promise((resolve) => { setTimeout(resolve, 50); });
       return check();
@@ -325,9 +325,99 @@ describe('The page an invoice is paid from', () => {
 
     const gone = await invoice();
     await pressed(gone.token);
-    await app.get(InvoicesService).delete(organizationId, gone.id);
+    await app.get(InvoicesService).cancel(organizationId, userId, gone.id);
     expect(stripe.of(gone.id)[0].status).toBe('expired');
+    expect((await open(gone.token)).body.data).toMatchObject({ state: 'cancelled', invoice: { amountDue: '0.00' } });
+    expect(await pressed(gone.token)).toMatchObject({ outcome: 'changed', page: { state: 'cancelled' } });
+    await app.get(InvoicesService).delete(organizationId, gone.id);
     await open(gone.token).expect(404);
+  });
+
+  it('closes the card page for the rest when the payment before it was a mistake', async () => {
+    const { id, token } = await invoice();
+    const payments = app.get(PaymentsService);
+    const { payment } = await payments.record(organizationId, userId, {
+      invoiceId: id, amount: '100.00', currency: 'USD', paymentMethod: PaymentMethod.CASH, status: PaymentStatus.SUCCEEDED,
+    }, `mistake-${id}`);
+    expect((await pressed(token, '452.00')).outcome).toBe('checkout');
+    await payments.cancelRecorded(organizationId, userId, payment.id);
+    for (let tries = 0; tries < 50 && stripe.of(id)[0].status !== 'expired'; tries += 1) await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(stripe.of(id)[0].status).toBe('expired');
+    expect((await open(token)).body.data).toMatchObject({ state: 'due', invoice: { amountPaid: '0.00', amountDue: '552.00' } });
+  });
+
+  describe('an invoice that is cancelled while the customer pays by card', () => {
+    const invoices = () => app.get(InvoicesService);
+    const cancel = (id: number) => invoices().cancel(organizationId, userId, id);
+
+    it('is not cancelled when they have just paid, and is paid once Stripe says so', async () => {
+      const { id, token } = await invoice();
+      await pressed(token);
+      const [session] = stripe.of(id);
+      finish(session.id);
+      await expect(cancel(id)).rejects.toMatchObject({ extensions: { code: 'CONFLICT', reason: 'INVOICE_BEING_PAID' } });
+      expect(await balance(id)).toMatchObject({ status: 'sent', amount_due: '552.00' });
+      expect((await notify(session.id)).handled).toBe(true);
+      expect(await balance(id)).toMatchObject({ status: 'paid', amount_paid: '552.00' });
+      await expect(cancel(id)).rejects.toMatchObject({ extensions: { reason: 'INVOICE_NOT_CANCELLABLE', status: 'paid' } });
+    });
+
+    /** Stripe could not be reached at that moment, so the page stayed open and they paid on it. */
+    const paidAfterwards = async () => {
+      const { id, token } = await invoice();
+      await pressed(token);
+      stripe.down = true;
+      expect((await cancel(id)).status).toBe('cancelled');
+      stripe.down = false;
+      const [session] = stripe.of(id);
+      expect(session.status).toBe('open');
+      finish(session.id);
+      return { id, token, session: session.id };
+    };
+
+    it('stays cancelled when the money comes in afterwards, and the owner is told where it is', async () => {
+      const { id, token, session } = await paidAfterwards();
+      expect((await notify(session)).reason).toBe('payment_held');
+      expect(await balance(id)).toEqual({ status: 'cancelled', amount_paid: '0.00', amount_due: '0.00' });
+      expect((await pool.query('SELECT 1 FROM payments WHERE invoice_id = $1', [id])).rowCount).toBe(0);
+      const { invoiceNumber, heldPayment, deletable } = await invoices().get(organizationId, id);
+      expect(heldPayment).toEqual({ amount: '552.00', currency: 'USD', at: expect.any(Date) });
+      expect(deletable).toBe(false);
+      expect(await told(id, 'invoice.payment_held')).toEqual([{
+        title: 'Card payment for a cancelled invoice',
+        body: `A card payment of $552.00 for ${invoiceNumber} came in after the invoice was cancelled. The money is in your Stripe account and is not on the invoice. Support has been told and will review it.`,
+        href: `/invoices/${id}`,
+      }]);
+      expect((await open(token)).body.data).toMatchObject({ state: 'cancelled', held: { amount: '552.00' } });
+
+      // Told by Stripe once more, it still counts nowhere.
+      await notify(session);
+      expect(await holds(id)).toHaveLength(1);
+      await refund(session, 552);
+      expect((await invoices().get(organizationId, id)).heldPayment).toBeNull();
+      expect(await balance(id)).toMatchObject({ status: 'cancelled', amount_due: '0.00' });
+    });
+
+    it('can\'t be deleted before Stripe has said what became of an open card page', async () => {
+      const { id, session } = await paidAfterwards();
+      await expect(invoices().delete(organizationId, id)).rejects.toMatchObject({ extensions: { reason: 'INVOICE_HAS_PAYMENT' } });
+      await notify(session);
+      await expect(invoices().delete(organizationId, id)).rejects.toMatchObject({ extensions: { reason: 'INVOICE_HAS_PAYMENT' } });
+    });
+
+    it('is payable again on a new card page once it is opened again', async () => {
+      const { id, token } = await invoice();
+      const first = await pressed(token);
+      await cancel(id);
+      expect(await invoices().reopen(organizationId, id)).toMatchObject({ status: 'sent', amountDue: '552.00' });
+      const second = await pressed(token);
+      expect(second.outcome).toBe('checkout');
+      expect(second.url).not.toBe(first.url);
+      const session = stripe.of(id)[1];
+      finish(session.id);
+      expect((await notify(session.id)).handled).toBe(true);
+      expect(await balance(id)).toMatchObject({ status: 'paid' });
+    });
   });
 
   describe('an invoice that ever had a payment', () => {
@@ -337,12 +427,18 @@ describe('The page an invoice is paid from', () => {
       .record(organizationId, userId, {
         invoiceId, amount, currency: 'USD', paymentMethod: PaymentMethod.CASH, status,
       } as never, `kept-${invoiceId}-${amount}-${status}`);
+    /** Can be deleted by its state, so only the payment stands in the way. */
+    const called = async (status: 'draft' | 'cancelled') => {
+      const made = await invoice();
+      await pool.query(`UPDATE invoices SET status = $2::text, sent_at = CASE WHEN $2::text = 'draft' THEN NULL ELSE sent_at END WHERE id = $1`, [made.id, status]);
+      return made;
+    };
     const exists = async (id: number) => (await pool.query('SELECT 1 FROM invoices WHERE id = $1', [id])).rowCount === 1;
     const stays = async (id: number) => {
       const { invoiceNumber, deletable } = await invoices().get(organizationId, id);
       expect(deletable).toBe(false);
       await expect(remove(id)).rejects.toMatchObject({
-        message: `${invoiceNumber} has a payment, so it can't be deleted`,
+        message: `${invoiceNumber} has a payment on record, so it can't be deleted`,
         extensions: { code: 'CONFLICT', reason: 'INVOICE_HAS_PAYMENT' },
       });
       expect(await exists(id)).toBe(true);
@@ -393,6 +489,7 @@ describe('The page an invoice is paid from', () => {
       await pool.query(`UPDATE invoice_payment_holds SET status = 'resolved', resolution = 'dismissed',
         resolution_note = 'The same payment twice', resolved_at = NOW() WHERE invoice_id = $1`, [dismissed.id]);
       for (const { id } of [stranger, dismissed]) {
+        await invoices().cancel(organizationId, userId, id);
         expect((await invoices().get(organizationId, id)).deletable).toBe(true);
         await remove(id);
         expect(await exists(id)).toBe(false);
@@ -409,7 +506,7 @@ describe('The page an invoice is paid from', () => {
     });
 
     it('stays when the customer has just paid and the payment is still on its way', async () => {
-      const { id, token } = await invoice();
+      const { id, token } = await called('draft');
       await pressed(token);
       const [session] = stripe.of(id);
       finish(session.id);
@@ -421,7 +518,7 @@ describe('The page an invoice is paid from', () => {
     });
 
     it('stays for now when its open card page can\'t be closed, and can go once it is', async () => {
-      const { id, token } = await invoice();
+      const { id, token } = await called('draft');
       await pressed(token);
       stripe.down = true;
       await expect(remove(id)).rejects.toMatchObject({
@@ -435,7 +532,7 @@ describe('The page an invoice is paid from', () => {
     });
 
     it('stays when a payment is being written down in the same moment', async () => {
-      const { id } = await invoice();
+      const { id } = await called('draft');
       const other = await pool.connect();
       try {
         await other.query('BEGIN');
@@ -461,7 +558,7 @@ describe('The page an invoice is paid from', () => {
 
     it('never leaves a payment without its invoice when both happen at once', async () => {
       for (let round = 0; round < 12; round += 1) {
-        const { id } = await invoice();
+        const { id } = await called('draft');
         const recording = round % 2 ? cash(id, '552.00') : null;
         const [removed, recorded] = await Promise.allSettled([remove(id), recording ?? cash(id, '552.00')]);
         expect([removed.status, recorded.status].sort()).toEqual(['fulfilled', 'rejected']);
@@ -470,18 +567,24 @@ describe('The page an invoice is paid from', () => {
       }
     });
 
-    it('says so to the API as well, for drafts and sent ones and everybody in the list', async () => {
-      const draft = await invoice();
-      await pool.query("UPDATE invoices SET status = 'draft', sent_at = NULL WHERE id = $1", [draft.id]);
-      const sent = await invoice();
-      const paid = await invoice();
+    it('says so in the list, where a draft and a cancelled one can go and a sent one can\'t', async () => {
+      const [draft, off, sent, paid] = [await called('draft'), await called('cancelled'), await invoice(), await invoice()];
       await cash(paid.id, '552.00');
       const { nodes } = await invoices().list(organizationId, {}, { page: 1, pageSize: 50 });
       const shown = new Map(nodes.map(({ id, deletable }) => [id, deletable]));
-      expect([draft, sent, paid].map(({ id }) => shown.get(id))).toEqual([true, true, false]);
+      expect([draft, off, sent, paid].map(({ id }) => shown.get(id))).toEqual([true, true, false, false]);
       await remove(draft.id);
-      await remove(sent.id);
+      await remove(off.id);
       await stays(paid.id);
+      const { invoiceNumber } = await invoices().get(organizationId, sent.id);
+      for (const status of ['sent', 'viewed', 'overdue', 'partial', 'paid', 'refunded']) {
+        await pool.query('UPDATE invoices SET status = $2 WHERE id = $1', [sent.id, status]);
+        await expect(remove(sent.id)).rejects.toMatchObject({
+          message: `${invoiceNumber} was sent, so it can't be deleted. Cancel it instead`,
+          extensions: { code: 'CONFLICT', reason: 'INVOICE_WAS_SENT' },
+        });
+      }
+      expect(await exists(sent.id)).toBe(true);
     });
   });
 

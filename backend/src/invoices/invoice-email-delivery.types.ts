@@ -7,6 +7,8 @@ export enum InvoiceEmailDeliveryStatus {
   SENT = 'sent',
   DEAD_LETTER = 'dead_letter',
   RECONCILIATION_REQUIRED = 'reconciliation_required',
+  /** The invoice was cancelled before it went out. */
+  CANCELLED = 'cancelled',
 }
 
 registerEnumType(InvoiceEmailDeliveryStatus, {

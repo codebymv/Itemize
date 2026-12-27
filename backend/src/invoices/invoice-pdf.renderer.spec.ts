@@ -154,6 +154,14 @@ describe('PdfLibInvoiceRenderer', () => {
         ['Total', '$1,000.00', 'Paid', '-$500.00', '$100.00 of it was refunded', 'Amount Due', '$500.00']);
       expect(await sums({ amount_paid: '0.00', amount_refunded: '1000.00', amount_due: '0.00' })).toEqual(
         ['Total', '$1,000.00', 'Paid', '-$1,000.00', 'All of it was refunded', 'Amount Due', '$0.00']);
+      // One that was called off says so, and what was paid on it stays on the paper.
+      expect(await sums({ status: 'cancelled', amount_paid: '0.00', amount_due: '0.00' })).toEqual(
+        ['Total', '$1,000.00', 'Amount Due', '$0.00']);
+      expect(drawn).toContain('CANCELLED');
+      expect(await sums({ status: 'cancelled', amount_paid: '500.00', amount_due: '0.00' })).toEqual(
+        ['Total', '$1,000.00', 'Paid', '-$500.00', 'Amount Due', '$0.00']);
+      await sums({ status: 'sent', amount_paid: '0.00', amount_due: '1000.00' });
+      expect(drawn).not.toContain('CANCELLED');
       expect(await sums({ amount_paid: '400.00', amount_due: '600.00' })).toEqual(
         ['Total', '$1,000.00', 'Paid', '-$400.00', 'Amount Due', '$600.00']);
     } finally {

@@ -462,8 +462,10 @@ export class InvoiceWebhooksRepository {
           },
           category: 'billing',
           priority: 'high',
-          title: 'Card payment held for review',
-          body: `A card payment of ${amount} for ${invoice.invoice_number} did not match what the invoice asked for, so it was not applied. Support has been told and will review it.`,
+          title: invoice.status === 'cancelled' ? 'Card payment for a cancelled invoice' : 'Card payment held for review',
+          body: invoice.status === 'cancelled'
+            ? `A card payment of ${amount} for ${invoice.invoice_number} came in after the invoice was cancelled. The money is in your Stripe account and is not on the invoice. Support has been told and will review it.`
+            : `A card payment of ${amount} for ${invoice.invoice_number} did not match what the invoice asked for, so it was not applied. Support has been told and will review it.`,
           href: `/invoices/${invoice.id}`,
         });
       }

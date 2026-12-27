@@ -137,6 +137,26 @@ export class InvoicePaymentSummary {
 
   @Field(() => GraphQLISODateTime)
   createdAt: Date;
+
+  /** When somebody said that it was entered by mistake. Its status is then 'cancelled', and it counts nowhere. */
+  @Field(() => GraphQLISODateTime, { nullable: true })
+  cancelledAt: Date | null;
+
+  @Field(() => String, { nullable: true })
+  cancelledByName: string | null;
+}
+
+/** A card payment that reached the business's own Stripe account but is not on the invoice, because it did not match it. */
+@ObjectType()
+export class HeldInvoicePayment {
+  @Field()
+  amount: string;
+
+  @Field()
+  currency: string;
+
+  @Field(() => GraphQLISODateTime)
+  at: Date;
 }
 
 @ObjectType()
@@ -206,7 +226,7 @@ export class Invoice {
   @Field()
   amountDue: string;
 
-  /** Whether `deleteInvoice` takes it. An invoice that ever had a payment stays. */
+  /** Whether `deleteInvoice` takes it: a draft, or a cancelled one, that never had a payment. */
   @Field()
   deletable: boolean;
 
@@ -215,6 +235,18 @@ export class Invoice {
 
   @Field()
   status: string;
+
+  /** Only when it is cancelled, and not known for one cancelled before 2027. */
+  @Field(() => GraphQLISODateTime, { nullable: true })
+  cancelledAt: Date | null;
+
+  /** Only with a single invoice, not in a list. */
+  @Field(() => String, { nullable: true })
+  cancelledByName: string | null;
+
+  /** Only with a single invoice, not in a list. The latest one that still waits for review. */
+  @Field(() => HeldInvoicePayment, { nullable: true })
+  heldPayment: HeldInvoicePayment | null;
 
   @Field(() => String, { nullable: true })
   paymentTerms: string | null;

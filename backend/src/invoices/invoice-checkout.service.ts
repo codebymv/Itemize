@@ -164,10 +164,11 @@ export class InvoiceCheckoutService {
   }
 
   /**
-   * Its rows go with the invoice, so this is the only moment its sessions are known. Money
-   * paid on one that is still open would belong to no invoice, and nobody would hear of it.
+   * Closes every card page of an invoice before it is deleted or cancelled, and says whether
+   * somebody has just paid on one. A deleted invoice takes its sessions with it, so that is the
+   * only moment they are known. Money on one still open would belong to no invoice.
    */
-  async closeBeforeDelete(organizationId: number, invoiceId: number): Promise<CardPageState> {
+  async closeAll(organizationId: number, invoiceId: number): Promise<CardPageState> {
     const sessions = await this.pages.openSessions(organizationId, invoiceId);
     const states = await Promise.all(sessions.map((session) => this.closeOne(session)));
     return states.find((state) => state === 'paid') ?? states.find((state) => state === 'open') ?? 'closed';

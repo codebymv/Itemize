@@ -88,7 +88,16 @@ export class AccountDataExportRepository {
                            'refund_amount', p.refund_amount, 'refunded_at', p.refunded_at
                          ) ORDER BY p.paid_at, p.id)
                          FROM payments p
-                         WHERE p.organization_id = o.id AND p.invoice_id = invoice.id
+                         WHERE p.organization_id = o.id AND p.invoice_id = invoice.id AND p.status <> 'cancelled'
+                       ), '[]'::jsonb),
+                       'payments_entered_by_mistake', COALESCE((
+                         SELECT jsonb_agg(jsonb_build_object(
+                           'id', p.id, 'amount', p.amount, 'currency', p.currency,
+                           'payment_method', p.payment_method, 'paid_at', p.paid_at,
+                           'marked_at', p.cancelled_at, 'marked_by', p.cancelled_by
+                         ) ORDER BY p.paid_at, p.id)
+                         FROM payments p
+                         WHERE p.organization_id = o.id AND p.invoice_id = invoice.id AND p.status = 'cancelled'
                        ), '[]'::jsonb)
                      ) ORDER BY invoice.id
                    )

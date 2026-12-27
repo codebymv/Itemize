@@ -1,5 +1,5 @@
 import { businessToday, deadlineDay, shownInvoiceStatus } from '../common/business-day.sql';
-import { givenBack, hadPayment } from '../common/invoice-balance';
+import { deletable, givenBack, hadPayment, settleInvoice, unlistedPaid } from '../common/invoice-balance';
 import type { DocumentStatusSummary } from '../common/document-summary';
 import { INVOICE_EMAIL_TIMES, invoiceEmailReturnSql, type InvoiceEmailReturnRow, type InvoiceEmailTimes } from './invoice-email-return';
 import { eligibleOrganization } from '../launch/policy';
@@ -8,6 +8,7 @@ import { Pool, PoolClient } from 'pg';
 import { clientEmailAllowance, recordEmailUsage } from '../billing/email-allowance';
 import { paidEntitlementSql } from '../billing/paid-entitlement.sql';
 import { PG_POOL } from '../database/database.module';
+import { heldPayment } from './invoice-payment-page.repository';
 import { printedSender, senderSettings } from './sender-settings';
 import { documentTotals } from './document-totals';
 
@@ -34,10 +35,11 @@ export type InvoiceRow = {
   /** Of what was paid, the part that went back to the customer. It is not in amount_paid. */
   amount_refunded: string;
   amount_due: string;
-  /** No payment for it was ever on record. */
+  /** A draft, or cancelled, and no payment for it was ever on record. */
   deletable: boolean;
   currency: string;
   status: string;
+  cancelled_at: Date | null;
   payment_terms: string | null;
   payment_instructions: string | null;
   notes: string | null;
@@ -101,6 +103,8 @@ export type InvoicePaymentRow = {
   notes: string | null;
   paid_at: Date | null;
   created_at: Date;
+  cancelled_at: Date | null;
+  cancelled_by_name: string | null;
 };
 
 const businessOf = (row: InvoiceRow) => (row.business_id === null ? null : {
@@ -119,7 +123,12 @@ export type InvoiceAggregate = {
   payments: InvoicePaymentRow[];
   sender?: ReturnType<typeof printedSender>;
   emailTimes?: InvoiceEmailTimes;
+  cancelledByName?: string | null;
+  heldPayment?: HeldPayment;
 };
+
+/** A card payment that reached the business's own account and was not credited. */
+export type HeldPayment = { amount: string; currency: string; at: Date };
 
 export type InvoicePdfSnapshot = {
   invoice: Record<string, any>;
@@ -202,6 +211,8 @@ export type InvoiceUpdates = Partial<Omit<InvoiceValues, 'items'>> & {
   items?: InvoiceItemValues[];
 };
 
+const CANCELLED_BEFORE_SENDING = 'The invoice was cancelled before this email went out';
+
 /** All that may change once an invoice is overdue. */
 const OVERDUE_FIELDS: ReadonlyArray<keyof InvoiceUpdates> = ['dueDate', 'notes'];
 
@@ -233,7 +244,16 @@ export type InvoiceCreationOutcome = InvoiceWriteOutcome
 export type InvoiceDeletionOutcome =
   | { kind: 'deleted'; id: number; invoiceNumber: string }
   | { kind: 'has-payment'; invoiceNumber: string }
+  | { kind: 'sent'; invoiceNumber: string }
   | { kind: 'not-found' };
+
+export type InvoiceCancelOutcome =
+  | { kind: 'done' }
+  | { kind: 'refused'; invoiceNumber: string; status: string }
+  | { kind: 'not-found' };
+
+/** Asks for money, so it can be cancelled. A draft is deleted, and what was paid in full is refunded. */
+const CANCELLABLE = ['sent', 'viewed', 'partial', 'overdue'];
 
 type InvoiceCreationReceiptRow = {
   request_fingerprint: string;
@@ -246,8 +266,8 @@ const selection = `
   i.issue_date::text, i.due_date::text, i.subtotal, i.tax_rate, i.tax_amount,
   i.discount_amount, i.discount_type, i.discount_value, i.total, i.amount_paid,
   ${givenBack('i')} AS amount_refunded,
-  i.amount_due, NOT ${hadPayment('i')} AS deletable,
-  i.currency, i.status, i.payment_terms, i.payment_instructions,
+  i.amount_due, ${deletable('i')} AS deletable,
+  i.currency, i.status, i.cancelled_at, i.payment_terms, i.payment_instructions,
   i.notes, i.terms_and_conditions, i.stripe_invoice_id,
   i.stripe_payment_intent_id, i.stripe_hosted_invoice_url, i.stripe_pdf_url,
   ${invoiceEmailReturnSql('i')} AS email_return,
@@ -363,6 +383,13 @@ export class InvoicesRepository {
         ...aggregate,
         sender: printedSender(businessOf(aggregate.invoice), await senderSettings(client, organizationId)),
         emailTimes: (await client.query<InvoiceEmailTimes>(INVOICE_EMAIL_TIMES, [invoiceId, organizationId])).rows[0],
+        cancelledByName: aggregate.invoice.cancelled_at && (await client.query<{ name: string | null }>(
+          `SELECT canceller.name FROM invoices i JOIN users canceller ON canceller.id = i.cancelled_by
+           WHERE i.id = $1 AND i.organization_id = $2`, [invoiceId, organizationId])).rows[0]?.name,
+        heldPayment: (await client.query<HeldPayment>(
+          `SELECT hold.amount::text, hold.currency, hold.created_at AS at
+           ${heldPayment('$1', '(SELECT stripe_account_id FROM payment_settings WHERE organization_id = $2)')}
+           ORDER BY hold.created_at DESC LIMIT 1`, [invoiceId, organizationId])).rows[0],
       };
     } finally {
       client.release();
@@ -639,9 +666,9 @@ export class InvoicesRepository {
   async findForDeletion(
     organizationId: number,
     invoiceId: number,
-  ): Promise<{ invoice_number: string; deletable: boolean } | null> {
-    const { rows } = await this.pool.query<{ invoice_number: string; deletable: boolean }>(
-      `SELECT i.invoice_number, NOT ${hadPayment('i')} AS deletable
+  ): Promise<{ invoice_number: string; deletable: boolean; had_payment: boolean } | null> {
+    const { rows } = await this.pool.query<{ invoice_number: string; deletable: boolean; had_payment: boolean }>(
+      `SELECT i.invoice_number, ${deletable('i')} AS deletable, ${hadPayment('i')} AS had_payment
        FROM invoices i WHERE i.id = $1 AND i.organization_id = $2`,
       [invoiceId, organizationId],
     );
@@ -661,12 +688,80 @@ export class InvoicesRepository {
       if (!locked) return { kind: 'not-found' };
       const deleted = await client.query(
         `DELETE FROM invoices i
-         WHERE i.id = $1 AND i.organization_id = $2 AND NOT ${hadPayment('i')}`,
+         WHERE i.id = $1 AND i.organization_id = $2 AND ${deletable('i')}`,
         [invoiceId, organizationId],
       );
-      return deleted.rowCount === 1
-        ? { kind: 'deleted', id: invoiceId, invoiceNumber: locked.invoice_number }
-        : { kind: 'has-payment', invoiceNumber: locked.invoice_number };
+      if (deleted.rowCount === 1) return { kind: 'deleted', id: invoiceId, invoiceNumber: locked.invoice_number };
+      const { rows: [kept] } = await client.query<{ had_payment: boolean }>(
+        `SELECT ${hadPayment('i')} AS had_payment FROM invoices i WHERE i.id = $1 AND i.organization_id = $2`,
+        [invoiceId, organizationId],
+      );
+      return { kind: kept.had_payment ? 'has-payment' : 'sent', invoiceNumber: locked.invoice_number };
+    });
+  }
+
+  async findForCancelling(organizationId: number, invoiceId: number): Promise<{ invoice_number: string; status: string; cancellable: boolean } | null> {
+    const { rows: [found] } = await this.pool.query<{ invoice_number: string; status: string }>(
+      'SELECT invoice_number, status FROM invoices WHERE id = $1 AND organization_id = $2',
+      [invoiceId, organizationId],
+    );
+    return found ? { ...found, cancellable: CANCELLABLE.includes(found.status) } : null;
+  }
+
+  /**
+   * The job is off. The record stays, with its number and its payments, and asks for nothing
+   * more. Nothing is given back by it, and nobody is written to. One that already is
+   * cancelled stays as it was, with who did it and when.
+   */
+  async cancel(organizationId: number, userId: number, invoiceId: number): Promise<InvoiceCancelOutcome> {
+    return this.closeOrReopen(organizationId, invoiceId, async (client, status) => {
+      if (status === 'cancelled') return true;
+      if (!CANCELLABLE.includes(status)) return false;
+      await client.query(
+        `UPDATE invoices SET status = 'cancelled', amount_due = 0, cancelled_at = CURRENT_TIMESTAMP,
+           cancelled_by = $3, updated_at = CURRENT_TIMESTAMP
+         WHERE id = $1 AND organization_id = $2`,
+        [invoiceId, organizationId, userId],
+      );
+      // An email that still waits for its turn would ask for money nobody owes any more.
+      await client.query(
+        `UPDATE invoice_email_deliveries SET status = 'cancelled', last_error = $3, updated_at = CURRENT_TIMESTAMP
+         WHERE invoice_id = $1 AND organization_id = $2 AND status IN ('queued', 'retry')`,
+        [invoiceId, organizationId, CANCELLED_BEFORE_SENDING],
+      );
+      return true;
+    });
+  }
+
+  /** Takes a cancelling back. Its payments and its due date say what it is now, late again if that day has passed. */
+  async reopen(organizationId: number, invoiceId: number): Promise<InvoiceCancelOutcome> {
+    return this.closeOrReopen(organizationId, invoiceId, async (client, status) => {
+      if (status !== 'cancelled') return true;
+      const unlisted = await unlistedPaid(client, organizationId, invoiceId);
+      await client.query(
+        `UPDATE invoices SET status = 'sent', cancelled_at = NULL, cancelled_by = NULL WHERE id = $1 AND organization_id = $2`,
+        [invoiceId, organizationId],
+      );
+      await settleInvoice(client, organizationId, invoiceId, unlisted);
+      return true;
+    });
+  }
+
+  private closeOrReopen(
+    organizationId: number,
+    invoiceId: number,
+    change: (client: PoolClient, status: string) => Promise<boolean>,
+  ): Promise<InvoiceCancelOutcome> {
+    return this.transaction(async (client) => {
+      const { rows: [locked] } = await client.query<{ invoice_number: string; status: string }>(
+        'SELECT invoice_number, status FROM invoices WHERE id = $1 AND organization_id = $2 FOR UPDATE',
+        [invoiceId, organizationId],
+      );
+      if (!locked) return { kind: 'not-found' };
+      if (!await change(client, locked.status)) {
+        return { kind: 'refused', invoiceNumber: locked.invoice_number, status: locked.status };
+      }
+      return { kind: 'done' };
     });
   }
 
@@ -826,6 +921,17 @@ export class InvoicesRepository {
     organizationId: number,
     deliveryId: number,
   ): Promise<InvoiceEmailDeliveryRow | null> {
+    // One that failed or was cut off while its invoice was being cancelled doesn't go out later.
+    await this.pool.query(
+      `UPDATE invoice_email_deliveries delivery
+       SET status = 'cancelled', last_error = $3, lease_expires_at = NULL, claimed_by = NULL, updated_at = CURRENT_TIMESTAMP
+       FROM invoices invoice
+       WHERE delivery.id = $1 AND delivery.organization_id = $2
+         AND invoice.id = delivery.invoice_id AND invoice.status = 'cancelled'
+         AND (delivery.status IN ('queued', 'retry')
+           OR (delivery.status = 'processing' AND delivery.lease_expires_at <= CURRENT_TIMESTAMP))`,
+      [deliveryId, organizationId, CANCELLED_BEFORE_SENDING],
+    );
     const result = await this.pool.query<InvoiceEmailDeliveryRow>(
       `UPDATE invoice_email_deliveries delivery
        SET status = 'processing', attempt_count = attempt_count + 1,
@@ -864,8 +970,9 @@ export class InvoicesRepository {
          WHERE id = $1 AND organization_id = $2 FOR UPDATE`,
         [delivery.invoice_id, organizationId],
       );
+      // One that was on its way while the invoice was cancelled did go out.
       const allowed = delivery.payload.resend
-        ? ['draft', 'sent', 'viewed', 'partial', 'overdue']
+        ? ['draft', 'sent', 'viewed', 'partial', 'overdue', 'cancelled']
         : ['draft'];
       if (!invoice.rows[0] || !allowed.includes(invoice.rows[0].status)) {
         const reconciled = await client.query<InvoiceEmailDeliveryRow>(
@@ -1074,11 +1181,13 @@ export class InvoicesRepository {
       [invoiceId, organizationId],
     );
     const payments = await client.query<InvoicePaymentRow>(
-      `SELECT id, amount, currency, COALESCE(refund_amount, 0) AS refund_amount, refunded_at,
-              payment_method, status, notes, paid_at, created_at
-       FROM payments
-       WHERE invoice_id = $1 AND organization_id = $2
-       ORDER BY created_at DESC, id DESC`,
+      `SELECT p.id, p.amount, p.currency, COALESCE(p.refund_amount, 0) AS refund_amount, p.refunded_at,
+              p.payment_method, p.status, p.notes, p.paid_at, p.created_at,
+              p.cancelled_at, canceller.name AS cancelled_by_name
+       FROM payments p
+       LEFT JOIN users canceller ON canceller.id = p.cancelled_by
+       WHERE p.invoice_id = $1 AND p.organization_id = $2
+       ORDER BY p.created_at DESC, p.id DESC`,
       [invoiceId, organizationId],
     );
     return {

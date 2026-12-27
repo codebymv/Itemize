@@ -1,4 +1,4 @@
-import { creditInvoice, InvoiceBalance, isLaterRefundStatus, settleRefunds } from '../common/invoice-balance';
+import { creditInvoice, InvoiceBalance, isLaterRefundStatus, settleInvoice, settleRefunds, unlistedPaid } from '../common/invoice-balance';
 import { eligibleOrganization } from '../launch/policy';
 import { Inject, Injectable } from '@nestjs/common';
 import { Pool, PoolClient } from 'pg';
@@ -29,6 +29,8 @@ export type PaymentRow = {
   paid_at: Date | null;
   created_at: Date;
   updated_at: Date;
+  cancelled_at: Date | null;
+  cancelled_by_name: string | null;
 };
 
 export type RecordPaymentValues = {
@@ -44,6 +46,7 @@ export type RecordPaymentValues = {
 
 type LockedInvoiceRow = {
   id: number;
+  invoice_number: string;
   contact_id: number | null;
   total: string;
   amount_paid: string;
@@ -59,9 +62,16 @@ export type RecordPaymentOutcome =
       replayed: boolean;
     }
   | { kind: 'invoice-not-found' }
+  | { kind: 'invoice-cancelled'; invoiceNumber: string }
   | { kind: 'contact-not-found' }
   | { kind: 'idempotency-conflict' }
   | { kind: 'result-unavailable' };
+
+export type CancelRecordedOutcome =
+  | { kind: 'cancelled'; payment: PaymentRow; invoice: InvoiceBalance | null }
+  | { kind: 'payment-not-found' }
+  | { kind: 'by-card' }
+  | { kind: 'not-counted' };
 
 export type RefundPreparation =
   | {
@@ -278,7 +288,7 @@ export class PaymentsRepository {
                AND p.created_at < $3
            ) AS in_progress_count
          FROM payments p
-         WHERE p.organization_id = $1
+         WHERE p.organization_id = $1 AND p.status <> 'cancelled' -- entered by mistake
          GROUP BY p.currency
        ),
        refund_metrics AS (
@@ -646,7 +656,8 @@ export class PaymentsRepository {
          p.stripe_payment_intent_id, p.card_last4, p.card_brand,
          p.description, p.notes, p.receipt_url, p.refund_amount,
          p.refunded_at, p.refund_reason, p.paid_at,
-         p.created_at, p.updated_at
+         p.created_at, p.updated_at, p.cancelled_at,
+         (SELECT canceller.name FROM users canceller WHERE canceller.id = p.cancelled_by) AS cancelled_by_name
        ${from}
        WHERE ${where}
        ORDER BY COALESCE(p.refunded_at, p.paid_at, p.created_at) DESC, p.id DESC
@@ -709,7 +720,7 @@ export class PaymentsRepository {
       let invoice: LockedInvoiceRow | null = null;
       if (values.invoiceId !== null) {
         const result = await client.query<LockedInvoiceRow>(
-          `SELECT id, contact_id, total, amount_paid, status, currency
+          `SELECT id, invoice_number, contact_id, total, amount_paid, status, currency
            FROM invoices
            WHERE id = $1 AND organization_id = $2
            FOR UPDATE`,
@@ -717,6 +728,8 @@ export class PaymentsRepository {
         );
         invoice = result.rows[0] ?? null;
         if (!invoice) return { kind: 'invoice-not-found' };
+        // A full payment would make it paid, and nobody would see any more that the job was called off.
+        if (invoice.status === 'cancelled') return { kind: 'invoice-cancelled', invoiceNumber: invoice.invoice_number };
       }
 
       const contactId = values.contactId ?? invoice?.contact_id ?? null;
@@ -806,6 +819,49 @@ export class PaymentsRepository {
         invoice: invoiceBalance,
         replayed: false,
       };
+    });
+  }
+
+  /**
+   * Somebody wrote down a payment that never was. It stays on record, with who said so and
+   * when, and its invoice goes back to what it was without it. Said twice, it counts once: the
+   * payment's lock lets one in at a time, and the second finds it done.
+   */
+  async cancelRecorded(organizationId: number, userId: number, paymentId: number): Promise<CancelRecordedOutcome> {
+    return this.transaction(async (client) => {
+      const { rows: [payment] } = await client.query<{
+        invoice_id: number | null; status: string; by_card: boolean;
+      }>(
+        `SELECT invoice_id, status, stripe_payment_intent_id IS NOT NULL OR payment_method = 'stripe' AS by_card
+         FROM payments WHERE id = $1 AND organization_id = $2 FOR UPDATE`,
+        [paymentId, organizationId],
+      );
+      if (!payment) return { kind: 'payment-not-found' };
+      if (payment.by_card) return { kind: 'by-card' };
+      let invoice: InvoiceBalance | null = null;
+      if (payment.status !== PaymentStatus.CANCELLED) {
+        if (payment.status !== PaymentStatus.SUCCEEDED) return { kind: 'not-counted' };
+        if (payment.invoice_id !== null) {
+          await client.query('SELECT 1 FROM invoices WHERE id = $1 AND organization_id = $2 FOR UPDATE', [payment.invoice_id, organizationId]);
+        }
+        const unlisted = payment.invoice_id === null ? '0' : await unlistedPaid(client, organizationId, payment.invoice_id);
+        await client.query(
+          `UPDATE payments SET status = 'cancelled', cancelled_at = CURRENT_TIMESTAMP, cancelled_by = $3, updated_at = CURRENT_TIMESTAMP
+           WHERE id = $1 AND organization_id = $2`,
+          [paymentId, organizationId, userId],
+        );
+        if (payment.invoice_id !== null) {
+          invoice = await settleInvoice(client, organizationId, payment.invoice_id, unlisted);
+          // What was to follow the payment, such as a thank-you, must not follow it now. The real payment starts it again.
+          await client.query(
+            `DELETE FROM workflow_triggers WHERE organization_id = $1 AND event_key = $2 AND status = 'queued'`,
+            [organizationId, `domain:invoice_paid:${payment.invoice_id}`],
+          );
+        }
+      }
+      const saved = await this.findByIdWith(client, organizationId, paymentId);
+      if (!saved) throw new Error('Payment disappeared inside transaction');
+      return { kind: 'cancelled', payment: saved, invoice };
     });
   }
 
@@ -1021,7 +1077,8 @@ export class PaymentsRepository {
          p.stripe_payment_intent_id, p.card_last4, p.card_brand,
          p.description, p.notes, p.receipt_url, p.refund_amount,
          p.refunded_at, p.refund_reason, p.paid_at,
-         p.created_at, p.updated_at
+         p.created_at, p.updated_at, p.cancelled_at,
+         (SELECT canceller.name FROM users canceller WHERE canceller.id = p.cancelled_by) AS cancelled_by_name
        FROM payments p
        LEFT JOIN invoices i
          ON i.id = p.invoice_id AND i.organization_id = p.organization_id

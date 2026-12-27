@@ -1,4 +1,5 @@
 import { PoolClient } from 'pg';
+import { deadlineDay } from './business-day.sql';
 
 /**
  * What an invoice still asks for.
@@ -36,6 +37,13 @@ export const hadPayment = (invoice: string): string => `(COALESCE(${invoice}.amo
     SELECT 1 FROM invoice_payment_holds held
     WHERE held.invoice_id = ${invoice}.id AND held.organization_id = ${invoice}.organization_id
       AND held.reason IN ${HELD_FOR_THE_BUSINESS} AND held.resolution IS DISTINCT FROM 'dismissed'))`;
+
+/**
+ * SQL: whether an invoice can be deleted. A draft can, and a cancelled one that never had a
+ * payment. What a customer has, and what money was ever written down for, stays on record.
+ */
+export const deletable = (invoice: string): string =>
+  `(${invoice}.status IN ('draft', 'cancelled') AND NOT ${hadPayment(invoice)})`;
 
 /** Adds a payment to its invoice. The caller holds the invoice's lock. */
 export async function creditInvoice(
@@ -100,30 +108,7 @@ export async function settleRefunds(
     'SELECT 1 FROM invoices WHERE id = $1 AND organization_id = $2 FOR UPDATE',
     [invoiceId, organizationId],
   );
-  const { rows: [balance] } = await client.query<InvoiceBalance>(
-    `UPDATE invoices invoice
-     SET amount_paid = money.kept,
-         amount_due = GREATEST(0, invoice.total - money.received),
-         status = CASE
-           WHEN money.received < invoice.total AND invoice.status IN ('overdue', 'cancelled') THEN invoice.status
-           WHEN money.received < invoice.total THEN 'partial'
-           WHEN money.kept <= 0 THEN 'refunded'
-           ELSE 'paid'
-         END,
-         paid_at = CASE WHEN money.received < invoice.total OR money.kept <= 0 THEN NULL
-           ELSE COALESCE(invoice.paid_at, money.last_paid_at) END,
-         updated_at = CURRENT_TIMESTAMP
-     FROM (
-       SELECT COALESCE(SUM(amount), 0) AS received,
-              COALESCE(SUM(GREATEST(0, amount - COALESCE(refund_amount, 0))), 0) AS kept,
-              MAX(COALESCE(paid_at, created_at)) AS last_paid_at
-       FROM payments
-       WHERE organization_id = $1 AND invoice_id = $2 AND status IN ${COUNTED}
-     ) money
-     WHERE invoice.id = $2 AND invoice.organization_id = $1
-     RETURNING invoice.amount_paid, invoice.amount_due, invoice.status`,
-    [organizationId, invoiceId],
-  );
+  const balance = await settleInvoice(client, organizationId, invoiceId);
   if (balance && Number(balance.amount_paid) <= 0) {
     await client.query(
       `UPDATE invoice_payment_link_intents
@@ -132,7 +117,66 @@ export async function settleRefunds(
       [organizationId, invoiceId],
     );
   }
-  return balance ?? null;
+  return balance;
+}
+
+/**
+ * The part of what an invoice was paid that no payment on record explains. Older invoices can
+ * hold some. Read it before a payment changes, and hand it to `settleInvoice` afterwards.
+ */
+export async function unlistedPaid(client: PoolClient, organizationId: number, invoiceId: number): Promise<string> {
+  const { rows: [invoice] } = await client.query<{ unlisted: string }>(
+    `SELECT GREATEST(0, COALESCE(invoice.amount_paid, 0) + ${givenBack('invoice')} - COALESCE((
+              SELECT SUM(listed.amount) FROM payments listed
+              WHERE listed.invoice_id = invoice.id AND listed.organization_id = invoice.organization_id
+                AND listed.status IN ${COUNTED}), 0))::text AS unlisted
+     FROM invoices invoice WHERE invoice.id = $1 AND invoice.organization_id = $2`,
+    [invoiceId, organizationId],
+  );
+  return invoice?.unlisted ?? '0';
+}
+
+/**
+ * Works out from the payments on record what an invoice was paid, what it still asks for and
+ * what state that leaves it in. A cancelled one asks for nothing and stays cancelled. The
+ * caller holds the invoice's lock.
+ */
+export async function settleInvoice(
+  client: PoolClient,
+  organizationId: number,
+  invoiceId: number,
+  unlisted = '0',
+): Promise<InvoiceBalance | null> {
+  const { rows } = await client.query<InvoiceBalance>(
+    `UPDATE invoices invoice
+     SET amount_paid = money.kept,
+         amount_due = CASE WHEN invoice.status = 'cancelled' THEN 0 ELSE GREATEST(0, invoice.total - money.received) END,
+         status = CASE
+           WHEN invoice.status = 'cancelled' THEN 'cancelled'
+           WHEN money.received > 0 AND money.received >= invoice.total THEN CASE WHEN money.kept > 0 THEN 'paid' ELSE 'refunded' END
+           WHEN money.received <= 0 AND invoice.sent_at IS NULL THEN 'draft'
+           -- One that is part-paid turns late at night, like every other. One that comes back from paid or cancelled is late at once.
+           WHEN invoice.status = 'overdue'
+             OR (invoice.status <> 'partial' AND invoice.due_date < ${deadlineDay('invoice.organization_id')}) THEN 'overdue'
+           WHEN money.received > 0 THEN 'partial'
+           WHEN invoice.viewed_at IS NOT NULL THEN 'viewed'
+           ELSE 'sent'
+         END,
+         paid_at = CASE WHEN invoice.status <> 'cancelled' AND money.kept > 0 AND money.received >= invoice.total
+           THEN COALESCE(invoice.paid_at, money.last_paid_at) END,
+         updated_at = CURRENT_TIMESTAMP
+     FROM (
+       SELECT COALESCE(SUM(amount), 0) + $3::numeric AS received,
+              COALESCE(SUM(GREATEST(0, amount - COALESCE(refund_amount, 0))), 0) + $3::numeric AS kept,
+              MAX(COALESCE(paid_at, created_at)) AS last_paid_at
+       FROM payments
+       WHERE organization_id = $1 AND invoice_id = $2 AND status IN ${COUNTED}
+     ) money
+     WHERE invoice.id = $2 AND invoice.organization_id = $1
+     RETURNING invoice.amount_paid, invoice.amount_due, invoice.status`,
+    [organizationId, invoiceId, unlisted],
+  );
+  return rows[0] ?? null;
 }
 
 /** Stripe keeps no order between its messages. A refund only ever moves up this list. */

@@ -174,6 +174,7 @@ export class ContactProfileRepository {
           AND i.organization_id = p.organization_id
          WHERE p.organization_id = $1
            AND (p.contact_id = $2 OR i.contact_id = $2)
+           AND p.status <> 'cancelled' -- entered by mistake
          ORDER BY COALESCE(p.paid_at, p.created_at) DESC, p.id DESC
          LIMIT $3`,
         organizationId,

@@ -337,6 +337,7 @@ const { runLaunchMigration } = require('./db_launch_migrations');
 const { runPaymentHoldMigration } = require('./db_payment_hold_migrations');
 const { runInvoicePaymentPageMigration } = require('./db_invoice_payment_page_migrations');
 const { runRefundNotOwedMigration } = require('./db_refund_not_owed_migrations');
+const { runInvoiceCancelMigration } = require('./db_invoice_cancel_migrations');
 const { runOperationsMigration } = require('./db_operations_migrations');
 const { runSystemEmailMigration } = require('./db_system_email_migrations');
 const { runEstimateApprovalMigration } = require('./db_estimate_approval_migrations');
@@ -1232,6 +1233,7 @@ const initializeDatabase = async (pool) => {
     });
     await runMigrationOnce(pool, 'system_email_receipts_v1', runSystemEmailMigration);
     await runMigrationOnce(pool, 'refund_not_owed_v1', runRefundNotOwedMigration);
+    await runMigrationOnce(pool, 'invoice_cancel_v1', runInvoiceCancelMigration);
 
     const elapsed = Date.now() - startTime;
     console.log(`✅ Database initialized successfully in ${elapsed}ms`);

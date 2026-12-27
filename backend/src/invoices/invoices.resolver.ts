@@ -2,6 +2,7 @@ import { DocumentStatusSummary } from '../common/document-summary';
 import { Args, Int, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { CsrfProtected, OrganizationScoped, RequiresPlan } from '../common/metadata';
 import { PageInput } from '../common/pagination';
+import { refuseReadOnlyMember } from '../common/read-only-member';
 import { RequestContextService } from '../request-context/request-context.service';
 import {
   CreateInvoiceInput,
@@ -102,7 +103,30 @@ export class InvoicesResolver {
   deleteInvoice(
     @Args('id', { type: () => Int }) id: number,
   ): Promise<DeleteInvoiceResult> {
+    refuseReadOnlyMember(this.requestContext);
     return this.invoices.delete(this.organizationId(), id);
+  }
+
+  /** Asks for nothing more. The record stays, with its number and its payments, and nothing is given back. */
+  @CsrfProtected()
+  @OrganizationScoped()
+  @Mutation(() => Invoice)
+  cancelInvoice(
+    @Args('id', { type: () => Int }) id: number,
+  ): Promise<Invoice> {
+    refuseReadOnlyMember(this.requestContext);
+    return this.invoices.cancel(this.organizationId(), this.userId(), id);
+  }
+
+  /** Takes a cancelling back. */
+  @CsrfProtected()
+  @OrganizationScoped()
+  @Mutation(() => Invoice)
+  reopenInvoice(
+    @Args('id', { type: () => Int }) id: number,
+  ): Promise<Invoice> {
+    refuseReadOnlyMember(this.requestContext);
+    return this.invoices.reopen(this.organizationId(), id);
   }
 
   @CsrfProtected()

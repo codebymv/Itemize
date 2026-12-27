@@ -280,7 +280,7 @@ export class WorkspaceReferencesRepository {
                 payment.contact_id, payment.created_at
            FROM payments payment
            LEFT JOIN invoices invoice ON invoice.id = payment.invoice_id
-          WHERE payment.organization_id = $1
+          WHERE payment.organization_id = $1 AND payment.status <> 'cancelled'
             AND ($2 = '%%' OR invoice.invoice_number ILIKE $2 OR payment.status ILIKE $2)
        ) documents
        ORDER BY (contact_id IS NOT NULL AND contact_id = $3) DESC, created_at DESC

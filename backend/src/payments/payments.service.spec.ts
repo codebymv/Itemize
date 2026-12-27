@@ -25,6 +25,8 @@ const payment: PaymentRow = {
   paid_at: new Date('2026-07-18T12:00:00.000Z'),
   created_at: new Date('2026-07-18T12:00:00.000Z'),
   updated_at: new Date('2026-07-18T12:00:00.000Z'),
+  cancelled_at: null,
+  cancelled_by_name: null,
 };
 
 describe('PaymentsService', () => {

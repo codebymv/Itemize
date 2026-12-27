@@ -276,6 +276,28 @@ export class PaymentsService {
     };
   }
 
+  async cancelRecorded(organizationId: number, userId: number, paymentId: number): Promise<RecordPaymentResult> {
+    this.id(paymentId, 'paymentId');
+    const outcome = await this.payments.cancelRecorded(organizationId, userId, paymentId);
+    if (outcome.kind === 'payment-not-found') throw itemizeGraphqlError('Payment not found', 'NOT_FOUND');
+    if (outcome.kind === 'by-card') {
+      throw itemizeGraphqlError('A card payment came in through Stripe, so it can only be refunded', 'CONFLICT', { reason: 'PAYMENT_BY_CARD' });
+    }
+    if (outcome.kind === 'not-counted') {
+      throw itemizeGraphqlError('This payment does not count, so there is nothing to take back', 'CONFLICT', { reason: 'PAYMENT_NOT_COUNTED' });
+    }
+    // A card page made for the smaller amount must not be paid now.
+    if (outcome.payment.invoice_id !== null) this.checkout.closeOutdated(outcome.payment.invoice_id);
+    return {
+      payment: this.map(outcome.payment),
+      invoice: outcome.invoice === null ? null : {
+        amountPaid: outcome.invoice.amount_paid,
+        amountDue: outcome.invoice.amount_due,
+        status: outcome.invoice.status,
+      },
+    };
+  }
+
   private async persist(
     organizationId: number,
     userId: number,
@@ -293,6 +315,13 @@ export class PaymentsService {
     );
     if (outcome.kind === 'invoice-not-found') {
       throw itemizeGraphqlError('Invoice not found', 'NOT_FOUND');
+    }
+    if (outcome.kind === 'invoice-cancelled') {
+      throw itemizeGraphqlError(
+        `${outcome.invoiceNumber} is cancelled. Open it again first, then record the payment`,
+        'CONFLICT',
+        { reason: 'INVOICE_CANCELLED' },
+      );
     }
     if (outcome.kind === 'contact-not-found') {
       throw itemizeGraphqlError('Contact not found', 'NOT_FOUND');
@@ -427,11 +456,13 @@ export class PaymentsService {
     notes: row.notes,
     receiptUrl: row.receipt_url,
     refundedAmount: row.refund_amount || '0.00',
-    refundableAmount: Math.max(0, Number(row.amount) - Number(row.refund_amount || 0)).toFixed(2),
+    refundableAmount: row.status === PaymentStatus.CANCELLED ? '0.00' : Math.max(0, Number(row.amount) - Number(row.refund_amount || 0)).toFixed(2),
     refundedAt: row.refunded_at === null ? null : new Date(row.refunded_at),
     refundReason: row.refund_reason,
     paidAt: row.paid_at === null ? null : new Date(row.paid_at),
     createdAt: new Date(row.created_at),
     updatedAt: new Date(row.updated_at),
+    cancelledAt: row.cancelled_at === null ? null : new Date(row.cancelled_at),
+    cancelledByName: row.cancelled_by_name,
   });
 }

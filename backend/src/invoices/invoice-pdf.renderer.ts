@@ -316,6 +316,11 @@ export class PdfLibInvoiceRenderer implements InvoicePdfRenderer {
       regular, 25, TOKENS.primary);
     drawRight(page, text(invoice.invoice_number || labels.name), PAGE_WIDTH - MARGIN,
       PAGE_HEIGHT - 78, regular, 10, TOKENS.muted);
+    // Its total stands below, so the paper says itself that nobody owes it.
+    const cancelled = !isEstimate && invoice.status === 'cancelled';
+    if (cancelled) {
+      drawRight(page, 'CANCELLED', PAGE_WIDTH - MARGIN, PAGE_HEIGHT - 95, semibold, 10, TOKENS.foreground);
+    }
     y = Math.min(businessY, PAGE_HEIGHT - 126) - 24;
 
     page.drawText(labels.party, {
@@ -423,10 +428,12 @@ export class PdfLibInvoiceRenderer implements InvoicePdfRenderer {
         });
       }
       y -= 18;
+    }
+    if (amountPaid > 0 || cancelled) {
       page.drawText('Amount Due', {
         x: totalsLeft, y, size: 10, font: semibold, color: TOKENS.foreground,
       });
-      drawRight(page, money(invoice.amount_due ?? invoice.total, currency), totalsRight,
+      drawRight(page, money(cancelled ? 0 : invoice.amount_due ?? invoice.total, currency), totalsRight,
         y, semibold, 10, TOKENS.foreground);
       y -= 22;
     }

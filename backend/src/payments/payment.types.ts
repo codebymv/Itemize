@@ -108,6 +108,13 @@ export class Payment {
 
   @Field(() => GraphQLISODateTime)
   updatedAt: Date;
+
+  /** When somebody said that it was entered by mistake. Its status is then CANCELLED, and it counts nowhere. */
+  @Field(() => GraphQLISODateTime, { nullable: true })
+  cancelledAt: Date | null;
+
+  @Field(() => String, { nullable: true })
+  cancelledByName: string | null;
 }
 
 @ObjectType()

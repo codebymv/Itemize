@@ -17,7 +17,7 @@ const MAY_BE_OPEN = "INTERVAL '25 hours'";
 const CUT_OFF = "INTERVAL '90 seconds'";
 
 /** A card payment that arrived but was not credited. What a stranger did never changes what this customer sees. */
-const heldPayment = (invoice: string, account: string) => `
+export const heldPayment = (invoice: string, account: string) => `
   FROM invoice_payment_holds hold
   WHERE hold.invoice_id = ${invoice} AND hold.status = 'open'
     AND hold.stripe_account_id = ${account}
@@ -391,7 +391,7 @@ export class InvoicePaymentPageRepository {
     return rows.map((row) => ({ ...row, id: Number(row.id) }));
   }
 
-  /** Every session of one invoice that may still be open, for when the invoice is deleted. */
+  /** Every session of one invoice that may still be open, for when it is deleted or cancelled. */
   async openSessions(organizationId: number, invoiceId: number): Promise<OutdatedSession[]> {
     const { rows } = await this.pool.query<OutdatedSession & { id: string }>(
       `SELECT id, provider_session_id AS session_id, stripe_account_id, close_attempts
