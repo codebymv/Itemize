@@ -170,8 +170,9 @@ export class InvoiceWebhooksRepository {
       event.type === 'refund.updated' ||
       event.type === 'refund.failed'
     ) {
-      if (!event.refund) throw new Error('Verified Stripe refund event is missing refund evidence');
-      return this.processRefund(client, event.refund);
+      return event.refund
+        ? this.processRefund(client, event.refund)
+        : { received: true, duplicateEvent: false, handled: false, reason: 'payment_not_found' };
     }
     if (event.type !== 'checkout.session.completed') {
       return {

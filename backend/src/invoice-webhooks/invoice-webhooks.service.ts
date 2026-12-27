@@ -63,18 +63,24 @@ export class InvoiceWebhooksService {
     return { id, type, session, connectedAccount, refund };
   }
 
-  private refund(event: Stripe.Event): NonNullable<StripeInvoiceEvent['refund']> {
+  /**
+   * Null for one over a payment that can't have been made here: a business's own Stripe account
+   * reports all of its refunds, and ours always carry a payment intent. Refusing it would make
+   * Stripe send it again for days.
+   */
+  private refund(event: Stripe.Event): StripeInvoiceEvent['refund'] {
     const source = event.data?.object && typeof event.data.object === 'object'
       ? event.data.object as unknown as Record<string, unknown>
       : {};
-    const refundId = this.text(source.id, 255);
     const paymentReference = this.reference(source.payment_intent, 'pi_');
+    if (!paymentReference) return null;
+    const refundId = this.text(source.id, 255);
     const stripeAccountId = this.text(event.account, 255);
     const cents = source.amount;
     const currency = this.text(source.currency, 3).toUpperCase();
     const rawStatus = this.text(source.status, 24);
     if (
-      !/^re_[A-Za-z0-9_]+$/.test(refundId) ||
+      !/^[a-z]{2,4}_[A-Za-z0-9_]+$/.test(refundId) ||
       !/^pi_[A-Za-z0-9_]+$/.test(paymentReference) ||
       !STRIPE_ACCOUNT_ID.test(stripeAccountId) ||
       !Number.isSafeInteger(cents) || Number(cents) < 1 ||

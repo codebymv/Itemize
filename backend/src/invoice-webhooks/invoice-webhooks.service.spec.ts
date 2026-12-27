@@ -188,6 +188,17 @@ describe('InvoiceWebhooksService', () => {
     });
   });
 
+  it('takes note of a refund over a payment that was not made here, without refusing it', async () => {
+    await service.process({
+      id: 'evt_refund_2',
+      type: 'refund.created',
+      account: 'acct_Merchant123',
+      data: { object: { id: 'pyr_Refund456', payment_intent: null, amount: 900, currency: 'usd', status: 'succeeded' } },
+    } as unknown as Stripe.Event);
+
+    expect(repository.process).toHaveBeenCalledWith(expect.objectContaining({ id: 'evt_refund_2', refund: null }));
+  });
+
   it('records authoritative paid evidence and keeps internal ownership private', async () => {
     repository.process.mockResolvedValue({
       received: true,
