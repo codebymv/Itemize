@@ -50,7 +50,7 @@ export function useInvoiceSending(organizationId: number | null | undefined, { s
             onSent();
         } catch (error) {
             // It definitely didn't go out, and the same key would only repeat that answer.
-            if ((error as { deliveryStatus?: string }).deliveryStatus === 'dead_letter') reset();
+            if (['DEAD_LETTER', 'CANCELLED'].includes((error as { deliveryStatus?: string }).deliveryStatus ?? '')) reset();
             toast({ title: 'Error', description: emailLimitMessage(error) ?? refusalText(error, 'Failed to send invoice'), variant: 'destructive' });
             if (!invoice.email_return) return;
             const saved = await getInvoice(invoice.id, organizationId).catch(() => null);

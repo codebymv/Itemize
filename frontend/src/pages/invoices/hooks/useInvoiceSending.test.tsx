@@ -66,8 +66,8 @@ it('sends no second email when the answer never came, also after closing the win
   expect(keys()[2]).not.toBe(keys()[0]);
 });
 
-it('starts over once an email definitely failed', async () => {
-  vi.mocked(sendInvoice).mockRejectedValueOnce(Object.assign(new Error('Rejected'), { deliveryStatus: 'dead_letter' }));
+it.each(['DEAD_LETTER', 'CANCELLED'])('starts over once an email definitely did not go out: %s', async (deliveryStatus) => {
+  vi.mocked(sendInvoice).mockRejectedValueOnce(Object.assign(new Error('Rejected'), { deliveryStatus }));
   render(<Page mode="resend" />);
   await press('Open');
   await press('Send');
