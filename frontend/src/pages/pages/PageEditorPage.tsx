@@ -385,7 +385,7 @@ export function PageEditorPage() {
     );
 
     return (
-        <PageLayout
+        <PageLayout record
             title="PAGE"
             icon={<Layout className="h-5 w-5 shrink-0 text-icon-accent" />}
             leading={backButton}
@@ -410,7 +410,7 @@ export function PageEditorPage() {
                         <CardHeader className="pb-3">
                             <div className="flex items-center justify-between">
                                 <SectionCardTitle icon={Layout}>Page sections</SectionCardTitle>
-                                <Button size="sm" onClick={() => setShowAddSection(true)}>
+                                <Button changes size="sm" onClick={() => setShowAddSection(true)}>
                                     <Plus />
                                     Add section
                                 </Button>
@@ -628,6 +628,7 @@ export function PageEditorPage() {
 
 // Section Editor Component
 function SectionEditor({ section, onUpdate }: { section: PageSection; onUpdate: (content: PageContentRecord) => void }) {
+    const readOnly = useReadOnlyArea();
     const [content, setContent] = useState<PageContentRecord>(section.content || {});
     const [hasChanges, setHasChanges] = useState(false);
 
@@ -749,15 +750,15 @@ function SectionEditor({ section, onUpdate }: { section: PageSection; onUpdate: 
                         </div>
                         <div className="flex items-center gap-4">
                             <label className="flex items-center gap-2">
-                                <input type="checkbox" checked={getBooleanValue('autoplay', false)} onChange={(e) => handleChange('autoplay', e.target.checked)} />
+                                <input type="checkbox" disabled={readOnly} checked={getBooleanValue('autoplay', false)} onChange={(e) => handleChange('autoplay', e.target.checked)} />
                                 Autoplay
                             </label>
                             <label className="flex items-center gap-2">
-                                <input type="checkbox" checked={getBooleanValue('muted', true)} onChange={(e) => handleChange('muted', e.target.checked)} />
+                                <input type="checkbox" disabled={readOnly} checked={getBooleanValue('muted', true)} onChange={(e) => handleChange('muted', e.target.checked)} />
                                 Muted
                             </label>
                             <label className="flex items-center gap-2">
-                                <input type="checkbox" checked={getBooleanValue('controls', true)} onChange={(e) => handleChange('controls', e.target.checked)} />
+                                <input type="checkbox" disabled={readOnly} checked={getBooleanValue('controls', true)} onChange={(e) => handleChange('controls', e.target.checked)} />
                                 Controls
                             </label>
                         </div>
@@ -827,7 +828,7 @@ function SectionEditor({ section, onUpdate }: { section: PageSection; onUpdate: 
         <div className="space-y-4">
             {renderFields()}
             {hasChanges && (
-                <Button onClick={handleSave} className="w-full">
+                <Button changes onClick={handleSave} className="w-full">
                     <Save />
                     Save Section
                 </Button>

@@ -345,7 +345,7 @@ export function SegmentEditorPage() {
     );
 
   return (
-    <PageLayout
+    <PageLayout record
       title={isNew ? "NEW SEGMENT" : "SEGMENT"}
       icon={
         <Filter className="h-5 w-5 shrink-0 text-icon-accent" />
@@ -505,7 +505,7 @@ export function SegmentEditorPage() {
                 {isStatic ? "Saved membership" : "Matching rules"}
               </SectionCardTitle>
               {!isStatic && (
-                <Button
+                <Button changes
                   type="button"
                   variant="outline"
                   onClick={addCondition}

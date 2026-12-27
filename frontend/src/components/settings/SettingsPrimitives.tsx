@@ -4,6 +4,7 @@ import { Button, type ButtonProps } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import type { Changes } from '@/contexts/read-only-area';
 import { cn } from '@/lib/utils';
 import {
   Tooltip,
@@ -148,6 +149,7 @@ export function AvailabilitySettingRow({
   help,
   helpLabel,
   disabled,
+  changes,
   className,
 }: {
   id: string;
@@ -157,6 +159,7 @@ export function AvailabilitySettingRow({
   help?: ReactNode;
   helpLabel?: string;
   disabled?: boolean;
+  changes?: Changes;
   className?: string;
 }) {
   return (
@@ -169,6 +172,7 @@ export function AvailabilitySettingRow({
         className="shrink-0"
         checked={checked}
         disabled={disabled}
+        changes={changes}
         onCheckedChange={onCheckedChange}
       />
     </div>

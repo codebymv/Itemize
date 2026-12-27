@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Input } from '@/components/ui/input';
 import { Label, LabelText } from '@/components/ui/label';
 import { SignatureField, SignatureTemplateField } from '@/services/signaturesApi';
+import { useLockedField } from '@/contexts/read-only-area';
 import { getAssetUrl, getApiUrl } from '@/lib/api';
 
 type FieldPlacementField = SignatureField | SignatureTemplateField;
@@ -29,8 +30,10 @@ export default function FieldPlacementCanvas<TField extends FieldPlacementField>
   roles = [],
   localFile = null,
   documentId,
-  readOnly = false
+  readOnly: shown = false
 }: FieldPlacementCanvasProps<TField>) {
+  const locked = useLockedField();
+  const readOnly = shown || locked;
   const formatFieldType = (type: SignatureField['field_type']) => type.charAt(0).toUpperCase() + type.slice(1);
   const [fieldType, setFieldType] = useState<SignatureField['field_type']>('signature');
   const [pageNumber, setPageNumber] = useState(1);

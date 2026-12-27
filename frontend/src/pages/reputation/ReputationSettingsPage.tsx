@@ -178,7 +178,7 @@ export function ReputationSettingsPage() {
   }
 
   return (
-    <PageLayout
+    <PageLayout record
       title="CONFIGURATION"
       icon={<Settings2 className="h-5 w-5 shrink-0 text-icon-accent" />}
       className={mode === 'platforms' && platforms.length === 0 ? undefined : 'max-w-5xl'}

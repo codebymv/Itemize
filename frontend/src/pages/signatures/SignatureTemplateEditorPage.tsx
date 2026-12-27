@@ -195,7 +195,7 @@ export default function SignatureTemplateEditorPage() {
         : null);
 
   return (
-    <PageLayout
+    <PageLayout record
       title="TEMPLATE"
       icon={<FileSignature className="h-5 w-5 flex-shrink-0 text-icon-accent" />}
       leading={

@@ -322,7 +322,7 @@ export function ChatWidgetPage() {
   const saveDisabled = saving || (Boolean(config.id) && !isDirty);
   const statusVisual = getCommunicationAvailabilityVisual(persistedIsActive);
   return (
-    <PageLayout
+    <PageLayout record
       title="CHAT WIDGET"
       icon={<MessageCircle className="h-5 w-5 shrink-0 text-icon-accent" />}
       className="mx-auto max-w-7xl"
@@ -411,6 +411,7 @@ export function ChatWidgetPage() {
                     id="chat-widget-active"
                     label="Show chat widget"
                     checked={config.is_active}
+                    changes="stop"
                     disabled={!canChange && (!canSwitchOff || !persistedIsActive || saving)}
                     onCheckedChange={(checked) => {
                       if (canChange) updateConfig("is_active", checked);
@@ -591,6 +592,7 @@ export function ChatWidgetPage() {
                         <input
                           id="chat-widget-primary-color"
                           type="color"
+                          disabled={!canChange}
                           value={
                             isHexColor(config.primary_color)
                               ? config.primary_color
@@ -625,6 +627,7 @@ export function ChatWidgetPage() {
                         <input
                           id="chat-widget-text-color"
                           type="color"
+                          disabled={!canChange}
                           value={
                             isHexColor(config.text_color)
                               ? config.text_color
