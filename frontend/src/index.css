@@ -1212,6 +1212,22 @@ body:not(:has(#main-content)) {
   padding-bottom: var(--cookie-consent-height, 0px);
 }
 
+/* The browser window around a screen on the homepage leans a little and straightens under the pointer. */
+.screenshot-perspective {
+  perspective: 1200px;
+}
+
+@media (min-width: 1024px) {
+  .screenshot-tilt {
+    transform: rotateX(2deg) rotateY(-3deg);
+    transition: transform 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  .screenshot-tilt:hover {
+    transform: none;
+  }
+}
+
 /* Reduce motion for users who prefer it */
 @media (prefers-reduced-motion: reduce) {
   *,

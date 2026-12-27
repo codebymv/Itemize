@@ -132,6 +132,14 @@ const Footer: React.FC = () => {
             >
               Terms of Service
             </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-foreground underline underline-offset-2 hover:text-foreground/80"
+              onClick={() => handleNavigate('/legal/privacy')}
+            >
+              Privacy
+            </Button>
             <Button 
               variant="ghost" 
               size="sm" 

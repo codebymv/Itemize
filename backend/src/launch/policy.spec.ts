@@ -291,7 +291,7 @@ describe('launch policy', () => {
       expect(publicOffer()).toContain('Anyone can buy a plan');
       expect(plansOpen()).toBe(true);
       expect(publicOffer()).toContain('emailing invoices to clients');
-      expect(publicOffer()).not.toMatch(/campaign|workflow|booking|signature|opened by the Itemize team/i);
+      expect(publicOffer()).not.toMatch(/campaign|workflow|booking|signature|opened by Itemize/i);
       configure({ ITEMIZE_SELF_SERVE_CAPABILITIES: '' });
       expect(publicOffer()).not.toContain('buy a plan');
       expect(plansOpen()).toBe(false);
@@ -358,7 +358,7 @@ describe('launch policy', () => {
       expect(offer).toContain('invoices');
       expect(offer).not.toMatch(/campaign|workflow|booking|signature|conversation|whiteboard|deal/i);
       configure({ ITEMIZE_DEFAULT_CAPABILITIES: '' });
-      expect(publicOffer()).toContain('opened by the Itemize team');
+      expect(publicOffer()).toContain('opened by Itemize');
     });
   });
 

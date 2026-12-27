@@ -202,7 +202,7 @@ export class AiProviderService {
       if (/strict rules|knowledge section|```|jailbreak|ignore previous/i.test(reply)) {
         return "I'm only here to help with questions about Itemize. You can email support@itemize.cloud for anything else.";
       }
-      return reply || "I'm not sure about that one. Email support@itemize.cloud and the Itemize team can help.";
+      return reply || "I'm not sure about that one. Email support@itemize.cloud and Matt, who runs Itemize, can help.";
     } catch {
       return this.marketingFallback();
     }
@@ -272,7 +272,7 @@ export class AiProviderService {
   }
 
   private marketingFallback(): string {
-    return "I can't answer right now, but you can email support@itemize.cloud and the Itemize team will follow up.";
+    return "I can't answer right now, but you can email support@itemize.cloud and Matt, who runs Itemize, will answer.";
   }
 
   private providerName(value: string | undefined): AiProviderName | null {

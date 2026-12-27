@@ -25,7 +25,7 @@ export function publicOffer(): string | undefined {
   const tools = offered.map((capability) => described[capability]).filter((phrase): phrase is string => Boolean(phrase));
   const scope = tools.length
     ? `Anyone who signs up can use ${tools.join(', ')}.`
-    : 'New workspaces are opened by the Itemize team.';
+    : 'New workspaces are opened by Itemize.';
   const sold = new Set(describeEnvironment().pilots.filter((pilot) => pilot.selfServe && pilot.ready).map((pilot) => pilot.capability));
   const extras = [
     sold.has('estimateDelivery') && 'emailing estimates to clients',

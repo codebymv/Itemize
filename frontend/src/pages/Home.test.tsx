@@ -43,7 +43,7 @@ describe('public homepage', () => {
   it('ships every picture it shows, with a description and reserved space', () => {
     const { container } = show();
     const pictures = [...container.querySelectorAll<HTMLImageElement>('main figure img')];
-    expect(pictures).toHaveLength(5);
+    expect(pictures).toHaveLength(6);
     pictures.forEach(picture => {
       expect(existsSync(resolve(root, 'public', picture.getAttribute('src')!.slice(1)))).toBe(true);
       expect(picture.alt).not.toBe('');
@@ -55,9 +55,9 @@ describe('public homepage', () => {
     expect(screen.getByText(/with sample customers/i)).toBeVisible();
     // index.html asks for the first picture early, by name.
     const early = readFileSync(resolve(root, 'index.html'), 'utf8');
-    expect(pictures[0].getAttribute('src')).toBe('/screenshots/invoices.webp');
-    expect(container.querySelector('main source')?.getAttribute('srcset')).toBe('/screenshots/invoices-phone.webp');
-    expect(early).toContain("'invoices-phone' : 'invoices'");
+    expect(pictures[0].getAttribute('src')).toBe('/screenshots/home-dashboard.webp');
+    expect(container.querySelector('main source')?.getAttribute('srcset')).toBe('/screenshots/home-dashboard-phone.webp');
+    expect(early).toContain("'home-dashboard-phone' : 'home-dashboard'");
   });
 
   it('states the limits a new customer would run into', () => {
@@ -67,6 +67,20 @@ describe('public homepage', () => {
     expect(questions.getByText(/Itemize does not move the money/i)).toBeInTheDocument();
     expect(questions.getByText(/Yes, with a paid plan/i)).toBeInTheDocument();
     expect(questions.getByText(/partial periods aren’t refunded/i)).toBeInTheDocument();
-    expect(questions.getByText(/within one business day/i)).toBeInTheDocument();
+    expect(questions.getByText(/I reply within one business day/i)).toBeInTheDocument();
+  });
+
+  it('says who runs Itemize, in the first person everywhere', () => {
+    const { container } = show();
+    const who = within(screen.getByRole('region', { name: 'Who runs Itemize' }));
+    expect(who.getByRole('link', { name: 'Matt Valentine' })).toHaveAttribute('href', 'https://codebymv.com');
+    expect(who.getByRole('link', { name: 'support@itemize.cloud' })).toHaveAttribute('href', 'mailto:support@itemize.cloud');
+    expect(plain(container.querySelector('main')!.textContent)).not.toMatch(/\b(we|our) (reply|team|answer)|the Itemize team/i);
+  });
+
+  it('keeps the sample job’s three amounts in step', () => {
+    show();
+    const amount = (label: string) => Number(screen.getByText(label).nextElementSibling!.textContent!.replace(/[$,]/g, ''));
+    expect(amount('Paid by check') + amount('Still owed')).toBe(amount('Approved'));
   });
 });

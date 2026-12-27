@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Check, CheckSquare, ChevronDown, Mail, StickyNote, Users } from 'lucide-react';
 
@@ -8,35 +8,38 @@ import { PUBLIC_SHELL_WIDTH as SHELL } from '@/components/layout/PageContainer';
 import { Button } from '@/components/ui/button';
 import { useAuthState } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
+import JobBalance from './home/components/JobBalance';
 import ProductPicture from './home/components/ProductPicture';
 import PublicPricing from './home/components/PublicPricing';
 
-/** One sample job, followed through the real screens. The amounts agree across every picture on the page. */
+const BackgroundClouds = lazy(() => import('@/components/ui/BackgroundClouds'));
+
+/** One sample job, followed through the real phone screens. The amounts agree across every picture on the page. */
 const STEPS = [
   {
-    title: 'Get the estimate approved',
-    text: 'Price the job line by line, then record the customer’s approval.',
-    src: '/screenshots/estimate.webp',
-    alt: 'An accepted estimate for $1,840 with a Convert button',
+    title: 'Your customer says yes',
+    text: 'On a paid plan they accept the estimate on their phone. If they tell you in person, you record the yes.',
+    src: '/screenshots/home-approve.webp',
+    alt: 'The customer’s phone, asking “Accept this estimate?” for $1,840',
   },
   {
-    title: 'Turn it into an invoice',
+    title: 'The estimate becomes the invoice',
     text: 'The customer, line items and total come with it. Nothing to retype.',
-    src: '/screenshots/invoice.webp',
-    alt: 'The invoice made from that estimate, with the same three line items',
+    src: '/screenshots/home-invoice.webp',
+    alt: 'The invoice made from that estimate, with the same three line items and total',
   },
   {
-    title: 'Record what they paid',
-    text: 'Enter each payment as it arrives. Itemize works out what is left.',
-    src: '/screenshots/payment.webp',
-    alt: 'Recording a $900 payment, with $940 still due',
+    title: 'You record what they paid',
+    text: 'Cash, check, bank transfer or card. Itemize works out what is left.',
+    src: '/screenshots/home-payment.webp',
+    alt: 'Recording a $900 check, with $940 still due',
   },
 ];
 
 const JOB_RECORDS = [
-  { icon: Users, title: 'Contacts', text: 'Each customer’s details and recorded activity in one view.' },
-  { icon: StickyNote, title: 'Notes', text: 'Measurements, photos and decisions, with formatting that stays readable.' },
   { icon: CheckSquare, title: 'Lists', text: 'What is left to do on each job. Archive it when you finish.' },
+  { icon: StickyNote, title: 'Notes', text: 'Measurements, photos and decisions, with formatting that stays readable.' },
+  { icon: Users, title: 'Contacts', text: 'Each customer’s details and recorded activity in one view. On Solo, link a list or note to its customer.' },
 ];
 
 const QUESTIONS = [
@@ -70,7 +73,7 @@ const QUESTIONS = [
   },
   {
     question: 'How do I get help?',
-    answer: <>Email <a href="mailto:support@itemize.cloud" className="font-semibold text-blue-700 underline underline-offset-4 dark:text-blue-300">support@itemize.cloud</a>. We reply within one business day.</>,
+    answer: <>Email <a href="mailto:support@itemize.cloud" className="font-semibold text-blue-700 underline underline-offset-4 dark:text-blue-300">support@itemize.cloud</a>. I reply within one business day.</>,
   },
 ];
 
@@ -82,19 +85,36 @@ function TrialButton({ className }: { className?: string }) {
   );
 }
 
-function SectionTitle({ id, title, children }: { id: string; title: string; children?: ReactNode }) {
+function SectionTitle({ id, title, center, children }: { id: string; title: string; center?: boolean; children?: ReactNode }) {
   return (
-    <div className="max-w-2xl">
-      <h2 id={id} className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">{title}</h2>
-      {children && <p className="mt-3 text-base leading-7 text-muted-foreground sm:text-lg">{children}</p>}
+    <div className={cn('max-w-2xl', center && 'mx-auto text-center')}>
+      <h2 id={id} className="text-balance text-2xl font-bold tracking-tight text-foreground sm:text-3xl lg:text-4xl lg:leading-tight">{title}</h2>
+      {children && <p className="mt-3 text-balance text-base leading-7 text-muted-foreground sm:text-lg">{children}</p>}
     </div>
   );
+}
+
+/** The clouds are decoration, so they wait until the visitor scrolls or has been here for a while. */
+function useLateClouds() {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const enable = () => setShow(true);
+    const onScroll = () => { if (window.scrollY > 24) enable(); };
+    const timer = window.setTimeout(enable, 6000);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, []);
+  return show;
 }
 
 export default function Home() {
   const { isAuthenticated } = useAuthState();
   const navigate = useNavigate();
   const navigatedRef = useRef(false);
+  const showClouds = useLateClouds();
 
   useEffect(() => {
     if (isAuthenticated && !navigatedRef.current) {
@@ -112,72 +132,72 @@ export default function Home() {
   }, []);
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-background">
+    <div className="relative min-h-screen overflow-x-clip bg-background">
+      {showClouds && <Suspense fallback={null}><BackgroundClouds cloudCount={4} /></Suspense>}
       <LandingNav />
 
-      <main>
-        <section id="hero" className={cn(SHELL, 'grid items-center gap-8 pb-12 pt-24 md:pb-20 md:pt-32 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.18fr)] lg:gap-10')}>
-          <div>
-            <h1 className="text-[2rem] font-bold leading-[1.1] tracking-tight text-foreground sm:text-5xl sm:leading-[1.1] lg:text-4xl lg:leading-[1.15] xl:text-5xl xl:leading-[1.1]">
-              Quote a job,{' '}
-              <span className="block text-blue-600 dark:text-blue-400">draft its invoice</span>{' '}
-              and see what’s still owed.
-            </h1>
-            <p className="mt-4 max-w-xl text-base leading-7 text-muted-foreground sm:mt-5 sm:text-lg sm:leading-8">
-              Turn an approved estimate into an invoice, record payments as they arrive, and know
-              which customers need a follow-up.
-            </p>
-            <div className="mt-6 flex flex-col gap-3 sm:mt-8 sm:flex-row">
-              <TrialButton />
-              <Button asChild variant="outline" size="lg" className="text-base font-semibold">
-                <a href="#how-it-works">See how it works</a>
-              </Button>
-            </div>
-            <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
-              {['14 days free', 'No credit card required', 'No automatic charge'].map(text => (
-                <li key={text} className="flex items-center gap-1.5">
-                  <Check aria-hidden="true" className="size-4 text-emerald-700 dark:text-emerald-400" />
-                  {text}
-                </li>
-              ))}
-            </ul>
+      <main className="relative z-10">
+        <section id="hero" className={cn(SHELL, 'pb-14 pt-24 text-center md:pb-24 md:pt-32')}>
+          <h1 className="mx-auto max-w-4xl text-balance text-[2rem] font-bold leading-[1.1] tracking-tight text-foreground sm:text-5xl sm:leading-[1.1] lg:text-[3.5rem] lg:leading-[1.08]">
+            Quote a job,{' '}
+            <span className="text-blue-600 dark:text-blue-400">draft its invoice</span>{' '}
+            and see what’s still owed.
+          </h1>
+          <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-muted-foreground sm:mt-5 sm:text-lg sm:leading-8">
+            Turn an approved estimate into an invoice, record payments as they arrive, and know
+            which customers need a follow-up.
+          </p>
+          <div className="mt-6 flex flex-col justify-center gap-3 sm:mt-7 sm:flex-row">
+            <TrialButton />
+            <Button asChild variant="outline" size="lg" className="text-base font-semibold">
+              <a href="#how-it-works">See how it works</a>
+            </Button>
           </div>
+          <ul className="mt-5 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
+            {['14 days free', 'No credit card required', 'No automatic charge'].map(text => (
+              <li key={text} className="flex items-center gap-1.5">
+                <Check aria-hidden="true" className="size-4 text-emerald-700 dark:text-emerald-400" />
+                {text}
+              </li>
+            ))}
+          </ul>
           <ProductPicture
-            src="/screenshots/invoices.webp" width={1280} height={948}
-            phone={{ src: '/screenshots/invoices-phone.webp', width: 780, height: 1188 }}
-            alt="The Itemize invoice list. Dana Reyes owes $940 and Marcus Hill owes $620, both overdue."
-            caption="The Itemize invoice list, with sample customers"
+            frame="browser"
+            src="/screenshots/home-dashboard.webp" width={2200} height={1251}
+            phone={{ src: '/screenshots/home-dashboard-phone.webp', width: 860, height: 1580 }}
+            alt="The Itemize dashboard. $7,505 is owed, and Marcus Hill, Dana Reyes and Nadia Khan are late with $2,045 of it."
+            caption="The Itemize dashboard, with sample customers"
+            className="mx-auto mt-10 max-w-6xl md:mt-12"
             priority
           />
         </section>
 
-        <section id="how-it-works" aria-labelledby="how-title" className="scroll-mt-16 border-y border-border bg-card py-14 md:py-20">
+        <section id="how-it-works" aria-labelledby="how-title" className="scroll-mt-16 border-y border-border bg-card py-14 md:py-24">
           <div className={SHELL}>
-            <SectionTitle id="how-title" title="From quote to payment in three steps">
-              One sample job, shown in the real app.
+            <SectionTitle id="how-title" title="One job, from yes to paid" center>
+              Dana Reyes, a sample customer, wants a new kitchen counter.
             </SectionTitle>
-            <ol className="mt-8 grid gap-10 md:mt-10 md:grid-cols-3 md:gap-6">
+            <ol className="mx-auto mt-10 grid max-w-5xl gap-14 md:mt-14 md:grid-cols-3 md:gap-8 lg:gap-14">
               {STEPS.map((step, index) => (
-                <li key={step.title}>
-                  <ProductPicture src={step.src} width={960} height={720} alt={step.alt} />
-                  <h3 className="mt-4 flex items-center gap-2.5 text-lg font-semibold text-foreground">
-                    <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-full bg-blue-600 text-sm font-semibold text-white">{index + 1}</span>
-                    {step.title}
-                  </h3>
-                  <p className="mt-2 leading-7 text-muted-foreground">{step.text}</p>
+                <li key={step.title} className="flex flex-col items-center text-center">
+                  <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-blue-600 text-sm font-semibold text-white">{index + 1}</span>
+                  <h3 className="mt-3 text-lg font-semibold text-foreground">{step.title}</h3>
+                  <p className="mt-2 max-w-xs leading-7 text-muted-foreground">{step.text}</p>
+                  <ProductPicture frame="phone" src={step.src} width={640} height={1250} alt={step.alt} className="mt-6 w-full max-w-[15rem] sm:max-w-[17rem] md:mt-auto md:pt-6" />
                 </li>
               ))}
             </ol>
+            <JobBalance />
           </div>
         </section>
 
-        <section aria-labelledby="owed-title" className={cn(SHELL, 'grid items-center gap-8 py-14 md:py-20 lg:grid-cols-2 lg:gap-16')}>
+        <section aria-labelledby="owed-title" className={cn(SHELL, 'grid max-w-6xl items-center gap-10 py-14 md:grid-cols-2 md:gap-16 md:py-24')}>
           <div>
             <SectionTitle id="owed-title" title="Know who still owes you">
-              Every open invoice shows its balance and how late it is, so you know who to call first.
+              Open Itemize and the late customers are at the top, with what they owe and how many days late they are.
             </SectionTitle>
             <ul className="mt-6 space-y-3 text-foreground">
-              {['Overdue invoices show how many days late they are', 'Part payments leave the remaining balance', 'One filter shows only unpaid invoices'].map(text => (
+              {['On your phone, tap Call beside the name', 'A part payment leaves the remaining balance', 'Money not due yet and quotes waiting for a yes are listed underneath'].map(text => (
                 <li key={text} className="flex items-start gap-2.5">
                   <Check aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-blue-600 dark:text-blue-400" />
                   {text}
@@ -185,21 +205,31 @@ export default function Home() {
               ))}
             </ul>
           </div>
+          {/* On a phone the first picture on the page already is this screen. */}
           <ProductPicture
-            src="/screenshots/balances.webp" width={1120} height={840}
-            alt="Three open invoices with their balances. Two are marked overdue by 6 and 10 days."
+            frame="phone"
+            src="/screenshots/home-late.webp" width={640} height={1250}
+            alt="The dashboard on a phone. Each of the three late customers has a Call link beside the amount."
+            className="mx-auto hidden w-full max-w-[19rem] sm:block"
           />
         </section>
 
-        <section id="features" aria-labelledby="features-title" className="scroll-mt-16 border-t border-border bg-card py-14 md:py-20">
+        <section id="features" aria-labelledby="features-title" className="scroll-mt-16 border-t border-border bg-card py-14 md:py-24">
           <div className={SHELL}>
-            <SectionTitle id="features-title" title="Everything about the job in one place">
-              Lists and notes are part of the free plan.
+            <SectionTitle id="features-title" title="Plan your next job on the Workspace Canvas" center>
+              Keep the next step for each project in view. Lists and notes are part of the free plan.
             </SectionTitle>
-            <ul className="mt-8 grid gap-4 md:grid-cols-3">
+            <ProductPicture
+              frame="browser"
+              src="/screenshots/home-canvas.webp" width={2200} height={1379}
+              phone={{ src: '/screenshots/home-canvas-phone.webp', width: 860, height: 1204 }}
+              alt="Lists and notes as cards in the workspace, each with its own color and category"
+              className="mx-auto mt-10 max-w-6xl md:mt-12"
+            />
+            <ul className="mx-auto mt-10 grid max-w-6xl gap-6 md:mt-14 md:grid-cols-3 md:gap-10">
               {JOB_RECORDS.map(({ icon: Icon, title, text }) => (
-                <li key={title} className="rounded-xl border border-border bg-background p-5">
-                  <h3 className="flex items-center gap-2 text-base font-semibold text-foreground">
+                <li key={title}>
+                  <h3 className="flex items-center gap-2 text-lg font-semibold text-foreground">
                     <Icon aria-hidden="true" className="size-5 text-blue-600 dark:text-blue-400" />
                     {title}
                   </h3>
@@ -207,11 +237,11 @@ export default function Home() {
                 </li>
               ))}
             </ul>
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="mx-auto mt-10 flex max-w-6xl flex-col gap-3 border-t border-border pt-6 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-muted-foreground">
                 <span className="font-semibold text-foreground">Also available:</span> booking pages, automations and connected accounts. Each needs separate access.
               </p>
-              <Button asChild variant="outline" size="sm" className="self-start sm:self-auto">
+              <Button asChild variant="outline" size="sm" className="shrink-0 self-start sm:self-auto">
                 <a href="mailto:support@itemize.cloud?subject=Access%20request"><Mail aria-hidden="true" />Ask about access</a>
               </Button>
             </div>
@@ -220,7 +250,21 @@ export default function Home() {
 
         <PublicPricing />
 
-        <section id="questions" aria-labelledby="questions-title" className="scroll-mt-16 border-y border-border bg-card py-14 md:py-20">
+        <section aria-labelledby="who-title" className="border-t border-border bg-card py-14 md:py-20">
+          <div className={SHELL}>
+            <div className="mx-auto max-w-3xl text-center">
+              <h2 id="who-title" className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Who runs Itemize</h2>
+              <p className="mt-5 text-lg leading-8 text-foreground sm:text-xl sm:leading-9">
+                I’m <a href="https://codebymv.com" className="font-semibold text-blue-700 underline underline-offset-4 dark:text-blue-300">Matt Valentine</a>, a
+                software engineer in Tucson, Arizona. I build and run Itemize myself. Write to{' '}
+                <a href="mailto:support@itemize.cloud" className="font-semibold text-blue-700 underline underline-offset-4 dark:text-blue-300">support@itemize.cloud</a>{' '}
+                and I’m the one who answers.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section id="questions" aria-labelledby="questions-title" className="scroll-mt-16 border-y border-border py-14 md:py-20">
           <div className={cn(SHELL, 'grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-16')}>
             <SectionTitle id="questions-title" title="Questions" />
             <div className="divide-y divide-border border-y border-border">

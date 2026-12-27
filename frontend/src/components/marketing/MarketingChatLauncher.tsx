@@ -23,7 +23,7 @@ const GREETING =
   "Hi! I'm the Itemize assistant. Ask me about features, pricing, workflows, bookings, CRM, or getting started.";
 
 const FALLBACK_REPLY =
-  "Sorry, I couldn't reach the assistant just now. You can email support@itemize.cloud and the Itemize team will follow up.";
+  "Sorry, I couldn't reach the assistant just now. You can email support@itemize.cloud and Matt, who runs Itemize, will answer.";
 
 const LogoIcon = ({ className = 'h-5 w-5' }: { className?: string }) => (
   <img
