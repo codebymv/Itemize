@@ -18,6 +18,8 @@ import { InvoicePaymentPageService } from '../../src/invoices/invoice-payment-pa
 import { InvoicesService } from '../../src/invoices/invoices.service';
 import { PaymentMethod, PaymentStatus } from '../../src/payments/payment.types';
 import { PaymentsService } from '../../src/payments/payments.service';
+import { STRIPE_CONNECT_CLIENT } from '../../src/stripe-connect/stripe-connect.provider';
+import { StripeConnectService } from '../../src/stripe-connect/stripe-connect.service';
 
 const account = 'acct_PageMerchant';
 const phone = '(520) 555-0142';
@@ -78,6 +80,7 @@ describe('The page an invoice is paid from', () => {
   let pool: Pool;
   let pages: InvoicePaymentPageService;
   let checkout: InvoiceCheckoutService;
+  let connection: StripeConnectService;
   let userId: number;
   let organizationId: number;
   let businessId: number;
@@ -109,12 +112,17 @@ describe('The page an invoice is paid from', () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(PG_POOL).useValue(pool)
       .overrideProvider(INVOICE_PAYMENT_LINK_PROVIDER).useValue(stripe)
+      .overrideProvider(STRIPE_CONNECT_CLIENT).useValue({
+        retrieveAccount: async () => ({ stripeAccountId: account, chargesEnabled: true, detailsSubmitted: true }),
+        createOnboardingLink: async () => 'https://connect.stripe.test/setup',
+      })
       .compile();
     app = moduleRef.createNestApplication<NestExpressApplication>({ bodyParser: false, logger: false });
     configureApp(app);
     await app.init();
     pages = moduleRef.get(InvoicePaymentPageService);
     checkout = moduleRef.get(InvoiceCheckoutService);
+    connection = moduleRef.get(StripeConnectService);
   });
 
   beforeEach(() => { stripe.down = false; stripe.refusal = null; stripe.whileCreating = undefined; });
@@ -891,6 +899,86 @@ describe('The page an invoice is paid from', () => {
     } finally {
       await pool.query('UPDATE payment_settings SET stripe_connected = true WHERE organization_id = $1', [organizationId]);
     }
+  });
+
+  describe('a business that disconnects Stripe', () => {
+    const settings = async () => (await pool.query(
+      `SELECT stripe_connected, stripe_connected_at IS NOT NULL AS dated, stripe_disconnected_at IS NOT NULL AS disconnected, stripe_account_id
+       FROM payment_settings WHERE organization_id = $1`, [organizationId])).rows[0];
+    /** Stripe goes on reporting on the account: a new address, a new bank account. */
+    const report = () => deliver('account.updated', { id: account, charges_enabled: true, details_submitted: true });
+
+    afterEach(() => pool.query(
+      `UPDATE payment_settings SET stripe_connected = true, stripe_connected_at = NOW(), stripe_disconnected_at = NULL
+       WHERE organization_id = $1`, [organizationId]));
+
+    it('closes every open card page first, and customers see how to pay another way', async () => {
+      const [one, two] = [await invoice(), await invoice('90.00')];
+      await pressed(one.token);
+      await pressed(two.token, '90.00');
+      await expect(connection.disconnect(userId, organizationId)).resolves.toBe(true);
+      expect(stripe.of(one.id).concat(stripe.of(two.id)).map((session) => session.status)).toEqual(['expired', 'expired']);
+      expect((await open(one.token)).body.data).toMatchObject({ state: 'due_no_card', invoice: { amountDue: '552.00' } });
+      expect(await pressed(one.token)).toMatchObject({ outcome: 'changed', page: { state: 'due_no_card' } });
+      expect(stripe.of(one.id)).toHaveLength(1);
+    });
+
+    it('stays connected when Stripe can\'t be reached for that, and customers can still pay', async () => {
+      const { id, token } = await invoice();
+      await pressed(token);
+      stripe.down = true;
+      await expect(connection.disconnect(userId, organizationId)).rejects.toMatchObject({
+        extensions: { reason: 'STRIPE_UNREACHABLE' },
+      });
+      stripe.down = false;
+      expect(await settings()).toMatchObject({ stripe_connected: true, disconnected: false });
+      expect((await open(token)).body.data.state).toBe('due');
+      const [session] = stripe.of(id);
+      finish(session.id);
+      await notify(session.id);
+      expect(await balance(id)).toMatchObject({ status: 'paid', amount_due: '0.00' });
+    });
+
+    it('still gets what a customer paid in that moment, on the invoice', async () => {
+      const { id, token } = await invoice();
+      await pressed(token);
+      const [session] = stripe.of(id);
+      finish(session.id);
+      await expect(connection.disconnect(userId, organizationId)).resolves.toBe(true);
+      expect(await notify(session.id)).toMatchObject({ handled: true });
+      expect(await balance(id)).toMatchObject({ status: 'paid', amount_paid: '552.00', amount_due: '0.00' });
+      expect(await holds(id)).toEqual([]);
+      expect(await told(id, 'invoice.paid')).toHaveLength(1);
+    });
+
+    it('hands out no card page that was being opened while it disconnected', async () => {
+      const { id, token } = await invoice();
+      stripe.whileCreating = () => connection.disconnect(userId, organizationId);
+      expect(await pressed(token)).toMatchObject({ outcome: 'changed', page: { state: 'due_no_card' } });
+      expect(stripe.of(id).map((session) => session.status)).toEqual(['expired']);
+    });
+
+    it('closes a page that got through, within the next cycle', async () => {
+      const { id, token } = await invoice();
+      await pressed(token);
+      await pool.query('UPDATE payment_settings SET stripe_connected = false WHERE organization_id = $1', [organizationId]);
+      expect((await checkout.closeDue(25, id)).closed).toBe(1);
+      expect(stripe.of(id).map((session) => session.status)).toEqual(['expired']);
+    });
+
+    it('stays disconnected whatever Stripe reports, until the owner presses Connect', async () => {
+      const link = await connection.start(userId, organizationId, '/payment-settings');
+      expect(link).toBe('https://connect.stripe.test/setup');
+      await connection.disconnect(userId, organizationId);
+      expect(await report()).toMatchObject({ handled: true });
+      expect(await settings()).toEqual({
+        stripe_connected: false, dated: false, disconnected: true, stripe_account_id: account,
+      });
+      await connection.start(userId, organizationId, '/payment-settings');
+      expect(await settings()).toMatchObject({ stripe_connected: false, disconnected: false });
+      await report();
+      expect(await settings()).toMatchObject({ stripe_connected: true, dated: true, disconnected: false });
+    });
   });
 
   it('refuses a press that does not say what the customer saw', async () => {

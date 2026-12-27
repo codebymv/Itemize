@@ -9,6 +9,7 @@ export type InvoiceSettingsRow = {
   stripe_publishable_key: string | null;
   stripe_connected: boolean;
   stripe_connected_at: Date | null;
+  stripe_disconnected_at: Date | null;
   invoice_prefix: string;
   next_invoice_number: number;
   default_payment_terms: number;
@@ -52,7 +53,7 @@ export type InvoiceSettingsLogoRemoval = {
 
 const selection = `
   id, organization_id, stripe_account_id, stripe_publishable_key,
-  stripe_connected, stripe_connected_at, invoice_prefix,
+  stripe_connected, stripe_connected_at, stripe_disconnected_at, invoice_prefix,
   next_invoice_number, default_payment_terms, default_notes, default_terms,
   default_tax_rate, tax_id, business_name, business_address, business_phone,
   business_email, logo_url, default_currency, created_at, updated_at`;

@@ -16,6 +16,12 @@ const MAY_BE_OPEN = "INTERVAL '25 hours'";
 /** Longer than one press can take, so what is still marked as busy after this was cut off. */
 const CUT_OFF = "INTERVAL '90 seconds'";
 
+/** The business takes cards on this very account now. */
+const stillConnected = (organization: string, account: string) => `EXISTS (
+  SELECT 1 FROM payment_settings connection
+  WHERE connection.organization_id = ${organization} AND connection.stripe_connected
+    AND connection.stripe_account_id = ${account})`;
+
 /** A card payment that arrived but was not credited. What a stranger did never changes what this customer sees. */
 export const heldPayment = (invoice: string, account: string) => `
   FROM invoice_payment_holds hold
@@ -258,8 +264,8 @@ export class InvoicePaymentPageRepository {
   }
 
   /**
-   * Makes a new session the one this invoice is paid through. False when the invoice
-   * changed, or another press took over, while Stripe was answering.
+   * Makes a new session the one this invoice is paid through. False when the invoice changed,
+   * the business disconnected Stripe, or another press took over, while Stripe was answering.
    */
   async complete(claim: CheckoutClaim, sessionId: string, url: string): Promise<boolean> {
     return this.transaction(async (client) => {
@@ -267,8 +273,9 @@ export class InvoicePaymentPageRepository {
         `SELECT 1 FROM invoices
          WHERE id = $1 AND organization_id = $2 AND status IN (${payable})
            AND amount_due = $3::numeric AND UPPER(COALESCE(currency, 'USD')) = $4
+           AND ${stillConnected('$2', '$5')}
          FOR UPDATE`,
-        [claim.invoice_id, claim.organization_id, claim.amount_due, claim.currency],
+        [claim.invoice_id, claim.organization_id, claim.amount_due, claim.currency, claim.stripe_account_id],
       );
       const intent = await client.query(
         `UPDATE invoice_payment_link_intents
@@ -362,8 +369,9 @@ export class InvoicePaymentPageRepository {
 
   /**
    * Open sessions that ask for something else than their invoice does now: the amount
-   * changed, it was paid another way, or it was cancelled. Read from the invoices
-   * themselves, so no way of changing one can be forgotten here.
+   * changed, it was paid another way, or it was cancelled. Also those of a business that no
+   * longer takes cards. Read from the invoices and settings themselves, so no way of changing
+   * one can be forgotten here.
    */
   async claimOutdated(limit: number, invoiceId: number | null = null): Promise<OutdatedSession[]> {
     const { rows } = await this.pool.query<OutdatedSession & { id: string }>(
@@ -380,7 +388,8 @@ export class InvoicePaymentPageRepository {
            AND ($2::int IS NULL OR intent.invoice_id = $2)
            AND (invoice.status NOT IN (${payable})
              OR invoice.amount_due <> intent.amount_due
-             OR UPPER(COALESCE(invoice.currency, 'USD')) <> UPPER(intent.currency))
+             OR UPPER(COALESCE(invoice.currency, 'USD')) <> UPPER(intent.currency)
+             OR NOT ${stillConnected('intent.organization_id', 'intent.stripe_account_id')})
          ORDER BY intent.created_at LIMIT $1
          FOR UPDATE OF intent SKIP LOCKED
        )
@@ -391,12 +400,12 @@ export class InvoicePaymentPageRepository {
     return rows.map((row) => ({ ...row, id: Number(row.id) }));
   }
 
-  /** Every session of one invoice that may still be open, for when it is deleted or cancelled. */
-  async openSessions(organizationId: number, invoiceId: number): Promise<OutdatedSession[]> {
+  /** Every session that may still be open: of one invoice, or of all when Stripe is being disconnected. */
+  async openSessions(organizationId: number, invoiceId: number | null): Promise<OutdatedSession[]> {
     const { rows } = await this.pool.query<OutdatedSession & { id: string }>(
       `SELECT id, provider_session_id AS session_id, stripe_account_id, close_attempts
        FROM invoice_payment_link_intents intent
-       WHERE organization_id = $1 AND invoice_id = $2 AND status = 'ready'
+       WHERE organization_id = $1 AND ($2::int IS NULL OR invoice_id = $2) AND status = 'ready'
          AND provider_session_id IS NOT NULL AND created_at > CURRENT_TIMESTAMP - ${MAY_BE_OPEN}
          AND NOT EXISTS (SELECT 1 FROM invoice_payment_holds held
            WHERE held.provider_session_id = intent.provider_session_id)`,

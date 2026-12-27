@@ -1236,6 +1236,10 @@ const initializeDatabase = async (pool) => {
     await runMigrationOnce(pool, 'refund_not_owed_v1', runRefundNotOwedMigration);
     await runMigrationOnce(pool, 'invoice_cancel_v1', runInvoiceCancelMigration);
     await runMigrationOnce(pool, 'invoice_paid_day_v1', runInvoicePaidDayMigration);
+    // Set while the owner wants no connection. Stripe goes on reporting on the account, and that must not connect it again.
+    await runMigrationOnce(pool, 'stripe_disconnected_v1', async (database) => {
+      await database.query('ALTER TABLE payment_settings ADD COLUMN IF NOT EXISTS stripe_disconnected_at TIMESTAMPTZ');
+    });
 
     const elapsed = Date.now() - startTime;
     console.log(`✅ Database initialized successfully in ${elapsed}ms`);

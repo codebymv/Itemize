@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module';
+import { InvoicesModule } from '../invoices/invoices.module';
 import { OrganizationsModule } from '../organizations/organizations.module';
 import { StripeConnectController } from './stripe-connect.controller';
 import {
@@ -10,7 +11,7 @@ import { StripeConnectResolver } from './stripe-connect.resolver';
 import { StripeConnectService } from './stripe-connect.service';
 
 @Module({
-  imports: [AuthModule, OrganizationsModule],
+  imports: [AuthModule, InvoicesModule, OrganizationsModule],
   controllers: [StripeConnectController],
   providers: [
     StripeConnectService,

@@ -144,15 +144,18 @@ export class InvoiceWebhooksRepository {
       if (!account || account.connected === null) {
         throw new Error('Verified Stripe account event is missing readiness evidence');
       }
+      // An account the owner disconnected lives on at Stripe. What it reports never connects it again.
       const updated = await client.query(
         `UPDATE payment_settings
-         SET stripe_connected = $2,
+         SET stripe_connected = ready.now,
              stripe_connected_at = CASE
-               WHEN $2 THEN COALESCE(stripe_connected_at, CURRENT_TIMESTAMP)
+               WHEN ready.now THEN COALESCE(stripe_connected_at, CURRENT_TIMESTAMP)
                ELSE NULL
              END,
              updated_at = CURRENT_TIMESTAMP
-         WHERE stripe_account_id = $1`,
+         FROM (SELECT id, $2::boolean AND stripe_disconnected_at IS NULL AS now
+               FROM payment_settings WHERE stripe_account_id = $1) ready
+         WHERE payment_settings.id = ready.id`,
         [account.stripeAccountId, account.connected],
       );
       return {
@@ -341,7 +344,7 @@ export class InvoiceWebhooksRepository {
   /**
    * Why a paid checkout cannot be credited as it stands, or null when it pays
    * a link this system issued: for this invoice and organization, on the
-   * organization's own connected account, for the amount and currency the link
+   * organization's own account, for the amount and currency the link
    * asked for, and for no more than the balance still owed.
    */
   private async settlementProblem(
@@ -384,7 +387,7 @@ export class InvoiceWebhooksRepository {
     ) {
       return 'organization_mismatch';
     }
-    const own = await this.connectedAccount(client, invoice.organization_id);
+    const own = await this.ownAccount(client, invoice.organization_id);
     if (
       !paid.account ||
       paid.account !== own ||
@@ -443,7 +446,7 @@ export class InvoiceWebhooksRepository {
       Sentry.captureMessage(`Card payment held for review: ${reason}`, 'warning');
       // The owner hears about it only when the money reached their own account.
       const own = invoice
-        ? await this.connectedAccount(client, invoice.organization_id)
+        ? await this.ownAccount(client, invoice.organization_id)
         : null;
       if (invoice && paid.account && paid.account === own) {
         const amount = money(paid.amount, paid.currency);
@@ -478,12 +481,16 @@ export class InvoiceWebhooksRepository {
     };
   }
 
-  private async connectedAccount(
+  /**
+   * The business's own account at Stripe, also after it was disconnected here. A customer can be
+   * on the card page at that moment, and what they pay is this business's money all the same.
+   */
+  private async ownAccount(
     client: PoolClient,
     organizationId: number,
   ): Promise<string | null> {
     const settings = await client.query<{ stripe_account_id: string | null }>(
-      'SELECT stripe_account_id FROM payment_settings WHERE organization_id = $1 AND stripe_connected FOR SHARE',
+      'SELECT stripe_account_id FROM payment_settings WHERE organization_id = $1 FOR SHARE',
       [organizationId],
     );
     return settings.rows[0]?.stripe_account_id?.trim() || null;
@@ -622,7 +629,7 @@ export class InvoiceWebhooksRepository {
     key: string,
   ): Promise<void> {
     if (!hold.organization_id || !hold.invoice_id
-      || await this.connectedAccount(client, hold.organization_id) !== stripeAccountId) return;
+      || await this.ownAccount(client, hold.organization_id) !== stripeAccountId) return;
     const { rows: [invoice] } = await client.query<{ invoice_number: string; created_by: number | null }>(
       'SELECT invoice_number, created_by FROM invoices WHERE id = $1 AND organization_id = $2',
       [hold.invoice_id, hold.organization_id],
