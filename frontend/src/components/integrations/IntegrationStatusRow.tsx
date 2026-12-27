@@ -95,7 +95,7 @@ export function IntegrationStatusRow({
         </div>
         <p className="mt-1 text-sm text-muted-foreground">{description}</p>
         {detail ? (
-          <p className="mt-1 truncate text-xs text-muted-foreground">
+          <p className="mt-1 text-xs text-muted-foreground [overflow-wrap:anywhere]">
             {detail}
           </p>
         ) : null}
@@ -104,11 +104,12 @@ export function IntegrationStatusRow({
   );
 
   return (
-    <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-4">
+    // In a narrow card the buttons go below the text, so neither the date nor the reason is cut off.
+    <div className="flex flex-col gap-3 p-4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4">
       {onToggle ? (
         <button
           type="button"
-          className="flex min-w-0 flex-1 items-start gap-3 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="flex min-w-0 flex-1 items-start gap-3 rounded-md text-left sm:basis-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           aria-expanded={expanded}
           aria-controls={controlsId}
           onClick={onToggle}
@@ -116,7 +117,7 @@ export function IntegrationStatusRow({
           {summary}
         </button>
       ) : (
-        <div className="flex min-w-0 flex-1 items-start gap-3">{summary}</div>
+        <div className="flex min-w-0 flex-1 items-start gap-3 sm:basis-60">{summary}</div>
       )}
 
       <div className="flex flex-wrap items-center gap-2 sm:ml-auto sm:shrink-0 sm:justify-end">
