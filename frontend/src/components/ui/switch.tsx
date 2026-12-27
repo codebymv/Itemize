@@ -1,13 +1,19 @@
 import * as React from "react"
 import * as SwitchPrimitives from "@radix-ui/react-switch"
 
+import { useLockedField, type Changes } from "@/contexts/read-only-area"
 import { cn } from "@/lib/utils"
 
 const Switch = React.forwardRef<
   React.ElementRef<typeof SwitchPrimitives.Root>,
-  React.ComponentPropsWithoutRef<typeof SwitchPrimitives.Root>
->(({ className, ...props }, ref) => (
-  <SwitchPrimitives.Root
+  React.ComponentPropsWithoutRef<typeof SwitchPrimitives.Root> & {
+    /** `'stop'` for a switch that only switches off and acts at once. */
+    changes?: Changes
+  }
+>(({ className, disabled, changes = true, ...props }, ref) => {
+  const locked = useLockedField(changes)
+  return <SwitchPrimitives.Root
+    disabled={locked || disabled}
     className={cn(
       "peer relative inline-flex h-6 w-11 shrink-0 touch-manipulation cursor-pointer items-center rounded-full border-2 border-transparent transition-colors after:absolute after:left-0 after:top-1/2 after:h-11 after:w-11 after:-translate-y-1/2 after:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=unchecked]:bg-input",
       className
@@ -21,7 +27,7 @@ const Switch = React.forwardRef<
       )}
     />
   </SwitchPrimitives.Root>
-))
+})
 Switch.displayName = SwitchPrimitives.Root.displayName
 
 export { Switch }

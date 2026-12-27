@@ -2,6 +2,7 @@ import * as React from "react"
 import * as SelectPrimitive from "@radix-ui/react-select"
 import { Check, ChevronDown, ChevronUp } from "lucide-react"
 
+import { useLockedField } from "@/contexts/read-only-area"
 import { cn } from "@/lib/utils"
 
 const Select = SelectPrimitive.Root
@@ -15,22 +16,25 @@ const SelectTrigger = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Trigger> & {
     controlSize?: "default" | "compact"
   }
->(({ className, children, controlSize = "default", ...props }, ref) => (
-  <SelectPrimitive.Trigger
+>(({ className, children, controlSize = "default", disabled, ...props }, ref) => {
+  const locked = useLockedField()
+  return <SelectPrimitive.Trigger
     ref={ref}
+    disabled={locked || disabled}
     className={cn(
       "interaction-field flex w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1",
       controlSize === "default" ? "h-11 text-base" : "h-9 text-sm",
-      className
+      className,
+      locked && "bg-muted disabled:cursor-default disabled:opacity-100"
     )}
     {...props}
   >
     {children}
-    <SelectPrimitive.Icon asChild>
+    {!locked && <SelectPrimitive.Icon asChild>
       <ChevronDown className="h-4 w-4 opacity-50" />
-    </SelectPrimitive.Icon>
+    </SelectPrimitive.Icon>}
   </SelectPrimitive.Trigger>
-))
+})
 SelectTrigger.displayName = SelectPrimitive.Trigger.displayName
 
 const SelectScrollUpButton = React.forwardRef<

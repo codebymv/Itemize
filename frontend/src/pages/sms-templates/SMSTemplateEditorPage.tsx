@@ -318,7 +318,7 @@ export function SMSTemplateEditorPage() {
     );
 
   return (
-    <PageLayout
+    <PageLayout record
       title={isNew ? "NEW SMS TEMPLATE" : "SMS TEMPLATE"}
       icon={
         <MessageSquare className="h-5 w-5 shrink-0 text-icon-accent" />
@@ -457,7 +457,7 @@ export function SMSTemplateEditorPage() {
               </SectionCardTitle>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button type="button" variant="outline" size="sm">
+                  <Button changes type="button" variant="outline" size="sm">
                     <Braces />
                     Variables
                   </Button>

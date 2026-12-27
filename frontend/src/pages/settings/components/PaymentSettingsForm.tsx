@@ -17,6 +17,7 @@ import { IntegrationStatusRow } from '@/components/integrations/IntegrationStatu
 import type { PaymentSettings } from '@/services/invoicesApi';
 import { STRIPE_DISCONNECT_EFFECT } from '@/services/stripeConnectApi';
 import { useLaunch } from '@/contexts/launch-access';
+import { RecordFields } from '@/contexts/read-only-area';
 
 interface PaymentSettingsFormProps {
   settings: PaymentSettings;
@@ -138,7 +139,7 @@ export const PaymentSettingsForm: React.FC<PaymentSettingsFormProps> = ({
 
   // Without Online Payments, the notes and terms move beside the short cards so both columns stay even.
   return (
-    <SettingsGrid>
+    <RecordFields.Provider value><SettingsGrid>
       <SettingsStack fill>
         <Card>
           <CardHeader>
@@ -244,6 +245,6 @@ export const PaymentSettingsForm: React.FC<PaymentSettingsFormProps> = ({
       </SettingsStack>
 
       {children}
-    </SettingsGrid>
+    </SettingsGrid></RecordFields.Provider>
   );
 };

@@ -547,7 +547,7 @@ export function EstimateEditorPage() {
     ) : undefined;
 
     return (
-        <PageLayout
+        <PageLayout record
             title={(isNew ? 'New Estimate' : 'Estimate').toUpperCase()}
             icon={<FileText className="h-5 w-5 flex-shrink-0 text-icon-accent" />}
             leading={

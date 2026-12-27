@@ -863,6 +863,12 @@ too. `App.tsx` and `SettingsPage.tsx` say which of the two a page is in, and
 `allowedAfterPlan` in `backend/src/launch/operations.ts` is the list of what the server
 accepts. What still works is said by `useStillWorks`, nowhere else.
 
+In both places the fields of a record can be read and not filled in. A page that edits
+one record says `<PageLayout record>`; `Input`, `Textarea`, `SelectTrigger`, `Checkbox`,
+`RadioGroupItem` and `Switch` follow it. A search or a filter inside such a page goes in
+`<RecordFields.Provider value={false}>`. A field of your own asks `useLockedField`. A
+button that only changes the form on screen, such as "Add section", takes `changes` too.
+
 Primary actions inside a page or mobile command bar use the default `Button`,
 which already has the 44 pixel target.
 

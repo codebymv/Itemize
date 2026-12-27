@@ -346,7 +346,7 @@ export function ReputationWidgetEditorPage() {
   }
 
   return (
-    <PageLayout
+    <PageLayout record
       title="REVIEW WIDGET"
       icon={
         <LayoutGrid className="h-5 w-5 shrink-0 text-icon-accent" />

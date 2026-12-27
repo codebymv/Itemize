@@ -568,7 +568,7 @@ export default function FormEditorPage() {
     const saveLabel = activeTab === 'fields' ? 'Save fields' : 'Save settings';
 
     return (
-        <PageLayout
+        <PageLayout record
             title="FORM"
             icon={<FileText className="h-5 w-5 shrink-0 text-icon-accent" />}
             leading={backButton}
@@ -750,7 +750,7 @@ export default function FormEditorPage() {
                                 <Card>
                                     <CardHeader className="flex flex-row items-center justify-between space-y-0">
                                         <SectionCardTitle icon={ListPlus}>Form fields</SectionCardTitle>
-                                        <Button size="sm" onClick={addField}>
+                                        <Button changes size="sm" onClick={addField}>
                                             <Plus />
                                             Add field
                                         </Button>
@@ -766,7 +766,7 @@ export default function FormEditorPage() {
                                                     <p className="text-sm text-muted-foreground">{field.label}</p>
                                                 </div>
                                                 <div className="flex gap-1">
-                                                    <Button
+                                                    <Button changes
                                                         variant="ghost"
                                                         size="icon"
                                                         aria-label={`Move ${field.label} up`}
@@ -775,7 +775,7 @@ export default function FormEditorPage() {
                                                     >
                                                         <ArrowUp className="h-4 w-4" />
                                                     </Button>
-                                                    <Button
+                                                    <Button changes
                                                         variant="ghost"
                                                         size="icon"
                                                         aria-label={`Move ${field.label} down`}
@@ -784,7 +784,7 @@ export default function FormEditorPage() {
                                                     >
                                                         <ArrowDown className="h-4 w-4" />
                                                     </Button>
-                                                    <Button
+                                                    <Button changes
                                                         variant="ghost"
                                                         size="icon"
                                                         aria-label={`Delete ${field.label}`}

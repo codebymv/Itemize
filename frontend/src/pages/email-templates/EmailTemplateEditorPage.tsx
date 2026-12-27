@@ -493,7 +493,7 @@ export function EmailTemplateEditorPage() {
   );
 
   return (
-    <PageLayout
+    <PageLayout record
       title={isNew ? "NEW EMAIL TEMPLATE" : "EMAIL TEMPLATE"}
       icon={
         <Mail className="h-5 w-5 shrink-0 text-icon-accent" />
