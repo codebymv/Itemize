@@ -200,6 +200,12 @@ const SWITCHES_OFF: Record<string, [field: string, off: unknown]> = {
   updateLandingPage: ['status', 'draft'],
 };
 
+/** Mutations by form only: they draw what is asked for and store nothing, so a plan that has ended keeps them. */
+const ONLY_DRAWS = new Set(['previewEmailTemplate']);
+
+export const onlyReads = (kind: string | undefined, operation: string): boolean =>
+  kind === 'query' || ONLY_DRAWS.has(operation);
+
 export function allowedAfterPlan(operation: string, args: Record<string, any> = {}): boolean {
   if (AFTER_PLAN.has(operation)) return true;
   if (!Object.prototype.hasOwnProperty.call(SWITCHES_OFF, operation)) return false;

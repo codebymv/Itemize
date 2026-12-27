@@ -3,7 +3,7 @@ import { Reflector } from '@nestjs/core';
 import { GqlExecutionContext } from '@nestjs/graphql';
 import { REQUIRED_PLAN_KEY, RequiredPlan } from '../common/metadata';
 import { itemizeGraphqlError } from '../common/graphql-error';
-import { allowedAfterPlan } from '../launch/operations';
+import { allowedAfterPlan, onlyReads } from '../launch/operations';
 import { RequestContextService } from '../request-context/request-context.service';
 import { BillingEntitlementService } from './billing-entitlement.service';
 
@@ -35,7 +35,7 @@ export class GraphqlEntitlementGuard implements CanActivate {
     const gql = GqlExecutionContext.create(context);
     const info = gql.getInfo();
     await this.entitlements.assertPlan(organization.organizationId, requiredPlan, {
-      read: info?.operation?.operation === 'query',
+      read: onlyReads(info?.operation?.operation, info?.fieldName),
       stops: allowedAfterPlan(info?.fieldName, gql.getArgs()),
     });
     return true;

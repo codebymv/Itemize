@@ -41,6 +41,9 @@ describe('GraphqlEntitlementGuard', () => {
     expect(entitlements.assertPlan).toHaveBeenCalledWith(42, 'unlimited', { read: false, stops: false });
     await expect(guard.canActivate(request('query'))).resolves.toBe(true);
     expect(entitlements.assertPlan).toHaveBeenLastCalledWith(42, 'unlimited', { read: true, stops: false });
+    // Draws an email and stores nothing.
+    await guard.canActivate(request('mutation', 'previewEmailTemplate'));
+    expect(entitlements.assertPlan).toHaveBeenLastCalledWith(42, 'unlimited', { read: true, stops: false });
     await guard.canActivate(request('mutation', 'pauseRecurringInvoice', { id: 1 }));
     expect(entitlements.assertPlan).toHaveBeenLastCalledWith(42, 'unlimited', { read: false, stops: true });
     await guard.canActivate(request('mutation', 'updateChatWidget', { input: { isActive: false } }));

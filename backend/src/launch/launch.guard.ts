@@ -2,7 +2,7 @@ import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { GqlExecutionContext } from '@nestjs/graphql';
 import { RequestContextService } from '../request-context/request-context.service';
 import { LaunchAccess } from './launch-access.service';
-import { allowedAfterPlan, argumentRule, graphqlRule, requires, signupGated } from './operations';
+import { allowedAfterPlan, argumentRule, graphqlRule, onlyReads, requires, signupGated } from './operations';
 import { assertInvited, environmentEnabled, preserving, runsTool, signupMode, unavailable } from './policy';
 
 /**
@@ -41,7 +41,7 @@ export class LaunchGuard implements CanActivate {
 
     const args = gql.getArgs<Record<string, any>>();
     const required = [...rule, ...argumentRule(operation, args)];
-    const write = info.operation.operation === 'mutation';
+    const write = !onlyReads(info.operation.operation, operation);
     const early = LaunchAccess.withoutState(required, write);
     if (early !== undefined) {
       if (!early) unavailable();
