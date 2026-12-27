@@ -87,7 +87,7 @@ describe('BillingEntitlementService', () => {
     await expect(inRequest(() => service.assertPlan(7, 'starter', { stops: true }))).resolves.toBeUndefined();
     await expect(inRequest(() => service.assertPlan(7, 'unlimited', { stops: true }))).resolves.toBeUndefined();
     await expect(inRequest(() => service.assertPlan(7, 'starter'))).rejects.toMatchObject({
-      message: expect.stringContaining('cancel, pause, refund and switch things off'),
+      message: expect.stringContaining('cancel, and stop what is running'),
       extensions: { reason: 'SUBSCRIPTION_REQUIRED' },
     });
   });

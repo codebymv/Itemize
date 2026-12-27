@@ -29,7 +29,7 @@ export class BillingEntitlementService {
 
     throw itemizeGraphqlError(
       requiredPlan === 'starter' && hasLapsed(state)
-        ? 'Your plan has ended. You can still open and export everything, cancel, pause, refund and switch things off. Choose a plan in Settings to make other changes.'
+        ? 'Your plan has ended. You can still open and export everything, cancel, and stop what is running. Choose a plan in Settings to make other changes.'
         : `This feature requires the ${this.displayName(requiredPlan)} plan or higher`,
       'FORBIDDEN',
       {
