@@ -11,6 +11,7 @@ const row = (values: Partial<InvoiceSettingsRow> = {}): InvoiceSettingsRow => ({
   stripe_publishable_key: null,
   stripe_connected: false,
   stripe_connected_at: null,
+  stripe_disconnected_at: null,
   invoice_prefix: 'INV-',
   next_invoice_number: 12,
   default_payment_terms: 30,
