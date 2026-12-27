@@ -438,21 +438,21 @@ export function CampaignsPage() {
                           {campaign.status === 'draft' || campaign.status === 'scheduled' ? 'Edit campaign' : 'View campaign'}
                         </DropdownMenuItem>
                         {(campaign.status === 'draft' || campaign.status === 'scheduled') && (
-                          <DropdownMenuItem onClick={() => void requestSend(campaign)} className="group/menu">
+                          <DropdownMenuItem changes onClick={() => void requestSend(campaign)} className="group/menu">
                             <Send className="mr-2 h-4 w-4" />Send now
                           </DropdownMenuItem>
                         )}
                         {campaign.status === 'sending' && (
-                          <DropdownMenuItem onClick={() => void handlePause(campaign)}><Pause className="mr-2 h-4 w-4" />Pause delivery</DropdownMenuItem>
+                          <DropdownMenuItem changes onClick={() => void handlePause(campaign)}><Pause className="mr-2 h-4 w-4" />Pause delivery</DropdownMenuItem>
                         )}
                         {campaign.status === 'paused' && (
-                          <DropdownMenuItem onClick={() => void handleResume(campaign)} className="group/menu"><Play className="mr-2 h-4 w-4" />Resume delivery</DropdownMenuItem>
+                          <DropdownMenuItem changes onClick={() => void handleResume(campaign)} className="group/menu"><Play className="mr-2 h-4 w-4" />Resume delivery</DropdownMenuItem>
                         )}
-                        <DropdownMenuItem onClick={() => void handleDuplicate(campaign)} className="group/menu"><Copy className="mr-2 h-4 w-4" />Duplicate</DropdownMenuItem>
+                        <DropdownMenuItem changes onClick={() => void handleDuplicate(campaign)} className="group/menu"><Copy className="mr-2 h-4 w-4" />Duplicate</DropdownMenuItem>
                         {campaign.status !== 'sending' && (
                           <>
                             <DropdownMenuSeparator />
-                            <DropdownMenuItem variant="destructive" onClick={() => setCampaignToDelete(campaign)}><Trash2 className="mr-2 h-4 w-4" />Delete</DropdownMenuItem>
+                            <DropdownMenuItem changes variant="destructive" onClick={() => setCampaignToDelete(campaign)}><Trash2 className="mr-2 h-4 w-4" />Delete</DropdownMenuItem>
                           </>
                         )}
                       </DropdownMenuContent>

@@ -275,7 +275,7 @@ export default function SignatureTemplateEditorPage() {
                     accept="application/pdf"
                     onChange={(e) => setFile(e.target.files?.[0] || null)}
                   />
-                  <Button variant="outline" onClick={handleUpload} disabled={!file || working} aria-busy={working || undefined}>
+                  <Button changes variant="outline" onClick={handleUpload} disabled={!file || working} aria-busy={working || undefined}>
                     <UploadCloud />
                     Upload
                   </Button>
@@ -286,7 +286,7 @@ export default function SignatureTemplateEditorPage() {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between">
                 <SectionCardTitle icon={Users}>Roles</SectionCardTitle>
-                <Button variant="outline" size="sm" onClick={addRole}>
+                <Button changes variant="outline" size="sm" onClick={addRole}>
                   <Plus />
                   Add
                 </Button>
@@ -309,7 +309,7 @@ export default function SignatureTemplateEditorPage() {
                       value={role.signing_order || 1}
                       onChange={(e) => updateRole(index, { signing_order: Number(e.target.value) })}
                     />
-                    <Button
+                    <Button changes
                       variant="destructiveGhost"
                       size="iconToolbar"
                       className="ml-auto text-destructive"

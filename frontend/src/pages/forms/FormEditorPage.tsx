@@ -549,7 +549,7 @@ export default function FormEditorPage() {
         </DropdownMenu>
     );
     const publishAction = (
-        <Button size="header" variant="outline" onClick={() => void changeStatus()} disabled={changingStatus || settingsDirty || fieldsDirty} aria-label={form.status === 'published' ? 'Unpublish form' : 'Publish form'}>
+        <Button changes size="header" variant="outline" onClick={() => void changeStatus()} disabled={changingStatus || settingsDirty || fieldsDirty} aria-label={form.status === 'published' ? 'Unpublish form' : 'Publish form'}>
             {changingStatus ? <Loader2 className="h-4 w-4 animate-spin" /> : form.status === 'published' ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             <span className="hidden xl:inline">{form.status === 'published' ? 'Unpublish' : 'Publish'}</span>
         </Button>
@@ -940,7 +940,7 @@ export default function FormEditorPage() {
                                                             ))}
                                                         </dl>
                                                     </div>
-                                                    <Button
+                                                    <Button changes
                                                         variant="ghost"
                                                         size="sm"
                                                         onClick={() => setSubmissionToDelete(submission)}

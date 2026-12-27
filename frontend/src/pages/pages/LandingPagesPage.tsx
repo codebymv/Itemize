@@ -378,22 +378,22 @@ export function LandingPagesPage() {
                                                         <Maximize2 className="h-4 w-4 mr-2" />Full preview
                                                     </DropdownMenuItem>
                                                     {page.status === 'published' ? (
-                                                        <DropdownMenuItem onClick={() => handleToggleStatus(page, 'draft')} className="group/menu">
+                                                        <DropdownMenuItem changes onClick={() => handleToggleStatus(page, 'draft')} className="group/menu">
                                                             <EyeOff className="h-4 w-4 mr-2" />Unpublish
                                                         </DropdownMenuItem>
                                                     ) : (
-                                                        <DropdownMenuItem onClick={() => handleToggleStatus(page, 'published')} className="group/menu">
+                                                        <DropdownMenuItem changes onClick={() => handleToggleStatus(page, 'published')} className="group/menu">
                                                             <Eye className="h-4 w-4 mr-2" />Publish
                                                         </DropdownMenuItem>
                                                     )}
                                                     {page.status === 'published' && <DropdownMenuItem onClick={() => copyPageLink(page.slug)} className="group/menu">
                                                         <Copy className="h-4 w-4 mr-2" />Copy link
                                                     </DropdownMenuItem>}
-                                                    <DropdownMenuItem onClick={() => handleDuplicate(page.id)} className="group/menu">
+                                                    <DropdownMenuItem changes onClick={() => handleDuplicate(page.id)} className="group/menu">
                                                         <Copy className="h-4 w-4 mr-2" />Duplicate
                                                     </DropdownMenuItem>
                                                     <DropdownMenuSeparator />
-                                                    <DropdownMenuItem onClick={() => setPageToDelete(page)} variant="destructive">
+                                                    <DropdownMenuItem changes onClick={() => setPageToDelete(page)} variant="destructive">
                                                         <Trash2 className="h-4 w-4 mr-2" />Delete
                                                     </DropdownMenuItem>
                                                 </DropdownMenuContent>
@@ -409,17 +409,17 @@ export function LandingPagesPage() {
                                                 <Button size="sm" disabled={!previewData} onClick={() => previewData && setPreviewPage(previewData)}>
                                                     <Maximize2 className="h-4 w-4" /><ExpandedRowActionLabel full="Full preview" compact="Preview" />
                                                 </Button>
-                                                <Button size="sm" disabled={rowPending} onClick={() => handleToggleStatus(page, page.status === 'published' ? 'draft' : 'published')}>
+                                                <Button changes size="sm" disabled={rowPending} onClick={() => handleToggleStatus(page, page.status === 'published' ? 'draft' : 'published')}>
                                                     {page.status === 'published' ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                                                     <ExpandedRowActionLabel full={page.status === 'published' ? 'Unpublish page' : 'Publish page'} compact={page.status === 'published' ? 'Unpublish' : 'Publish'} />
                                                 </Button>
                                                 {page.status === 'published' && <Button size="sm" onClick={() => copyPageLink(page.slug)}>
                                                     <Copy className="h-4 w-4" /><ExpandedRowActionLabel full="Copy public link" compact="Copy" />
                                                 </Button>}
-                                                <Button size="sm" disabled={rowPending} onClick={() => handleDuplicate(page.id)}>
+                                                <Button changes size="sm" disabled={rowPending} onClick={() => handleDuplicate(page.id)}>
                                                     <Copy className="h-4 w-4" /><ExpandedRowActionLabel full="Duplicate page" compact="Duplicate" />
                                                 </Button>
-                                                <Button size="sm" variant="destructiveOutline" onClick={() => setPageToDelete(page)}>
+                                                <Button changes size="sm" variant="destructiveOutline" onClick={() => setPageToDelete(page)}>
                                                     <Trash2 className="h-4 w-4" /><ExpandedRowActionLabel full="Delete page" compact="Delete" />
                                                 </Button>
                                             </ExpandedRowActions>

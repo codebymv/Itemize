@@ -122,4 +122,17 @@ describe('PlanPromptDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Update card' }));
     expect(openBillingPortal).toHaveBeenCalledTimes(1);
   });
+
+  it.each([
+    ['in good standing', { isSubscribed: true, subscription: { status: 'active' } }],
+    ['after a trial', { isLapsed: true, subscription: { status: 'trialing' } }],
+    ['with an unpaid plan', { isPastDue: true, canManageBilling: true, subscription: { status: 'past_due' } }],
+  ])('sells nothing to a member who may only look, %s', (_, standing) => {
+    Object.assign(state, standing);
+    show(<PlanPromptDialog />);
+    act(() => requestPlanPrompt('viewer'));
+    expect(screen.getByRole('dialog', { name: 'You can look, but not change' })).toHaveTextContent('Your role in this workspace is Viewer.');
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(expect.arrayContaining(['OK']));
+    expect(screen.queryByRole('button', { name: /See plans|Update card/ })).not.toBeInTheDocument();
+  });
 });

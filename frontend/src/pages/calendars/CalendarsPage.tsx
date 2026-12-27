@@ -234,12 +234,12 @@ export function CalendarsPage() {
                                                     <ExternalLink className="mr-2 h-4 w-4" />
                                                     Open booking page
                                                 </DropdownMenuItem>
-                                                <DropdownMenuItem onClick={() => void handleToggleActive(calendar)}>
+                                                <DropdownMenuItem changes onClick={() => void handleToggleActive(calendar)}>
                                                     {calendar.is_active ? <CalendarOff className="mr-2 h-4 w-4" /> : <CalendarCheck2 className="mr-2 h-4 w-4" />}
                                                     {calendar.is_active ? 'Pause calendar' : 'Activate calendar'}
                                                 </DropdownMenuItem>
                                                 <DropdownMenuSeparator />
-                                                <DropdownMenuItem onClick={() => setCalendarToDelete(calendar)} variant="destructive"><Trash2 className="mr-2 h-4 w-4" />Delete calendar</DropdownMenuItem>
+                                                <DropdownMenuItem changes onClick={() => setCalendarToDelete(calendar)} variant="destructive"><Trash2 className="mr-2 h-4 w-4" />Delete calendar</DropdownMenuItem>
                                             </DropdownMenuContent>
                                         </DropdownMenu>
                                     </div>

@@ -256,7 +256,7 @@ export function DashboardPage() {
                         {periodSelect()}
                     </HeaderFilters>
                 ),
-                secondaryAction: <HeaderAction prominence="secondary" label="Canvas" onClick={() => navigate('/canvas')} icon={<Map className="h-4 w-4" />} />,
+                secondaryAction: <HeaderAction prominence="secondary" label="Canvas" changes={false} onClick={() => navigate('/canvas')} icon={<Map className="h-4 w-4" />} />,
             }}
         >
             {/* Welcome Section */}

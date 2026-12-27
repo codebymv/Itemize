@@ -468,16 +468,16 @@ export function AutomationsPage() {
                             <Zap className="h-4 w-4 mr-2" />
                             Edit Workflow
                           </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => void handleToggleWorkflow(workflow)}>
+                          <DropdownMenuItem changes onClick={() => void handleToggleWorkflow(workflow)}>
                             {workflow.is_active ? <Pause className="mr-2 h-4 w-4" /> : <Play className="mr-2 h-4 w-4" />}
                             {workflow.is_active ? 'Deactivate automation' : 'Activate automation'}
                           </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => handleDuplicateWorkflow(workflow)} className="group/menu">
+                          <DropdownMenuItem changes onClick={() => handleDuplicateWorkflow(workflow)} className="group/menu">
                             <Copy className="h-4 w-4 mr-2" />
                             Duplicate
                           </DropdownMenuItem>
                           <DropdownMenuSeparator />
-                          <DropdownMenuItem 
+                          <DropdownMenuItem changes 
                             variant="destructive"
                             onClick={() => setWorkflowToDelete(workflow)}
                           >

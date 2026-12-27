@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ModalContent } from '@/components/ui/modal';
+import { useReadOnlyArea } from '@/contexts/read-only-area';
 import { cn } from '@/lib/utils';
 import type { EmailContentValue } from './EmailContentEditor';
 import { EmailPreviewPane } from './EmailPreviewPane';
@@ -43,6 +44,7 @@ export function EmailStudioDialog({
   onSave, onTest, onPublish, footer,
 }: EmailStudioDialogProps) {
   const busy = saving || testing || publishing;
+  const readOnly = useReadOnlyArea();
   return (
       <Dialog open={open} onOpenChange={onOpenChange}>
         <ModalContent hideCloseButton size="studio">
@@ -89,7 +91,7 @@ export function EmailStudioDialog({
             </section>
           </div>
 
-          {footer !== null && (
+          {footer !== null && !(readOnly && footer === undefined) && (
             <footer className="flex shrink-0 items-center justify-end gap-2 border-t bg-background px-4 py-3 sm:px-5">
               {footer !== undefined ? footer : (
                 <>

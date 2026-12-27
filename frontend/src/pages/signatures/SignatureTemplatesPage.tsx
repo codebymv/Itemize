@@ -321,7 +321,7 @@ export default function SignatureTemplatesPage() {
                                     <Eye className="h-4 w-4 mr-2" />View
                                   </DropdownMenuItem>
                                   {template.is_ready ? (
-                                    <DropdownMenuItem disabled={creating} onClick={() => handleUseTemplate(template.id)}>
+                                    <DropdownMenuItem changes disabled={creating} onClick={() => handleUseTemplate(template.id)}>
                                       <Send className="h-4 w-4 mr-2" />Use
                                     </DropdownMenuItem>
                                   ) : (
@@ -330,7 +330,7 @@ export default function SignatureTemplatesPage() {
                                     </DropdownMenuItem>
                                   )}
                                   <DropdownMenuSeparator />
-                                  <DropdownMenuItem
+                                  <DropdownMenuItem changes
                                     onClick={() => setDeleteTemplateId(template.id)}
                                     variant="destructive"
                                   >
@@ -364,7 +364,7 @@ export default function SignatureTemplatesPage() {
                                 <Eye className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                                 <ExpandedRowActionLabel full="View template" compact="View" />
                               </Button>
-                              <Button
+                              <Button changes
                                 size="sm"
                                 className="text-xs sm:text-sm"
                                 disabled={creating}
@@ -385,7 +385,7 @@ export default function SignatureTemplatesPage() {
                                   compact={template.is_ready ? 'Use' : 'Finish'}
                                 />
                               </Button>
-                              <Button
+                              <Button changes
                                 size="sm"
                                 variant="destructiveOutline"
                                 className="text-xs sm:text-sm"

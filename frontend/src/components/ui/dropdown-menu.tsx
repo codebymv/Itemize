@@ -2,6 +2,7 @@ import * as React from "react"
 import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu"
 import { Check, ChevronRight, Circle } from "lucide-react"
 
+import { useReadOnlyArea } from "@/contexts/read-only-area"
 import { cn } from "@/lib/utils"
 
 const DropdownMenu = DropdownMenuPrimitive.Root
@@ -79,20 +80,26 @@ const DropdownMenuItem = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Item> & {
     inset?: boolean
     variant?: "default" | "destructive"
+    /** It changes something of the workspace, so it isn't there for a member who may only look. */
+    changes?: boolean
   }
->(({ className, inset, variant = "default", ...props }, ref) => (
-  <DropdownMenuPrimitive.Item
-    ref={ref}
-    data-variant={variant}
-    className={cn(
-      "dropdown-menu-item relative flex min-h-9 cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
-      variant === "destructive" && "text-destructive focus:bg-destructive/10 focus:text-destructive",
-      inset && "pl-8",
-      className
-    )}
-    {...props}
-  />
-))
+>(({ className, inset, variant = "default", changes = false, ...props }, ref) => {
+  const readOnly = useReadOnlyArea()
+  if (changes && readOnly) return null
+  return (
+    <DropdownMenuPrimitive.Item
+      ref={ref}
+      data-variant={variant}
+      className={cn(
+        "dropdown-menu-item relative flex min-h-9 cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+        variant === "destructive" && "text-destructive focus:bg-destructive/10 focus:text-destructive",
+        inset && "pl-8",
+        className
+      )}
+      {...props}
+    />
+  )
+})
 DropdownMenuItem.displayName = DropdownMenuPrimitive.Item.displayName
 
 const DropdownMenuCheckboxItem = React.forwardRef<
@@ -159,13 +166,14 @@ const DropdownMenuLabel = React.forwardRef<
 ))
 DropdownMenuLabel.displayName = DropdownMenuPrimitive.Label.displayName
 
+/** Not drawn when the items on one side of it aren't offered. */
 const DropdownMenuSeparator = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Separator>,
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Separator>
 >(({ className, ...props }, ref) => (
   <DropdownMenuPrimitive.Separator
     ref={ref}
-    className={cn("-mx-1 my-1 h-px bg-border", className)}
+    className={cn("-mx-1 my-1 h-px bg-border first:hidden last:hidden [&:has(+[role=separator])]:hidden", className)}
     {...props}
   />
 ))

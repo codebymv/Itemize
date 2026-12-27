@@ -740,7 +740,7 @@ export function RecurringInvoicesPage() {
                                                                 <History className="h-4 w-4 mr-2" />View History
                                                             </DropdownMenuItem>
                                                             {recurring.status !== 'completed' && (
-                                                                <DropdownMenuItem 
+                                                                <DropdownMenuItem changes 
                                                                     onClick={(e) => handleGenerateNow(recurring.id, e)}
                                                                     disabled={generatingInvoice === recurring.id || (recurring.needs_review && organization?.role !== 'owner')}
                                                                     className="group/menu"
@@ -751,17 +751,17 @@ export function RecurringInvoicesPage() {
                                                             )}
                                                             <DropdownMenuSeparator />
                                                             {recurring.status === 'active' && (
-                                                                <DropdownMenuItem onClick={() => handlePause(recurring.id)} className="group/menu">
+                                                                <DropdownMenuItem changes onClick={() => handlePause(recurring.id)} className="group/menu">
                                                                     <Pause className="h-4 w-4 mr-2" />Pause
                                                                 </DropdownMenuItem>
                                                             )}
                                                             {recurring.status === 'paused' && (
-                                                                <DropdownMenuItem onClick={() => handleResume(recurring.id)} className="group/menu">
+                                                                <DropdownMenuItem changes onClick={() => handleResume(recurring.id)} className="group/menu">
                                                                     <Play className="h-4 w-4 mr-2" />Resume
                                                                 </DropdownMenuItem>
                                                             )}
                                                             <DropdownMenuSeparator />
-                                                            <DropdownMenuItem
+                                                            <DropdownMenuItem changes
                                                                 onClick={(e) => handleDeleteClick(recurring, e)}
                                                                 variant="destructive"
                                                             >
@@ -828,7 +828,7 @@ export function RecurringInvoicesPage() {
                                                         <ExpandedRowActionLabel full="View History" compact="History" />
                                                     </Button>
                                                     {recurring.status !== 'completed' && (
-                                                        <Button
+                                                        <Button changes
                                                             size="sm"
                                                             onClick={(e) => handleGenerateNow(recurring.id, e)}
                                                             disabled={generatingInvoice === recurring.id || (recurring.needs_review && organization?.role !== 'owner')}
@@ -841,7 +841,7 @@ export function RecurringInvoicesPage() {
                                                         </Button>
                                                     )}
                                                     {recurring.status === 'active' && (
-                                                        <Button
+                                                        <Button changes
                                                             variant="outline"
                                                             size="sm"
                                                             onClick={(e) => {
@@ -854,7 +854,7 @@ export function RecurringInvoicesPage() {
                                                         </Button>
                                                     )}
                                                     {recurring.status === 'paused' && (
-                                                        <Button
+                                                        <Button changes
                                                             size="sm"
                                                             onClick={(e) => {
                                                                 e.stopPropagation();
@@ -865,7 +865,7 @@ export function RecurringInvoicesPage() {
                                                             <ExpandedRowActionLabel full="Resume Schedule" compact="Resume" />
                                                         </Button>
                                                     )}
-                                                    <Button
+                                                    <Button changes
                                                         variant="destructiveOutline"
                                                         size="sm"
                                                         onClick={(e) => handleDeleteClick(recurring, e)}

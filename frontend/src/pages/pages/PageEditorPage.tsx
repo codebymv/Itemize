@@ -376,7 +376,7 @@ export function PageEditorPage() {
         </DropdownMenu>
     );
     const publishAction = (
-        <Button size="header" variant="outline" onClick={handleTogglePublish} disabled={saving || isDirty} aria-busy={saving || undefined} aria-label={page.status === 'published' ? 'Unpublish page' : 'Publish page'}>
+        <Button changes size="header" variant="outline" onClick={handleTogglePublish} disabled={saving || isDirty} aria-busy={saving || undefined} aria-label={page.status === 'published' ? 'Unpublish page' : 'Publish page'}>
             {page.status === 'published' ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             <span className="hidden xl:inline">{page.status === 'published' ? 'Unpublish' : 'Publish'}</span>
         </Button>
@@ -441,7 +441,7 @@ export function PageEditorPage() {
                                                 </Badge>
                                             </div>
                                             <div className="flex items-center gap-1">
-                                                <Button
+                                                <Button changes
                                                     variant="ghost"
                                                     size="iconCompact"
                                                     onClick={(e) => { e.stopPropagation(); handleMoveSection(section.id!, 'up'); }}
@@ -450,7 +450,7 @@ export function PageEditorPage() {
                                                 >
                                                     <ChevronUp className="h-4 w-4" />
                                                 </Button>
-                                                <Button
+                                                <Button changes
                                                     variant="ghost"
                                                     size="iconCompact"
                                                     onClick={(e) => { e.stopPropagation(); handleMoveSection(section.id!, 'down'); }}
@@ -459,7 +459,7 @@ export function PageEditorPage() {
                                                 >
                                                     <ChevronDown className="h-4 w-4" />
                                                 </Button>
-                                                <Button
+                                                <Button changes
                                                     variant="ghost"
                                                     size="iconCompact"
                                                     className="text-muted-foreground hover:text-destructive"

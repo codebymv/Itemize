@@ -58,7 +58,7 @@ export const BusinessProfileCard: React.FC<BusinessProfileCardProps> = ({
           <SettingsSectionTitle icon={Building}>Business Profiles</SettingsSectionTitle>
         </div>
         {businesses.length > 0 && (
-          <Button
+          <Button changes
             size="sm"
             onClick={() => onAddBusiness()}
           >
@@ -120,7 +120,7 @@ export const BusinessProfileCard: React.FC<BusinessProfileCardProps> = ({
                   {business.phone && <p className="text-sm text-muted-foreground">{business.phone}</p>}
                 </div>
                 <div className="flex items-center gap-2 flex-shrink-0 w-full sm:w-auto justify-end sm:justify-start">
-                  <Button 
+                  <Button changes
                     variant="ghost" 
                     size="iconToolbar" 
                     onClick={() => onEditBusiness(business)}
@@ -129,7 +129,7 @@ export const BusinessProfileCard: React.FC<BusinessProfileCardProps> = ({
                   >
                     <Edit className="h-4 w-4" />
                   </Button>
-                  <Button
+                  <Button changes
                     variant="destructiveGhost"
                     size="iconToolbar"
                     onClick={() => onDeleteBusiness(business)}

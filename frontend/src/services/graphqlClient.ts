@@ -162,6 +162,8 @@ export const graphqlMutationRequest = async <TData, TVariables extends object>(
   } catch (error) {
     // Records stay readable after a plan ends, so a change can be tried and refused on any page.
     if (error instanceof GraphqlRequestError && error.reason === 'SUBSCRIPTION_REQUIRED') requestPlanPrompt('changes');
+    // A role can be taken away while a page is open, and an editor can be opened just to look.
+    if (error instanceof GraphqlRequestError && error.reason === 'READ_ONLY_MEMBER') requestPlanPrompt('viewer');
     throw error;
   }
 };

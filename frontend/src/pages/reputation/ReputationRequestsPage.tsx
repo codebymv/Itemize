@@ -204,11 +204,11 @@ export function ReputationRequestsPage() {
                       </div>
                     </div>
                     <DropdownMenu>
-                      <DropdownMenuTrigger asChild><Button variant="ghost" size="iconToolbar" className="shrink-0" disabled={working} aria-label={`More actions for ${contactName(request)}`}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
+                      <DropdownMenuTrigger asChild><Button changes variant="ghost" size="iconToolbar" className="shrink-0" disabled={working} aria-label={`More actions for ${contactName(request)}`}><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => void handleResend(request)}><RotateCw className="mr-2 h-4 w-4" />Resend</DropdownMenuItem>
+                        <DropdownMenuItem changes onClick={() => void handleResend(request)}><RotateCw className="mr-2 h-4 w-4" />Resend</DropdownMenuItem>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={() => setRequestToDelete(request)} variant="destructive"><Trash2 className="mr-2 h-4 w-4" />Delete</DropdownMenuItem>
+                        <DropdownMenuItem changes onClick={() => setRequestToDelete(request)} variant="destructive"><Trash2 className="mr-2 h-4 w-4" />Delete</DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </article>

@@ -298,11 +298,11 @@ export function BookingsPage() {
                                                 {(booking.status === 'confirmed' || booking.status === 'pending') ? (
                                                     <DropdownMenu>
                                                         <DropdownMenuTrigger asChild onClick={event => event.stopPropagation()}>
-                                                            <Button variant="ghost" size="iconToolbar" disabled={working} aria-label={`More actions for ${attendee}`}><MoreHorizontal className="h-4 w-4" /></Button>
+                                                            <Button changes variant="ghost" size="iconToolbar" disabled={working} aria-label={`More actions for ${attendee}`}><MoreHorizontal className="h-4 w-4" /></Button>
                                                         </DropdownMenuTrigger>
                                                         <DropdownMenuContent align="end" onClick={event => event.stopPropagation()}>
-                                                        <DropdownMenuItem onClick={() => openReschedule(booking)}><CalendarClock className="mr-2 h-4 w-4" />Reschedule</DropdownMenuItem>
-                                                        <DropdownMenuItem onClick={() => void handleCancelBooking(booking.id)} variant="destructive"><X className="mr-2 h-4 w-4" />Cancel booking</DropdownMenuItem>
+                                                        <DropdownMenuItem changes onClick={() => openReschedule(booking)}><CalendarClock className="mr-2 h-4 w-4" />Reschedule</DropdownMenuItem>
+                                                        <DropdownMenuItem changes onClick={() => void handleCancelBooking(booking.id)} variant="destructive"><X className="mr-2 h-4 w-4" />Cancel booking</DropdownMenuItem>
                                                         </DropdownMenuContent>
                                                     </DropdownMenu>
                                                 ) : null}
@@ -313,11 +313,11 @@ export function BookingsPage() {
                                             <div className="border-t bg-muted/30 px-4 py-5 sm:px-6">
                                                 {(booking.status === 'confirmed' || booking.status === 'pending') ? (
                                                     <ExpandedRowActions>
-                                                        <Button variant="outline" size="sm" onClick={() => openReschedule(booking)}>
+                                                        <Button changes variant="outline" size="sm" onClick={() => openReschedule(booking)}>
                                                             <CalendarClock />
                                                             <ExpandedRowActionLabel full="Reschedule booking" compact="Reschedule" />
                                                         </Button>
-                                                        <Button variant="destructiveOutline" size="sm" disabled={working} onClick={() => void handleCancelBooking(booking.id)}>
+                                                        <Button changes variant="destructiveOutline" size="sm" disabled={working} onClick={() => void handleCancelBooking(booking.id)}>
                                                             <X />
                                                             <ExpandedRowActionLabel full="Cancel booking" compact="Cancel" />
                                                         </Button>

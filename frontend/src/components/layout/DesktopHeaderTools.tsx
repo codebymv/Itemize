@@ -23,6 +23,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { SearchField } from '@/components/ui/search-field';
 import { IconTabsList, IconTabsTrigger, Tabs } from '@/components/ui/tabs';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { useReadOnlyArea } from '@/contexts/read-only-area';
 import { cn } from '@/lib/utils';
 
 export interface DesktopHeaderToolsProps {
@@ -81,6 +82,8 @@ interface HeaderActionProps {
   disabled?: boolean;
   busy?: boolean;
   prominence?: 'primary' | 'secondary';
+  /** What stands here makes or saves something, unless it says otherwise. See `ReadOnlyArea`. */
+  changes?: boolean;
 }
 
 export interface HeaderModeNavigationItem {
@@ -520,6 +523,7 @@ export function HeaderRefreshAction({
 }: HeaderRefreshActionProps) {
   return (
     <HeaderAction
+      changes={false}
       label={refreshing ? 'Refreshing' : label}
       onClick={onClick}
       busy={refreshing}
@@ -541,9 +545,12 @@ export function HeaderAction({
   disabled = false,
   busy = false,
   prominence = 'primary',
+  changes = true,
 }: HeaderActionProps) {
   const promoted = useContext(PromotedHeaderActionContext);
+  const readOnly = useReadOnlyArea();
   const effectiveProminence = promoted ? 'primary' : prominence;
+  if (changes && readOnly) return null;
 
   return (
     <Tooltip>

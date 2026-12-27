@@ -199,12 +199,12 @@ export function SocialPage() {
                                                 </Badge>
                                                 <DropdownMenu>
                                                     <DropdownMenuTrigger asChild>
-                                                        <Button variant="ghost" size="icon" disabled={working} aria-label={`Actions for ${channel.name}`}>
+                                                        <Button changes variant="ghost" size="icon" disabled={working} aria-label={`Actions for ${channel.name}`}>
                                                             <MoreHorizontal className="h-4 w-4" />
                                                         </Button>
                                                     </DropdownMenuTrigger>
                                                     <DropdownMenuContent align="end">
-                                                        <DropdownMenuItem
+                                                        <DropdownMenuItem changes
                                                             onClick={() => void handleDisconnect(channel.id)}
                                                             variant="destructive"
                                                         >

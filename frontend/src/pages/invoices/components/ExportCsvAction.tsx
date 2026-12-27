@@ -9,6 +9,7 @@ export function ExportCsvAction({ onExport }: { onExport: () => Promise<void> })
   const { pending, run } = useSingleFlightAction();
   return (
     <HeaderAction
+      changes={false}
       label="Export CSV"
       icon={<Download className="h-4 w-4" />}
       prominence="secondary"

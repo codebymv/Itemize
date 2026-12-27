@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, CreditCard, Lock, Mail } from 'lucide-react';
+import { ArrowRight, CreditCard, Eye, Lock, Mail } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
@@ -9,8 +9,9 @@ import { useSubscriptionState } from '@/contexts/SubscriptionContext';
 import { AVAILABLE_PLANS_PATH } from '@/lib/settingsNavigation';
 import { useManageSubscription } from '@/pages/settings/components/useManageSubscription';
 import { onPlanPrompt, type PlanPromptReason } from '@/services/planPrompt';
+import { VIEWER_DESCRIPTION, VIEWER_TITLE } from './viewerCopy';
 
-/** The one dialog that says why an action needs a plan, and leads to the plans or to the card. */
+/** The one dialog that says why an action was refused, and leads to the plans or to the card. */
 export function PlanPromptDialog() {
   const navigate = useNavigate();
   const access = useLaunch();
@@ -25,7 +26,13 @@ export function PlanPromptDialog() {
   }), []);
 
   const confirming = reason === 'email' && isSubscribed && !isTrialing && !isPastDue;
-  const copy = isPastDue
+  const copy = reason === 'viewer'
+    ? {
+      icon: Eye,
+      title: VIEWER_TITLE,
+      description: VIEWER_DESCRIPTION,
+    }
+    : isPastDue
     ? {
       icon: CreditCard,
       title: 'Update your card',
@@ -62,7 +69,9 @@ export function PlanPromptDialog() {
     };
 
   const close = () => setOpen(false);
-  const showPlans = !isPastDue && !confirming && !access.ownerBuys;
+  const viewer = reason === 'viewer';
+  const showPlans = !viewer && !isPastDue && !confirming && !access.ownerBuys;
+  const showCard = !viewer && isPastDue && manage.available;
 
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next) close(); }}>
@@ -70,7 +79,7 @@ export function PlanPromptDialog() {
         <ModalHeader icon={copy.icon} title={copy.title} description={copy.description} />
         <ModalFooter className="border-t-0">
           <Button variant="outline" type="button" onClick={() => { if (confirming) access.retry(); close(); }}>
-            {showPlans || (isPastDue && manage.available) ? 'Not now' : 'OK'}
+            {showPlans || showCard ? 'Not now' : 'OK'}
           </Button>
           {showPlans && (
             <Button type="button" onClick={() => { close(); navigate(AVAILABLE_PLANS_PATH); }}>
@@ -78,7 +87,7 @@ export function PlanPromptDialog() {
               <ArrowRight className="h-4 w-4" />
             </Button>
           )}
-          {isPastDue && manage.available && (
+          {showCard && (
             <Button type="button" disabled={manage.opening} onClick={() => void manage.open()}>
               {manage.opening ? 'Opening billing…' : 'Update card'}
               <ArrowRight className="h-4 w-4" />

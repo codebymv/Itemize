@@ -427,24 +427,24 @@ export function SignaturesPage() {
                                     <Eye className="h-4 w-4 mr-2" />View
                                   </DropdownMenuItem>
                                   {doc.status === 'draft' && (
-                                    <DropdownMenuItem onClick={() => handleSend(doc.id)}>
+                                    <DropdownMenuItem changes onClick={() => handleSend(doc.id)}>
                                       <Send className="h-4 w-4 mr-2" />Send
                                     </DropdownMenuItem>
                                   )}
                                   {hasProcessingFailure && (
-                                    <DropdownMenuItem onClick={() => handleRetry(doc.id)}>
+                                    <DropdownMenuItem changes onClick={() => handleRetry(doc.id)}>
                                       <RefreshCw className="h-4 w-4 mr-2" />Retry failed step
                                     </DropdownMenuItem>
                                   )}
                                   {!hasProcessingFailure && (doc.status === 'sent' || doc.status === 'in_progress') && (
-                                    <DropdownMenuItem onClick={() => handleResend(doc.id)}>
+                                    <DropdownMenuItem changes onClick={() => handleResend(doc.id)}>
                                       <RefreshCw className="h-4 w-4 mr-2" />Resend
                                     </DropdownMenuItem>
                                   )}
                                   {doc.status === 'draft' && (
                                     <>
                                       <DropdownMenuSeparator />
-                                      <DropdownMenuItem
+                                      <DropdownMenuItem changes
                                         onClick={() => setDeleteDocumentId(doc.id)}
                                         variant="destructive"
                                       >
@@ -453,7 +453,7 @@ export function SignaturesPage() {
                                     </>
                                   )}
                                   {(doc.status === 'sent' || doc.status === 'in_progress') && (
-                                    <DropdownMenuItem onClick={() => handleCancel(doc.id)}>
+                                    <DropdownMenuItem changes onClick={() => handleCancel(doc.id)}>
                                       <XCircle className="h-4 w-4 mr-2" />Cancel
                                     </DropdownMenuItem>
                                   )}
@@ -535,7 +535,7 @@ export function SignaturesPage() {
                                 <ExpandedRowActionLabel full="View document" compact="View" />
                               </Button>
                               {doc.status === 'draft' && (
-                                <Button
+                                <Button changes
                                   size="sm"
                                   disabled={working}
                                   className="text-xs sm:text-sm"
@@ -549,7 +549,7 @@ export function SignaturesPage() {
                                 </Button>
                               )}
                               {hasProcessingFailure && (
-                                <Button
+                                <Button changes
                                   size="sm"
                                   disabled={working}
                                   className="text-xs sm:text-sm"
@@ -563,7 +563,7 @@ export function SignaturesPage() {
                                 </Button>
                               )}
                               {!hasProcessingFailure && (doc.status === 'sent' || doc.status === 'in_progress') && (
-                                <Button
+                                <Button changes
                                   size="sm"
                                   disabled={working}
                                   className="text-xs sm:text-sm"
@@ -577,7 +577,7 @@ export function SignaturesPage() {
                                 </Button>
                               )}
                               {(doc.status === 'sent' || doc.status === 'in_progress') && (
-                                <Button
+                                <Button changes
                                   size="sm"
                                   variant="outline"
                                   disabled={working}
@@ -605,7 +605,7 @@ export function SignaturesPage() {
                                 </Button>
                               )}
                               {doc.status === 'draft' && (
-                                <Button
+                                <Button changes
                                   size="sm"
                                   variant="destructiveOutline"
                                   disabled={working}

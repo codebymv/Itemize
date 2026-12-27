@@ -525,16 +525,16 @@ export function ProductsPage() {
                                             </div>
                                             <DropdownMenu>
                                                 <DropdownMenuTrigger asChild>
-                                                    <Button variant="ghost" size="iconCompact" aria-label="Product actions">
+                                                    <Button changes variant="ghost" size="iconCompact" aria-label="Product actions">
                                                         <MoreHorizontal className="h-4 w-4" />
                                                     </Button>
                                                 </DropdownMenuTrigger>
                                                 <DropdownMenuContent align="end">
-                                                    <DropdownMenuItem onClick={() => openEditDialog(product)} className="group/menu">
+                                                    <DropdownMenuItem changes onClick={() => openEditDialog(product)} className="group/menu">
                                                         <Pencil className="mr-2 h-4 w-4" />Edit
                                                     </DropdownMenuItem>
                                                     <DropdownMenuSeparator />
-                                                    <DropdownMenuItem
+                                                    <DropdownMenuItem changes
                                                         onClick={() => setProductToDelete(product)}
                                                         variant="destructive"
                                                     >
