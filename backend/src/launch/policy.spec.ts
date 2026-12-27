@@ -5,7 +5,7 @@ import {
 import { launchValues, policyKeys, readiness } from '../../test/launch-fixtures';
 import { publicOffer } from './offer';
 import {
-  cardOnFile, cardOnFileSql, defaultSet, describeEnvironment, eligibleAccount, eligibleOrganization, enabled,
+  alreadySent, cardOnFile, cardOnFileSql, defaultSet, describeEnvironment, eligibleAccount, eligibleOrganization, enabled,
   environmentEnabled, invited, plansOpen, PolicyState,
   projection, readable, signupMode, unrestricted, validateLaunchEnvironment,
 } from './policy';
@@ -281,6 +281,8 @@ describe('launch policy', () => {
       configure({ ITEMIZE_DISABLED_CAPABILITIES: 'invoiceDelivery' });
       expect(enabled(paid, 'invoiceDelivery')).toBe(false);
       expect(eligibleOrganization('o.id', 'invoiceDelivery')).toBe('FALSE');
+      // What a client already has asks for nothing but this switch.
+      expect([alreadySent('invoiceDelivery'), alreadySent('connect')]).toEqual(['FALSE', 'TRUE']);
       configure({ ITEMIZE_DISABLED_CAPABILITIES: '', ITEMIZE_SELF_SERVE_CAPABILITIES: '' });
       for (const capability of selfServable) expect(enabled(paid, capability)).toBe(false);
       expect(projection(organization())).toEqual([...launchSet, 'invited']);
