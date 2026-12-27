@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label, LabelText } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { useLockedField } from '@/contexts/read-only-area';
 
 export interface EmailContentValue {
   subject: string;
@@ -35,6 +36,7 @@ export function EmailContentEditor({ value, onChange, disabled = false, header }
   const [variableTarget, setVariableTarget] = useState<'subject' | 'preheader' | 'bodyText' | 'bodyHtml'>('bodyHtml');
   const [insertText, setInsertText] = useState('');
   const [insertTextNonce, setInsertTextNonce] = useState(0);
+  const locked = useLockedField();
   const update = (patch: Partial<EmailContentValue>) => onChange({ ...value, ...patch });
 
   const insertVariable = (variable: string) => {
@@ -52,7 +54,7 @@ export function EmailContentEditor({ value, onChange, disabled = false, header }
       <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
         {header && <div className="min-w-0">{header}</div>}
         <div className="ml-auto flex shrink-0 items-center gap-1">
-          <DropdownMenu>
+          {!locked && <><DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button type="button" variant="outline" size="toolbar" disabled={disabled}>
                 <Braces className="h-4 w-4" />Insert variable<ChevronDown className="h-3.5 w-3.5" />
@@ -62,7 +64,7 @@ export function EmailContentEditor({ value, onChange, disabled = false, header }
               {variables.map(variable => <DropdownMenuItem key={variable.value} onSelect={() => insertVariable(variable.value)} className="flex items-center justify-between gap-4"><span>{variable.label}</span><span className="font-mono text-xs text-muted-foreground">{`{{${variable.value}}}`}</span></DropdownMenuItem>)}
             </DropdownMenuContent>
           </DropdownMenu>
-          <Tooltip><TooltipTrigger asChild><button type="button" aria-label="About recipient variables" className="interaction-control flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground"><Info className="h-4 w-4" /></button></TooltipTrigger><TooltipContent>Inserts into the field you last selected.</TooltipContent></Tooltip>
+          <Tooltip><TooltipTrigger asChild><button type="button" aria-label="About recipient variables" className="interaction-control flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground"><Info className="h-4 w-4" /></button></TooltipTrigger><TooltipContent>Inserts into the field you last selected.</TooltipContent></Tooltip></>}
         </div>
       </div>
 

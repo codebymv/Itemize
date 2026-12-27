@@ -96,7 +96,7 @@ import { FramedSection } from "@/components/ui/framed-section";
 import { ShellBackButton } from "@/components/layout/ShellBackButton";
 import { StatCard } from "@/components/layout/StatCard";
 import { useOrganization } from "@/hooks/useOrganization";
-import { useReadOnlyArea } from "@/contexts/read-only-area";
+import { RecordFields, useReadOnlyArea } from "@/contexts/read-only-area";
 import { useToast } from "@/hooks/use-toast";
 import { useStableMutationKey } from "@/hooks/useStableMutationKey";
 import { useSingleFlightAction } from "@/hooks/useSingleFlightAction";
@@ -1012,7 +1012,7 @@ export function CampaignDetailPage() {
   });
 
   return (
-    <PageLayout
+    <PageLayout record
       title={isNew ? "NEW CAMPAIGN" : "CAMPAIGN"}
       icon={
         <Megaphone className="h-5 w-5 shrink-0 text-icon-accent" />
@@ -1172,7 +1172,7 @@ export function CampaignDetailPage() {
                             "Choose from your reusable email templates."}
                         </p>
                       </div>
-                      <Button
+                      <Button changes
                         type="button"
                         variant="outline"
                         className="shrink-0"
@@ -1623,7 +1623,7 @@ export function CampaignDetailPage() {
             contentSurface="inset"
             contentClassName="p-0"
             action={
-              <PageToolbar
+              <RecordFields.Provider value={false}><PageToolbar
                 label="Recipient delivery controls"
                 singleLine
                 className="ml-auto w-[34rem] max-w-full shrink-0 border-0 bg-transparent p-0"
@@ -1662,7 +1662,7 @@ export function CampaignDetailPage() {
                     {recipientTotal} recipient{recipientTotal === 1 ? "" : "s"}
                   </span>
                 }
-              />
+              /></RecordFields.Provider>
             }
           >
             {recipientsQuery.isError ? (

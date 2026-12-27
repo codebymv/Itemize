@@ -61,6 +61,7 @@ import { EmailPreviewPane } from '@/components/email/EmailPreviewPane';
 import { OrganizationEmailTemplateBrowserDialog } from '@/components/email/OrganizationEmailTemplateBrowserDialog';
 import { useToast } from '@/hooks/use-toast';
 import { useOrganization } from '@/hooks/useOrganization';
+import { useReadOnlyArea } from '@/contexts/read-only-area';
 import { useDirtyState } from '@/hooks/useDirtyState';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 import { useSingleFlightAction } from '@/hooks/useSingleFlightAction';
@@ -236,6 +237,7 @@ export function WorkflowBuilderPage() {
   const [showStepConfig, setShowStepConfig] = useState(false);
   const [showEnrollments, setShowEnrollments] = useState(false);
   const [showWorkflowSettings, setShowWorkflowSettings] = useState(false);
+  const readOnly = useReadOnlyArea();
   const [showStepPalette, setShowStepPalette] = useState(false);
   const [showTemplateBrowser, setShowTemplateBrowser] = useState(false);
 
@@ -793,7 +795,7 @@ export function WorkflowBuilderPage() {
   }
 
   return (
-    <PageLayout
+    <PageLayout record
       title={isNewWorkflow ? 'NEW AUTOMATION' : 'AUTOMATION'}
       icon={<Zap className="h-5 w-5 flex-shrink-0 text-icon-accent" />}
       leading={
@@ -848,17 +850,19 @@ export function WorkflowBuilderPage() {
           </div>
           <div className="mt-2 px-2">{workflowSettings}</div>
         </div>
-        <div className="flex h-8 items-center px-2">
-          <span className="text-sm font-semibold text-foreground">Add steps</span>
-        </div>
-        <div className="mt-1">{stepPalette}</div>
+        {!readOnly && <>
+          <div className="flex h-8 items-center px-2">
+            <span className="text-sm font-semibold text-foreground">Add steps</span>
+          </div>
+          <div className="mt-1">{stepPalette}</div>
+        </>}
       </aside>
 
       <div className="flex shrink-0 items-center gap-2 border-b bg-background p-3 xl:hidden">
         <Button type="button" variant="outline" className="flex-1" onClick={() => setShowWorkflowSettings(true)}>
           <Settings /> Settings
         </Button>
-        <Button type="button" variant="outline" className="flex-1" onClick={() => setShowStepPalette(true)}>
+        <Button changes type="button" variant="outline" className="flex-1" onClick={() => setShowStepPalette(true)}>
           <ListPlus /> Add step
         </Button>
       </div>
@@ -908,7 +912,7 @@ export function WorkflowBuilderPage() {
             <div className="mt-6 space-y-4">
               <div className="flex items-center justify-between">
                 <Badge>{getStepLabel(selectedNode.data.step_type)}</Badge>
-                <Button
+                <Button changes
                   variant="ghost"
                   size="icon"
                   className="text-muted-foreground hover:text-destructive"
@@ -928,7 +932,7 @@ export function WorkflowBuilderPage() {
                       <p className="truncate text-sm font-medium">{selectedEmailTemplate?.name || selectedNode.data.step_config?.template_name || 'No template selected'}</p>
                       <p className="truncate text-xs text-muted-foreground">{selectedEmailTemplate?.subject || (selectedNode.data.step_config?.template_id ? 'Published automation email' : 'Choose a published automation email.')}</p>
                     </div>
-                    <Button type="button" variant="outline" size="sm" className="shrink-0" onClick={() => setShowTemplateBrowser(true)}>
+                    <Button changes type="button" variant="outline" size="sm" className="shrink-0" onClick={() => setShowTemplateBrowser(true)}>
                       {selectedNode.data.step_config?.template_id ? 'Change' : 'Browse'}
                     </Button>
                   </div>

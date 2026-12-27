@@ -3,6 +3,7 @@ import { usePageHeader } from '@/hooks/usePageHeader';
 import { PageContainer, PageSurface } from '@/components/layout/PageContainer';
 import { PageActionsBar } from '@/components/layout/PageActionsBar';
 import { cn } from '@/lib/utils';
+import { RecordFields } from '@/contexts/read-only-area';
 import type { ResponsiveHeaderToolsProps } from '@/components/layout/DesktopHeaderTools';
 
 export type PageFrame = 'surface' | 'flush' | 'split';
@@ -19,6 +20,8 @@ export interface PageLayoutProps {
   /** Commands and query controls rendered in a wrapping card inside the page. */
   pageActions?: React.ReactNode;
   frame?: PageFrame;
+  /** The page edits one record. Where the workspace can't be changed, its fields can only be read. */
+  record?: boolean;
   nav?: React.ReactNode;
   navigationBreakpoint?: NavigationBreakpoint;
   navigationClassName?: string;
@@ -39,11 +42,14 @@ export function PageLayout({
   nav,
   navigationBreakpoint = 'md',
   navigationClassName,
-  children,
+  record = false,
+  children: content,
   className,
   surfaceClassName,
   contentClassName,
 }: PageLayoutProps) {
+  const children = <RecordFields.Provider value={record}>{content}</RecordFields.Provider>;
+
   usePageHeader({
     title,
     icon,

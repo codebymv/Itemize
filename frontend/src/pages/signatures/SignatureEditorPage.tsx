@@ -726,7 +726,7 @@ export default function SignatureEditorPage() {
     );
 
   return (
-    <PageLayout
+    <PageLayout record
       title={isExisting ? "DOCUMENT" : "NEW DOCUMENT"}
       icon={
         <FileSignature className="h-5 w-5 shrink-0 text-icon-accent" />

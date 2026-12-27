@@ -17,8 +17,26 @@ export const ReadOnlyArea = createContext<boolean | 'ended'>(false);
 
 export const useReadOnlyArea = (): boolean => Boolean(useContext(ReadOnlyArea));
 
+const isLeftOut = (area: boolean | 'ended', changes: Changes): boolean =>
+  Boolean(changes && area) && !(changes === 'stop' && area === 'ended');
+
 /** Whether a control with this mark is left out here. */
-export function useLeftOut(changes: Changes): boolean {
+export const useLeftOut = (changes: Changes): boolean => isLeftOut(useContext(ReadOnlyArea), changes);
+
+/** The same question for a group that has to know how many of its controls are drawn. */
+export function useIsLeftOut(): (changes: Changes) => boolean {
   const area = useContext(ReadOnlyArea);
-  return Boolean(changes && area) && !(changes === 'stop' && area === 'ended');
+  return (changes) => isLeftOut(area, changes);
+}
+
+/**
+ * Around the fields of a record: what "Save" would keep. `PageLayout record` sets it. A search,
+ * a filter or a choice of what to look at isn't one of them.
+ */
+export const RecordFields = createContext(false);
+
+/** Whether a field can only be read here, because nothing put into it could be saved. */
+export function useLockedField(changes: Changes = true): boolean {
+  const leftOut = useLeftOut(changes);
+  return useContext(RecordFields) && leftOut;
 }

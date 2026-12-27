@@ -11,6 +11,7 @@ import { Callout } from './extensions/CalloutExtension';
 import { Badge } from './extensions/BadgeExtension';
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { cn } from '@/lib/utils';
+import { useLockedField } from '@/contexts/read-only-area';
 import {
     Bold,
     Italic,
@@ -56,6 +57,7 @@ export function RichTextEditor({
     insertText,
     insertTextNonce,
 }: RichTextEditorProps) {
+    const locked = useLockedField();
     const [showHeadingOptions, setShowHeadingOptions] = useState(false);
     const [showLinkInput, setShowLinkInput] = useState(false);
     const [linkUrl, setLinkUrl] = useState('');
@@ -118,7 +120,7 @@ export function RichTextEditor({
             },
         },
         onUpdate: handleUpdate,
-        editable: !disabled,
+        editable: !disabled && !locked,
         immediatelyRender: false,
         // The toolbar reads editor.isActive() during render; Tiptap 3 stops
         // re-rendering on every transaction unless asked.
@@ -258,7 +260,7 @@ export function RichTextEditor({
     return (
         <div className="w-full" ref={editorContainerRef}>
             {/* Toolbar */}
-            <div className="flex flex-wrap items-center gap-0.5 p-2 border border-slate-200 dark:border-slate-700 rounded-t-md bg-slate-50 dark:bg-slate-800">
+            <div className={cn("flex flex-wrap items-center gap-0.5 p-2 border border-slate-200 dark:border-slate-700 rounded-t-md bg-slate-50 dark:bg-slate-800", locked && "hidden")}>
                 {/* Text formatting */}
                 <ToolbarButton
                     onClick={() => editor?.chain().focus().toggleBold().run()}

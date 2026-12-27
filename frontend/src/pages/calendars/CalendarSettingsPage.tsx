@@ -487,7 +487,7 @@ export function CalendarSettingsPage() {
   const persistedVisual = getCalendarStatusVisual(calendar.is_active);
 
   return (
-    <PageLayout
+    <PageLayout record
       title="CALENDAR"
       icon={
         <CalendarDays className="h-5 w-5 shrink-0 text-icon-accent" />
@@ -809,7 +809,7 @@ export function CalendarSettingsPage() {
                     >
                       <div className="flex min-h-10 items-center justify-between gap-3 sm:min-h-11">
                         <p className="font-medium">{day}</p>
-                        <Button
+                        <Button changes
                           type="button"
                           variant="ghost"
                           size="sm"
@@ -869,7 +869,7 @@ export function CalendarSettingsPage() {
                                   })
                                 }
                               />
-                              <Button
+                              <Button changes
                                 type="button"
                                 variant="ghost"
                                 size="icon"
@@ -883,7 +883,7 @@ export function CalendarSettingsPage() {
                           </div>
                         ))}
                       </div>
-                      <Button
+                      <Button changes
                         type="button"
                         variant="ghost"
                         size="sm"
