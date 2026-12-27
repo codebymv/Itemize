@@ -49,6 +49,17 @@ describe('GraphQL session recovery', () => {
     stop();
   });
 
+  it('says that the role is why, when a member who may only look tries a change', async () => {
+    const prompted = vi.fn();
+    const stop = onPlanPrompt(prompted);
+    vi.mocked(fetch).mockImplementation(async () => response({
+      data: null, errors: [{ message: 'You can look at this workspace.', extensions: { code: 'FORBIDDEN', reason: 'READ_ONLY_MEMBER' } }],
+    }));
+    await expect(graphqlMutationRequest('mutation { save }', {}, 42)).rejects.toMatchObject({ reason: 'READ_ONLY_MEMBER' });
+    expect(prompted).toHaveBeenCalledExactlyOnceWith('viewer');
+    stop();
+  });
+
   it('refreshes once and retries an operation after UNAUTHENTICATED', async () => {
     vi.mocked(fetch)
       .mockResolvedValueOnce(response({

@@ -35,6 +35,7 @@ import { ErrorState } from '@/components/feedback/ErrorState';
 import { OrganizationErrorState } from '@/components/feedback/OrganizationErrorState';
 import { useOnboardingTrigger } from '@/hooks/useOnboardingTrigger';
 import { useLaunch } from '@/contexts/launch-access';
+import { useReadOnlyArea } from '@/contexts/read-only-area';
 import { OnboardingModal } from '@/components/onboarding/OnboardingModal';
 import { ONBOARDING_CONTENT } from '@/config/onboardingContent';
 import { Contact, ContactsResponse } from '@/types';
@@ -64,7 +65,8 @@ function ContactListPage() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const access = useLaunch();
-  const bulkOffered = access.has('bulk');
+  const readOnly = useReadOnlyArea();
+  const bulkOffered = access.has('bulk') && !readOnly;
 
   // Onboarding
   const { showModal: showOnboarding, handleComplete: completeOnboarding, handleDismiss: dismissOnboarding, handleClose: closeOnboarding } = useOnboardingTrigger('contacts');

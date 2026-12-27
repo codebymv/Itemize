@@ -599,7 +599,7 @@ export function EmailTemplateEditorPage() {
         content={state}
         editor={studioEditor}
         headerActions={
-          <Button
+          <Button changes
             type="button"
             variant="outline"
             size="compact"

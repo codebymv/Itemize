@@ -1002,7 +1002,7 @@ export function CalendarSettingsPage() {
                         }
                       />
                     </div>
-                    <Button
+                    <Button changes
                       type="button"
                       onClick={() => void saveOverride()}
                       disabled={!overrideDraft.date || savingOverride}
@@ -1039,7 +1039,7 @@ export function CalendarSettingsPage() {
                             ? `${override.start_time ?? ""}–${override.end_time ?? ""}`
                             : "Unavailable"}
                         </p>
-                        <Button
+                        <Button changes
                           type="button"
                           variant="ghost"
                           size="icon"

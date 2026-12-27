@@ -62,6 +62,7 @@ import { EditContactModal } from './components/EditContactModal';
 import { ComposeEmailModal } from './components/ComposeEmailModal';
 import { useOrganization } from '@/hooks/useOrganization';
 import { useLaunch } from '@/contexts/launch-access';
+import { useReadOnlyArea } from '@/contexts/read-only-area';
 import { getContactStatusVisual } from './constants/contactStatusConstants';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { buildCanvasFocusPath, type CanvasFocusType } from '@/lib/canvasFocus';
@@ -131,6 +132,7 @@ export function ContactDetailPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const access = useLaunch();
+  const readOnly = useReadOnlyArea();
   const {
     organizationId,
     isLoading: organizationLoading,
@@ -322,7 +324,7 @@ export function ContactDetailPage() {
       <Tooltip>
         <TooltipTrigger asChild>
           <DropdownMenuTrigger asChild>
-            <Button
+            <Button changes
               size="header"
               variant="outline"
               aria-label="Contact actions"
@@ -335,12 +337,12 @@ export function ContactDetailPage() {
         <TooltipContent>Contact actions</TooltipContent>
       </Tooltip>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem onClick={() => setShowEditModal(true)} className="group/menu">
+        <DropdownMenuItem changes onClick={() => setShowEditModal(true)} className="group/menu">
           <Edit className="mr-2 h-4 w-4" />
           Edit Contact
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem
+        <DropdownMenuItem changes
           variant="destructive"
           onClick={() => setShowDeleteDialog(true)}
         >
@@ -504,8 +506,8 @@ export function ContactDetailPage() {
 
         {/* Right column - Quick info */}
         <div className="space-y-6">
-          {/* Quick actions */}
-          <Card>
+          {/* Quick actions. Calling is the only one that changes nothing. */}
+          {(!readOnly || contact.phone) && <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Footprints className="h-4 w-4 text-icon-accent" aria-hidden="true" />
@@ -514,7 +516,7 @@ export function ContactDetailPage() {
             </CardHeader>
             <CardContent surface="inset" className="grid gap-2 lg:grid-cols-2">
               {access.allows('/estimates') && (
-                <Button
+                <Button changes
                   size="sm"
                   className="min-w-0 justify-start overflow-hidden px-2 text-xs"
                   onClick={handleCreateEstimate}
@@ -525,7 +527,7 @@ export function ContactDetailPage() {
                 </Button>
               )}
               {access.allows('/invoices') && (
-                <Button
+                <Button changes
                   variant="outline"
                   size="sm"
                   className="min-w-0 justify-start overflow-hidden px-2 text-xs"
@@ -544,7 +546,7 @@ export function ContactDetailPage() {
                 </Button>
               )}
               {access.allows('/documents') && (
-                <Button
+                <Button changes
                   variant="outline"
                   size="sm"
                   className="min-w-0 justify-start overflow-hidden px-2 text-xs"
@@ -563,7 +565,7 @@ export function ContactDetailPage() {
                 </Button>
               )}
               {contact.email && access.has('messaging') && (
-                <Button
+                <Button changes
                   variant="outline"
                   size="sm"
                   className="min-w-0 justify-start overflow-hidden px-2 text-xs"
@@ -587,7 +589,7 @@ export function ContactDetailPage() {
                   </a>
                 </Button>
               )}
-              <Button
+              <Button changes
                 variant="outline"
                 size="sm"
                 className="min-w-0 justify-start overflow-hidden px-2 text-xs"
@@ -599,7 +601,7 @@ export function ContactDetailPage() {
                 <span>New task</span>
               </Button>
             </CardContent>
-          </Card>
+          </Card>}
 
           {/* Custom fields */}
           {Object.keys(contact.custom_fields || {}).length > 0 && (
@@ -650,7 +652,7 @@ export function ContactDetailPage() {
             </div>
           </CardHeader>
           <CardContent surface="inset" className="flex min-h-0 flex-1 flex-col">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+            {!readOnly && <><div className="flex flex-col gap-2 sm:flex-row sm:items-end">
               <Textarea
                 placeholder="Add a note..."
                 value={newNote}
@@ -666,7 +668,7 @@ export function ContactDetailPage() {
                 {addingNote ? 'Adding...' : 'Add note'}
               </Button>
             </div>
-            <Separator className="my-4" />
+            <Separator className="my-4" /></>}
             <div
               className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-2"
               role="region"

@@ -386,22 +386,22 @@ export function FormsPage() {
                                                             <Maximize2 className="h-4 w-4 mr-2" />Full preview
                                                         </DropdownMenuItem>
                                                         {form.status === 'published' ? (
-                                                            <DropdownMenuItem onClick={() => handleToggleStatus(form, 'draft')} className="group/menu">
+                                                            <DropdownMenuItem changes onClick={() => handleToggleStatus(form, 'draft')} className="group/menu">
                                                                 <EyeOff className="h-4 w-4 mr-2" />Unpublish
                                                             </DropdownMenuItem>
                                                         ) : (
-                                                            <DropdownMenuItem onClick={() => handleToggleStatus(form, 'published')} className="group/menu">
+                                                            <DropdownMenuItem changes onClick={() => handleToggleStatus(form, 'published')} className="group/menu">
                                                                 <Eye className="h-4 w-4 mr-2" />Publish
                                                             </DropdownMenuItem>
                                                         )}
                                                         {form.status === 'published' && <DropdownMenuItem onClick={() => copyFormLink(form.public_id || form.slug)} className="group/menu">
                                                             <Copy className="h-4 w-4 mr-2" />Copy Link
                                                         </DropdownMenuItem>}
-                                                        <DropdownMenuItem onClick={() => handleDuplicate(form.id)} className="group/menu">
+                                                        <DropdownMenuItem changes onClick={() => handleDuplicate(form.id)} className="group/menu">
                                                             <Copy className="h-4 w-4 mr-2" />Duplicate
                                                         </DropdownMenuItem>
                                                         <DropdownMenuSeparator />
-                                                        <DropdownMenuItem onClick={() => setFormToDelete(form)} variant="destructive">
+                                                        <DropdownMenuItem changes onClick={() => setFormToDelete(form)} variant="destructive">
                                                             <Trash2 className="h-4 w-4 mr-2" />Delete
                                                         </DropdownMenuItem>
                                                     </DropdownMenuContent>
@@ -417,17 +417,17 @@ export function FormsPage() {
                                                     <Button size="sm" disabled={!previewData} onClick={() => previewData && setPreviewForm(previewData)}>
                                                         <Maximize2 className="h-4 w-4" /><ExpandedRowActionLabel full="Full preview" compact="Preview" />
                                                     </Button>
-                                                    <Button size="sm" disabled={rowPending} onClick={() => handleToggleStatus(form, form.status === 'published' ? 'draft' : 'published')}>
+                                                    <Button changes size="sm" disabled={rowPending} onClick={() => handleToggleStatus(form, form.status === 'published' ? 'draft' : 'published')}>
                                                         {form.status === 'published' ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                                                         <ExpandedRowActionLabel full={form.status === 'published' ? 'Unpublish form' : 'Publish form'} compact={form.status === 'published' ? 'Unpublish' : 'Publish'} />
                                                     </Button>
                                                     {form.status === 'published' && <Button size="sm" onClick={() => copyFormLink(form.public_id || form.slug)}>
                                                         <Copy className="h-4 w-4" /><ExpandedRowActionLabel full="Copy public link" compact="Copy" />
                                                     </Button>}
-                                                    <Button size="sm" disabled={rowPending} onClick={() => handleDuplicate(form.id)}>
+                                                    <Button changes size="sm" disabled={rowPending} onClick={() => handleDuplicate(form.id)}>
                                                         <Copy className="h-4 w-4" /><ExpandedRowActionLabel full="Duplicate form" compact="Duplicate" />
                                                     </Button>
-                                                    <Button size="sm" variant="destructiveOutline" onClick={() => setFormToDelete(form)}>
+                                                    <Button changes size="sm" variant="destructiveOutline" onClick={() => setFormToDelete(form)}>
                                                         <Trash2 className="h-4 w-4" /><ExpandedRowActionLabel full="Delete form" compact="Delete" />
                                                     </Button>
                                                 </ExpandedRowActions>

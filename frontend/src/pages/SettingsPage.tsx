@@ -95,6 +95,7 @@ import { ManageAccountCard } from './settings/components/ManageAccountCard';
 import { useManageSubscription } from './settings/components/useManageSubscription';
 import { useSingleFlightAction } from '@/hooks/useSingleFlightAction';
 import { useLaunch } from '@/contexts/launch-access';
+import { ReadOnlyArea, useReadOnlyArea } from '@/contexts/read-only-area';
 const OrganizationSettings = React.lazy(() =>
   import('./settings/OrganizationSettings').then((module) => ({
     default: module.OrganizationSettings,
@@ -608,6 +609,7 @@ function PaymentsSettings({ setSaveButton }: {
   const navigate = useNavigate();
   const { isLoading: subscriptionLoading, isSubscribed } = useSubscriptionState();
   const { organizationId } = useOrganization();
+  const readOnly = useReadOnlyArea();
   const { pending: connectingStripe, run: runStripeAction } = useSingleFlightAction();
   const {
     loading,
@@ -648,7 +650,7 @@ function PaymentsSettings({ setSaveButton }: {
   useEffect(() => {
     if (!setSaveButton) return;
 
-    if (initialLoad || loading || !settings || loadError) {
+    if (readOnly || initialLoad || loading || !settings || loadError) {
       setSaveButton(null);
       return () => setSaveButton(null);
     }
@@ -669,7 +671,7 @@ function PaymentsSettings({ setSaveButton }: {
     return () => {
       setSaveButton(null);
     };
-  }, [handleSaveSettings, initialLoad, loadError, loading, saving, settings, setSaveButton]);
+  }, [handleSaveSettings, initialLoad, loadError, loading, readOnly, saving, settings, setSaveButton]);
 
   useEffect(() => {
     const result = readIntegrationOAuthResult(location.search);
@@ -792,6 +794,7 @@ export function SettingsPage() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { refreshSubscription } = useSubscriptionFeatures();
+  const { organization } = useOrganization();
   const [saveButton, setSaveButton] = useState<React.ReactNode>(null);
   const [showCheckoutSuccess, setShowCheckoutSuccess] = useState(false);
 
@@ -831,12 +834,15 @@ export function SettingsPage() {
         {location.pathname === '/organization-settings' && (
           <OrganizationSettings setSaveButton={setSaveButton} />
         )}
-        {location.pathname === '/settings/integrations' && <IntegrationsSettings embedded />}
-        {location.pathname === '/payment-settings' && (
-          <PaymentsSettings
-            setSaveButton={setSaveButton}
-          />
-        )}
+        {/* These two belong to the workspace. The others are the person's own, or ask for the role themselves. */}
+        <ReadOnlyArea.Provider value={organization?.role === 'viewer'}>
+          {location.pathname === '/settings/integrations' && <IntegrationsSettings embedded />}
+          {location.pathname === '/payment-settings' && (
+            <PaymentsSettings
+              setSaveButton={setSaveButton}
+            />
+          )}
+        </ReadOnlyArea.Provider>
         {location.pathname === '/settings' && <AccountSettings />}
       </div>
     </PageLayout>

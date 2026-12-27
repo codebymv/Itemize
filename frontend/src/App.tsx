@@ -9,7 +9,7 @@ import { LaunchProvider } from '@/contexts/LaunchProvider';
 import { WorkspaceBoundary } from '@/contexts/LaunchAccess';
 import { useLaunch } from '@/contexts/launch-access';
 import React, { useEffect, Suspense } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation, useParams } from "react-router-dom";
+import { BrowserRouter, Link, Routes, Route, Navigate, Outlet, useLocation, useParams } from "react-router-dom";
 import { ThemeProvider } from "next-themes";
 import { AuthProvider, useAuthState } from "@/contexts/AuthContext";
 import { AISuggestProvider } from "@/contexts/AISuggestContext";
@@ -36,7 +36,12 @@ import Navbar from "@/components/marketing/Navbar";
 import Footer from "@/components/marketing/Footer";
 import { PublicPageHeader } from "@/components/layout/PublicPageHeader";
 import { PageLayout } from '@/components/layout/PageLayout';
-import { Crown } from 'lucide-react';
+import { Crown, Eye } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { VIEWER_DESCRIPTION, VIEWER_TITLE } from '@/components/subscription/viewerCopy';
+import { ReadOnlyArea } from '@/contexts/read-only-area';
+import { useOrganization } from '@/hooks/useOrganization';
+import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import { MissingPage, PartBoundary } from '@/components/feedback/PartBoundary';
 import { storage } from '@/lib/storage';
@@ -263,6 +268,7 @@ const EntitledRoute = ({ requiredPlan = 'starter' }: { requiredPlan?: Plan }) =>
   const { subscription, isLoading, isSubscribed, isLapsed, tierLevel, planName, error } = useSubscriptionState();
   const { pathname } = useLocation();
   const { refreshSubscription } = useSubscriptionFeatures();
+  const { organization } = useOrganization();
 
   if (isLoading) {
     return <PageLoading className="min-h-screen" />;
@@ -306,7 +312,25 @@ const EntitledRoute = ({ requiredPlan = 'starter' }: { requiredPlan?: Plan }) =>
     );
   }
 
-  return <AuthenticatedLayout notice={gate === 'readOnly' ? <ReadOnlyNotice /> : undefined}><Outlet /></AuthenticatedLayout>;
+  const looksOnly = organization?.role === 'viewer';
+  // Every form for a new record. Better no form than one that can't be saved.
+  const page = looksOnly && pathname.endsWith('/new') ? (
+    <EmptyState
+      kind="results"
+      headingLevel={1}
+      icon={Eye}
+      className="min-h-[50vh]"
+      title={VIEWER_TITLE}
+      description={VIEWER_DESCRIPTION}
+      action={<Button asChild><Link to={pathname.replace(/\/new$/, '')}>Go back</Link></Button>}
+    />
+  ) : <Outlet />;
+
+  return (
+    <ReadOnlyArea.Provider value={looksOnly}>
+      <AuthenticatedLayout notice={gate === 'readOnly' ? <ReadOnlyNotice /> : undefined}>{page}</AuthenticatedLayout>
+    </ReadOnlyArea.Provider>
+  );
 };
 
 const AppOrPublicLayout = ({ children }: { children: React.ReactNode }) => {

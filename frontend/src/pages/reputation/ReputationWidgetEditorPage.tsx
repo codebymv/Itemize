@@ -746,7 +746,7 @@ export function ReputationWidgetEditorPage() {
                       icon={Code2}
                       title="Save to generate install code"
                       action={
-                        <Button
+                        <Button changes
                           type="button"
                           onClick={() => void save()}
                         >

@@ -735,7 +735,7 @@ export function PaymentsPage() {
                                                                 </DropdownMenuItem>
                                                             )}
                                                             {canRefund && payment.payment_method === 'stripe' && payment.refundable_amount > 0 && (
-                                                                <DropdownMenuItem
+                                                                <DropdownMenuItem changes
                                                                     className="group/menu"
                                                                     onClick={() => openRefund(payment)}
                                                                 >

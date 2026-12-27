@@ -29,6 +29,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { DeleteDialog } from '@/components/ui/delete-dialog';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { useReadOnlyArea } from '@/contexts/read-only-area';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useToast } from '@/hooks/use-toast';
 import { Pipeline, Deal, PipelineStage } from '@/types';
@@ -79,6 +80,7 @@ export function KanbanBoard({
 }: KanbanBoardProps) {
   const { toast } = useToast();
   const isMobile = useIsMobile();
+  const readOnly = useReadOnlyArea();
   const [draggedDealId, setDraggedDealId] = useState<number | null>(null);
   const [dragOverStageId, setDragOverStageId] = useState<string | null>(null);
   const [deleteDealId, setDeleteDealId] = useState<number | null>(null);
@@ -392,10 +394,10 @@ export function KanbanBoard({
                     <Card density="compact"
                       key={deal.id}
                       aria-busy={isDealPending(deal.id) ? 'true' : undefined}
-                      className={`cursor-grab touch-pan-y active:cursor-grabbing transition-shadow hover:shadow-md ${
+                      className={`${readOnly ? '' : 'cursor-grab active:cursor-grabbing'} touch-pan-y transition-shadow hover:shadow-md ${
                         draggedDealId === deal.id ? 'opacity-50' : ''
                       }`}
-                      draggable={!isMobile && !isDealPending(deal.id)}
+                      draggable={!readOnly && !isMobile && !isDealPending(deal.id)}
                       onDragStart={(e) => handleDragStart(e, deal.id)}
                       onDragEnd={handleDragEnd}
                     >
@@ -406,7 +408,7 @@ export function KanbanBoard({
                           </h3>
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="iconToolbar" className="-mr-1 -mt-1" disabled={isDealPending(deal.id)} aria-label={`More actions for ${deal.title}`}>
+                              <Button changes variant="ghost" size="iconToolbar" className="-mr-1 -mt-1" disabled={isDealPending(deal.id)} aria-label={`More actions for ${deal.title}`}>
                                 <MoreHorizontal className="h-4 w-4" />
                               </Button>
                             </DropdownMenuTrigger>
@@ -435,16 +437,16 @@ export function KanbanBoard({
                                 </DropdownMenuSubContent>
                               </DropdownMenuSub>
                               <DropdownMenuSeparator />
-                              <DropdownMenuItem onClick={() => handleMarkWon(deal.id)}>
+                              <DropdownMenuItem changes onClick={() => handleMarkWon(deal.id)}>
                                 <Trophy className="h-4 w-4 mr-2 text-green-700 dark:text-green-300" />
                                 Mark as Won
                               </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => handleMarkLost(deal.id)}>
+                              <DropdownMenuItem changes onClick={() => handleMarkLost(deal.id)}>
                                 <XCircle className="h-4 w-4 mr-2 text-destructive" />
                                 Mark as Lost
                               </DropdownMenuItem>
                               <DropdownMenuSeparator />
-                              <DropdownMenuItem
+                              <DropdownMenuItem changes
                                 variant="destructive"
                                 onClick={() => setDeleteDealId(deal.id)}
                               >
@@ -506,7 +508,7 @@ export function KanbanBoard({
                   ))}
 
                   {/* Add deal button */}
-                  <Button
+                  <Button changes
                     variant="ghost"
                     className="w-full justify-start text-muted-foreground hover:text-foreground"
                     onClick={() => onAddDeal(stage.id)}

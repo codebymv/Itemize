@@ -844,6 +844,13 @@ creation. Navigation, refresh, preview, export, and other utilities remain
 secondary even when no primary action exists; never turn them blue merely to fill
 the final shell slot.
 
+A member with the role `viewer` isn't offered what the server would refuse. On a
+page of the workspace, mark every button and menu item that changes, sends or
+creates something with `changes`: `<Button changes>`, `<DropdownMenuItem changes>`.
+It isn't drawn inside `ReadOnlyArea`. A `HeaderAction` counts as one unless it
+says `changes={false}`, and so does the button of an `EmptyState` that isn't
+`kind="results"`. When nothing in a menu is left, mark its trigger as well.
+
 Primary actions inside a page or mobile command bar use the default `Button`,
 which already has the 44 pixel target.
 

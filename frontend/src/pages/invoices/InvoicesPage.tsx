@@ -647,26 +647,26 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                                                                     {editable ? <Pencil className="h-4 w-4 mr-2" /> : <Eye className="h-4 w-4 mr-2" />}{editable ? 'Edit' : 'View'}
                                                                 </DropdownMenuItem>
                                                                 {canMoveDueDate(invoice.status, daysLate) && (
-                                                                    <DropdownMenuItem onClick={() => void handleOpenOverdue(invoice)} className="group/menu">
+                                                                    <DropdownMenuItem changes onClick={() => void handleOpenOverdue(invoice)} className="group/menu">
                                                                         <CalendarClock className="h-4 w-4 mr-2" />Change due date or notes
                                                                     </DropdownMenuItem>
                                                                 )}
                                                                 {sendOffered && invoice.status === 'draft' && (
-                                                                    <DropdownMenuItem onClick={() => guardSend(() => void handleOpenSendModal(invoice, 'send'))} className="group/menu">
+                                                                    <DropdownMenuItem changes onClick={() => guardSend(() => void handleOpenSendModal(invoice, 'send'))} className="group/menu">
                                                                         <Send className="h-4 w-4 mr-2" />Send
                                                                     </DropdownMenuItem>
                                                                 )}
                                                                 {sendOffered && awaitsPayment(invoice) && (
                                                                     <>
-                                                                        <DropdownMenuItem onClick={() => guardSend(() => void handleOpenSendModal(invoice, 'reminder'))} className="group/menu">
+                                                                        <DropdownMenuItem changes onClick={() => guardSend(() => void handleOpenSendModal(invoice, 'reminder'))} className="group/menu">
                                                                             <Bell className="h-4 w-4 mr-2" />Send Reminder
                                                                         </DropdownMenuItem>
-                                                                        <DropdownMenuItem onClick={() => guardSend(() => void handleOpenSendModal(invoice, 'resend'))} className="group/menu">
+                                                                        <DropdownMenuItem changes onClick={() => guardSend(() => void handleOpenSendModal(invoice, 'resend'))} className="group/menu">
                                                                             <RefreshCw className="h-4 w-4 mr-2" />Resend
                                                                         </DropdownMenuItem>
                                                                     </>
                                                                 )}
-                                                                <DropdownMenuItem onClick={() => navigate(copyPath('invoices', invoice.id))} className="group/menu">
+                                                                <DropdownMenuItem changes onClick={() => navigate(copyPath('invoices', invoice.id))} className="group/menu">
                                                                     <Copy className="h-4 w-4 mr-2" />Duplicate
                                                                 </DropdownMenuItem>
                                                                 <DropdownMenuItem
@@ -683,12 +683,12 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                                                                     <>
                                                                         <DropdownMenuSeparator />
                                                                         {paymentsOffered && (
-                                                                            <DropdownMenuItem onClick={(e) => handleOpenPaymentModal(invoice, e)} className="group/menu">
+                                                                            <DropdownMenuItem changes onClick={(e) => handleOpenPaymentModal(invoice, e)} className="group/menu">
                                                                                 <Wallet className="h-4 w-4 mr-2" />Record Payment
                                                                             </DropdownMenuItem>
                                                                         )}
                                                                         {linkOffered && (
-                                                                            <DropdownMenuItem onClick={(e) => handleCreatePaymentLink(invoice, e)} className="group/menu">
+                                                                            <DropdownMenuItem changes onClick={(e) => handleCreatePaymentLink(invoice, e)} className="group/menu">
                                                                                 <CreditCard className="h-4 w-4 mr-2" />Create Payment Link
                                                                             </DropdownMenuItem>
                                                                         )}
@@ -697,23 +697,23 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                                                                 {recurringOffered && !['cancelled', 'refunded'].includes(invoice.status)
                                                                     && !invoice.is_recurring_source
                                                                     && !invoice.recurring_template_id && (
-                                                                    <DropdownMenuItem onClick={(e) => handleOpenRecurringModal(invoice, e)} className="group/menu">
+                                                                    <DropdownMenuItem changes onClick={(e) => handleOpenRecurringModal(invoice, e)} className="group/menu">
                                                                         <Repeat className="h-4 w-4 mr-2" />Make Recurring
                                                                     </DropdownMenuItem>
                                                                 )}
                                                                 {(canCancel || canReopen || canDelete) && <DropdownMenuSeparator />}
                                                                 {canCancel && (
-                                                                    <DropdownMenuItem onClick={() => askToCancel(invoice)} className="group/menu">
+                                                                    <DropdownMenuItem changes onClick={() => askToCancel(invoice)} className="group/menu">
                                                                         <Ban className="h-4 w-4 mr-2" />Cancel invoice
                                                                     </DropdownMenuItem>
                                                                 )}
                                                                 {canReopen && (
-                                                                    <DropdownMenuItem onClick={() => void reopen(invoice)} className="group/menu">
+                                                                    <DropdownMenuItem changes onClick={() => void reopen(invoice)} className="group/menu">
                                                                         <Undo2 className="h-4 w-4 mr-2" />Open again
                                                                     </DropdownMenuItem>
                                                                 )}
                                                                 {canDelete && (
-                                                                    <DropdownMenuItem
+                                                                    <DropdownMenuItem changes
                                                                         onClick={(e) => handleDeleteClick(invoice, e)}
                                                                         variant="destructive"
                                                                     >
@@ -817,7 +817,7 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                                                         />
                                                     </Button>
                                                     {sendOffered && invoice.status === 'draft' && (
-                                                        <Button
+                                                        <Button changes
                                                             size="sm"
                                                             className="text-xs sm:text-sm"
                                                             onClick={(e) => {
@@ -831,7 +831,7 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                                                     )}
                                                     {/* Download PDF comes next, which is what helps with an address the mail service blocks. */}
                                                     {sendOffered && emailReturned && emailReturned.cause !== 'blocked' && (
-                                                        <Button
+                                                        <Button changes
                                                             size="sm"
                                                             className="text-xs sm:text-sm"
                                                             onClick={(e) => {
@@ -844,7 +844,7 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                                                         </Button>
                                                     )}
                                                     {sendOffered && awaitsPayment(invoice) && !emailReturned && (
-                                                        <Button
+                                                        <Button changes
                                                             size="sm"
                                                             className="text-xs sm:text-sm"
                                                             onClick={(e) => {
@@ -870,7 +870,7 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                                                     {(paymentsOffered || linkOffered) && invoice.amount_due > 0 && !['cancelled', 'refunded', 'paid'].includes(invoice.status) && (
                                                         <>
                                                             {paymentsOffered && (
-                                                                <Button
+                                                                <Button changes
                                                                     size="sm"
                                                                     onClick={(e) => handleOpenPaymentModal(invoice, e)}
                                                                     className="text-xs sm:text-sm"
@@ -880,7 +880,7 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                                                                 </Button>
                                                             )}
                                                             {linkOffered && (
-                                                                <Button
+                                                                <Button changes
                                                                     size="sm"
                                                                     onClick={(e) => handleCreatePaymentLink(invoice, e)}
                                                                     className="text-xs sm:text-sm"
@@ -894,7 +894,7 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                                                     {recurringOffered && !['cancelled', 'refunded'].includes(invoice.status)
                                                         && !invoice.is_recurring_source
                                                         && !invoice.recurring_template_id && (
-                                                        <Button
+                                                        <Button changes
                                                             size="sm"
                                                             onClick={(e) => handleOpenRecurringModal(invoice, e)}
                                                             className="text-xs sm:text-sm"
@@ -904,7 +904,7 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                                                         </Button>
                                                     )}
                                                     {canCancel && (
-                                                        <Button
+                                                        <Button changes
                                                             size="sm"
                                                             variant="outline"
                                                             className="text-xs sm:text-sm"
@@ -918,7 +918,7 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                                                         </Button>
                                                     )}
                                                     {canReopen && (
-                                                        <Button
+                                                        <Button changes
                                                             size="sm"
                                                             variant="outline"
                                                             className="text-xs sm:text-sm"
@@ -932,7 +932,7 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                                                         </Button>
                                                     )}
                                                     {canDelete && (
-                                                        <Button
+                                                        <Button changes
                                                             size="sm"
                                                             variant="destructiveOutline"
                                                             className="text-xs sm:text-sm"

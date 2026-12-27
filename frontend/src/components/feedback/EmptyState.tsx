@@ -1,6 +1,7 @@
 import React, { memo } from 'react';
 import { type LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useReadOnlyArea } from '@/contexts/read-only-area';
 import { cn } from '@/lib/utils';
 
 export type EmptyStateKind = 'collection' | 'results' | 'passive' | 'inline';
@@ -34,6 +35,8 @@ export const EmptyState = memo(({
   const Heading = `h${headingLevel}` as const;
   const compact = size === 'compact' || kind === 'inline';
   const isResultsState = kind === 'results';
+  // Under a search the button clears it. Anywhere else it makes the first record.
+  const notOffered = useReadOnlyArea() && !isResultsState;
 
   return (
     <div
@@ -64,7 +67,7 @@ export const EmptyState = memo(({
           {description}
         </p>
       ) : null}
-      {action ? (
+      {notOffered ? null : action ? (
         <div className={cn('mt-4', compact && 'mt-3')}>
           {action}
         </div>

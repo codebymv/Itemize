@@ -126,7 +126,7 @@ export function IntegrationStatusRow({
         {onDisconnect ? (
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button
+              <Button changes
                 variant="outline"
                 size="sm"
                 className="text-destructive hover:text-destructive"
@@ -157,7 +157,7 @@ export function IntegrationStatusRow({
         ) : null}
 
         {primaryLabel ? (
-          <Button
+          <Button changes={primaryIsConnection}
             size="sm"
             variant={
               primaryVariant ?? (primaryIsConnection ? 'default' : 'outline')

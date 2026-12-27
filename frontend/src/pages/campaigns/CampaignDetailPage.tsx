@@ -914,7 +914,7 @@ export function CampaignDetailPage() {
           <Eye className="mr-2 h-4 w-4" />
           Preview email
         </DropdownMenuItem>
-        <DropdownMenuItem
+        <DropdownMenuItem changes
           onClick={() => setTestOpen(true)}
           disabled={!campaign || dirty}
           className="group/menu"
@@ -923,7 +923,7 @@ export function CampaignDetailPage() {
           Send test
         </DropdownMenuItem>
         {campaign && editable && (
-          <DropdownMenuItem
+          <DropdownMenuItem changes
             onClick={() => void openSendConfirmation()}
             disabled={dirty}
             className="group/menu"
@@ -933,7 +933,7 @@ export function CampaignDetailPage() {
           </DropdownMenuItem>
         )}
         {campaign?.status === "scheduled" && (
-          <DropdownMenuItem
+          <DropdownMenuItem changes
             onClick={() => void handleUnschedule()}
             disabled={dirty}
           >
@@ -942,13 +942,13 @@ export function CampaignDetailPage() {
           </DropdownMenuItem>
         )}
         {campaign?.status === "sending" && (
-          <DropdownMenuItem onClick={() => void handlePause()}>
+          <DropdownMenuItem changes onClick={() => void handlePause()}>
             <Pause className="mr-2 h-4 w-4" />
             Pause delivery
           </DropdownMenuItem>
         )}
         {campaign && (
-          <DropdownMenuItem
+          <DropdownMenuItem changes
             onClick={() => void handleDuplicate()}
             className="group/menu"
           >
@@ -959,7 +959,7 @@ export function CampaignDetailPage() {
         {campaign && campaign.status !== "sending" && (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem
+            <DropdownMenuItem changes
               onClick={() => setDeleteOpen(true)}
               variant="destructive"
             >
@@ -1401,7 +1401,7 @@ export function CampaignDetailPage() {
                         </SelectContent>
                       </Select>
                     </div>
-                    <Button
+                    <Button changes
                       variant="outline"
                       className="w-full"
                       onClick={() => void handleSchedule()}
@@ -1411,7 +1411,7 @@ export function CampaignDetailPage() {
                         ? "Update schedule"
                         : "Schedule campaign"}
                     </Button>
-                    <Button
+                    <Button changes
                       className="w-full"
                       onClick={() => void openSendConfirmation()}
                       disabled={working || dirty}

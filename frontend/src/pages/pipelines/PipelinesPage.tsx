@@ -407,7 +407,7 @@ export function PipelinesPage() {
       <Tooltip>
         <TooltipTrigger asChild>
           <DropdownMenuTrigger asChild>
-            <Button
+            <Button changes
               size="header"
               variant="outline"
               aria-label="Pipeline actions"
@@ -420,7 +420,7 @@ export function PipelinesPage() {
         <TooltipContent>Pipeline actions</TooltipContent>
       </Tooltip>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem
+        <DropdownMenuItem changes
           onClick={() => {
             setEditingPipeline(null);
             setCreatePipelineAsStacked(false);
@@ -431,7 +431,7 @@ export function PipelinesPage() {
           <Plus className="mr-2 h-4 w-4" />
           New Pipeline
         </DropdownMenuItem>
-        <DropdownMenuItem
+        <DropdownMenuItem changes
           disabled={!activePipelineForEditing}
           onClick={() => {
             if (!activePipelineForEditing) return;
@@ -662,7 +662,7 @@ export function PipelinesPage() {
                     </DropdownMenuItem>
                   )}
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem
+                  <DropdownMenuItem changes
                     onClick={() => {
                       setEditingPipeline(null);
                       setCreatePipelineAsStacked(true);

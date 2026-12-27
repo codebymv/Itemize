@@ -327,33 +327,33 @@ function WorkspaceEstimates({ organization }: { organization: ReturnType<typeof 
                                                                     {locked ? <Eye className="mr-2 h-4 w-4" /> : <Pencil className="mr-2 h-4 w-4" />}{locked ? 'View' : 'Edit'}
                                                                 </DropdownMenuItem>
                                                                 {sendOffered && estimate.status === 'draft' && (
-                                                                    <DropdownMenuItem disabled={opening !== null} onClick={() => guardSend(() => openSend(estimate.id))} className="group/menu">
+                                                                    <DropdownMenuItem changes disabled={opening !== null} onClick={() => guardSend(() => openSend(estimate.id))} className="group/menu">
                                                                         <Send className="mr-2 h-4 w-4" />Send
                                                                     </DropdownMenuItem>
                                                                 )}
                                                                 {sendOffered && effectiveStatus === 'sent' && (
-                                                                    <DropdownMenuItem disabled={opening !== null} onClick={() => guardSend(() => openSend(estimate.id))} className="group/menu">
+                                                                    <DropdownMenuItem changes disabled={opening !== null} onClick={() => guardSend(() => openSend(estimate.id))} className="group/menu">
                                                                         <RefreshCw className="mr-2 h-4 w-4" />Resend
                                                                     </DropdownMenuItem>
                                                                 )}
                                                                 {sendOffered && effectiveStatus === 'expired' && (
-                                                                    <DropdownMenuItem disabled={opening !== null} onClick={() => guardSend(() => openSend(estimate.id))} className="group/menu">
+                                                                    <DropdownMenuItem changes disabled={opening !== null} onClick={() => guardSend(() => openSend(estimate.id))} className="group/menu">
                                                                         <Send className="mr-2 h-4 w-4" />Send again
                                                                     </DropdownMenuItem>
                                                                 )}
-                                                                <DropdownMenuItem onClick={() => navigate(copyPath('estimates', estimate.id))} className="group/menu">
+                                                                <DropdownMenuItem changes onClick={() => navigate(copyPath('estimates', estimate.id))} className="group/menu">
                                                                     <Copy className="mr-2 h-4 w-4" />Duplicate
                                                                 </DropdownMenuItem>
                                                                 <DropdownMenuItem disabled={downloadingId !== null} onClick={() => void handleDownloadPdf(estimate.id)} className="group/menu">
                                                                     <Download className="mr-2 h-4 w-4" />Download PDF
                                                                 </DropdownMenuItem>
                                                                 {estimate.status === 'accepted' && !estimate.converted_invoice_id && (
-                                                                    <DropdownMenuItem onClick={() => handleConvertToInvoice(estimate.id)} className="group/menu">
+                                                                    <DropdownMenuItem changes onClick={() => handleConvertToInvoice(estimate.id)} className="group/menu">
                                                                         <ArrowRight className="mr-2 h-4 w-4" />Convert to Invoice
                                                                     </DropdownMenuItem>
                                                                 )}
                                                                 {canDelete && <DropdownMenuSeparator />}
-                                                                {canDelete && <DropdownMenuItem
+                                                                {canDelete && <DropdownMenuItem changes
                                                                     onClick={() => setEstimateToDelete(estimate)}
                                                                     variant="destructive"
                                                                 >
@@ -415,19 +415,19 @@ function WorkspaceEstimates({ organization }: { organization: ReturnType<typeof 
                                                         <ExpandedRowActionLabel full={locked ? 'View estimate' : 'Edit estimate'} compact={locked ? 'View' : 'Edit'} />
                                                     </Button>
                                                     {sendOffered && estimate.status === 'draft' && (
-                                                        <Button size="sm" disabled={opening !== null} aria-busy={opening === estimate.id} onClick={() => guardSend(() => openSend(estimate.id))}>
+                                                        <Button changes size="sm" disabled={opening !== null} aria-busy={opening === estimate.id} onClick={() => guardSend(() => openSend(estimate.id))}>
                                                             <Send />
                                                             <ExpandedRowActionLabel full="Send estimate" compact="Send" />
                                                         </Button>
                                                     )}
                                                     {sendOffered && effectiveStatus === 'sent' && (
-                                                        <Button size="sm" disabled={opening !== null} aria-busy={opening === estimate.id} onClick={() => guardSend(() => openSend(estimate.id))}>
+                                                        <Button changes size="sm" disabled={opening !== null} aria-busy={opening === estimate.id} onClick={() => guardSend(() => openSend(estimate.id))}>
                                                             <RefreshCw />
                                                             <ExpandedRowActionLabel full="Resend estimate" compact="Resend" />
                                                         </Button>
                                                     )}
                                                     {sendOffered && effectiveStatus === 'expired' && (
-                                                        <Button size="sm" disabled={opening !== null} aria-busy={opening === estimate.id} onClick={() => guardSend(() => openSend(estimate.id))}>
+                                                        <Button changes size="sm" disabled={opening !== null} aria-busy={opening === estimate.id} onClick={() => guardSend(() => openSend(estimate.id))}>
                                                             <Send />
                                                             <ExpandedRowActionLabel full="Send again" compact="Send again" />
                                                         </Button>
@@ -437,7 +437,7 @@ function WorkspaceEstimates({ organization }: { organization: ReturnType<typeof 
                                                         <ExpandedRowActionLabel full="Download PDF" compact="Download" />
                                                     </Button>
                                                     {estimate.status === 'accepted' && !estimate.converted_invoice_id && (
-                                                        <Button size="sm" onClick={() => handleConvertToInvoice(estimate.id)}>
+                                                        <Button changes size="sm" onClick={() => handleConvertToInvoice(estimate.id)}>
                                                             <ArrowRight />
                                                             <ExpandedRowActionLabel full="Convert to invoice" compact="Convert" />
                                                         </Button>

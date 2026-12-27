@@ -301,7 +301,7 @@ export function GleamIntegration({
                 {pairing.connection_id && (
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
-                      <Button
+                      <Button changes
                         variant="destructiveGhost"
                         size="sm"
                         className="h-auto shrink-0 px-0 hover:bg-transparent"
@@ -394,7 +394,7 @@ export function GleamIntegration({
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <Button
+                    <Button changes
                       disabled={busy || !assignee || !overview.enabled}
                       onClick={() =>
                         void run(async () => {
@@ -517,7 +517,7 @@ export function GleamIntegration({
                     New tasks will be assigned to {selectedAssignee}, due within{" "}
                     {pairing.due_after_minutes / 60} hours.
                   </p>
-                  <Button
+                  <Button changes
                     className="mt-4"
                     disabled={busy || !overview.enabled}
                     onClick={() =>

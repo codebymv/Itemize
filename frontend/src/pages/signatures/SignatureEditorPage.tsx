@@ -635,7 +635,7 @@ export default function SignatureEditorPage() {
     document && hasMoreActions ? (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button
+          <Button changes
             size="header"
             variant="outline"
             aria-label="Document actions"
@@ -648,7 +648,7 @@ export default function SignatureEditorPage() {
         <DropdownMenuContent align="end">
           {(document.status === "sent" ||
             document.status === "in_progress") && (
-            <DropdownMenuItem
+            <DropdownMenuItem changes
               onClick={() => void handleCancel()}
               variant="destructive"
             >
@@ -659,7 +659,7 @@ export default function SignatureEditorPage() {
           {document.status === "draft" && (
             <>
               <DropdownMenuSeparator />
-              <DropdownMenuItem
+              <DropdownMenuItem changes
                 onClick={() => setDeleteOpen(true)}
                 variant="destructive"
               >
@@ -983,7 +983,7 @@ function DraftDocumentEditor({
               <SectionCardTitle icon={Users}>
                 Recipients and routing
               </SectionCardTitle>
-              <Button variant="outline" size="sm" onClick={addRecipient}>
+              <Button changes variant="outline" size="sm" onClick={addRecipient}>
                 <Plus />
                 Add recipient
               </Button>
@@ -1091,7 +1091,7 @@ function DraftDocumentEditor({
                         />
                       )}
                     </div>
-                    <Button
+                    <Button changes
                       variant="ghost"
                       size="icon"
                       aria-label={`Remove recipient ${index + 1}`}
@@ -1118,7 +1118,7 @@ function DraftDocumentEditor({
                 className="hidden"
                 onChange={(event) => setFile(event.target.files?.[0] || null)}
               />
-              <Button
+              <Button changes
                 type="button"
                 variant="outline"
                 className="w-full"
@@ -1141,7 +1141,7 @@ function DraftDocumentEditor({
                         : `${document?.page_count || 1} page${document?.page_count === 1 ? "" : "s"}`}
                     </p>
                   </div>
-                  <Button
+                  <Button changes
                     type="button"
                     variant="ghost"
                     size="icon"

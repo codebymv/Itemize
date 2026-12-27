@@ -113,7 +113,7 @@ export function ContactCard({
                                         <Eye className="mr-2 h-4 w-4" />
                                         View Details
                                     </DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => onClick(contact)} className="group/menu">
+                                    <DropdownMenuItem changes onClick={() => onClick(contact)} className="group/menu">
                                         <Edit className="mr-2 h-4 w-4" />
                                         Edit
                                     </DropdownMenuItem>
@@ -126,7 +126,7 @@ export function ContactCard({
                                         </DropdownMenuItem>
                                     )}
                                     <DropdownMenuSeparator />
-                                    <DropdownMenuItem
+                                    <DropdownMenuItem changes
                                         variant="destructive"
                                         onClick={() => setDeleteDialogOpen(true)}
                                     >
@@ -191,7 +191,7 @@ export function ContactCard({
                                 </a>
                             </Button>
                         )}
-                        <Button
+                        <Button changes
                             variant="destructive"
                             size="sm"
                             onClick={(e) => {

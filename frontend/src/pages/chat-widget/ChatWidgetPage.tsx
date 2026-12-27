@@ -709,7 +709,7 @@ export function ChatWidgetPage() {
                       icon={Code2}
                       title="Save to generate install code"
                       action={
-                        <Button
+                        <Button changes
                           type="button"
                           onClick={() => void handleSave()}
                         >
