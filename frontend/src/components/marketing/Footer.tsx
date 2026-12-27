@@ -128,7 +128,7 @@ const Footer: React.FC = () => {
               variant="ghost" 
               size="sm" 
               className="text-foreground underline underline-offset-2 hover:text-foreground/80"
-              onClick={() => handleNavigate('/help/terms-of-service')}
+              onClick={() => handleNavigate('/legal/terms')}
             >
               Terms of Service
             </Button>
