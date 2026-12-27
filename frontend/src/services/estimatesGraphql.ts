@@ -54,6 +54,7 @@ export type GraphqlEstimate = {
   notes: string | null;
   termsAndConditions: string | null;
   sentAt: string | null;
+  emails?: Estimate['emails'];
   viewedAt: string | null;
   acceptedAt: string | null;
   declinedAt: string | null;
@@ -82,6 +83,7 @@ export const estimateDetailFields = `
   ${coreFields}
   approvalDetails { approvedAt recordedBy recordedByName reason }
   sender { name email logoUrl }
+  emails { sentAt to }
   items {
     id estimateId organizationId productId productName name description
     quantity unitPrice taxRate taxAmount discountAmount total sortOrder
@@ -139,6 +141,7 @@ export const mapEstimate = (estimate: GraphqlEstimate): Estimate => ({
   notes: estimate.notes,
   terms_and_conditions: estimate.termsAndConditions,
   sent_at: estimate.sentAt,
+  emails: estimate.emails ?? null,
   viewed_at: estimate.viewedAt,
   accepted_at: estimate.acceptedAt,
   declined_at: estimate.declinedAt,

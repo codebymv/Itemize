@@ -117,6 +117,15 @@ describe('an invoice the customer has', () => {
     expect(buttons()).toEqual(offered);
   });
 
+  it.each([
+    ['its last payment, not of the evening it was typed in', { ...settled, paid_at: '2026-12-26T19:00:00Z' }, 'paid Dec 20', 'Paid online Dec 20−$1,060.00'],
+    ['the only thing known, when no payment is on record', { ...settled, payments: [] }, 'paid Dec 20', 'Paid, no payment on record−$1,960.00'],
+  ])('was paid on the day of %s', async (_day, invoice, words, line) => {
+    await show(invoice);
+    expect(page()).toContain(words);
+    expect(lines().at(-1)).toBe(line);
+  });
+
   it('writes down a payment, and shows what is left', async () => {
     await show(late);
     await userEvent.click(named('Record payment')!);

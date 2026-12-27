@@ -134,5 +134,9 @@ describe('estimate GraphQL adapter', () => {
   it('knows who a single estimate is from', async () => {
     vi.mocked(graphqlRequest).mockResolvedValue({ estimate: row({ items: [], sender: { name: 'Cedar', email: null, logoUrl: 'logos/a.png' } }) });
     expect((await getEstimateViaGraphql(8, 4)).sender).toEqual({ name: 'Cedar', email: undefined, logo_url: 'logos/a.png' });
+    expect(vi.mocked(graphqlRequest).mock.lastCall?.[0]).toContain('emails { sentAt to }');
+    const emails = [{ sentAt: '2026-12-10T17:00:00.000Z', to: 'nadia@example.com' }];
+    vi.mocked(graphqlRequest).mockResolvedValue({ estimate: row({ items: [], emails }) });
+    expect((await getEstimateViaGraphql(8, 4)).emails).toEqual(emails);
   });
 });

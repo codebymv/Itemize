@@ -21,28 +21,39 @@ function StateInWords({ estimate }: { estimate: Estimate }) {
 /** "2:14 PM", kept on one line. */
 const timeOf = (at: string) => new Date(at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/\s/, '\u00a0');
 
-/** What happened to it, oldest first. Only what the app saw or a person wrote down. */
+/** Every email it went out with. One from before each was written down is known by the estimate's own time. */
+function emailsOf({ emails, sent_at: sent, customer_email: to }: Estimate): { sentAt: string; to?: string | null }[] {
+  const listed = emails ?? [];
+  return sent && !(listed[0] && Date.parse(listed[0].sentAt) <= Date.parse(sent)) ? [{ sentAt: sent, to }, ...listed] : listed;
+}
+
+/**
+ * What happened to it, oldest first. Only what the app saw or a person wrote
+ * down: who used the link is never known, because its page doesn't ask.
+ */
 function steps(estimate: Estimate): { at: string; text: ReactNode; more?: ReactNode }[] {
-  const { sent_at: sent, viewed_at: viewed, declined_at: declined, approval_details: approval, customer_name: customer } = estimate;
+  const { viewed_at: viewed, declined_at: declined, approval_details: approval } = estimate;
+  const emails = emailsOf(estimate);
+  const link = `from the link sent to ${estimate.customer_email || 'the customer'}`;
   // Only an owner or an admin is told who wrote it down and why.
   const approvedAt = estimate.status === 'accepted' && (approval?.approvedAt ?? estimate.accepted_at);
   const outcome = estimate.email_delivery_status;
   return [
-    ...(sent ? [{
-      at: sent,
-      text: `Sent to ${estimate.customer_email || 'the customer'}`,
-      // "Email accepted" by the mail service would read as the customer's yes.
-      more: outcome && outcome !== 'sent' && !emailTrouble(estimate) && <EmailDeliveryStatus status={outcome} />,
-    }] : []),
-    ...(viewed ? [{ at: viewed, text: 'Opened by the customer' }] : []),
+    ...emails.map(({ sentAt, to }, index) => ({
+      at: sentAt,
+      text: `${index ? 'Emailed again' : 'Sent'} to ${to || 'the customer'}`,
+      // The outcome is that of the latest email. "Email accepted" by the mail service would read as the customer's yes.
+      more: index === emails.length - 1 && outcome && outcome !== 'sent' && !emailTrouble(estimate) && <EmailDeliveryStatus status={outcome} />,
+    })),
+    ...(viewed ? [{ at: viewed, text: 'The link was opened' }] : []),
     ...(approvedAt ? [{
       at: approvedAt,
       text: estimate.approval_method === 'manual'
         ? `Approval recorded by ${approval?.recordedByName || 'your team'} at ${timeOf(approvedAt)}`
-        : `Approved online by ${customer || 'the customer'} at ${timeOf(approvedAt)}`,
+        : `Approved online at ${timeOf(approvedAt)} ${link}`,
       more: approval?.reason && <span className="whitespace-pre-wrap text-sm text-muted-foreground">{approval.reason}</span>,
     }] : []),
-    ...(declined ? [{ at: declined, text: `Declined by the customer at ${timeOf(declined)}` }] : []),
+    ...(declined ? [{ at: declined, text: `Declined online at ${timeOf(declined)} ${link}` }] : []),
   ].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
 }
 

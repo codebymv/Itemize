@@ -60,6 +60,8 @@ export interface Estimate {
   notes?: string | null;
   terms_and_conditions?: string | null;
   sent_at?: string | null;
+  /** Every email it went out with, oldest first. Only with a single estimate, not in a list. */
+  emails?: { sentAt: string; to: string }[] | null;
   viewed_at?: string | null;
   accepted_at?: string | null;
   declined_at?: string | null;

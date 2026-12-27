@@ -12,11 +12,15 @@ import { InvoicePaper } from './DocumentPaper';
 const amountClass = 'text-right tabular-nums';
 const lateBy = (days: number) => (days > 0 ? `${days} ${days === 1 ? 'day' : 'days'} late` : 'late');
 
+/** The day of the last payment. The invoice's own time is when it was typed in, which can be days later. */
+const paidOn = (invoice: Invoice) => paidLines(invoice).filter(({ on }) => on).at(-1)?.on ?? invoice.paid_at;
+
 function StateInWords({ invoice }: { invoice: Invoice }) {
   const { status } = invoice;
   if (status === 'cancelled' || status === 'refunded') return <span>{status}</span>;
   if (!awaitsPayment(invoice)) {
-    return <span className="text-green-800 dark:text-green-400">{status === 'paid' ? `paid${invoice.paid_at ? ` ${shortDay(invoice.paid_at)}` : ''}` : 'nothing owed'}</span>;
+    const day = paidOn(invoice);
+    return <span className="text-green-800 dark:text-green-400">{status === 'paid' ? `paid${day ? ` ${shortDay(day)}` : ''}` : 'nothing owed'}</span>;
   }
   const late = invoiceDaysLate(invoice);
   if (late > 0 || status === 'overdue') return <span className="text-destructive">owed, {lateBy(late)}</span>;

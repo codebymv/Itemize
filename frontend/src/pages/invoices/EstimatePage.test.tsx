@@ -2,9 +2,10 @@ import type { ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { QUERY_GC_TIME_MS, QUERY_STALE_TIME_MS } from '@/lib/queryPolicy';
 import { EstimatePage } from './EstimatePage';
 
 const api = vi.hoisted(() => ({ bootstrap: vi.fn(), convert: vi.fn(), approve: vi.fn(), pdf: vi.fn(), toast: vi.fn() }));
@@ -31,6 +32,7 @@ const sent = {
   total: 1050, subtotal: 1050, tax_amount: 0, discount_amount: 0, discount_value: 0, issue_date: '2026-12-10', valid_until: '2027-01-09', as_of_date: '2026-12-26',
   sent_at: '2026-12-10T17:00:00', updated_at: '2026-12-10T17:00:00', email_delivery_status: 'delivered', items: [{ name: 'Fence', description: '', quantity: 1, unit_price: 1050, tax_rate: 0 }],
 };
+const draft = { ...sent, status: 'draft', sent_at: null, email_delivery_status: null };
 const approved = { ...sent, status: 'accepted', viewed_at: '2026-12-11T09:00:00', accepted_at: '2026-12-11T14:14:00', approval_method: 'recipient', approval_details: { approvedAt: '2026-12-11T14:14:00', recordedBy: null, reason: null } };
 const manual = { ...approved, viewed_at: null, approval_method: 'manual', approval_details: { approvedAt: '2026-12-12T10:05:00', recordedBy: 3, recordedByName: 'Matt', reason: 'Said yes on the phone' } };
 
@@ -41,13 +43,18 @@ afterAll(() => { vi.useRealTimers(); });
 let saved: object;
 function Address() {
   const { pathname, search } = useLocation();
-  return <div data-testid="address">{pathname + search}</div>;
+  return <nav><div data-testid="address">{pathname + search}</div><Link to="/estimates">The list</Link><Link to="/estimates/7">This estimate</Link></nav>;
 }
-const visit = () => render(
-  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-    <MemoryRouter initialEntries={['/estimates/7']}><Routes><Route path="/estimates/:id" element={<EstimatePage />} /><Route path="*" element={null} /></Routes><Address /></MemoryRouter>
-  </QueryClientProvider>,
-);
+const visit = () => {
+  // As long as the app keeps what it read.
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: QUERY_STALE_TIME_MS, gcTime: QUERY_GC_TIME_MS } } });
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={['/estimates/7']}><Routes><Route path="/estimates/:id" element={<EstimatePage />} /><Route path="*" element={null} /></Routes><Address /></MemoryRouter>
+    </QueryClientProvider>,
+  );
+  return client;
+};
 const show = async (estimate: object) => {
   saved = estimate;
   visit();
@@ -55,6 +62,7 @@ const show = async (estimate: object) => {
 };
 const steps = () => within(screen.getByRole('list', { name: 'What happened' })).getAllByRole('listitem').map((step) => step.textContent!.replace(/\u00a0/g, ' '));
 const buttons = () => within(screen.getByRole('main')).getAllByRole('button').map((button) => button.textContent);
+const go = (name: string) => userEvent.click(screen.getByRole('link', { name }));
 const press = (name: string) => userEvent.click(screen.getByRole('button', { name }));
 const page = () => document.querySelector('main h2')!.parentElement!.textContent;
 const address = () => screen.getByTestId('address').textContent;
@@ -70,7 +78,7 @@ describe('an estimate the customer has', () => {
     await show(approved);
     expect(screen.getByRole('link', { name: 'Nadia Khan' })).toHaveAttribute('href', '/contacts/4');
     expect(page()).toContain('$1,050.00approved');
-    expect(steps()).toEqual(['Dec 10Sent to nadia@example.comEmail delivered', 'Dec 11Opened by the customer', 'Dec 11Approved online by Nadia Khan at 2:14 PM']);
+    expect(steps()).toEqual(['Dec 10Sent to nadia@example.comEmail delivered', 'Dec 11The link was opened', 'Dec 11Approved online at 2:14 PM from the link sent to nadia@example.com']);
     expect(buttons()).toEqual(['Make the invoice']);
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.queryByText('Accepted')).toBeNull();
@@ -95,10 +103,32 @@ describe('an estimate the customer has', () => {
     expect(steps().at(-1)).toBe('Dec 12Approval recorded by Matt at 10:05 AMSaid yes on the phone');
   });
 
-  it.each([['recipient', 'Dec 11Approved online by Nadia Khan at 2:14 PM'], ['manual', 'Dec 11Approval recorded by your team at 2:14 PM']])('says to a member that it was approved (%s), without who wrote it down', async (approval_method, words) => {
+  it.each([['recipient', 'Dec 11Approved online at 2:14 PM from the link sent to nadia@example.com'], ['manual', 'Dec 11Approval recorded by your team at 2:14 PM']])('says to a member that it was approved (%s), without who wrote it down', async (approval_method, words) => {
     who.role = 'member';
     await show({ ...approved, approval_method, approval_details: null });
     expect(steps().at(-1)).toBe(words);
+  });
+
+  it('never names who used the link', async () => {
+    await show({ ...sent, status: 'declined', declined_at: '2026-12-13T08:30:00' });
+    expect(steps().at(-1)).toBe('Dec 13Declined online at 8:30 AM from the link sent to nadia@example.com');
+    expect(steps().join()).not.toContain('Nadia Khan');
+  });
+
+  it('writes down every email, and the outcome beside the latest', async () => {
+    const [first, second, third] = ['2026-12-10T17:00:00', '2026-12-15T09:00:00', '2026-12-19T16:00:00'].map((sentAt) => ({ sentAt, to: 'nadia@example.com' }));
+    await show({ ...sent, viewed_at: '2026-12-16T09:00:00', emails: [first, second, third] });
+    expect(steps()).toEqual([
+      'Dec 10Sent to nadia@example.com', 'Dec 15Emailed again to nadia@example.com', 'Dec 16The link was opened', 'Dec 19Emailed again to nadia@example.comEmail delivered',
+    ]);
+  });
+
+  it.each([
+    ['sent again with a new last day, which is then its own time', { sent_at: '2026-12-19T16:00:00', emails: [{ sentAt: '2026-12-10T17:00:00', to: 'nadia@example.com' }, { sentAt: '2026-12-19T16:00:00', to: 'nadia@example.com' }] }],
+    ['first sent before its emails were written down', { emails: [{ sentAt: '2026-12-19T16:00:00', to: 'nadia@example.com' }] }],
+  ])('counts each email once when it was %s', async (_how, times) => {
+    await show({ ...sent, email_delivery_status: null, ...times });
+    expect(steps()).toEqual(['Dec 10Sent to nadia@example.com', 'Dec 19Emailed again to nadia@example.com']);
   });
 
   it('never calls an email that the mail service took "accepted"', async () => {
@@ -116,10 +146,59 @@ describe('an estimate the customer has', () => {
     expect(buttons()).toEqual(offered);
   });
 
-  it('is still a form while it is a draft, and becomes a record once it went out', async () => {
-    saved = { ...sent, status: 'draft', sent_at: null };
+  it('is still a form while it is a draft', async () => {
+    saved = draft;
     visit();
     expect(await screen.findByDisplayValue('Fence')).toBeEnabled();
+  });
+});
+
+describe('what changed since it was last open', () => {
+  it('shows the record of a draft that went out from the list', async () => {
+    saved = draft;
+    visit();
+    await screen.findByDisplayValue('Fence');
+    await go('The list');
+    saved = sent;
+    await go('This estimate');
+    expect(await screen.findByRole('heading', { name: 'Nadia Khan' })).toBeInTheDocument();
+    expect(page()).toContain('open until Jan 9, 2027');
+    expect(screen.queryByRole('textbox')).toBeNull();
+  });
+
+  it('does not offer the invoice a second time after coming back from it', async () => {
+    api.convert.mockResolvedValue({ invoice_id: 31 });
+    await show(approved);
+    await press('Make the invoice');
+    await waitFor(() => expect(address()).toBe('/invoices/31'));
+    saved = { ...approved, converted_invoice_id: 31 };
+    await go('This estimate');
+    await screen.findByRole('heading', { name: 'Nadia Khan' });
+    expect(buttons()).toEqual(['Open the invoice']);
+  });
+
+  it('knows of the customer\'s yes, opened anew or looked at again', async () => {
+    await show(sent);
+    await go('The list');
+    saved = approved;
+    await go('This estimate');
+    await screen.findByRole('heading', { name: 'Nadia Khan' });
+    expect(page()).toContain('approved');
+    saved = { ...approved, converted_invoice_id: 31 };
+    window.dispatchEvent(new Event('visibilitychange'));
+    expect(await screen.findByRole('button', { name: 'Open the invoice' })).toBeInTheDocument();
+  });
+
+  it('never replaces what is being typed in a draft', async () => {
+    saved = { ...draft, notes: 'Two coats' };
+    const client = visit();
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Notes and terms' }), ' of paint');
+    saved = { ...draft, notes: 'Three coats' };
+    window.dispatchEvent(new Event('visibilitychange'));
+    expect(api.bootstrap).toHaveBeenCalledTimes(1);
+    await client.refetchQueries();
+    expect(api.bootstrap.mock.calls.length).toBeGreaterThan(1);
+    expect(screen.getByRole('textbox', { name: 'Notes and terms' })).toHaveValue('Two coats of paint');
   });
 });
 
