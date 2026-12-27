@@ -337,6 +337,13 @@ export function eligibleOrganization(organization: string, feature: Capability):
 }
 
 /**
+ * What was sent stays usable until it is paid, accepted, expired or taken back. So a page a client
+ * was given asks for no plan of the business that sent it, only that the tool isn't off for everyone.
+ * Sending something new asks `eligibleOrganization`.
+ */
+export const alreadySent = (feature: Capability): string => (switchedOff(feature) ? 'FALSE' : 'TRUE');
+
+/**
  * For what belongs to a person rather than to an organization: lists, notes,
  * drawings and vaults. Their owner may act under any organization they belong
  * to, so a public link stays up while one of those organizations has every

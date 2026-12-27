@@ -22,6 +22,7 @@ import { configureApp } from '../../src/configure-app';
 import { PG_POOL } from '../../src/database/database.module';
 import { approvalOnly, capabilities, Capability, gated, launchSet, pilots, selfServable } from '../../src/launch/capabilities';
 import { allowedAfterPlan, graphqlRule, onlyReads, requires, Rule } from '../../src/launch/operations';
+import { InvoicePaymentPageService } from '../../src/invoices/invoice-payment-page.service';
 import { enabled, loadPolicy, organizationEnabled } from '../../src/launch/policy';
 import { OPEN_TO_VIEWER } from '../../src/organizations/read-only-member';
 import { WorkflowSideEffectJobsRepository } from '../../src/workflow-jobs/workflow-side-effect-jobs.repository';
@@ -751,6 +752,41 @@ describe('product boundary', () => {
       expect(refusedToReadOnly(await gql(old.viewer, old.org, chat('isActive: false')))).toBe(true);
       expect(refusedToReadOnly(await gql(fresh.viewer, fresh.org, chat('isActive: false')))).toBe(true);
       expect(await live(fresh.org)).toBe(true);
+    });
+
+    it('lets a client pay an invoice they were sent, until card payments are off for everyone', async () => {
+      await pool.query(`INSERT INTO payment_settings (organization_id, stripe_account_id, stripe_connected)
+        VALUES ($1, 'acct_AfterThePlan', TRUE) ON CONFLICT (organization_id)
+        DO UPDATE SET stripe_account_id = EXCLUDED.stripe_account_id, stripe_connected = TRUE`, [fresh.org]);
+      const invoiceId = Number((await pool.query<{ id: string }>(
+        `INSERT INTO invoices (organization_id, invoice_number, customer_name, subtotal, total, amount_paid, amount_due,
+           currency, status, issue_date, due_date, sent_at, created_by)
+         VALUES ($1, $2, 'Dana Reyes', 90, 90, 0, 90, 'USD', 'sent', CURRENT_DATE, CURRENT_DATE + 14, NOW(), $3) RETURNING id`,
+        [fresh.org, `OVER-${randomUUID().slice(0, 8)}`, fresh.owner.id])).rows[0].id);
+      await setBilling('card');
+      const { url } = await app.get(InvoicePaymentPageService, { strict: false }).issue({
+        organizationId: fresh.org, invoiceId, deliveryId: null, requestKey: `over:${invoiceId}`, amountDue: '90.00', currency: 'USD',
+      });
+      const state = async () => {
+        const answer = await fetch(`${baseUrl}/api/public/invoice-pages/${url.split('/pay/')[1]}`);
+        return ((await answer.json()) as { data: { state: string } }).data.state;
+      };
+      try {
+        expect(await state()).toBe('due');
+        for (const billingState of ['ended', 'cancelled', 'lapsed', 'stale'] as const) {
+          await setBilling(billingState);
+          expect([billingState, await state()]).toEqual([billingState, 'due']);
+        }
+        configure({ ITEMIZE_DISABLED_CAPABILITIES: 'connect' });
+        expect(await state()).toBe('due_no_card');
+        configure({ ITEMIZE_DISABLED_CAPABILITIES: '' });
+        await pool.query('UPDATE payment_settings SET stripe_connected = FALSE WHERE organization_id = $1', [fresh.org]);
+        expect(await state()).toBe('due_no_card');
+      } finally {
+        configure({ ITEMIZE_DISABLED_CAPABILITIES: '' });
+        await pool.query('DELETE FROM invoices WHERE id = $1', [invoiceId]);
+        await pool.query('DELETE FROM payment_settings WHERE organization_id = $1', [fresh.org]);
+      }
     });
 
     it('keeps a viewer to reading, whatever may be stopped', async () => {
