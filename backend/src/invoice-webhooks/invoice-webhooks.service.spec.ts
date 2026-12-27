@@ -45,6 +45,7 @@ describe('InvoiceWebhooksService', () => {
       type: 'checkout.session.completed',
       connectedAccount: null,
       refund: null,
+      dispute: null,
       session: {
         id: 'cs_invoice_1',
         stripeAccountId: null,
@@ -77,6 +78,7 @@ describe('InvoiceWebhooksService', () => {
       type: 'account.updated',
       session: null,
       refund: null,
+      dispute: null,
       connectedAccount: {
         stripeAccountId: 'acct_Merchant123',
         connected: true,
@@ -97,6 +99,7 @@ describe('InvoiceWebhooksService', () => {
       type: 'account.application.deauthorized',
       session: null,
       refund: null,
+      dispute: null,
       connectedAccount: {
         stripeAccountId: 'acct_Merchant123',
         connected: false,
@@ -140,6 +143,7 @@ describe('InvoiceWebhooksService', () => {
       type: 'checkout.session.expired',
       connectedAccount: null,
       refund: null,
+      dispute: null,
       session: {
         id: 'cs_expired_1',
         stripeAccountId: null,
@@ -185,6 +189,7 @@ describe('InvoiceWebhooksService', () => {
         reason: 'Customer request',
         failureCode: null,
       },
+      dispute: null,
     });
   });
 
@@ -197,6 +202,53 @@ describe('InvoiceWebhooksService', () => {
     } as unknown as Stripe.Event);
 
     expect(repository.process).toHaveBeenCalledWith(expect.objectContaining({ id: 'evt_refund_2', refund: null }));
+  });
+
+  describe('disputes', () => {
+    const dispute = (changes: object = {}, event: object = {}) => ({
+      id: 'evt_dispute_1',
+      type: 'charge.dispute.created',
+      account: 'acct_Merchant123',
+      created: 1_798_900_000,
+      data: {
+        object: {
+          id: 'du_1Pdispute', payment_intent: 'pi_invoice_1', amount: 55205, currency: 'usd', status: 'needs_response',
+          reason: 'fraudulent', is_charge_refundable: false, created: 1_798_899_999,
+          evidence_details: { due_by: 1_799_500_000 }, ...changes,
+        },
+      },
+      ...event,
+    }) as unknown as Stripe.Event;
+    const sent = () => repository.process.mock.calls[0][0].dispute;
+
+    it.each(['created', 'updated', 'closed', 'funds_withdrawn', 'funds_reinstated'])(
+      'reads charge.dispute.%s whole, with its amount to the cent', async (kind) => {
+        await service.process(dispute({}, { type: `charge.dispute.${kind}` }));
+        expect(sent()).toEqual({
+          disputeId: 'du_1Pdispute', paymentReference: 'pi_invoice_1', stripeAccountId: 'acct_Merchant123',
+          amount: '552.05', currency: 'USD', status: 'needs_response', reason: 'fraudulent', refundable: false,
+          answerBy: new Date(1_799_500_000_000), openedAt: new Date(1_798_899_999_000), reportedAt: new Date(1_798_900_000_000),
+        });
+      });
+
+    it('names a day only while an answer is awaited and possible', async () => {
+      await service.process(dispute({ status: 'under_review' }));
+      expect(sent()?.answerBy).toBeNull();
+      repository.process.mockClear();
+      await service.process(dispute({ evidence_details: { due_by: 0 } }));
+      expect(sent()?.answerBy).toBeNull();
+    });
+
+    it('passes over one that can\'t be about a payment made here, so Stripe does not repeat it', async () => {
+      await service.process(dispute({ payment_intent: null }));
+      expect(sent()).toBeNull();
+    });
+
+    it.each([{ amount: 0 }, { amount: 1.5 }, { currency: 'US' }, { status: '' }, { id: '../du' }])(
+      'refuses one that makes no sense: %j', async (broken) => {
+        await expect(service.process(dispute(broken))).rejects.toBeInstanceOf(StripeInvoiceWebhookInputError);
+        expect(repository.process).not.toHaveBeenCalled();
+      });
   });
 
   it('records authoritative paid evidence and keeps internal ownership private', async () => {

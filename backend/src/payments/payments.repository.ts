@@ -6,6 +6,8 @@ import { Pool, PoolClient } from 'pg';
 import { PG_POOL } from '../database/database.module';
 import { PaymentMethod, PaymentPeriod, PaymentStatus } from './payment.types';
 import { NotificationsService } from '../notifications/notifications.service';
+import { disputeOf, heldByDispute } from '../payment-disputes/payment-dispute';
+import type { DisputeJson } from '../payment-disputes/payment-dispute.types';
 
 export type PaymentRow = {
   id: number;
@@ -32,6 +34,9 @@ export type PaymentRow = {
   updated_at: Date;
   cancelled_at: Date | null;
   cancelled_by_name: string | null;
+  dispute: DisputeJson | null;
+  /** Stripe has the money until a bank decides, so none of it can be given back. */
+  held_by_dispute: boolean;
 };
 
 export type RecordPaymentValues = {
@@ -659,7 +664,8 @@ export class PaymentsRepository {
          p.description, p.notes, p.receipt_url, p.refund_amount,
          p.refunded_at, p.refund_reason, p.paid_at,
          p.created_at, p.updated_at, p.cancelled_at,
-         (SELECT canceller.name FROM users canceller WHERE canceller.id = p.cancelled_by) AS cancelled_by_name
+         (SELECT canceller.name FROM users canceller WHERE canceller.id = p.cancelled_by) AS cancelled_by_name,
+         ${disputeOf('p')} AS dispute, ${heldByDispute('p')} AS held_by_dispute
        ${from}
        WHERE ${where}
        ORDER BY COALESCE(p.refunded_at, ${paidAt}, p.created_at) DESC, p.id DESC
@@ -896,8 +902,10 @@ export class PaymentsRepository {
         refund_amount: string;
         reserved_refund_amount: string;
         stripe_account_id: string | null;
+        held_by_dispute: boolean;
       }>(
         `SELECT p.id,p.amount,p.currency,p.status,p.stripe_payment_intent_id,
+                ${heldByDispute('p')} AS held_by_dispute,
                 COALESCE(p.refund_amount,0) AS refund_amount,
                 COALESCE((
                   SELECT SUM(refund.amount)
@@ -921,6 +929,9 @@ export class PaymentsRepository {
       }
       if (!['succeeded', 'refunded'].includes(row.status)) {
         return { kind: 'not-refundable', reason: 'This payment is not settled' };
+      }
+      if (row.held_by_dispute) {
+        return { kind: 'not-refundable', reason: 'This payment is disputed. Stripe has the money until the bank decides, so it can’t be refunded now' };
       }
       if (existing.rows[0]) {
         const replayAmount = requestedAmount === null
@@ -1081,7 +1092,8 @@ export class PaymentsRepository {
          p.description, p.notes, p.receipt_url, p.refund_amount,
          p.refunded_at, p.refund_reason, p.paid_at,
          p.created_at, p.updated_at, p.cancelled_at,
-         (SELECT canceller.name FROM users canceller WHERE canceller.id = p.cancelled_by) AS cancelled_by_name
+         (SELECT canceller.name FROM users canceller WHERE canceller.id = p.cancelled_by) AS cancelled_by_name,
+         ${disputeOf('p')} AS dispute, ${heldByDispute('p')} AS held_by_dispute
        FROM payments p
        LEFT JOIN invoices i
          ON i.id = p.invoice_id AND i.organization_id = p.organization_id

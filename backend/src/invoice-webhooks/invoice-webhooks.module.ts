@@ -8,9 +8,10 @@ import {
   StripeSdkInvoiceWebhookVerifier,
 } from './stripe-invoice-webhook.verifier';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { PaymentDisputesModule } from '../payment-disputes/payment-disputes.module';
 
 @Module({
-  imports: [ActivationModule, NotificationsModule],
+  imports: [ActivationModule, NotificationsModule, PaymentDisputesModule],
   controllers: [InvoiceWebhooksController],
   providers: [
     InvoiceWebhooksRepository,

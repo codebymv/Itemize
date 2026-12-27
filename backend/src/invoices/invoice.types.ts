@@ -1,6 +1,7 @@
 import { Field, GraphQLISODateTime, Int, ObjectType } from '@nestjs/graphql';
 import { GraphQLJSON } from 'graphql-scalars';
 import { PageInfo } from '../common/pagination';
+import { PaymentDispute } from '../payment-disputes/payment-dispute.types';
 import { InvoiceEmailReturn, InvoiceEmailTimes } from './invoice-email-return';
 
 @ObjectType()
@@ -144,6 +145,9 @@ export class InvoicePaymentSummary {
 
   @Field(() => String, { nullable: true })
   cancelledByName: string | null;
+
+  @Field(() => PaymentDispute, { nullable: true })
+  dispute: PaymentDispute | null;
 }
 
 /** A card payment that reached the business's own Stripe account but is not on the invoice, because it did not match it. */

@@ -5,6 +5,7 @@ import { CampaignTestEmailService } from '../campaign-delivery/campaign-test-ema
 import { InvoiceCheckoutService } from '../invoices/invoice-checkout.service';
 import { InvoiceEmailDeliveryService } from '../invoices/invoice-email-delivery.service';
 import { InvoiceLogoCleanupService } from '../invoice-logo-cleanup/invoice-logo-cleanup.service';
+import { PaymentDisputeEmailService } from '../payment-disputes/payment-dispute-email.service';
 
 type Job = { flag: string; interval: number; run: () => Promise<unknown> };
 
@@ -22,6 +23,7 @@ export class DeliveryRecoverySchedulerService implements OnApplicationBootstrap,
     private readonly invoices: InvoiceEmailDeliveryService,
     private readonly logos: InvoiceLogoCleanupService,
     private readonly checkout: InvoiceCheckoutService,
+    private readonly disputes: PaymentDisputeEmailService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -35,7 +37,8 @@ export class DeliveryRecoverySchedulerService implements OnApplicationBootstrap,
       { flag: 'INVOICE_EMAIL_RECOVERY_ENABLED', interval: 60_000, run: async () => {
         // First, because an email can wait a minute and a page that asks for the wrong amount can't.
         const pages = await this.checkout.closeDue(25).catch(() => ({ closed: 0, failed: 1 }));
-        return { ...pages, ...await this.invoices.runDue(25) };
+        const disputes = await this.disputes.runDue(10).catch(() => ({ disputeEmailsFailed: 1 }));
+        return { ...pages, ...disputes, ...await this.invoices.runDue(25) };
       } },
       { flag: 'INVOICE_LOGO_CLEANUP_SCHEDULER_ENABLED', interval: 3_600_000, run: () => this.logos.runDue(25) },
     ];

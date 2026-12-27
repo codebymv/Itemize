@@ -8,6 +8,7 @@ import {
 import { GetStartedService } from '../get-started/get-started.service';
 import { InvoiceCheckoutService } from './invoice-checkout.service';
 import { PageInput, pageInfo } from '../common/pagination';
+import { mapDispute } from '../payment-disputes/payment-dispute.types';
 import {
   CreateInvoiceInput,
   InvoiceFilterInput,
@@ -687,6 +688,7 @@ export class InvoicesService {
         createdAt: new Date(payment.created_at),
         cancelledAt: payment.cancelled_at === null ? null : new Date(payment.cancelled_at),
         cancelledByName: payment.cancelled_by_name,
+        dispute: mapDispute(payment.dispute),
       })),
       business:
         row.business_id === null || row.business_name === null

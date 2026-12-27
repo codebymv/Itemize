@@ -16,8 +16,9 @@ import {
 } from '../../src/invoices/invoice-delivery.providers';
 import { InvoicePaymentPageService } from '../../src/invoices/invoice-payment-page.service';
 import { InvoicesService } from '../../src/invoices/invoices.service';
-import { PaymentMethod, PaymentStatus } from '../../src/payments/payment.types';
+import { PaymentMethod, PaymentPeriod, PaymentStatus } from '../../src/payments/payment.types';
 import { PaymentsService } from '../../src/payments/payments.service';
+import { PaymentDisputeEmailService } from '../../src/payment-disputes/payment-dispute-email.service';
 import { STRIPE_CONNECT_CLIENT } from '../../src/stripe-connect/stripe-connect.provider';
 import { StripeConnectService } from '../../src/stripe-connect/stripe-connect.service';
 
@@ -131,6 +132,8 @@ describe('The page an invoice is paid from', () => {
     if (pool) {
       await pool.query('DELETE FROM invoice_payment_holds WHERE stripe_event_id = ANY($1::text[])', [events]);
       await pool.query('DELETE FROM stripe_webhook_events WHERE event_id = ANY($1::text[])', [events]);
+      await pool.query('DELETE FROM payment_disputes WHERE payment_reference = ANY($1::text[])',
+        [[...stripe.sessions.values()].map((session) => session.reference)]);
       await pool.query('DELETE FROM unmatched_payment_refunds WHERE payment_reference = ANY($1::text[])',
         [[...stripe.sessions.values()].map((session) => session.reference)]);
       if (organizationId) await pool.query('DELETE FROM organizations WHERE id = $1', [organizationId]);
@@ -175,9 +178,11 @@ describe('The page an invoice is paid from', () => {
   const thanks = async (sessionId: string) => (await request(app.getHttpServer())
     .get(`/api/public/invoice-payments/${sessionId}`).expect(200)).body.data;
   /** Stripe tells the server something, which can be much later, twice or in another order. */
-  const deliver = async (type: string, object: object, id = `evt_page_${process.pid}_${events.length}`, on = account) => {
+  const deliver = async (
+    type: string, object: object, id = `evt_page_${process.pid}_${events.length}`, on = account, created = Math.floor(Date.now() / 1000),
+  ) => {
     events.push(id);
-    const payload = JSON.stringify({ id, type, account: on, data: { object } });
+    const payload = JSON.stringify({ id, type, account: on, created, data: { object } });
     return (await request(app.getHttpServer()).post('/api/invoices/webhook/stripe')
       .set('Content-Type', 'application/json')
       .set('Stripe-Signature', signer.webhooks.generateTestHeaderString({ payload, secret }))
@@ -1003,6 +1008,181 @@ describe('The page an invoice is paid from', () => {
         owner.release();
       }
       expect(await settings()).toMatchObject({ stripe_connected: false, dated: false, disconnected: true });
+    });
+  });
+
+  describe('a card payment that is disputed at the bank', () => {
+    const opened = Math.floor(Date.UTC(2027, 0, 2, 17) / 1000);
+    const answerBy = Math.floor(Date.UTC(2027, 0, 9, 6, 59) / 1000);
+    /** Stripe says how far a dispute is. `at`: how many seconds after the first message it says so. */
+    const dispute = (sessionId: string, status: string, {
+      at = 0, dollars = 552, id = `du_${sessionId.slice(8)}`, on = account, currency = 'usd', reason = 'product_not_received',
+      type = ['won', 'lost', 'warning_closed'].includes(status) ? 'closed' : 'updated',
+    } = {}) => deliver(`charge.dispute.${type}`, {
+      id, payment_intent: stripe.sessions.get(sessionId)!.reference, amount: dollars * 100, currency, status, reason,
+      is_charge_refundable: status.startsWith('warning'), created: opened, evidence_details: { due_by: answerBy },
+    }, undefined, on, opened + at);
+    const paid = async ({ reported = true } = {}) => {
+      const { id, token } = await invoice();
+      await pressed(token);
+      const [session] = stripe.of(id);
+      finish(session.id);
+      if (reported) await notify(session.id);
+      return { id, token, session: session.id };
+    };
+    const shown = async (id: number) => (await app.get(InvoicesService).get(organizationId, id)).payments[0];
+    const listed = async (id: number) => (await app.get(PaymentsService).list(organizationId, { page: 1, pageSize: 100 }, PaymentPeriod.ALL_TIME))
+      .nodes.find((payment) => payment.invoiceId === id)!;
+    const giveBack = async (id: number, amount: string) => app.get(PaymentsService)
+      .refund(organizationId, (await listed(id)).id, { amount, idempotencyKey: randomUUID() });
+
+    beforeAll(() => pool.query(
+      `UPDATE organizations SET settings = COALESCE(settings, '{}'::jsonb) || '{"timezone": "America/Phoenix"}' WHERE id = $1`,
+      [organizationId]));
+
+    it('stays on the invoice while it is open, and the owner hears until when Stripe wants an answer', async () => {
+      const { id, session } = await paid();
+      // Whichever of the five Stripe sends first, and however many.
+      for (const type of ['funds_withdrawn', 'created', 'updated']) {
+        expect(await dispute(session, 'needs_response', { type })).toMatchObject({ handled: true });
+      }
+      expect(await balance(id)).toEqual({ status: 'paid', amount_paid: '552.00', amount_due: '0.00' });
+      const notices = await told(id, 'payment.dispute_dispute');
+      expect(notices).toHaveLength(1);
+      expect(notices[0]).toMatchObject({ title: expect.stringMatching(/^Card payment for PAGE-.* disputed$/), href: `/invoices/${id}` });
+      // In the business's own time, where it is still the day before.
+      expect(notices[0].body).toMatch(/\$552\.00 .* The cardholder says they didn’t get what they paid for\. Answer in Stripe by January 8 at 11:59\sPM/);
+      expect((await shown(id)).dispute).toEqual({
+        stage: 'dispute', amount: '552.00', currency: 'USD',
+        // The same words as the notice, only without the number the page shows anyway.
+        text: notices[0].body.replace(/ for PAGE-\S+/, ''),
+        answerBy: new Date(answerBy * 1000), openedAt: new Date(opened * 1000), closedAt: null,
+      });
+      expect(await listed(id)).toMatchObject({ refundableAmount: '0.00', dispute: { stage: 'dispute' } });
+      await expect(giveBack(id, '552.00')).rejects.toThrow(/disputed/);
+      await dispute(session, 'under_review', { at: 60 });
+      expect((await shown(id)).dispute).toMatchObject({ stage: 'dispute', answerBy: null });
+      expect(await told(id, 'payment.dispute_dispute')).toHaveLength(1);
+    });
+
+    it('goes back to the customer when it is lost, and the invoice does not ask for it again', async () => {
+      const { id, token, session } = await paid();
+      await dispute(session, 'needs_response');
+      await dispute(session, 'lost', { at: 60 });
+      await dispute(session, 'lost', { at: 61, type: 'updated' });
+      expect(await balance(id)).toEqual({ status: 'refunded', amount_paid: '0.00', amount_due: '0.00' });
+      expect(await listed(id)).toMatchObject({ status: 'refunded', refundedAmount: '552.00', dispute: { stage: 'lost', amount: '552.00' } });
+      expect((await told(id, 'payment.dispute_lost')).map((notice) => notice.body)).toEqual([
+        expect.stringMatching(/^The card payment of \$552\.00 for PAGE-.* went back to the cardholder\. The invoice doesn’t ask for it again\.$/),
+      ]);
+      expect(await pressed(token, '552.00')).toMatchObject({ outcome: 'changed', page: { state: 'refunded' } });
+      // An appeal can still turn it round.
+      await dispute(session, 'won', { at: 120 });
+      expect(await balance(id)).toEqual({ status: 'paid', amount_paid: '552.00', amount_due: '0.00' });
+      expect(await told(id, 'payment.dispute_won')).toHaveLength(1);
+    });
+
+    it('takes nothing off when it is won, and can be refunded again', async () => {
+      const { id, session } = await paid();
+      await dispute(session, 'needs_response');
+      await dispute(session, 'won', { at: 60 });
+      expect(await balance(id)).toEqual({ status: 'paid', amount_paid: '552.00', amount_due: '0.00' });
+      expect(await listed(id)).toMatchObject({ refundableAmount: '552.00', dispute: { stage: 'won', closedAt: expect.any(Date) } });
+    });
+
+    it('gives the same result whatever comes first: the end, the beginning or the payment', async () => {
+      const { id, session } = await paid({ reported: false });
+      expect(await dispute(session, 'lost', { at: 60 })).toMatchObject({ handled: false, reason: 'payment_not_found' });
+      await dispute(session, 'needs_response', { type: 'created' });
+      expect((await notify(session)).handled).toBe(true);
+      // In the same second as the end, and only then the beginning again.
+      await dispute(session, 'needs_response', { at: 60, type: 'funds_withdrawn' });
+      expect(await balance(id)).toEqual({ status: 'refunded', amount_paid: '0.00', amount_due: '0.00' });
+      expect(await told(id, 'payment.dispute_dispute')).toEqual([]);
+      expect(await told(id, 'payment.dispute_lost')).toHaveLength(1);
+    });
+
+    it('never takes more off than is left of the payment', async () => {
+      const { id, session } = await paid();
+      await refund(session, 100);
+      await dispute(session, 'lost', { at: 60 });
+      expect(await listed(id)).toMatchObject({ refundedAmount: '552.00', refundableAmount: '0.00', dispute: { stage: 'lost', amount: '452.00' } });
+      expect(await balance(id)).toMatchObject({ status: 'refunded', amount_due: '0.00' });
+
+      const part = await paid();
+      await dispute(part.session, 'lost', { dollars: 200, at: 60 });
+      expect(await balance(part.id)).toEqual({ status: 'paid', amount_paid: '352.00', amount_due: '0.00' });
+
+      const foreign = await paid();
+      await dispute(foreign.session, 'lost', { currency: 'eur', at: 60 });
+      expect(await balance(foreign.id)).toEqual({ status: 'paid', amount_paid: '552.00', amount_due: '0.00' });
+    });
+
+    it('leaves the money alone while a bank only asks, and says so when that is over', async () => {
+      const { id, session } = await paid();
+      await dispute(session, 'warning_needs_response');
+      expect((await told(id, 'payment.dispute_inquiry'))[0].body).toContain('The money is still yours.');
+      expect(await listed(id)).toMatchObject({ refundableAmount: '552.00', dispute: { stage: 'inquiry' } });
+      await dispute(session, 'warning_closed', { at: 60 });
+      expect(await told(id, 'payment.dispute_inquiry_closed')).toHaveLength(1);
+      expect((await shown(id)).dispute).toBeNull();
+      expect(await balance(id)).toMatchObject({ status: 'paid', amount_paid: '552.00' });
+    });
+
+    it('ignores disputes over payments that were not made here', async () => {
+      const { id, session } = await paid();
+      expect(await dispute(session, 'lost', { on: 'acct_Stranger', id: `du_other${id}` })).toMatchObject({ handled: false, reason: 'payment_not_found' });
+      expect(await deliver('charge.dispute.created', { id: 'du_old', payment_intent: null, charge: 'ch_old' }))
+        .toMatchObject({ handled: false, reason: 'payment_not_found' });
+      expect(await balance(id)).toMatchObject({ status: 'paid', amount_paid: '552.00' });
+      expect((await shown(id)).dispute).toBeNull();
+    });
+
+    it('settles a held payment that was lost, with one notice', async () => {
+      const { id, session } = await held();
+      await dispute(session, 'needs_response');
+      expect(await told(id, 'payment.dispute_dispute')).toHaveLength(1);
+      await dispute(session, 'lost', { at: 60 });
+      expect(await holdOf(id)).toMatchObject({ status: 'resolved', resolution: 'refunded', closed_by_refund: true });
+      expect(await told(id, 'invoice.payment_hold_refunded')).toHaveLength(1);
+      expect(await told(id, 'payment.dispute_lost')).toEqual([]);
+    });
+
+    it('emails the owner once while there is something to answer, and tries again when that fails', async () => {
+      const emails = app.get(PaymentDisputeEmailService);
+      const originalKey = process.env.RESEND_API_KEY;
+      process.env.RESEND_API_KEY = 're_test_disputes';
+      await pool.query('UPDATE payment_disputes SET email_after = NULL');
+      const post = jest.spyOn(globalThis, 'fetch');
+      try {
+        const [{ id, session }, over] = [await paid(), await paid()];
+        await dispute(session, 'needs_response');
+        // Answered, decided and closed before anybody could be written to.
+        await dispute(over.session, 'needs_response');
+        await dispute(over.session, 'won', { at: 1 });
+        post.mockRejectedValueOnce(new Error('offline'));
+        expect(await emails.runDue(10)).toEqual({ disputeEmails: 0, disputeEmailsFailed: 1 });
+        expect(await emails.runDue(10)).toEqual({ disputeEmails: 0, disputeEmailsFailed: 0 });
+        await pool.query('UPDATE payment_disputes SET email_after = NOW() WHERE email_after IS NOT NULL');
+        post.mockResolvedValueOnce(new Response('{"id":"email_1"}', { status: 200 }));
+        expect(await emails.runDue(10)).toEqual({ disputeEmails: 1, disputeEmailsFailed: 0 });
+        const calls = post.mock.calls.map(([, init]) => ({
+          key: (init!.headers as Record<string, string>)['Idempotency-Key'], ...JSON.parse(String(init!.body)),
+        }));
+        expect(calls).toHaveLength(2);
+        expect(calls[0]).toEqual(calls[1]);
+        expect(calls[0]).toMatchObject({
+          key: `payment-dispute:du_${session.slice(8)}:dispute`,
+          to: [expect.stringMatching(/^page-owner-/)],
+          subject: expect.stringMatching(/^Card payment for PAGE-.* disputed$/),
+          text: expect.stringMatching(new RegExp(`January 8 at 11:59\\sPM[^]*https://dashboard\\.stripe\\.com/disputes[^]*/invoices/${id}$`)),
+        });
+        await dispute(session, 'under_review', { at: 60 });
+        expect(await emails.runDue(10)).toEqual({ disputeEmails: 0, disputeEmailsFailed: 0 });
+      } finally {
+        post.mockRestore();
+        if (originalKey === undefined) delete process.env.RESEND_API_KEY; else process.env.RESEND_API_KEY = originalKey;
+      }
     });
   });
 

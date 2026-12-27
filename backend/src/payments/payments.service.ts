@@ -23,6 +23,7 @@ import {
   RefundPaymentInput,
 } from './payment.inputs';
 import { InvoiceCheckoutService } from '../invoices/invoice-checkout.service';
+import { mapDispute } from '../payment-disputes/payment-dispute.types';
 import { StripeRefundProvider } from './stripe-refund.provider';
 import {
   paymentRecordingFingerprint,
@@ -456,7 +457,7 @@ export class PaymentsService {
     notes: row.notes,
     receiptUrl: row.receipt_url,
     refundedAmount: row.refund_amount || '0.00',
-    refundableAmount: row.status === PaymentStatus.CANCELLED ? '0.00' : Math.max(0, Number(row.amount) - Number(row.refund_amount || 0)).toFixed(2),
+    refundableAmount: row.status === PaymentStatus.CANCELLED || row.held_by_dispute ? '0.00' : Math.max(0, Number(row.amount) - Number(row.refund_amount || 0)).toFixed(2),
     refundedAt: row.refunded_at === null ? null : new Date(row.refunded_at),
     refundReason: row.refund_reason,
     paidAt: row.paid_at === null ? null : new Date(row.paid_at),
@@ -464,5 +465,6 @@ export class PaymentsService {
     updatedAt: new Date(row.updated_at),
     cancelledAt: row.cancelled_at === null ? null : new Date(row.cancelled_at),
     cancelledByName: row.cancelled_by_name,
+    dispute: mapDispute(row.dispute),
   });
 }

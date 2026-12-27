@@ -8,6 +8,8 @@ import { Pool, PoolClient } from 'pg';
 import { clientEmailAllowance, recordEmailUsage } from '../billing/email-allowance';
 import { paidEntitlementSql } from '../billing/paid-entitlement.sql';
 import { PG_POOL } from '../database/database.module';
+import { disputeOf } from '../payment-disputes/payment-dispute';
+import type { DisputeJson } from '../payment-disputes/payment-dispute.types';
 import { heldPayment } from './invoice-payment-page.repository';
 import { printedSender, senderSettings } from './sender-settings';
 import { documentTotals } from './document-totals';
@@ -105,6 +107,7 @@ export type InvoicePaymentRow = {
   created_at: Date;
   cancelled_at: Date | null;
   cancelled_by_name: string | null;
+  dispute: DisputeJson | null;
 };
 
 const businessOf = (row: InvoiceRow) => (row.business_id === null ? null : {
@@ -1183,7 +1186,7 @@ export class InvoicesRepository {
     const payments = await client.query<InvoicePaymentRow>(
       `SELECT p.id, p.amount, p.currency, COALESCE(p.refund_amount, 0) AS refund_amount, p.refunded_at,
               p.payment_method, p.status, p.notes, p.paid_at, p.created_at,
-              p.cancelled_at, canceller.name AS cancelled_by_name
+              p.cancelled_at, canceller.name AS cancelled_by_name, ${disputeOf('p')} AS dispute
        FROM payments p
        LEFT JOIN users canceller ON canceller.id = p.cancelled_by
        WHERE p.invoice_id = $1 AND p.organization_id = $2

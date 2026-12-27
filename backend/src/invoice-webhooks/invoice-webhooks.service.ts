@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import Stripe from 'stripe';
 import { ActivationService } from '../activation/activation.service';
+import { awaitsAnswer } from '../payment-disputes/payment-dispute';
 import { InvoiceWebhooksRepository } from './invoice-webhooks.repository';
 import {
   StripeCheckoutSession,
@@ -45,6 +46,7 @@ export class InvoiceWebhooksService {
     let session: StripeCheckoutSession | null = null;
     let connectedAccount: StripeInvoiceEvent['connectedAccount'] = null;
     let refund: StripeInvoiceEvent['refund'] = null;
+    let dispute: StripeInvoiceEvent['dispute'] = null;
     if (
       type === 'checkout.session.completed' ||
       type === 'checkout.session.expired'
@@ -59,8 +61,58 @@ export class InvoiceWebhooksService {
       type === 'refund.created' || type === 'refund.updated' || type === 'refund.failed'
     ) {
       refund = this.refund(event);
+    } else if (type.startsWith('charge.dispute.')) {
+      dispute = this.dispute(event);
     }
-    return { id, type, session, connectedAccount, refund };
+    return { id, type, session, connectedAccount, refund, dispute };
+  }
+
+  /**
+   * Null for one over a payment that can't have been made here: a business's own Stripe account
+   * reports all of its disputes, and ours always carry a payment intent.
+   */
+  private dispute(event: Stripe.Event): StripeInvoiceEvent['dispute'] {
+    const source = event.data?.object && typeof event.data.object === 'object'
+      ? event.data.object as unknown as Record<string, unknown>
+      : {};
+    const paymentReference = this.reference(source.payment_intent, 'pi_');
+    if (!paymentReference) return null;
+    const disputeId = this.text(source.id, 255);
+    const stripeAccountId = this.text(event.account, 255);
+    const currency = this.text(source.currency, 3).toUpperCase();
+    const status = this.text(source.status, 40);
+    const evidence = source.evidence_details && typeof source.evidence_details === 'object'
+      ? source.evidence_details as Record<string, unknown> : {};
+    const reportedAt = this.moment(event.created);
+    if (
+      !/^[a-z]{2,4}_[A-Za-z0-9_]+$/.test(disputeId) ||
+      !/^pi_[A-Za-z0-9_]+$/.test(paymentReference) ||
+      !STRIPE_ACCOUNT_ID.test(stripeAccountId) ||
+      !Number.isSafeInteger(source.amount) || Number(source.amount) < 1 ||
+      !/^[A-Z]{3}$/.test(currency) ||
+      !reportedAt
+    ) {
+      throw new StripeInvoiceWebhookInputError();
+    }
+    return {
+      disputeId,
+      paymentReference,
+      stripeAccountId,
+      amount: this.cents(source.amount),
+      currency,
+      status,
+      reason: this.optionalText(source.reason, 100),
+      refundable: source.is_charge_refundable === true,
+      // Stripe writes 0 where the bank takes no answer.
+      answerBy: awaitsAnswer(status) ? this.moment(evidence.due_by) : null,
+      openedAt: this.moment(source.created) ?? reportedAt,
+      reportedAt,
+    };
+  }
+
+  /** Stripe counts in seconds. */
+  private moment(value: unknown): Date | null {
+    return Number.isSafeInteger(value) && Number(value) > 0 ? new Date(Number(value) * 1000) : null;
   }
 
   /**

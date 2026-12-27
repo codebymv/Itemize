@@ -6,6 +6,7 @@ import {
   registerEnumType,
 } from '@nestjs/graphql';
 import { PageInfo } from '../common/pagination';
+import { PaymentDispute } from '../payment-disputes/payment-dispute.types';
 
 export enum PaymentMethod {
   CARD = 'card',
@@ -115,6 +116,9 @@ export class Payment {
 
   @Field(() => String, { nullable: true })
   cancelledByName: string | null;
+
+  @Field(() => PaymentDispute, { nullable: true })
+  dispute: PaymentDispute | null;
 }
 
 @ObjectType()

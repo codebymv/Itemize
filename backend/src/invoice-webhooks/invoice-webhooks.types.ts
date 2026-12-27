@@ -1,3 +1,5 @@
+import { StripeDispute } from '../payment-disputes/payment-dispute';
+
 export type StripeCheckoutSession = {
   id: string;
   invoiceId: number | null;
@@ -28,6 +30,7 @@ export type StripeInvoiceEvent = {
     reason: string | null;
     failureCode: string | null;
   } | null;
+  dispute: StripeDispute | null;
 };
 
 export type StripeInvoiceWebhookResult = {

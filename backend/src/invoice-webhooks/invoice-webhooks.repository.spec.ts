@@ -11,6 +11,7 @@ describe('InvoiceWebhooksRepository connected-account events', () => {
   const repository = new InvoiceWebhooksRepository(
     { connect } as never,
     notifications,
+    {} as never,
   );
 
   beforeEach(() => {
@@ -38,6 +39,7 @@ describe('InvoiceWebhooksRepository connected-account events', () => {
         connected,
       },
       refund: null,
+      dispute: null,
     })).resolves.toEqual({
       received: true,
       duplicateEvent: false,
@@ -66,6 +68,7 @@ describe('InvoiceWebhooksRepository connected-account events', () => {
         connected: true,
       },
       refund: null,
+      dispute: null,
     })).resolves.toEqual({
       received: true,
       duplicateEvent: false,

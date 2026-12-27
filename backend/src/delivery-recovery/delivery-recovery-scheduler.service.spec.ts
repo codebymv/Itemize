@@ -5,6 +5,7 @@ import { CampaignTestEmailService } from '../campaign-delivery/campaign-test-ema
 import { InvoiceCheckoutService } from '../invoices/invoice-checkout.service';
 import { InvoiceEmailDeliveryService } from '../invoices/invoice-email-delivery.service';
 import { InvoiceLogoCleanupService } from '../invoice-logo-cleanup/invoice-logo-cleanup.service';
+import { PaymentDisputeEmailService } from '../payment-disputes/payment-dispute-email.service';
 
 describe('DeliveryRecoverySchedulerService', () => {
   const env = process.env;
@@ -13,6 +14,7 @@ describe('DeliveryRecoverySchedulerService', () => {
   let service: DeliveryRecoverySchedulerService;
   let jobs: Array<{ runDue: jest.Mock; runScheduled: jest.Mock }>;
   let checkout: { closeDue: jest.Mock };
+  let disputes: { runDue: jest.Mock };
   beforeEach(() => {
     jest.useFakeTimers();
     process.env = { ...env };
@@ -21,10 +23,11 @@ describe('DeliveryRecoverySchedulerService', () => {
     jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
     jobs = flags.map(() => ({ runDue: jest.fn().mockResolvedValue({ attempted: 0 }), runScheduled: jest.fn().mockResolvedValue({ scheduled: 0, blocked: 0 }) }));
     checkout = { closeDue: jest.fn().mockResolvedValue({ closed: 0 }) };
+    disputes = { runDue: jest.fn().mockResolvedValue({ disputeEmails: 0 }) };
     service = new DeliveryRecoverySchedulerService(
       jobs[0] as unknown as CampaignSendService, jobs[1] as unknown as CampaignTestEmailService,
       jobs[2] as unknown as InvoiceEmailDeliveryService, jobs[3] as unknown as InvoiceLogoCleanupService,
-      checkout as unknown as InvoiceCheckoutService,
+      checkout as unknown as InvoiceCheckoutService, disputes as unknown as PaymentDisputeEmailService,
     );
   });
   afterEach(async () => {
@@ -49,12 +52,14 @@ describe('DeliveryRecoverySchedulerService', () => {
     expect(jobs[0].runDue).toHaveBeenCalledTimes(2);
     expect(jobs[3].runDue).toHaveBeenCalledTimes(1);
   });
-  it('closes outdated card pages every minute, and still sends the emails when that fails', async () => {
+  it('closes outdated card pages and tells owners of disputes every minute, and still sends the emails when that fails', async () => {
     process.env.INVOICE_EMAIL_RECOVERY_ENABLED = 'true';
     checkout.closeDue.mockRejectedValueOnce(new Error('database away'));
+    disputes.runDue.mockRejectedValueOnce(new Error('database away'));
     service.onApplicationBootstrap();
     await jest.advanceTimersByTimeAsync(60_000);
     expect(checkout.closeDue).toHaveBeenCalledTimes(2);
+    expect(disputes.runDue).toHaveBeenCalledTimes(2);
     expect(jobs[2].runDue).toHaveBeenCalledTimes(2);
   });
   it('prevents overlap, isolates failures, and drains active work before shutdown', async () => {

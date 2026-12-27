@@ -336,6 +336,7 @@ const {
 const { runLaunchMigration } = require('./db_launch_migrations');
 const { runPaymentHoldMigration } = require('./db_payment_hold_migrations');
 const { runInvoicePaymentPageMigration } = require('./db_invoice_payment_page_migrations');
+const { runPaymentDisputeMigration } = require('./db_payment_dispute_migrations');
 const { runRefundNotOwedMigration } = require('./db_refund_not_owed_migrations');
 const { runInvoiceCancelMigration } = require('./db_invoice_cancel_migrations');
 const { runInvoicePaidDayMigration } = require('./db_invoice_paid_day_migrations');
@@ -1240,6 +1241,7 @@ const initializeDatabase = async (pool) => {
     await runMigrationOnce(pool, 'stripe_disconnected_v1', async (database) => {
       await database.query('ALTER TABLE payment_settings ADD COLUMN IF NOT EXISTS stripe_disconnected_at TIMESTAMPTZ');
     });
+    await runMigrationOnce(pool, 'payment_disputes_v1', runPaymentDisputeMigration);
 
     const elapsed = Date.now() - startTime;
     console.log(`✅ Database initialized successfully in ${elapsed}ms`);

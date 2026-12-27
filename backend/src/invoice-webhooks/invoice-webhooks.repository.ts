@@ -9,6 +9,8 @@ import {
   StripeInvoiceWebhookRepositoryResult,
 } from './invoice-webhooks.types';
 import { NotificationsService } from '../notifications/notifications.service';
+import { StripeDispute } from '../payment-disputes/payment-dispute';
+import { PaymentDisputesRepository } from '../payment-disputes/payment-disputes.repository';
 
 type InvoicePaymentRow = {
   id: number;
@@ -65,6 +67,7 @@ export class InvoiceWebhooksRepository {
   constructor(
     @Inject(PG_POOL) private readonly pool: Pool,
     private readonly notifications: NotificationsService,
+    private readonly disputes: PaymentDisputesRepository,
   ) {}
 
   async process(event: StripeInvoiceEvent): Promise<StripeInvoiceWebhookRepositoryResult> {
@@ -172,6 +175,11 @@ export class InvoiceWebhooksRepository {
     ) {
       return event.refund
         ? this.processRefund(client, event.refund)
+        : { received: true, duplicateEvent: false, handled: false, reason: 'payment_not_found' };
+    }
+    if (event.type.startsWith('charge.dispute.')) {
+      return event.dispute
+        ? this.processDispute(client, event.dispute)
         : { received: true, duplicateEvent: false, handled: false, reason: 'payment_not_found' };
     }
     if (event.type !== 'checkout.session.completed') {
@@ -328,6 +336,8 @@ export class InvoiceWebhooksRepository {
       }
     }
     for (const refund of await this.earlierRefunds(client, paid)) await this.processRefund(client, refund);
+    // The same for a dispute: some cards are disputed within the second.
+    if (paid.account) await this.disputes.settle(client, paid.reference, paid.account);
     return {
       received: true,
       duplicateEvent: false,
@@ -474,6 +484,7 @@ export class InvoiceWebhooksRepository {
         });
       }
     }
+    if (inserted.rowCount === 1 && paid.account) await this.disputes.settle(client, paid.reference, paid.account);
     return {
       received: true,
       duplicateEvent: false,
@@ -513,6 +524,20 @@ export class InvoiceWebhooksRepository {
       [organizationId, preferredUserId],
     );
     return result.rows[0] ? Number(result.rows[0].user_id) : null;
+  }
+
+  /** Every event of a dispute says all there is to know, so all of them are handled alike. */
+  private async processDispute(
+    client: PoolClient,
+    dispute: StripeDispute,
+  ): Promise<StripeInvoiceWebhookRepositoryResult> {
+    // The same lock as for the payment itself, so the two can't miss each other.
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [dispute.paymentReference]);
+    if (!await this.disputes.remember(client, dispute)) return { received: true, duplicateEvent: false, handled: true };
+    const ours = await this.disputes.settle(client, dispute.paymentReference, dispute.stripeAccountId);
+    // Lost while the payment is on hold: the money went back, and nobody has to settle it any more.
+    await this.settleByRefund(client, dispute.paymentReference, dispute.stripeAccountId, dispute.disputeId);
+    return { received: true, duplicateEvent: false, handled: ours, ...(ours ? {} : { reason: 'payment_not_found' }) };
   }
 
   /** Refunds Stripe reported before it reported the payment itself. */
@@ -582,12 +607,17 @@ export class InvoiceWebhooksRepository {
               back.amount > 0 AND back.amount >= hold.amount AS returned, back.refunds
        FROM invoice_payment_holds hold
        CROSS JOIN LATERAL (
-         SELECT COALESCE(SUM(refund.amount), 0) AS amount,
-                COALESCE(STRING_AGG(refund.stripe_refund_id, ', ' ORDER BY refund.stripe_refund_id), '') AS refunds
-         FROM unmatched_payment_refunds refund
-         WHERE refund.payment_reference = hold.payment_reference
-           AND refund.stripe_account_id = hold.stripe_account_id
-           AND refund.currency = hold.currency AND refund.status = 'succeeded'
+         SELECT COALESCE(SUM(gone.amount), 0) AS amount,
+                COALESCE(STRING_AGG(gone.id, ', ' ORDER BY gone.id), '') AS refunds
+         FROM (
+           SELECT refund.stripe_refund_id AS id, refund.amount, refund.payment_reference, refund.stripe_account_id, refund.currency
+           FROM unmatched_payment_refunds refund WHERE refund.status = 'succeeded'
+           UNION ALL
+           SELECT dispute.stripe_dispute_id, dispute.amount, dispute.payment_reference, dispute.stripe_account_id, dispute.currency
+           FROM payment_disputes dispute WHERE dispute.stage = 'lost'
+         ) gone
+         WHERE gone.payment_reference = hold.payment_reference
+           AND gone.stripe_account_id = hold.stripe_account_id AND gone.currency = hold.currency
        ) back
        WHERE hold.payment_reference = $1 AND hold.stripe_account_id = $2
        FOR UPDATE OF hold`,
