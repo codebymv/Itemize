@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { SharedItemCard } from '@/components/public/BrandedPublicPage';
 import { Progress } from "@/components/ui/progress";
 import { Check } from 'lucide-react';
-import { readableOn } from '@/lib/cardAccent';
+import { accentFill, accentFor } from '@/lib/cardAccent';
 import { EmptyState } from '@/components/feedback/EmptyState';
 
 interface SharedListItem {
@@ -121,12 +121,12 @@ export const SharedListCard: React.FC<SharedListCardProps> = ({ listData, isLive
               >
                 <div className="flex-shrink-0 mr-2">
                   <div
-                    style={item.completed ? { backgroundColor: listColor, borderColor: listColor } : {}}
+                    style={item.completed ? accentFill(accentFor(listColor)) : {}}
                     className={`w-4 h-4 min-w-[16px] min-h-[16px] max-w-[16px] max-h-[16px] rounded-sm border flex items-center justify-center flex-shrink-0 transition-all duration-200 ${
                       item.completed ? '' : 'border-border'
                     } ${animatingItems.has(item.id) ? 'scale-110' : ''}`}
                   >
-                    {item.completed && <Check className="h-3 w-3" style={{ color: readableOn(listColor).text }} />}
+                    {item.completed && <Check className="h-3 w-3" />}
                   </div>
                 </div>
                 <span

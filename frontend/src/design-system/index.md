@@ -279,7 +279,8 @@ action must also have an operable focus state, and its hit target must not move.
 
 Words on a colour the user picked (a category, a card, a client chip) take both
 the fill and the text from `readableOn` in `lib/cardAccent.ts`: white on blue, red,
-purple and pink, on a fill deepened until it reads, and black on the light colours.
+purple, pink and green, on a fill deepened until it reads, and black on yellow, orange
+and the light colours. A ticked box in a list wears the same fill.
 A form button keeps the exact colour and takes its text from `contrastTextFor`.
 Green, amber and orange text use the 700 step in light mode; the 600 step is for
 icons only.

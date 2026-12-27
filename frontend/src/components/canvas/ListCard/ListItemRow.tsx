@@ -1,6 +1,6 @@
 import React from 'react';
 import { Trash2, Edit3, Check, X, GripVertical } from 'lucide-react';
-import { useCardAccent } from '@/lib/cardAccent';
+import { accentFill, useCardAccent } from '@/lib/cardAccent';
 import { Button } from "@/components/ui/button";
 import { MentionInput, type MentionContext } from "@/components/workspace/MentionInput";
 import { MentionText } from "@/components/workspace/MentionText";
@@ -116,11 +116,11 @@ const ListItemRow: React.FC<ListItemRowProps> = ({
             onClick={() => toggleItemCompleted(item.id)}
           >
             <div 
-              style={item.completed ? { backgroundColor: 'var(--list-color)', borderColor: 'var(--list-color)' } : {}}
+              style={item.completed ? accentFill(accent) : {}}
               className={`w-4 h-4 min-w-[16px] min-h-[16px] max-w-[16px] max-h-[16px] rounded-sm border mr-2 flex items-center justify-center flex-shrink-0 ${
               item.completed ? '' : 'border-input hover:border-[var(--list-color)]'
             }`}>
-              {item.completed && <Check className="h-3 w-3" style={{ color: accent.contrast }} />}
+              {item.completed && <Check className="h-3 w-3" />}
             </div>
             <MentionText
               text={item.text}

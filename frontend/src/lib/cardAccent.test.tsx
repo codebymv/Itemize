@@ -30,21 +30,21 @@ describe('cardAccent', () => {
     expect((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it.each(PRESET_COLORS)('keeps words readable on a badge in %s, and marks on the colour itself', color => {
+  it.each(PRESET_COLORS)('keeps words readable on a badge in %s', color => {
     const ratio = (one: string, other: string) => {
       const [a, b] = [luminanceOf(one)!, luminanceOf(other)!];
       return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
     };
     const { fill, text } = readableOn(color);
     expect(ratio(fill, text)).toBeGreaterThanOrEqual(4.5);
-    expect(ratio(color, text)).toBeGreaterThanOrEqual(3);
     if (text === '#000000') expect(fill).toBe(color);
   });
 
-  it('writes white on blue, red, purple and pink, and black on the light colours', () => {
+  it('writes white on the strong colours, green included, and black on the light and yellow ones', () => {
     const on = (color: string) => readableOn(color).text;
+    expect(['#22C55E', '#10B981', '#14B8A6', '#06B6D4'].map(on)).toEqual(Array(4).fill('#ffffff'));
     expect(['#3B82F6', '#EF4444', '#8B5CF6', '#A855F7', '#EC4899', '#1F2937'].map(on)).toEqual(Array(6).fill('#ffffff'));
-    expect(['#10B981', '#F97316', '#EAB308', '#14B8A6', '#D1D5DB', '#fff'].map(on)).toEqual(Array(6).fill('#000000'));
+    expect(['#4ADE80', '#F97316', '#EAB308', '#60A5FA', '#D1D5DB', '#fff'].map(on)).toEqual(Array(6).fill('#000000'));
     expect(readableOn('#00f')).toEqual({ fill: '#0000ff', text: '#ffffff' });
     expect(readableOn('tomato')).toEqual({ fill: 'tomato', text: '#ffffff' });
   });

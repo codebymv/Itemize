@@ -19,9 +19,9 @@ const THEME_DEFAULTS = new Set(THEME_COLORS.map(color => THEME_PALETTE[color][50
 export interface CardAccent {
   /** The card's colour, always a #RRGGBB string. */
   color: string;
-  /** White or black, for words on `fill` and marks on either. */
+  /** White or black, for words and check marks on `fill`. */
   contrast: string;
-  /** `color`, a little deeper where white words need it. */
+  /** `color`, deeper where white needs it. */
   fill: string;
 }
 
@@ -56,16 +56,19 @@ const WHITE_MARK = 3;
 const WHITE_WORDS = 4.5;
 const onWhite = (luminance: number): number => 1.05 / (luminance + 0.05);
 
+/** Green, teal and cyan at full strength (Tailwind's 500 step), but not their light tints: red weakest, lightness under half. */
+const isStrongGreen = ([r, g, b]: number[]): boolean => r < g && r < b && r + Math.max(g, b) < 255;
+
 /**
- * Words on a colour somebody picked. The ratio alone asks for black on blue, red and purple, where people read
- * white more easily. So white is used wherever it can be told apart, on a fill that is deepened until it reads.
+ * Words on a colour somebody picked. The ratio alone asks for black on blue, red, purple and green, where people
+ * expect white. So those take white, on a fill that is deepened until it reads; light and yellow colours take black.
  */
 export const readableOn = (color: string): { fill: string; text: string } => {
   const luminance = luminanceOf(color);
   if (luminance === null) return { fill: color, text: '#ffffff' };
-  if (onWhite(luminance) < WHITE_MARK) return { fill: color, text: '#000000' };
   const hex = color.trim().length === 4 ? color.trim().replace(/[0-9a-f]/gi, '$&$&') : color.trim();
   const parts = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+  if (onWhite(luminance) < WHITE_MARK && !isStrongGreen(parts)) return { fill: color, text: '#000000' };
   let fill = hex;
   for (let share = 0.99; onWhite(luminanceOf(fill)!) < WHITE_WORDS; share -= 0.01) {
     fill = `#${parts.map((part) => Math.round(part * share).toString(16).padStart(2, '0')).join('')}`.toUpperCase();
