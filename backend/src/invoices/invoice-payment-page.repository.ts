@@ -3,7 +3,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { Pool, PoolClient } from 'pg';
 import { HELD_FOR_THE_BUSINESS } from '../common/invoice-balance';
 import { PG_POOL } from '../database/database.module';
-import { eligibleOrganization } from '../launch/policy';
+import { alreadySent } from '../launch/policy';
 import { NotificationsService } from '../notifications/notifications.service';
 import { cardRefusalNotice } from './invoice-card-refusal.notice';
 import { CheckoutRefusal } from './invoice-delivery.providers';
@@ -155,7 +155,7 @@ export class InvoicePaymentPageRepository {
               COALESCE(NULLIF(business.logo_url, ''), NULLIF(settings.logo_url, '')) AS business_logo_url,
               (COALESCE(settings.stripe_connected, FALSE)
                 AND COALESCE(settings.stripe_account_id, '') ~ '^acct_[A-Za-z0-9]+$'
-                AND ${eligibleOrganization('page.organization_id', 'connect')}) AS card_payments,
+                AND ${alreadySent('connect')}) AS card_payments,
               (SELECT jsonb_build_object('amount', hold.amount::text, 'currency', hold.currency, 'at', hold.created_at)
                  ${heldPayment('invoice.id', 'settings.stripe_account_id')}
                  ORDER BY hold.created_at DESC LIMIT 1) AS held,

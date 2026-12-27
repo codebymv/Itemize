@@ -31,7 +31,7 @@ The primary activation event is not account creation. It is sending the first cl
 | Studio | Solo plus collaborators, higher limits, and connected social channels | Active subscription or unexpired Studio trial; social requires Studio or higher |
 | Studio+ | Legacy tier for existing customers | Retained for compatibility; not promoted to new customers |
 
-An expired trial, canceled subscription, unpaid subscription, or paid plan label without live billing grants no paid entitlement. Public recipient workflows, such as signing an already-sent document, remain available so customer obligations can be completed.
+An expired trial, canceled subscription, unpaid subscription, or paid plan label without live billing grants no paid entitlement. Public recipient workflows, such as signing an already-sent document or paying an already-sent invoice, remain available so customer obligations can be completed.
 
 ## Information architecture priority
 

@@ -157,7 +157,6 @@ describe('product boundary classification', () => {
       'gleam-integration/gleam-pairing.service.ts': ['gleam'],
       'invoice-jobs/invoice-jobs.service.ts': ['recurring'],
       'invoice-webhooks/invoice-webhooks.repository.ts': ['workflows'],
-      'invoices/invoice-payment-page.repository.ts': ['connect'],
       'invoices/invoices.repository.ts': ['connect', 'invoiceDelivery'],
       'payments/payments.repository.ts': ['workflows'],
       'public-bookings/public-bookings.repository.ts': ['booking', 'workflows'],
@@ -179,6 +178,14 @@ describe('product boundary classification', () => {
       'workflow-jobs/workflow-trigger-jobs.repository.ts': ['workflows'],
       'workflow-webhooks/workflow-webhooks.service.ts': ['workflows'],
     });
+  });
+
+  it('keeps under review what a client can still use after the plan of the business has ended', () => {
+    // Everything else on a public page asks `eligibleOrganization` or is written down in the rules.
+    const open = filesEnding('.ts').filter((file) => !file.endsWith('.spec.ts')).flatMap((file) =>
+      [...readFileSync(file, 'utf8').matchAll(/alreadySent\('([A-Za-z]+)'\)/g)]
+        .map(([, capability]) => `${file.replace(/\\/g, '/').split('/src/')[1]}: ${capability}`));
+    expect(open).toEqual(['invoices/invoice-payment-page.repository.ts: connect']);
   });
 
   it('never hands the predicate a column name that its own tables could answer to', () => {
