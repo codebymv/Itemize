@@ -199,6 +199,8 @@ export interface PaymentSettings {
     stripe_publishable_key?: string;
     stripe_connected: boolean;
     stripe_connected_at?: string;
+    /** Set while the owner wants no connection. An account that is only being set up has none. */
+    stripe_disconnected_at?: string;
     invoice_prefix: string;
     next_invoice_number: number;
     default_payment_terms: number;

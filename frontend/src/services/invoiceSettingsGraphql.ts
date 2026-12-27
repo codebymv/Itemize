@@ -8,6 +8,7 @@ export type GraphqlInvoiceSettings = {
   stripePublishableKey: string | null;
   stripeConnected: boolean;
   stripeConnectedAt: string | null;
+  stripeDisconnectedAt: string | null;
   invoicePrefix: string;
   nextInvoiceNumber: number;
   defaultPaymentTerms: number;
@@ -27,7 +28,7 @@ export type GraphqlInvoiceSettings = {
 
 export const invoiceSettingsFields = `
   id organizationId stripeAccountId stripePublishableKey stripeConnected
-  stripeConnectedAt invoicePrefix nextInvoiceNumber defaultPaymentTerms
+  stripeConnectedAt stripeDisconnectedAt invoicePrefix nextInvoiceNumber defaultPaymentTerms
   defaultNotes defaultTerms defaultTaxRate taxId businessName businessAddress
   businessPhone businessEmail logoUrl defaultCurrency createdAt updatedAt
 `;
@@ -52,6 +53,7 @@ export const mapInvoiceSettings = (
   ...(settings.stripeConnectedAt === null
     ? {}
     : { stripe_connected_at: settings.stripeConnectedAt }),
+  ...(settings.stripeDisconnectedAt ? { stripe_disconnected_at: settings.stripeDisconnectedAt } : {}),
   invoice_prefix: settings.invoicePrefix,
   next_invoice_number: settings.nextInvoiceNumber,
   default_payment_terms: settings.defaultPaymentTerms,

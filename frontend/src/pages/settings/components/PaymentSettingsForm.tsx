@@ -15,6 +15,7 @@ import { IntegrationProviderMark } from '@/components/brand/IntegrationProviderM
 import { SettingsGrid, SettingsSectionTitle, SettingsStack } from '@/components/settings/SettingsPrimitives';
 import { IntegrationStatusRow } from '@/components/integrations/IntegrationStatusRow';
 import type { PaymentSettings } from '@/services/invoicesApi';
+import { STRIPE_DISCONNECT_EFFECT } from '@/services/stripeConnectApi';
 import { useLaunch } from '@/contexts/launch-access';
 
 interface PaymentSettingsFormProps {
@@ -207,7 +208,9 @@ export const PaymentSettingsForm: React.FC<PaymentSettingsFormProps> = ({
                   detail={[
                     settings.stripe_connected_at
                       ? `Connected ${new Date(settings.stripe_connected_at).toLocaleDateString()}`
-                      : settings.stripe_account_id && 'Setup in progress',
+                      : settings.stripe_disconnected_at
+                        ? `Disconnected ${new Date(settings.stripe_disconnected_at).toLocaleDateString()}`
+                        : settings.stripe_account_id && 'Setup in progress',
                     !onConnectStripe && 'Only the workspace owner can change this',
                   ].filter(Boolean).join(' · ') || undefined}
                   status={settings.stripe_connected ? 'connected' : 'disconnected'}
@@ -216,11 +219,12 @@ export const PaymentSettingsForm: React.FC<PaymentSettingsFormProps> = ({
                     ? undefined
                     : settings.stripe_connected
                       ? 'Reconnect'
-                      : settings.stripe_account_id
+                      : settings.stripe_account_id && !settings.stripe_disconnected_at
                         ? 'Continue setup'
                         : 'Connect'}
                   onPrimary={onConnectStripe}
                   onDisconnect={settings.stripe_connected ? onDisconnectStripe : undefined}
+                  disconnectEffect={STRIPE_DISCONNECT_EFFECT}
                   busy={connectingStripe}
                 />
               </div>
