@@ -834,7 +834,7 @@ export function InvoiceEditorPage() {
                                         value={discountValue || ''}
                                         onChange={(e) => setDiscountValue(parseFloat(e.target.value) || 0)}
                                     />
-                                    <Button
+                                    <Button changes
                                         variant="ghost"
                                         size="icon"
                                         className="h-6 w-6"
@@ -847,7 +847,7 @@ export function InvoiceEditorPage() {
                                 <span className="ml-auto">-{formatCurrency(discountAmount, currency)}</span>
                             </div>
                         ) : (
-                            <Button
+                            <Button changes
                                 type="button"
                                 variant="outline"
                                 size="compact"
@@ -884,7 +884,7 @@ export function InvoiceEditorPage() {
                                         onChange={(e) => setTaxRate(parseFloat(e.target.value) || 0)}
                                     />
                                     <span className="text-xs text-muted-foreground">%</span>
-                                    <Button
+                                    <Button changes
                                         variant="ghost"
                                         size="icon"
                                         className="h-6 w-6"
@@ -896,9 +896,9 @@ export function InvoiceEditorPage() {
                                 </div>
                                 <span>{formatCurrency(taxAmount, currency)}</span>
                             </div>
-                        ) : (
+                        ) : cannotChange ? null : (
                             <div className="flex items-center justify-between text-sm">
-                                <Button
+                                <Button changes
                                     type="button"
                                     variant="outline"
                                     size="compact"
@@ -967,7 +967,7 @@ export function InvoiceEditorPage() {
 
                 {/* Actions */}
                 <div className="flex justify-end gap-4">
-                    <Button variant="outline" onClick={() => {
+                    <Button changes variant="outline" onClick={() => {
                         if (confirmLeave()) leave();
                     }}>
                         Cancel

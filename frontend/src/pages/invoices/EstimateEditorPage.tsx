@@ -717,7 +717,7 @@ export function EstimateEditorPage() {
                                             value={discountValue || ''}
                                             onChange={(event) => setDiscountValue(parseFloat(event.target.value) || 0)}
                                         />
-                                        <Button
+                                        <Button changes
                                             variant="ghost"
                                             size="icon"
                                             className="h-6 w-6"
@@ -730,7 +730,7 @@ export function EstimateEditorPage() {
                                     <span className="ml-auto">-{formatCurrency(discountAmount, currency)}</span>
                                 </div>
                             ) : (
-                                <Button
+                                <Button changes
                                     type="button"
                                     variant="outline"
                                     size="compact"
@@ -781,7 +781,7 @@ export function EstimateEditorPage() {
                 <ReferencedIn sources={referencedBy} />
 
                 <div className="flex justify-end gap-4">
-                    <Button variant="outline" onClick={() => {
+                    <Button changes variant="outline" onClick={() => {
                         if (confirmLeave()) navigate('/estimates');
                     }}>
                         Cancel

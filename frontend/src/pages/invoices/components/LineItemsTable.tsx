@@ -185,7 +185,7 @@ export function LineItemsTable({
               {/* Delete */}
               <div className="flex justify-end pt-1 lg:col-span-1 lg:justify-center">
                 {lineItems.length > 1 && (
-                  <Button
+                  <Button changes
                     variant="ghost"
                     size="iconCompact"
                     onClick={() => onRemoveLineItem(item.id)}
@@ -200,7 +200,7 @@ export function LineItemsTable({
         </div>
 
         {/* Add Item Button */}
-        <Button
+        <Button changes
           variant="outline"
           className="mt-4 text-icon-accent"
           onClick={onAddLineItem}
