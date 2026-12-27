@@ -95,7 +95,15 @@ export class StripeConnectService {
     return { connected, returnPath: verified.returnPath };
   }
 
-  async disconnect(organizationId: number): Promise<boolean> {
+  /** The owner connects, so the owner disconnects. It asks for no plan: they can still do it after theirs has ended. */
+  async disconnect(userId: number, organizationId: number): Promise<boolean> {
+    if (!(await this.isOwner(userId, organizationId))) {
+      throw itemizeGraphqlError(
+        'Only the organization owner can disconnect a payment account',
+        'FORBIDDEN',
+        { reason: 'OWNER_REQUIRED' },
+      );
+    }
     await this.pool.query(
       `UPDATE payment_settings
        SET stripe_publishable_key = NULL,
@@ -187,11 +195,15 @@ export class StripeConnectService {
    * whenever it was created. A member, a viewer or someone since removed is
    * refused at the start and again when the provider sends them back.
    */
-  private async owns(userId: number, organizationId: number): Promise<boolean> {
+  private owns(userId: number, organizationId: number): Promise<boolean> {
+    return this.isOwner(userId, organizationId, `AND ${eligibleOrganization('organization_id', 'connect')}`);
+  }
+
+  private async isOwner(userId: number, organizationId: number, andAlso = ''): Promise<boolean> {
     const membership = await this.pool.query(
       `SELECT 1 FROM organization_members
        WHERE user_id = $1 AND organization_id = $2 AND role = 'owner'
-         AND ${eligibleOrganization('organization_id', 'connect')}`,
+         ${andAlso}`,
       [userId, organizationId],
     );
     return membership.rows.length > 0;

@@ -145,12 +145,25 @@ describe('StripeConnectService', () => {
   });
 
   it('disables local payment use without losing the reusable account reference', async () => {
-    const pool = { query: jest.fn().mockResolvedValue({ rows: [] }) } as unknown as Pool;
+    const pool = { query: jest.fn().mockResolvedValue({ rows: [{ '?column?': 1 }] }) } as unknown as Pool;
     const service = new StripeConnectService(stripe, pool);
 
-    await expect(service.disconnect(9)).resolves.toBe(true);
-    const sql = String((pool.query as jest.Mock).mock.calls[0][0]);
-    expect(sql).toContain('stripe_connected = FALSE');
-    expect(sql).not.toContain('stripe_account_id = NULL');
+    await expect(service.disconnect(5, 9)).resolves.toBe(true);
+    const [[ownership, identity], [change]] = (pool.query as jest.Mock).mock.calls;
+    expect(ownership).toContain("role = 'owner'");
+    // Nothing about a plan: whoever connected it can still take it off after theirs has ended.
+    expect(ownership).not.toContain('launch_org');
+    expect(identity).toEqual([5, 9]);
+    expect(change).toContain('stripe_connected = FALSE');
+    expect(change).not.toContain('stripe_account_id = NULL');
+  });
+
+  it('refuses to disconnect for anyone but the owner, and changes nothing', async () => {
+    const pool = { query: jest.fn().mockResolvedValue({ rows: [] }) } as unknown as Pool;
+
+    await expect(new StripeConnectService(stripe, pool).disconnect(5, 9)).rejects.toMatchObject({
+      extensions: { code: 'FORBIDDEN', reason: 'OWNER_REQUIRED' },
+    });
+    expect(pool.query).toHaveBeenCalledTimes(1);
   });
 });

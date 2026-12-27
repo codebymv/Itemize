@@ -394,6 +394,20 @@ describe('Provider OAuth protocol', () => {
       expect(await settings()).toMatchObject({ stripe_account_id: 'acct_parity123', stripe_connected: false });
     });
 
+    it.each(['admin', 'member', 'viewer'])('refuses a disconnect by a %s, and leaves it connected', async (role) => {
+      const person = await colleague(role);
+      await pool.query('UPDATE payment_settings SET stripe_connected = TRUE WHERE organization_id = $1', [owner.org.id]);
+      const refused = await request(app.getHttpServer())
+        .post('/graphql')
+        .set('Cookie', `itemize_auth=${person.token}; csrf-token=stripe-owner-csrf`)
+        .set('x-csrf-token', 'stripe-owner-csrf')
+        .set('x-organization-id', String(owner.org.id))
+        .send({ query: 'mutation { disconnectStripe }' });
+      expect(refused.body.data ?? null).toBeNull();
+      expect(refused.body.errors?.[0]?.extensions).toMatchObject({ code: 'FORBIDDEN' });
+      expect(await settings()).toMatchObject({ stripe_connected: true });
+    });
+
     it.each(['admin', 'member', 'viewer'])('refuses a return and a resume signed for a %s', async (role) => {
       const person = await colleague(role);
       const state = createStripeConnectState({ userId: person.user.id, organizationId: owner.org.id });

@@ -37,6 +37,7 @@ export class StripeConnectResolver {
   disconnectStripe(): Promise<boolean> {
     const context = this.requestContext.current();
     return this.stripeConnect.disconnect(
+      context.identity!.userId,
       context.organization!.organizationId,
     );
   }
