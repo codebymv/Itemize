@@ -17,7 +17,8 @@ export function CanvasCardTitle({
         type="button"
         title="Rename"
         data-canvas-card-title
-        className="interaction-control -mx-1 max-w-full rounded px-1 text-left [overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        // The 0.5rem is this button's own side padding. Without it every title breaks before its last letter.
+        className="interaction-control -mx-1 max-w-[calc(100%+0.5rem)] rounded px-1 text-left [overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         onClick={onRename}
       >
         {title}
