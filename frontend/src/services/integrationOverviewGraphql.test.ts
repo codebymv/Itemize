@@ -60,6 +60,7 @@ const invoiceSettings = {
   stripePublishableKey: null,
   stripeConnected: true,
   stripeConnectedAt: '2026-07-19T00:00:00.000Z',
+  stripeDisconnectedAt: null,
   invoicePrefix: 'INV',
   nextInvoiceNumber: 1,
   defaultPaymentTerms: 30,

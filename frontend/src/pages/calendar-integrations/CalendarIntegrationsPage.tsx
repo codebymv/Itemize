@@ -24,6 +24,7 @@ import { disconnectChannel, getFacebookConnectUrl } from '@/services/socialApi';
 import {
   disconnectStripeConnect,
   initiateStripeConnect,
+  STRIPE_DISCONNECT_EFFECT,
   stripeConnectProblem,
 } from '@/services/stripeConnectApi';
 import {
@@ -503,6 +504,7 @@ export function CalendarIntegrationsPage({
                       ? () => void handleDisconnectStripe()
                       : undefined
                   }
+                  disconnectEffect={STRIPE_DISCONNECT_EFFECT}
                   busy={
                     connecting === 'stripe' ||
                     activeIntegrationAction === 'disconnect-stripe'
