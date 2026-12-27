@@ -179,6 +179,18 @@ describe('launch policy', () => {
       expect(projection(organization(card))).toEqual([...launchSet, 'invited']);
     });
 
+    it('keeps a tool in sight after the plan has ended when something in it can still be stopped', () => {
+      const names: Capability[] = ['recurring', 'chat', 'estimateDelivery', 'messaging'];
+      const ended = { ...card, subscription_status: 'canceled' };
+      const after = [...launchSet, 'recurring', 'chat', 'estimateDelivery:card', 'messaging:card'];
+      expect(projection(organization({ ...enrolledIn(...names), ...ended })).sort()).toEqual([...after, 'invited'].sort());
+      // To see it is all: using it still needs a plan.
+      expect(enabled(organization({ ...enrolledIn(...names), ...ended }), 'recurring')).toBe(false);
+      expect(projection(organization({ ...enrolledIn(...names), ...ended, role: 'member' }))).not.toContain('recurring');
+      expect(projection(organization({ ...enrolledIn(...names), ...trial }))).toContain('recurring:card');
+      expect(projection(organization(enrolledIn(...names)))).toContain('recurring:card');
+    });
+
     it('keeps social for the plans it is sold on', () => {
       const solo = organization({ ...enrolledIn('social'), ...card, plan: 'starter' });
       expect(enabled(solo, 'social')).toBe(false);

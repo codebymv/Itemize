@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
-import { capabilities, Capability, environmentOnly } from './capabilities';
+import { capabilities, Capability, environmentOnly, gated, stoppable } from './capabilities';
 import { allowedAfterPlan, graphqlRule, graphqlRules, httpRule, httpRules, requires, signupGated } from './operations';
 
 /**
@@ -227,6 +227,13 @@ describe('product boundary classification', () => {
     ]);
     // None of them is fenced for a tool this workspace may not use any more.
     expect(operations.filter(({ owner, name }) => allowedAfterPlan(name) && graphqlRule(owner, name) !== 'retained')).toEqual([]);
+  });
+
+  it('keeps the pages open on which a workspace without a plan can still stop something', () => {
+    const tools = operations
+      .filter(({ name }) => allowedAfterPlan(name) || name === 'updateChatWidget' || name === 'updateLandingPage')
+      .flatMap(({ owner }) => graphqlRules[owner.replace(/Resolver$/, '')].default as readonly Capability[]);
+    expect([...new Set(tools)].filter((tool) => gated.includes(tool)).sort()).toEqual([...stoppable].sort());
   });
 
   it('lets a chat window or a page go off after a plan has ended, and nothing else be changed with it', () => {
