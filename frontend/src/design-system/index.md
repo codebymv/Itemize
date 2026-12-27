@@ -1050,7 +1050,8 @@ detail dialogs. This anatomy is a behavioral contract, not optional styling.
 - Titles wrap. They are never truncated, because a clipped name cannot be
   checked before the action.
 - On phones header actions move below the title and footer buttons stack with
-  the primary action on top.
+  the primary action on top. The send window keeps its two short buttons side
+  by side, so more of the document stays in sight.
 - The header reserves the automatic close-button lane. Put header actions in
   the `actions` slot instead of absolutely positioning controls near Close.
 - Use one primary footer action. Put Cancel or a secondary action before it.

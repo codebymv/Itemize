@@ -32,6 +32,7 @@ export type GraphqlEstimate = {
   estimateNumber: string;
   contactId: number | null;
   businessId: number | null;
+  sender?: { name: string; email: string | null; logoUrl: string | null } | null;
   customerName: string | null;
   customerEmail: string | null;
   customerPhone: string | null;
@@ -80,6 +81,7 @@ const coreFields = `
 export const estimateDetailFields = `
   ${coreFields}
   approvalDetails { approvedAt recordedBy reason }
+  sender { name email logoUrl }
   items {
     id estimateId organizationId productId productName name description
     quantity unitPrice taxRate taxAmount discountAmount total sortOrder
@@ -112,6 +114,9 @@ export const mapEstimate = (estimate: GraphqlEstimate): Estimate => ({
   estimate_number: estimate.estimateNumber,
   contact_id: estimate.contactId,
   business_id: estimate.businessId,
+  sender: estimate.sender ? {
+    name: estimate.sender.name, email: estimate.sender.email ?? undefined, logo_url: estimate.sender.logoUrl ?? undefined,
+  } : undefined,
   customer_name: estimate.customerName,
   customer_email: estimate.customerEmail,
   customer_phone: estimate.customerPhone,
@@ -334,6 +339,7 @@ export const sendEstimateViaGraphql = async (
   id: number,
   organizationId?: number,
   idempotencyKey?: string,
+  validUntil?: string,
 ): Promise<void> => {
   const data = await graphqlMutationRequest<{
     sendEstimate: {
@@ -341,9 +347,9 @@ export const sendEstimateViaGraphql = async (
       emailSent: boolean;
       status: string;
     };
-  }, { id: number; idempotencyKey: string }>(
-    `mutation SendEstimate($id: Int!, $idempotencyKey: String!) {
-      sendEstimate(id: $id, idempotencyKey: $idempotencyKey) {
+  }, { id: number; idempotencyKey: string; validUntil?: string }>(
+    `mutation SendEstimate($id: Int!, $idempotencyKey: String!, $validUntil: String) {
+      sendEstimate(id: $id, idempotencyKey: $idempotencyKey, validUntil: $validUntil) {
         success emailSent replayed deliveryId status
       }
     }`,
@@ -353,6 +359,7 @@ export const sendEstimateViaGraphql = async (
         idempotencyKey ??
         globalThis.crypto?.randomUUID?.() ??
         `estimate-send-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+      validUntil,
     },
     organizationId,
   );

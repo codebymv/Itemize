@@ -16,7 +16,6 @@ vi.mock('@/hooks/useOrganization', () => ({
 vi.mock('@/contexts/launch-access', () => ({ useLaunch: () => ({ has: (area: string) => area !== 'connect', waiting: () => false }) }));
 vi.mock('@/hooks/useOnboardingTrigger', () => ({ useOnboardingTrigger: () => ({}) }));
 vi.mock('@/components/layout/PageLayout', () => ({ PageLayout: ({ children }: { children: ReactNode }) => <main>{children}</main> }));
-vi.mock('./components/InvoiceEmailPreview', () => ({ InvoiceEmailPreview: () => null }));
 vi.mock('./components/InvoiceDeliveryStatus', async () => {
     const { useEffect } = await import('react');
     return { InvoiceDeliveryStatus: ({ onBlocked }: { onBlocked: (blocked: boolean) => void }) => {
@@ -71,14 +70,14 @@ describe('a window opened from the invoice list', () => {
         await choose(0, 'Resend');
         await choose(1, 'Resend');
         await answerTo(22).answer(will);
-        const dialog = await screen.findByRole('dialog', { name: 'Resend invoice' });
+        const dialog = await screen.findByRole('dialog', { name: 'Resend invoice INV-22' });
         const message = within(dialog).getByLabelText('Message');
         await userEvent.type(message, ' See you Friday.');
 
         await answerTo(23).answer(tom);
 
-        expect(within(dialog).getByText('will@example.com')).toBeInTheDocument();
-        expect(screen.queryByText('tom@example.com')).toBeNull();
+        expect(dialog).toHaveAccessibleDescription('$22.00 to Will Archer at will@example.com');
+        expect(dialog).not.toHaveTextContent(/tom|INV-23/i);
         expect((message as HTMLTextAreaElement).value).toMatch(/^Hi Will Archer,/);
         expect((message as HTMLTextAreaElement).value).toContain('See you Friday.');
         await userEvent.click(within(dialog).getByRole('button', { name: 'Resend invoice' }));
@@ -90,14 +89,14 @@ describe('a window opened from the invoice list', () => {
         await choose(0, 'Resend');
         await choose(1, 'Resend');
         await answerTo(22).answer(will);
-        await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+        await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Not yet' }));
         await answerTo(23).answer(tom);
         expect(screen.queryByRole('dialog')).toBeNull();
 
         await choose(1, 'Resend');
         expect(screen.queryByText('tom@example.com')).toBeNull();
         await answerTo(22).answer(will);
-        expect(within(await screen.findByRole('dialog')).getByText('will@example.com')).toBeInTheDocument();
+        expect(await screen.findByRole('dialog')).toHaveAccessibleDescription('$22.00 to Will Archer at will@example.com');
     });
 
     it('says that an invoice could not be loaded instead of that its customer has no email', async () => {
@@ -105,7 +104,7 @@ describe('a window opened from the invoice list', () => {
         await choose(1, 'Resend');
         await answerTo(22).fail();
         expect(fixture.toast).toHaveBeenCalledWith(expect.objectContaining({ description: 'Failed to load invoice' }));
-        expect(screen.queryByText('No email provided')).toBeNull();
+        expect(screen.queryByText(/has no email address/)).toBeNull();
         expect(screen.queryByRole('dialog')).toBeNull();
     });
 
@@ -114,7 +113,7 @@ describe('a window opened from the invoice list', () => {
         await show();
         await choose(1, 'Resend');
         await answerTo(22).answer({ ...will, email_return: emailReturn });
-        const to = await screen.findByLabelText('To');
+        const to = await screen.findByLabelText('Send it to');
         await userEvent.clear(to);
         await userEvent.type(to, 'w.archer@example.com');
         fixture.send.mockRejectedValue(new Error('Email acceptance could not be verified'));
@@ -122,8 +121,8 @@ describe('a window opened from the invoice list', () => {
         expect(fixture.send).toHaveBeenCalledWith(22, 1, expect.objectContaining({ customerEmail: 'w.archer@example.com' }), expect.any(String));
 
         await answerTo(22).answer({ ...will, customer_email: 'w.archer@example.com' });
-        expect(within(screen.getByRole('dialog')).getByText('w.archer@example.com')).toBeInTheDocument();
-        expect(screen.queryByLabelText('To')).toBeNull();
+        expect(screen.getByRole('dialog')).toHaveAccessibleDescription('$22.00 to Will Archer at w.archer@example.com');
+        expect(screen.queryByLabelText('Send it to')).toBeNull();
     });
 
     it('records a payment under the name of the customer who was chosen', async () => {

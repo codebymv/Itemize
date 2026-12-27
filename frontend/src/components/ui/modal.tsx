@@ -82,7 +82,7 @@ function ModalHeader({
             {Icon ? <Icon className="h-5 w-5 shrink-0 text-icon-accent" /> : null}
             <span className="min-w-0 break-words">{title}</span>
           </DialogTitle>
-          {described ? <DialogDescription className="mt-1">{description}</DialogDescription> : null}
+          {described ? <DialogDescription className="mt-1 break-words">{description}</DialogDescription> : null}
         </div>
         {actions ? <div className="shrink-0">{actions}</div> : null}
       </div>

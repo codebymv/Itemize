@@ -1,68 +1,28 @@
-import { useOrganization } from '@/hooks/useOrganization';
-import { useLaunch } from '@/contexts/launch-access';
-import { InvoiceDeliveryStatus } from './InvoiceDeliveryStatus';
-import React, { useState, useEffect } from 'react';
-import { formatCalendarDate } from '@/lib/calendar-date';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Dialog } from '@/components/ui/dialog';
-import { ModalBody, ModalContent, ModalFooter, ModalHeader } from '@/components/ui/modal';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label, LabelText } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
+import { Bell, ExternalLink, Plus, Send, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
+import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Bell, Send, Mail, Plus, X, CreditCard, Eye, EyeOff, FileText, ChevronDown, ChevronUp } from 'lucide-react';
-import { Business, Invoice, type InvoiceEmailReturn } from '@/services/invoicesApi';
-import { addressRuledOut, customerMayMiss, returnStory } from '../utils/emailReturn';
-import { daysPastDeadline } from '../utils/invoiceFormatters';
-import { InvoiceEmailPreview } from './InvoiceEmailPreview';
-import { InlineInvoicePreview } from './InlineInvoicePreview';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { useLaunch } from '@/contexts/launch-access';
+import { useOrganization } from '@/hooks/useOrganization';
+import { useToast } from '@/hooks/use-toast';
+import { formatCalendarDate } from '@/lib/calendar-date';
+import { sandboxedEmailPreviewDocument } from '@/lib/emailPreviewWindow';
+import { getInvoiceEmailPreview, type Invoice } from '@/services/invoicesApi';
 import { usePaymentLinkAvailability } from '../hooks/usePaymentLinkAvailability';
+import { addressRuledOut, customerMayMiss, returnStory } from '../utils/emailReturn';
+import { daysPastDeadline, formatCurrency } from '../utils/invoiceFormatters';
+import { InvoiceDeliveryStatus } from './InvoiceDeliveryStatus';
+import { InvoicePreviewCard } from './InvoicePreviewCard';
+import { SendWindow } from './SendWindow';
 
 export type SendMode = 'send' | 'resend' | 'reminder';
 
-const COPY: Record<SendMode, { title: string; description?: string; action: string }> = {
-    send: {
-        title: 'Send invoice',
-        action: 'Send invoice',
-    },
-    resend: {
-        title: 'Resend invoice',
-        action: 'Resend invoice',
-    },
-    reminder: {
-        title: 'Send reminder',
-        description: 'The invoice is attached.',
-        action: 'Send reminder',
-    },
-};
-
-interface SendInvoiceModalProps {
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
-    onSend: (options: SendOptions) => void;
-    sending: boolean;
-    invoiceNumber?: string;
-    invoiceId?: number;
-    customerName: string;
-    customerEmail: string;
-    total: number;
-    currency: string;
-    dueDate: string;
-    business?: Business;
-    invoice?: Invoice;
-    paymentLinksAvailable?: boolean;
-    senderName?: string;
-    mode?: SendMode;
-    /** What is still owed, when that is less than the total. */
-    amountDue?: number;
-    /** What came back of the last email. Then the address can be changed here. */
-    emailReturn?: InvoiceEmailReturn;
-    /** The address on the customer's contact, which follows when it was the same. */
-    contactEmail?: string;
-}
+const ACTION: Record<SendMode, string> = { send: 'Send invoice', resend: 'Resend invoice', reminder: 'Send reminder' };
 
 export interface SendOptions {
     subject: string;
@@ -73,382 +33,223 @@ export interface SendOptions {
     customerEmail?: string;
 }
 
-const formatCurrency = (amount: number, currency: string) => new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: currency || 'USD'
-}).format(amount);
+interface SendInvoiceModalProps {
+    /** As the server has it. Every name, address and amount in the window comes from it. */
+    invoice: Invoice;
+    mode: SendMode;
+    senderName?: string;
+    paymentLinksAvailable?: boolean;
+    sending: boolean;
+    onSend: (options: SendOptions) => void;
+    onClose: () => void;
+}
 
-const formatDate = (dateStr: string) => {
-    if (!dateStr) return '';
-    return formatCalendarDate(dateStr, {
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric'
-    }, 'en-US');
-};
+const isAddress = (text: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text);
+const longDate = (day: string) => formatCalendarDate(day, { year: 'numeric', month: 'long', day: 'numeric' }, 'en-US');
 
-export function SendInvoiceModal({
-    open,
-    onOpenChange,
-    onSend,
-    sending,
-    invoiceNumber,
-    invoiceId,
-    customerName,
-    customerEmail,
-    total,
-    currency,
-    dueDate,
-    business,
-    invoice,
-    paymentLinksAvailable: initialPaymentLinksAvailable,
-    senderName,
-    mode = 'send',
-    amountDue = total,
-    emailReturn,
-    contactEmail,
-}: SendInvoiceModalProps) {
-    const {organizationId}=useOrganization();
-    const paymentLinksOffered = useLaunch().has('connect');
-    const [deliveryBlocked,setDeliveryBlocked]=useState(true);
-    const [subject, setSubject] = useState('');
-    const [message, setMessage] = useState('');
-    const [ccEmails, setCcEmails] = useState<string[]>([]);
-    const [newCc, setNewCc] = useState('');
-    const [includePaymentLink, setIncludePaymentLink] = useState(false);
-    const [showPreview, setShowPreview] = useState(false);
-    const [showInvoicePreview, setShowInvoicePreview] = useState(false);
-    const asOfDate = invoice?.as_of_date;
-    const addressOpen = customerMayMiss(emailReturn);
-    const [address, setAddress] = useState(customerEmail);
-    const recipient = addressOpen ? address.trim() : customerEmail;
-    const addressChanged = recipient.toLowerCase() !== customerEmail.trim().toLowerCase();
-    const ruledOut = addressRuledOut(emailReturn, recipient);
-    const addressReady = addressOpen ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient) && !ruledOut : Boolean(customerEmail);
-    const {
-        paymentLinksAvailable,
-        checkingPaymentLinks,
-        paymentLinkCheckFailed,
-    } = usePaymentLinkAvailability(open, initialPaymentLinksAvailable);
+function firstDraft(invoice: Invoice, mode: SendMode, sender: string) {
+    const { invoice_number: number, currency } = invoice;
+    const greeting = `Hi ${customerOf(invoice) || 'there'},\n\n`;
+    const due = longDate(invoice.due_date);
+    const overdue = daysPastDeadline(invoice.due_date, invoice.as_of_date) > 0;
+    if (mode === 'reminder') {
+        return {
+            subject: `Reminder: invoice ${number} ${overdue ? 'is overdue' : `is due ${due}`}`,
+            message: `${greeting}This is a friendly reminder that ${formatCurrency(invoice.amount_due, currency)} is still owed on invoice ${number}. Payment ${overdue ? 'was' : 'is'} due by ${due}.\n\nThe invoice is attached. If you have already paid, please ignore this message.\n\nThank you,\n${sender}`,
+        };
+    }
+    // Once something is paid, the total alone would ask for it twice.
+    const owed = partlyPaid(invoice) ? ` ${formatCurrency(invoice.amount_due, currency)} of it is still owed.` : '';
+    return {
+        subject: `Invoice ${number} from ${sender}`,
+        message: `${greeting}Please find your invoice for ${formatCurrency(invoice.total, currency)} attached.${owed}\n\nPayment ${overdue ? 'was' : 'is'} due by ${due}.\n\nThank you,\n${sender}`,
+    };
+}
+const customerOf = (invoice: Invoice) => invoice.customer_name?.trim() || [invoice.contact_first_name, invoice.contact_last_name].filter(Boolean).join(' ');
+const partlyPaid = (invoice: Invoice) => invoice.amount_due > 0 && invoice.amount_due < invoice.total;
 
-    // Reset form when modal opens
-    useEffect(() => {
-        if (open) {
-            const businessName = business?.name || senderName || 'Itemize';
-            const greeting = `Hi ${customerName || 'there'},\n\n`;
-            if (mode === 'reminder') {
-                const overdue = daysPastDeadline(dueDate, asOfDate) > 0;
-                setSubject(`Reminder: invoice ${invoiceNumber} ${overdue ? 'is overdue' : `is due ${formatDate(dueDate)}`}`);
-                setMessage(
-                    greeting +
-                    `This is a friendly reminder that ${formatCurrency(amountDue, currency)} is still owed on invoice ${invoiceNumber}. ` +
-                    `Payment ${overdue ? 'was' : 'is'} due by ${formatDate(dueDate)}.\n\n` +
-                    `The invoice is attached. If you have already paid, please ignore this message.\n\n` +
-                    `Thank you,\n${businessName}`
-                );
-            } else {
-                setSubject('Your invoice');
-                setMessage(
-                    greeting +
-                    `Please find your invoice for ${formatCurrency(total, currency)} attached.\n\n` +
-                    `Payment is due by ${formatDate(dueDate)}.\n\n` +
-                    `If you have any questions, please don't hesitate to reach out.\n\n` +
-                    `Thank you for your business!\n\n` +
-                    `Best regards,\n${businessName}`
-                );
-            }
-            setCcEmails([]);
-            setNewCc('');
-            setIncludePaymentLink(false);
-            setShowPreview(true); // Default to showing preview
-        }
-    }, [open, mode, invoiceNumber, customerName, total, amountDue, currency, dueDate, asOfDate, business, senderName]);
+/** An invoice or a reminder: what the customer gets on one side, the email around it on the other. */
+export function SendInvoiceModal({ invoice, mode, senderName, paymentLinksAvailable: known, sending, onSend, onClose }: SendInvoiceModalProps) {
+    const { organizationId } = useOrganization();
+    const { toast } = useToast();
+    const sender = invoice.sender ?? invoice.business;
+    const linksOffered = useLaunch().has('connect');
+    const link = usePaymentLinkAvailability(true, known);
+    const linkReady = link.paymentLinksAvailable && !link.checkingPaymentLinks && !link.paymentLinkCheckFailed;
+    const [blocked, setBlocked] = useState(true);
+    const [draft, setDraft] = useState(() => firstDraft(invoice, mode, sender?.name || senderName || 'Itemize'));
+    const [payLink, setPayLink] = useState(false);
+    const [copies, setCopies] = useState<string[]>([]);
+    const [copy, setCopy] = useState<string | null>(null);
+    const message = useRef<HTMLTextAreaElement>(null);
+    const address = useRef<HTMLInputElement>(null);
 
-    useEffect(() => {
-        if (open) setAddress(customerEmail);
-    }, [open, customerEmail]);
+    // What came back of the last email. Then the address can be changed here.
+    const mail = invoice.email_return;
+    const savedEmail = invoice.customer_email?.trim() ?? '';
+    const addressOpen = customerMayMiss(mail);
+    const [typed, setTyped] = useState<string | null>(null);
+    const email = addressOpen ? (typed ?? savedEmail).trim() : savedEmail;
+    const changed = email.toLowerCase() !== savedEmail.toLowerCase();
+    const ruledOut = addressRuledOut(mail, email);
+    const onContact = invoice.contact_email?.trim().toLowerCase() === savedEmail.toLowerCase();
+    const addressReady = addressOpen ? isAddress(email) && !ruledOut : Boolean(email);
 
-    const addCcEmail = () => {
-        if (newCc && !ccEmails.includes(newCc) && newCc.includes('@')) {
-            setCcEmails([...ccEmails, newCc]);
-            setNewCc('');
+    // An address that is typed counts, also when nobody pressed Add. One that is none is said, never dropped.
+    const oneMore = copy?.trim() ?? '';
+    const copyWrong = oneMore !== '' && !isAddress(oneMore);
+    const allCopies = oneMore && !copyWrong && !copies.includes(oneMore) ? [...copies, oneMore] : copies;
+    const addCopy = () => {
+        if (copyWrong) return;
+        setCopies(allCopies);
+        setCopy('');
+    };
+
+    const name = customerOf(invoice);
+    const total = formatCurrency(invoice.total, invoice.currency);
+    const stillOwed = formatCurrency(invoice.amount_due, invoice.currency);
+    const amount = mode === 'reminder' ? stillOwed : partlyPaid(invoice) ? `${stillOwed} still owed of ${total},` : total;
+
+    const seeEmail = async () => {
+        const page = window.open('', '_blank');
+        if (page) page.opener = null;
+        try {
+            if (!page) throw new Error('No new page');
+            const { html } = await getInvoiceEmailPreview({ ...draft, includePaymentLink: payLink && linkReady, businessId: invoice.business?.id });
+            page.document.write(sandboxedEmailPreviewDocument(html));
+            page.document.close();
+        } catch {
+            page?.close();
+            toast({ title: 'The email could not be shown', description: 'You can still send it.', variant: 'destructive' });
         }
     };
 
-    const removeCcEmail = (email: string) => {
-        setCcEmails(ccEmails.filter(e => e !== email));
-    };
-
-    const handleSend = () => {
-        if (!addressReady || (invoiceId && deliveryBlocked)) return;
-        onSend({
-            subject,
-            message,
-            ccEmails,
-            includePaymentLink: includePaymentLink
-                && paymentLinksAvailable
-                && !checkingPaymentLinks
-                && !paymentLinkCheckFailed,
-            ...(addressOpen && addressChanged ? { customerEmail: recipient } : {}),
-        });
-    };
+    const letter = (
+        <section aria-label="Email" className="min-w-0 space-y-4">
+            <div className="space-y-2">
+                <Label htmlFor="send-invoice-subject">Subject</Label>
+                <Input id="send-invoice-subject" value={draft.subject} onChange={(event) => setDraft({ ...draft, subject: event.target.value })} />
+            </div>
+            <div className="space-y-2">
+                <Label htmlFor="send-invoice-message">Message</Label>
+                <Textarea ref={message} id="send-invoice-message" rows={mode === 'reminder' ? 13 : 10} value={draft.message} onChange={(event) => setDraft({ ...draft, message: event.target.value })} />
+            </div>
+            {linksOffered && (
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <Checkbox id="includePaymentLink" checked={payLink && linkReady} onCheckedChange={(checked) => setPayLink(checked === true)} disabled={!linkReady} />
+                    <Label htmlFor="includePaymentLink">Add a button to pay online</Label>
+                    {link.paymentLinkCheckFailed
+                        ? <span className="text-sm text-muted-foreground">Stripe did not answer. Close and try again.</span>
+                        : !link.checkingPaymentLinks && !link.paymentLinksAvailable && (
+                            <Link to="/payment-settings" className="text-sm text-icon-accent underline underline-offset-4">Connect Stripe first</Link>
+                        )}
+                </div>
+            )}
+            <div className="flex flex-wrap gap-2">
+                {copy === null && <Button type="button" variant="outline" size="sm" className="touch-target-mobile" onClick={() => setCopy('')}>Send a copy to someone</Button>}
+                <Button type="button" variant="outline" size="sm" className="touch-target-mobile" onClick={() => void seeEmail()}><ExternalLink />See the email</Button>
+            </div>
+            {copy !== null && (
+                <div className="space-y-2">
+                    <Label htmlFor="send-invoice-copy">Copy to</Label>
+                    <div className="flex gap-2">
+                        <Input id="send-invoice-copy" type="email" autoCapitalize="none" autoFocus value={copy} onChange={(event) => setCopy(event.target.value)}
+                            aria-invalid={copyWrong || undefined} aria-describedby={copyWrong ? 'send-invoice-copy-error' : undefined}
+                            onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); addCopy(); } }} />
+                        <Button type="button" variant="outline" size="icon" aria-label="Add another copy" disabled={!oneMore || copyWrong} onClick={addCopy}><Plus /></Button>
+                    </div>
+                    {copyWrong && <p id="send-invoice-copy-error" className="text-sm text-muted-foreground">This isn’t a whole email address yet.</p>}
+                    {copies.length > 0 && (
+                        <ul className="flex flex-wrap gap-1">
+                            {copies.map((address) => (
+                                <li key={address}>
+                                    <Badge variant="secondary" className="pr-1">
+                                        {address}
+                                        <Button type="button" variant="ghost" size="icon" className="ml-1 h-6 w-6 hover:bg-transparent" aria-label={`Remove ${address}`}
+                                            onClick={() => setCopies(copies.filter((other) => other !== address))}><X className="h-3 w-3" /></Button>
+                                    </Badge>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </div>
+            )}
+        </section>
+    );
+    const paper = (
+        <InvoicePreviewCard
+            fit
+            className="min-w-0 self-start"
+            variant="invoice"
+            business={sender}
+            senderName={senderName}
+            documentNumber={invoice.invoice_number}
+            issueDate={invoice.issue_date}
+            dueDate={invoice.due_date}
+            customerName={invoice.customer_name}
+            customerEmail={email || undefined}
+            customerPhone={invoice.customer_phone}
+            customerAddress={invoice.customer_address}
+            items={invoice.items ?? []}
+            subtotal={invoice.subtotal}
+            taxAmount={invoice.tax_amount}
+            discountAmount={invoice.discount_amount}
+            total={invoice.total}
+            amountPaid={Number(invoice.amount_paid || 0) + Number(invoice.amount_refunded || 0)}
+            amountRefunded={Number(invoice.amount_refunded || 0)}
+            amountDue={invoice.amount_due}
+            currency={invoice.currency}
+            notes={invoice.notes || invoice.sender?.default_notes}
+            termsAndConditions={invoice.terms_and_conditions || invoice.sender?.default_terms}
+        />
+    );
 
     return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
-            <ModalContent size={showPreview ? 'studio' : 'lg'}>
-                <ModalHeader
-                  icon={mode === 'reminder' ? Bell : Send}
-                  title={COPY[mode].title}
-                  description={COPY[mode].description}
-                />
-
-                <ModalBody className={showPreview ? 'grid grid-cols-1 content-start gap-6 lg:grid-cols-2' : 'space-y-4'}>
-                    {open && invoiceId && organizationId && <div className="empty:hidden lg:col-span-2"><InvoiceDeliveryStatus invoiceId={invoiceId} organizationId={organizationId} onBlocked={setDeliveryBlocked} sending={sending} returned={emailReturn && returnStory(emailReturn)} /></div>}
-                    {/* Left Column - Form */}
-                    <div className="space-y-4">
-                        {/* Recipient Info */}
-                        {addressOpen ? (
-                        <div className="space-y-2">
-                            <Label htmlFor="send-invoice-to">To</Label>
-                            <Input
-                                id="send-invoice-to"
-                                type="email"
-                                autoCapitalize="none"
-                                value={address}
-                                aria-describedby="send-invoice-to-note"
-                                onChange={(event) => setAddress(event.target.value)}
-                            />
-                            <p id="send-invoice-to-note" className="text-sm text-muted-foreground empty:hidden">
-                                {ruledOut
-                                    ? 'Enter another address to send it.'
-                                    : addressChanged && `Saved on this invoice${contactEmail && contactEmail.toLowerCase() === customerEmail.trim().toLowerCase() ? ' and on the contact' : ''} when you send.`}
-                            </p>
-                        </div>
-                        ) : (
-                        <div className="p-3 bg-muted/50 rounded-lg space-y-2">
-                            <div className="flex items-center gap-2 text-sm">
-                                <Mail className="h-4 w-4 text-muted-foreground" />
-                                <span className="text-muted-foreground">To:</span>
-                                <span className="font-medium">{customerEmail || 'No email provided'}</span>
-                            </div>
-                            {!customerEmail && (
-                                <p className="text-xs text-destructive">
-                                    Please add a customer email address before sending.
-                                </p>
-                            )}
-                        </div>
-                        )}
-
-                        {/* CC Recipients */}
-                        <div>
-                            <Label htmlFor="send-invoice-cc-optional" className="text-sm">CC (optional)</Label>
-                            <div className="flex gap-2 mt-1">
-                                <Input id="send-invoice-cc-optional"
-                                    value={newCc}
-                                    onChange={(e) => setNewCc(e.target.value)}
-                                    placeholder="Add CC email"
-                                    aria-label="Add CC email"
-                                    onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addCcEmail())}
-                                />
-                                <Button type="button" variant="outline" size="icon" aria-label="Add CC" onClick={addCcEmail}>
-                                    <Plus className="h-4 w-4" />
-                                </Button>
-                            </div>
-                            {ccEmails.length > 0 && (
-                                <div className="flex flex-wrap gap-1 mt-2">
-                                    {ccEmails.map((email) => (
-                                        <Badge key={email} variant="secondary" className="pr-1">
-                                            {email}
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                size="icon"
-                                                className="ml-1 h-6 w-6 hover:bg-transparent"
-                                                aria-label={`Remove ${email}`}
-                                                onClick={() => removeCcEmail(email)}
-                                            >
-                                                <X className="h-3 w-3" />
-                                            </Button>
-                                        </Badge>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
-
-                        <Separator />
-
-                        {/* Email Subject */}
-                        <div className="space-y-2">
-                            <Label htmlFor="send-invoice-subject">Subject</Label>
-                            <Input id="send-invoice-subject"
-                                value={subject}
-                                onChange={(e) => setSubject(e.target.value)}
-                                placeholder="Email subject"
-                            />
-                        </div>
-
-                        {/* Email Message */}
-                        <div className="space-y-2">
-                            <Label htmlFor="send-invoice-message">Message</Label>
-                            <Textarea id="send-invoice-message"
-                                value={message}
-                                onChange={(e) => setMessage(e.target.value)}
-                                placeholder="Email message"
-                                rows={showPreview ? 12 : 8}
-                            />
-                        </div>
-
-                        {/* Include Payment Link Option */}
-                        {paymentLinksOffered && (
-                        <div className="flex items-center space-x-2 p-3 bg-muted/50 rounded-lg">
-                            <Checkbox
-                                id="includePaymentLink"
-                                checked={includePaymentLink}
-                                onCheckedChange={(checked) => setIncludePaymentLink(checked as boolean)}
-                                disabled={checkingPaymentLinks || paymentLinkCheckFailed || !paymentLinksAvailable}
-                                className="data-[state=checked]:bg-primary data-[state=checked]:border-primary"
-                            />
-                            <div className="flex-1">
-                                <Label
-                                    htmlFor="includePaymentLink"
-                                    className={paymentLinksAvailable ? 'text-sm font-medium cursor-pointer' : 'text-sm font-medium'}
-                                >
-                                    Include Payment Link
-                                </Label>
-                                <p className="text-xs text-muted-foreground">
-                                    {checkingPaymentLinks ? (
-                                        'Checking Stripe connection...'
-                                    ) : paymentLinkCheckFailed ? (
-                                        'Stripe unavailable. Close and retry.'
-                                    ) : paymentLinksAvailable ? (
-                                        'Adds a "Pay invoice" button to the email, for paying by card.'
-                                    ) : (
-                                        <>
-                                            <Link to="/payment-settings" className="text-icon-accent hover:underline">
-                                                Connect Stripe in Payments
-                                            </Link>{' '}
-                                            to add a "Pay invoice" button.
-                                        </>
-                                    )}
-                                </p>
-                            </div>
-                            <CreditCard className="h-4 w-4 text-muted-foreground" />
-                        </div>
-                        )}
-                    </div>
-
-                    {/* Right Column - Preview (only shown when showPreview is true) */}
-                    {showPreview && (
-                        <div className="space-y-2">
-                            <LabelText className="text-slate-700 dark:text-slate-200">Preview</LabelText>
-                            
-                            {/* Email Preview */}
-                            <InvoiceEmailPreview
-                                subject={subject}
-                                message={message}
-                                includePaymentLink={includePaymentLink}
-                                businessId={(invoice?.business ?? business)?.id}
-                            />
-                            
-                            {/* Invoice Attachment Preview - Collapsible */}
-                            {invoice && (
-                                <div className="mt-4 border rounded-lg">
-                                    <button
-                                        onClick={() => setShowInvoicePreview(!showInvoicePreview)}
-                                        className="w-full flex items-center justify-between p-3 interaction-row rounded-lg"
-                                       
-                                      type="button"
-                                    >
-                                        <div className="flex items-center gap-2">
-                                            <FileText className="h-4 w-4 text-muted-foreground" />
-                                            <span className="text-sm font-medium">
-                                                {showInvoicePreview ? 'Hide' : 'View'} Invoice Attachment
-                                            </span>
-                                        </div>
-                                        {showInvoicePreview ? (
-                                            <ChevronUp className="h-4 w-4" />
-                                        ) : (
-                                            <ChevronDown className="h-4 w-4" />
-                                        )}
-                                    </button>
-                                    
-                                    {showInvoicePreview && (
-                                        <div className="p-4 border-t max-h-[500px] overflow-y-auto">
-                                            <InlineInvoicePreview
-                                                business={invoice.business || business}
-                                                invoiceNumber={invoice.invoice_number}
-                                                issueDate={invoice.issue_date}
-                                                dueDate={invoice.due_date}
-                                                customerName={invoice.customer_name || ''}
-                                                customerEmail={invoice.customer_email || ''}
-                                                customerPhone={invoice.customer_phone || ''}
-                                                customerAddress={invoice.customer_address || ''}
-                                                lineItems={invoice.items?.map(item => ({
-                                                    id: item.id?.toString() || '',
-                                                    product_id: item.product_id,
-                                                    name: item.name,
-                                                    description: item.description || '',
-                                                    quantity: item.quantity,
-                                                    unit_price: item.unit_price,
-                                                    tax_rate: item.tax_rate
-                                                })) || []}
-                                                subtotal={invoice.subtotal}
-                                                taxAmount={invoice.tax_amount}
-                                                discountAmount={invoice.discount_amount}
-                                                total={invoice.total}
-                                                currency={invoice.currency}
-                                                notes={invoice.notes || ''}
-                                                termsAndConditions={invoice.terms_and_conditions || ''}
-                                            />
-                                        </div>
-                                    )}
-                                </div>
-                            )}
-                        </div>
-                    )}
-                </ModalBody>
-
-                <ModalFooter className="gap-2 sm:items-center sm:justify-between">
-                    {/* Preview Toggle Button - Left Side */}
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setShowPreview(!showPreview)}
-                        className="text-icon-accent border-primary hover:bg-theme-tint dark:hover:bg-theme-tint/20"
-                    >
-                        {showPreview ? (
-                            <>
-                                <EyeOff />
-                                Hide preview
-                            </>
-                        ) : (
-                            <>
-                                <Eye />
-                                Show preview
-                            </>
-                        )}
-                    </Button>
-
-                    {/* Action Buttons - Right Side */}
-                    <div className="flex gap-2 max-sm:[&>button]:flex-1">
-                        <Button
-                            variant="outline"
-                            onClick={() => onOpenChange(false)}
-                            disabled={sending}
-                        >
-                            Cancel
-                        </Button>
-                        <Button
-                            onClick={handleSend}
-                            disabled={sending || !addressReady || Boolean(invoiceId && deliveryBlocked)}
-                        >
-                            <Send />
-                            {sending ? 'Sending...' : COPY[mode].action}
-                        </Button>
-                    </div>
-                </ModalFooter>
-            </ModalContent>
-        </Dialog>
+        <SendWindow
+            twoColumns
+            icon={mode === 'reminder' ? Bell : Send}
+            title={`${ACTION[mode]} ${invoice.invoice_number}`}
+            description={savedEmail || addressOpen
+                ? <>{amount} to <span className="font-semibold text-foreground">{name || email}</span>{name && addressReady && <> at {email}</>}</>
+                : <span className="text-destructive">{name || 'This customer'} has no email address. Add one to the invoice first.</span>}
+            action={ACTION[mode]}
+            ready={addressReady && !blocked && !copyWrong}
+            sending={sending}
+            onSend={() => onSend({
+                ...draft,
+                ccEmails: allCopies,
+                includePaymentLink: payLink && linkReady,
+                ...(addressOpen && changed ? { customerEmail: email } : {}),
+            })}
+            onClose={onClose}
+            startIn={address}
+        >
+            {organizationId && (
+                <div className="empty:hidden lg:col-span-2">
+                    <InvoiceDeliveryStatus invoiceId={invoice.id} organizationId={organizationId} onBlocked={setBlocked} sending={sending} returned={mail && returnStory(mail)} />
+                </div>
+            )}
+            {addressOpen && (
+                <div className="space-y-2 lg:col-span-2">
+                    <Label htmlFor="send-invoice-to">Send it to</Label>
+                    <Input ref={address} id="send-invoice-to" type="email" autoCapitalize="none" value={typed ?? savedEmail} aria-describedby="send-invoice-to-note" onChange={(event) => setTyped(event.target.value)} />
+                    <p id="send-invoice-to-note" className="text-sm text-muted-foreground empty:hidden">
+                        {ruledOut ? 'Enter another address to send it.' : changed && `Saved on this invoice${onContact ? ' and on the contact' : ''} when you send.`}
+                    </p>
+                </div>
+            )}
+            {/* Side by side the message is in sight. On a phone it stands under the invoice, so its words are here too. */}
+            {mode !== 'reminder' && (
+                <p className="break-words text-sm lg:hidden">
+                    <span className="text-muted-foreground">The email says:</span>{' '}
+                    {draft.message.replace(/^Hi [^\n]*\n+/, '').replace(/\n+Thank you,[\s\S]*$/, '').replace(/\s+/g, ' ')}{' '}
+                    <button type="button" className="relative rounded-sm text-icon-accent underline underline-offset-4 after:absolute after:-inset-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        onClick={() => { message.current?.scrollIntoView?.({ block: 'center' }); message.current?.focus({ preventScroll: true }); }}>Change it</button>
+                </p>
+            )}
+            {/* A first invoice is checked, a reminder is worded. The one that matters comes first. */}
+            {mode === 'reminder' ? <>{letter}{paper}</> : <>{paper}{letter}</>}
+        </SendWindow>
     );
 }
 

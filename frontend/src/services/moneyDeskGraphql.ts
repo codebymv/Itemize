@@ -8,6 +8,8 @@ export interface MoneyDeskDebtor {
 }
 export interface MoneyDeskDocument {
   id: number; number: string; name: string | null; amount: string; currency: string; sentAt: string | null; viewedAt: string | null;
+  /** The last day a customer can say yes. An invoice has none. */
+  validUntil: string | null;
 }
 export interface MoneyDeskDocuments { total: number; rows: MoneyDeskDocument[] }
 
@@ -22,11 +24,13 @@ export interface MoneyDesk {
 }
 export interface EstimateDesk {
   approved: MoneyDeskDocuments; drafts: MoneyDeskDocuments; waiting: MoneyDeskDocuments;
+  /** Ran out in the last 30 days without an answer, the last one first. */
+  ranOut: MoneyDeskDocuments;
   waitingSums: { currency: string; amount: string }[];
   hasEstimates: boolean;
 }
 
-const documents = 'total rows { id number name amount currency sentAt viewedAt }';
+const documents = 'total rows { id number name amount currency sentAt viewedAt validUntil }';
 
 const moneyDeskQuery = `
   query MoneyDesk($customers: Int!, $drafts: Int!) {
@@ -42,7 +46,7 @@ const moneyDeskQuery = `
 
 const estimateDeskQuery = `
   query EstimateDesk($limit: Int!) {
-    estimateDesk(limit: $limit) { hasEstimates approved { ${documents} } drafts { ${documents} } waiting { ${documents} } waitingSums { currency amount } }
+    estimateDesk(limit: $limit) { hasEstimates approved { ${documents} } drafts { ${documents} } waiting { ${documents} } ranOut { ${documents} } waitingSums { currency amount } }
   }
 `;
 

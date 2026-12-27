@@ -230,8 +230,11 @@ it('keeps the window open when deleting an invoice simply failed', async () => {
 it('resends a sent estimate and duplicates it from its menu', async () => {
     fixture.send.mockResolvedValue(undefined);
     await openMenu(EstimatesPage, 'Estimate actions');
+    fixture.preview.mockResolvedValue({ id: 4, estimate_number: 'DOC-4', status: 'sent', customer_name: 'Test', customer_email: 'test@example.com', currency: 'USD', total: 10, valid_until: '2026-12-31', as_of_date: '2026-12-26', updated_at: 'then' });
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Resend' }));
-    expect(fixture.send).toHaveBeenCalledWith(4, 1, expect.any(String));
+    await userEvent.click(await screen.findByRole('button', { name: 'Resend estimate' }));
+    await waitFor(() => expect(fixture.send).toHaveBeenCalledWith(4, 1, expect.any(String), undefined));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await userEvent.click(screen.getByRole('button', { name: 'Estimate actions' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Duplicate' }));
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('/estimates/new?copy=4'));

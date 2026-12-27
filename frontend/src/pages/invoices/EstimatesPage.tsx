@@ -1,6 +1,5 @@
 import { useEmailOutcomeRefresh } from '@/hooks/useEmailOutcomeRefresh';
 import { useClientEmail } from '@/hooks/useClientEmail';
-import { emailLimitMessage } from '@/lib/clientEmailError';
 import { EmailDeliveryStatus } from '@/components/email/EmailDeliveryStatus';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -39,20 +38,16 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import { useOrganization } from '@/hooks/useOrganization';
-import { useStableMutationKey } from '@/hooks/useStableMutationKey';
 import {
     convertEstimateToInvoice,
     deleteEstimate,
     Estimate,
     getEstimate,
     getEstimates,
-    updateEstimate,
-    sendEstimate,
 } from '@/services/estimatesApi';
 import { downloadDocumentPdf } from '@/services/documentPdf';
 import { copyPath } from './utils/documentCopy';
-import { dateNotSaved, isDatePassed } from './utils/estimateDate';
-import { NewEstimateDateModal } from './components/NewEstimateDateModal';
+import { useEstimateSending } from './hooks/useEstimateSending';
 import { PageLayout } from '@/components/layout/PageLayout';
 import {
     HeaderAction,
@@ -123,70 +118,9 @@ function WorkspaceEstimates({ organization }: { organization: ReturnType<typeof 
     const loading = orgLoading || pageLoading;
     const loadError = initError || pageError;
     const [estimateToDelete, setEstimateToDelete] = useState<Estimate | null>(null);
-    const [sendingEstimateId, setSendingEstimateId] = useState<number | null>(null);
-    const {
-        begin: beginEstimateSend,
-        release: releaseEstimateSend,
-        reset: resetEstimateSend,
-    } = useStableMutationKey('estimate-list-send');
-
-    // The day it was valid until has passed: a new one is asked for before it goes out.
-    const [newDate, setNewDate] = useState<{ estimate: Estimate; today: string } | null>(null);
+    const { open: openSend, opening, sendWindow } = useEstimateSending(organizationId, () => void fetchEstimates());
 
     useEmailOutcomeRefresh(estimates, fetchEstimates);
-
-    const handleSendEstimate = async (id: number, validUntil?: string) => {
-        if (!organizationId) return;
-        const row = estimates.find(item => item.id === id);
-        const today = pagination?.asOfDate;
-        if (!validUntil && row?.status === 'draft' && today && daysPastDeadline(row.valid_until, today) > 0) {
-            setNewDate({ estimate: row, today });
-            return;
-        }
-        const idempotencyKey = beginEstimateSend(`${organizationId}:${id}:${row?.updated_at}`);
-        if (!idempotencyKey) return;
-        setSendingEstimateId(id);
-        let dateSaved = !validUntil;
-        try {
-            if (validUntil) await updateEstimate(id, { valid_until: validUntil }, organizationId);
-            dateSaved = true;
-            await sendEstimate(id, organizationId, idempotencyKey);
-            resetEstimateSend();
-            setNewDate(null);
-            toast({ title: 'Sent', description: 'Estimate sent successfully' });
-            fetchEstimates();
-        } catch (error) {
-            if (!dateSaved) {
-                releaseEstimateSend();
-                toast(dateNotSaved(error));
-                return;
-            }
-            if (isDatePassed(error)) {
-                resetEstimateSend();
-                // The day ended while this page was open.
-                const now = await getEstimate(id, organizationId).catch(() => null);
-                if (now?.status === 'draft' && now.as_of_date) setNewDate({ estimate: now, today: now.as_of_date });
-                else toast(now
-                    ? { title: 'This estimate has run out', description: 'Duplicate it to send it with a new date.', variant: 'destructive' }
-                    : { title: 'It was not sent', description: 'The day this estimate is valid until has passed. Open it to choose a new one.', variant: 'destructive' });
-                void fetchEstimates();
-                return;
-            }
-            setNewDate(null);
-            const rejected = error instanceof Error && error.name === 'EstimateDeliveryRejected';
-            if (rejected) resetEstimateSend();
-            else releaseEstimateSend();
-            void fetchEstimates();
-            toast({
-                title: 'Delivery failed',
-                description: emailLimitMessage(error) ?? (rejected ? 'Delivery was rejected. Check the address before sending again.' :
-                    'Estimate delivery could not be confirmed. An unchanged retry is safe.'),
-                variant: 'destructive',
-            });
-        } finally {
-            setSendingEstimateId(null);
-        }
-    };
 
     const [downloadingId, setDownloadingId] = useState<number | null>(null);
     const handleDownloadPdf = async (id: number) => {
@@ -405,13 +339,18 @@ function WorkspaceEstimates({ organization }: { organization: ReturnType<typeof 
                                                                     {locked ? <Eye className="mr-2 h-4 w-4" /> : <Pencil className="mr-2 h-4 w-4" />}{locked ? 'View' : 'Edit'}
                                                                 </DropdownMenuItem>
                                                                 {sendOffered && estimate.status === 'draft' && (
-                                                                    <DropdownMenuItem disabled={sendingEstimateId !== null} onClick={() => guardSend(() => void handleSendEstimate(estimate.id))} className="group/menu">
+                                                                    <DropdownMenuItem disabled={opening !== null} onClick={() => guardSend(() => openSend(estimate.id))} className="group/menu">
                                                                         <Send className="mr-2 h-4 w-4" />Send
                                                                     </DropdownMenuItem>
                                                                 )}
                                                                 {sendOffered && effectiveStatus === 'sent' && (
-                                                                    <DropdownMenuItem disabled={sendingEstimateId !== null} onClick={() => guardSend(() => void handleSendEstimate(estimate.id))} className="group/menu">
+                                                                    <DropdownMenuItem disabled={opening !== null} onClick={() => guardSend(() => openSend(estimate.id))} className="group/menu">
                                                                         <RefreshCw className="mr-2 h-4 w-4" />Resend
+                                                                    </DropdownMenuItem>
+                                                                )}
+                                                                {sendOffered && effectiveStatus === 'expired' && (
+                                                                    <DropdownMenuItem disabled={opening !== null} onClick={() => guardSend(() => openSend(estimate.id))} className="group/menu">
+                                                                        <Send className="mr-2 h-4 w-4" />Send again
                                                                     </DropdownMenuItem>
                                                                 )}
                                                                 <DropdownMenuItem onClick={() => navigate(copyPath('estimates', estimate.id))} className="group/menu">
@@ -488,15 +427,21 @@ function WorkspaceEstimates({ organization }: { organization: ReturnType<typeof 
                                                         <ExpandedRowActionLabel full={locked ? 'View estimate' : 'Edit estimate'} compact={locked ? 'View' : 'Edit'} />
                                                     </Button>
                                                     {sendOffered && estimate.status === 'draft' && (
-                                                        <Button size="sm" disabled={sendingEstimateId !== null} aria-busy={sendingEstimateId === estimate.id} onClick={() => guardSend(() => void handleSendEstimate(estimate.id))}>
+                                                        <Button size="sm" disabled={opening !== null} aria-busy={opening === estimate.id} onClick={() => guardSend(() => openSend(estimate.id))}>
                                                             <Send />
                                                             <ExpandedRowActionLabel full="Send estimate" compact="Send" />
                                                         </Button>
                                                     )}
                                                     {sendOffered && effectiveStatus === 'sent' && (
-                                                        <Button size="sm" disabled={sendingEstimateId !== null} aria-busy={sendingEstimateId === estimate.id} onClick={() => guardSend(() => void handleSendEstimate(estimate.id))}>
+                                                        <Button size="sm" disabled={opening !== null} aria-busy={opening === estimate.id} onClick={() => guardSend(() => openSend(estimate.id))}>
                                                             <RefreshCw />
                                                             <ExpandedRowActionLabel full="Resend estimate" compact="Resend" />
+                                                        </Button>
+                                                    )}
+                                                    {sendOffered && effectiveStatus === 'expired' && (
+                                                        <Button size="sm" disabled={opening !== null} aria-busy={opening === estimate.id} onClick={() => guardSend(() => openSend(estimate.id))}>
+                                                            <Send />
+                                                            <ExpandedRowActionLabel full="Send again" compact="Send again" />
                                                         </Button>
                                                     )}
                                                     <Button size="sm" disabled={downloadingId !== null} aria-busy={downloadingId === estimate.id} onClick={() => void handleDownloadPdf(estimate.id)}>
@@ -527,6 +472,7 @@ function WorkspaceEstimates({ organization }: { organization: ReturnType<typeof 
                                                     <div className="mx-auto max-w-3xl">
                                                         <InvoicePreviewCard
                                                             variant="estimate"
+                                                            business={expandedEstimateData.sender}
                                                             documentNumber={expandedEstimateData.estimate_number}
                                                             issueDate={expandedEstimateData.issue_date}
                                                             dueDate={expandedEstimateData.valid_until}
@@ -581,10 +527,7 @@ function WorkspaceEstimates({ organization }: { organization: ReturnType<typeof 
             itemType="estimate"
             itemTitle={estimateToDelete?.estimate_number}
         />
-        {newDate && (
-            <NewEstimateDateModal estimate={newDate.estimate} today={newDate.today} sending={sendingEstimateId !== null}
-                onClose={() => setNewDate(null)} onSend={(validUntil) => void handleSendEstimate(newDate.estimate.id, validUntil)} />
-        )}
+        {sendWindow}
         </PageLayout>
     );
 }

@@ -1,6 +1,5 @@
 import { EmailDeliveryStatus } from '@/components/email/EmailDeliveryStatus';
 import { useClientEmail } from '@/hooks/useClientEmail';
-import { emailLimitMessage } from '@/lib/clientEmailError';
 import { EditorSplit } from '@/components/layout/EditorSplit';
 import { hasPendingEmailOutcome } from '@/lib/emailDelivery';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
@@ -75,14 +74,12 @@ import { downloadDocumentPdf } from '@/services/documentPdf';
 import { CurrencySelect } from './components/CurrencySelect';
 import { useCopySource } from './hooks/useCopySource';
 import { copyPath, readCopyId } from './utils/documentCopy';
-import { dateNotSaved, isDatePassed } from './utils/estimateDate';
-import { NewEstimateDateModal } from './components/NewEstimateDateModal';
+import { useEstimateSending } from './hooks/useEstimateSending';
 import {
     convertEstimateToInvoice,
     recordManualEstimateApproval,
     createEstimate,
     EstimateItem,
-    sendEstimate,
     updateEstimate,
     getEstimate,
 } from '@/services/estimatesApi';
@@ -142,11 +139,6 @@ export function EstimateEditorPage() {
     const [searchParams] = useSearchParams();
     const location = useLocation();
     const { toast } = useToast();
-    const {
-        begin: beginEstimateSend,
-        release: releaseEstimateSend,
-        reset: resetEstimateSend,
-    } = useStableMutationKey('estimate-editor-send');
     const {
         begin: beginEstimateCreate,
         release: releaseEstimateCreate,
@@ -497,7 +489,6 @@ export function EstimateEditorPage() {
             if (id) {
                 try {
                     await updateEstimate(Number(id), estimateData, organizationId);
-                    resetEstimateSend();
                     markClean();
                     toast({ title: 'Saved', description: toastMessages.saved('estimate') });
                 } catch {
@@ -511,62 +502,18 @@ export function EstimateEditorPage() {
         });
     };
 
-    // The day it was valid until has passed: a new one is asked for before it goes out.
-    const [newDateFrom, setNewDateFrom] = useState<string | null>(null);
-
-    // Send estimate
-    const handleSendEstimate = async (newDate?: string) => {
-        if (!organizationId || !id || isNew) return;
-        const today = bootstrapQuery.data?.estimate?.as_of_date;
-        if (!newDate && status === 'draft' && today && daysPastDeadline(validUntil, today) > 0) {
-            setNewDateFrom(today);
-            return;
-        }
-        await runMutation(async () => {
-            const idempotencyKey = beginEstimateSend(`${organizationId}:${id}`);
-            if (!idempotencyKey) return;
-            let dateSaved = !newDate;
-            try {
-                if (newDate) {
-                    await updateEstimate(Number(id), { valid_until: newDate }, organizationId);
-                    setValidUntil(newDate);
-                    markClean({ ...estimateDraft, validUntil: newDate });
-                }
-                dateSaved = true;
-                await sendEstimate(Number(id), organizationId, idempotencyKey);
-                resetEstimateSend();
-                setNewDateFrom(null);
-                setStatus('sent');
-                void bootstrapQuery.refetch();
-                toast({ title: 'Sent', description: 'Estimate sent successfully' });
-            } catch (error) {
-                if (!dateSaved) {
-                    releaseEstimateSend();
-                    toast(dateNotSaved(error));
-                    return;
-                }
-                if (isDatePassed(error)) {
-                    resetEstimateSend();
-                    // The day ended while this page was open.
-                    const now = (await bootstrapQuery.refetch()).data?.estimate;
-                    if (now?.status === 'draft' && now.as_of_date) setNewDateFrom(now.as_of_date);
-                    else toast({ title: 'This estimate has run out', description: 'Duplicate it to send it with a new date.', variant: 'destructive' });
-                    return;
-                }
-                setNewDateFrom(null);
-                const rejected = error instanceof Error && error.name === 'EstimateDeliveryRejected';
-                if (rejected) resetEstimateSend();
-                else releaseEstimateSend();
-                void bootstrapQuery.refetch();
-                toast({
-                    title: 'Delivery failed',
-                    description: emailLimitMessage(error) ?? (rejected ? 'Delivery was rejected. Check the address before sending again.' :
-                        'Estimate delivery could not be confirmed. An unchanged retry is safe.'),
-                    variant: 'destructive',
-                });
-            }
-        });
+    /** What the window saved: a new last day, and that it went out. */
+    const followSaved = async () => {
+        const now = (await bootstrapQuery.refetch()).data?.estimate;
+        if (!now) return;
+        const until = now.valid_until?.split('T')[0] || '';
+        setStatus(now.status);
+        setValidUntil(until);
+        setLifecycle((before) => ({ ...before, viewedAt: now.viewed_at }));
+        markClean({ ...estimateDraft, validUntil: until });
     };
+    const { open: openSend, opening, sendWindow } = useEstimateSending(organizationId, () => void followSaved());
+    const send = () => guardSend(() => openSend(Number(id)));
 
     // Convert to invoice
     const handleConvertToInvoice = async () => {
@@ -681,7 +628,7 @@ export function EstimateEditorPage() {
             <DropdownMenuContent align="end">
                 {sendOffered && status === 'draft' && (
                     <DropdownMenuItem
-                        onClick={() => guardSend(() => void handleSendEstimate())}
+                        onClick={send}
                         disabled={saving || isDirty}
                         className="group/menu"
                     >
@@ -691,7 +638,7 @@ export function EstimateEditorPage() {
                 )}
                 {sendOffered && effectiveStatus === 'sent' && (
                     <DropdownMenuItem
-                        onClick={() => guardSend(() => void handleSendEstimate())}
+                        onClick={send}
                         disabled={saving}
                         className="group/menu"
                     >
@@ -734,7 +681,9 @@ export function EstimateEditorPage() {
                 status: <div className="flex flex-wrap items-center gap-2"><Badge className={cn('pointer-events-none whitespace-nowrap', statusVisual.badgeClass)}>{manual ? 'Manually approved' : statusVisual.label}</Badge><EmailDeliveryStatus status={bootstrapQuery.data?.estimate?.email_delivery_status} /></div>,
                 secondaryAction: estimateActions,
                 primaryAction: locked ? (
-                    canConvert ? (
+                    sendOffered && effectiveStatus === 'expired' ? (
+                        <HeaderAction label="Send again" onClick={send} icon={<Send className="h-4 w-4" />} busy={opening !== null} />
+                    ) : canConvert ? (
                         <HeaderAction label="Convert to invoice" onClick={() => void handleConvertToInvoice()} icon={<ArrowRight className="h-4 w-4" />} busy={saving} />
                     ) : (
                         <HeaderAction label="Download PDF" onClick={() => void handleDownloadPdf()} icon={<Download className="h-4 w-4" />} busy={saving} />
@@ -1067,10 +1016,7 @@ export function EstimateEditorPage() {
                     </Button>
                 </div>
             </div>
-            {newDateFrom && (
-                <NewEstimateDateModal estimate={{ valid_until: validUntil, customer_name: customerName }} today={newDateFrom} sending={saving}
-                    onClose={() => setNewDateFrom(null)} onSend={(date) => void handleSendEstimate(date)} />
-            )}
+            {sendWindow}
     </PageLayout>
     );
 }

@@ -1389,67 +1389,17 @@ export function InvoiceEditorPage() {
             />
 
             {/* Send Invoice Modal */}
-            <SendInvoiceModal
-                invoiceId={invoiceId ?? undefined}
-                open={showSendModal}
-                onOpenChange={setShowSendModal}
-                onSend={handleSend}
-                mode={sendMode}
-                amountDue={amountDue}
-                sending={saving}
-                invoice={{
-                    id: 0, // Temporary for preview
-                    organization_id: organizationId || 0,
-                    invoice_number: invoiceNumber,
-                    customer_name: customerName,
-                    customer_email: customerEmail,
-                    customer_phone: customerPhone,
-                    customer_address: customerAddress,
-                    issue_date: issueDate,
-                    due_date: dueDate,
-                    as_of_date: loadedInvoice?.as_of_date,
-                    subtotal,
-                    tax_rate: taxRate,
-                    tax_amount: taxAmount,
-                    discount_amount: discountAmount,
-                    discount_type: 'fixed',
-                    discount_value: discountAmount,
-                    total,
-                    amount_paid: 0,
-                    amount_refunded: 0,
-                    amount_due: total,
-                    currency,
-                    status: 'draft',
-                    notes,
-                    terms_and_conditions: termsAndConditions,
-                    is_recurring: false,
-                    is_recurring_source: false,
-                    custom_fields: {},
-                    created_at: new Date().toISOString(),
-                    updated_at: new Date().toISOString(),
-                    items: lineItems.map((item, idx) => ({
-                        id: idx,
-                        name: item.name,
-                        description: item.description,
-                        quantity: item.quantity,
-                        unit_price: item.unit_price,
-                        tax_rate: item.tax_rate,
-                        product_id: item.product_id
-                    })),
-                    business: businesses.find(b => b.id === selectedBusinessId)
-                } as Invoice}
-                emailReturn={emailReturn}
-                contactEmail={loadedInvoice?.contact_email}
-                invoiceNumber={invoiceNumber}
-                customerName={customerName}
-                customerEmail={customerEmail}
-                total={total}
-                currency={currency}
-                dueDate={dueDate}
-                business={businesses.find(b => b.id === selectedBusinessId)}
-                paymentLinksAvailable={Boolean(settings?.stripe_connected)}
-                senderName={organization?.name}
-            />
+            {showSendModal && loadedInvoice && (
+                <SendInvoiceModal
+                    invoice={{ ...loadedInvoice, email_return: emailReturn, business: loadedInvoice.business ?? businesses.find((business) => business.id === selectedBusinessId) }}
+                    mode={sendMode}
+                    senderName={organization?.name}
+                    paymentLinksAvailable={Boolean(settings?.stripe_connected)}
+                    sending={saving}
+                    onSend={handleSend}
+                    onClose={() => setShowSendModal(false)}
+                />
+            )}
 
             <OverdueInvoiceDialog
                 invoice={overdueOpen ? loadedInvoice : null}

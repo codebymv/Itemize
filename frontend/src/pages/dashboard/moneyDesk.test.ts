@@ -9,7 +9,7 @@ const debtor = (id: number, owed: string, late = true, currency = 'USD'): MoneyD
   invoices: [{ id, number: `INV-${id}`, dueDate: '2026-12-01', daysLate: late ? 3 : 0, owed, emailReturned: false }],
 });
 const documents = (count: number, total = count) => ({
-  total, rows: Array.from({ length: count }, (_, id): MoneyDeskDocument => ({ id, number: String(id), name: 'A', amount: '1.00', currency: 'USD', sentAt: null, viewedAt: null })),
+  total, rows: Array.from({ length: count }, (_, id): MoneyDeskDocument => ({ id, number: String(id), name: 'A', amount: '1.00', currency: 'USD', sentAt: null, viewedAt: null, validUntil: null })),
 });
 const desk = (debtors: MoneyDeskDebtor[], totals: MoneyDesk['totals']): MoneyDesk => ({
   asOfDate: '2026-12-26', totals, debtors, returnedEmails: [], drafts: documents(0), hasInvoices: true,
@@ -40,7 +40,7 @@ describe('what the first screen adds up', () => {
   it('puts approved estimates first, then invoices and estimates that were not sent, and counts what it leaves out', () => {
     const kinds = (invoices: number, estimates: number) => {
       const { rows, more } = moves({ ...desk([], []), drafts: documents(Math.min(invoices, 6), invoices) },
-        { approved: documents(3), drafts: documents(Math.min(estimates, 6), estimates), waiting: documents(4), waitingSums: [], hasEstimates: true }, 5);
+        { approved: documents(3), drafts: documents(Math.min(estimates, 6), estimates), waiting: documents(4), ranOut: documents(1), waitingSums: [], hasEstimates: true }, 5);
       return [...rows.map((row) => row.kind), more];
     };
     expect(kinds(9, 20)).toEqual(['approved', 'approved', 'approved', 'invoice', 'invoice', 27]);
@@ -51,7 +51,7 @@ describe('what the first screen adds up', () => {
   });
 
   it('shows nothing after a gap, so the rest never pushes rows away that are already there', () => {
-    const { rows, more } = moves({ ...desk([], []), drafts: documents(9) }, { approved: documents(6, 9), drafts: documents(2), waiting: documents(0), waitingSums: [], hasEstimates: true }, 55);
+    const { rows, more } = moves({ ...desk([], []), drafts: documents(9) }, { approved: documents(6, 9), drafts: documents(2), waiting: documents(0), ranOut: documents(0), waitingSums: [], hasEstimates: true }, 55);
     expect(rows.map((row) => row.kind)).toEqual(Array(6).fill('approved'));
     expect(more).toBe(14);
   });

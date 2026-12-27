@@ -145,6 +145,14 @@ export interface Invoice {
     items?: InvoiceItem[];
     payments?: Payment[];
     business?: Business;
+    /** What the PDF prints about the sender. Only with a single invoice, not in a list. */
+    sender?: InvoiceSender;
+}
+
+export interface InvoiceSender extends Pick<Business, 'name' | 'email' | 'phone' | 'address' | 'tax_id' | 'logo_url'> {
+    /** Printed when the invoice has none of its own. */
+    default_notes?: string;
+    default_terms?: string;
 }
 
 export interface Payment {

@@ -122,4 +122,17 @@ describe('estimate GraphQL adapter', () => {
     await expect(sendEstimateViaGraphql(8, 4, 'estimate-request-2'))
       .rejects.toMatchObject({ name: 'EstimateDeliveryRejected' });
   });
+
+  it('sends one that ran out again with its new last day', async () => {
+    vi.mocked(graphqlMutationRequest).mockResolvedValue({ sendEstimate: { success: true, emailSent: true, status: 'SENT' } });
+    await sendEstimateViaGraphql(8, 4, 'estimate-request-3', '2027-01-25');
+    const [document, variables] = vi.mocked(graphqlMutationRequest).mock.calls.at(-1)!;
+    expect(document).toContain('validUntil: $validUntil');
+    expect(variables).toEqual({ id: 8, idempotencyKey: 'estimate-request-3', validUntil: '2027-01-25' });
+  });
+
+  it('knows who a single estimate is from', async () => {
+    vi.mocked(graphqlRequest).mockResolvedValue({ estimate: row({ items: [], sender: { name: 'Cedar', email: null, logoUrl: 'logos/a.png' } }) });
+    expect((await getEstimateViaGraphql(8, 4)).sender).toEqual({ name: 'Cedar', email: undefined, logo_url: 'logos/a.png' });
+  });
 });

@@ -8,7 +8,7 @@ describe('brand surfaces', () => {
       'pages/home/components/DashboardMock.tsx',
       'pages/Login.tsx',
       'pages/SharedNotePage.tsx',
-      'pages/invoices/components/InvoiceEmailPreview.tsx',
+      'pages/invoices/components/InvoicePreview.tsx',
       'pages/bookings/PublicBookingPage.tsx',
       'components/marketing/LandingNav.tsx',
       'components/sharing/SharedListCard.tsx',

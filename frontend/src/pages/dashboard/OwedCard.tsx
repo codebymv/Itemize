@@ -16,7 +16,8 @@ import { convertEstimateToInvoice } from '@/services/estimatesApi';
 import { getInvoice, type Invoice } from '@/services/invoicesApi';
 import { getEstimateDesk, getMoneyDesk, type MoneyDeskInvoice } from '@/services/moneyDeskGraphql';
 import { formatCurrency } from '@/pages/invoices/utils/invoiceFormatters';
-import { AskedRow, EmailStrip, ListPanel, MoveRow, PileRows, QuietList, ShowMore } from './MoneyDeskLists';
+import { useEstimateSending } from '@/pages/invoices/hooks/useEstimateSending';
+import { AskedRow, EmailStrip, ListPanel, MoveRow, PileRows, QuietList, RanOutRow, ShowMore } from './MoneyDeskLists';
 import { FEW, answeredAhead, limitsFor, takeEstimates, takeMoney } from './moneyAhead';
 import { moves, owedInAll, pile, rowsToShow, sumsOf, type Move } from './moneyDesk';
 import { useKeptRoom } from './hooks/useKeptRoom';
@@ -39,7 +40,7 @@ export function OwedCard({ organizationId, organization, userId, startsBelow }: 
   const access = useLaunch();
   const { isLapsed } = useSubscriptionState();
   const { offered: emailOffered, guard: guardSend } = useClientEmail('invoiceDelivery');
-  const { offered: estimateEmailOffered } = useClientEmail('estimateDelivery');
+  const { offered: estimateEmailOffered, guard: guardEstimate } = useClientEmail('estimateDelivery');
   const canChange = organization?.role !== 'viewer' && !isLapsed;
   const hasEstimates = access.allows('/estimates');
   const [few, setFew] = useState(FEW);
@@ -71,6 +72,7 @@ export function OwedCard({ organizationId, organization, userId, startsBelow }: 
     queryKey: ['estimate-desk', organizationId, limits.estimates],
     queryFn: ({ signal }) => takeEstimates(organizationId, userId) ?? getEstimateDesk(organizationId, limits.estimates, signal),
   });
+  const { open: openEstimate, opening: openingEstimate, sendWindow } = useEstimateSending(organizationId, () => void estimates.refetch());
   // The figure doesn't wait for the estimates. The lists do, so that no row moves away under a finger.
   const asking = money.isPending || (hasEstimates && estimates.isPending);
   const loaded = !money.isError && !estimates.isError;
@@ -84,12 +86,17 @@ export function OwedCard({ organizationId, organization, userId, startsBelow }: 
   const open = desk?.totals.filter((total) => !total.late).reduce((count, total) => count + total.customers, 0) ?? 0;
   const toDo = (papers?.approved.total ?? 0) + (papers?.drafts.total ?? 0) + (desk?.drafts.total ?? 0);
   const waiting = papers?.waiting.total ?? 0;
+  const ranOut = papers?.ranOut.total ?? 0;
   // With several lists the card stays low, so the rest of the dashboard is near: what asks for something keeps its
   // rows, what asks for nothing takes one line. One or two rows in all need no such order.
-  const several = [late, open, toDo, waiting].filter(Boolean).length > 1 && late + open + toDo + waiting > 2;
+  const several = [late, open, toDo, waiting + ranOut].filter(Boolean).length > 1 && late + open + toDo + waiting + ranOut > 2;
   const shown = (list: keyof typeof FEW) => (several && few[list] === FEW[list] ? FEWER : few[list]);
   const work = moves(desk, papers, shown('work'));
-  const asked = papers?.waiting.rows.slice(0, rowsToShow(waiting, shown('asked'))) ?? [];
+  // The ones that ran out come first. As the only list they share its few rows with the ones still open.
+  const askedRoom = rowsToShow(several ? ranOut : ranOut + waiting, shown('asked'));
+  const over = papers?.ranOut.rows.slice(0, askedRoom) ?? [];
+  const overMore = ranOut - over.length;
+  const asked = papers?.waiting.rows.slice(0, several ? rowsToShow(waiting, shown('asked')) : overMore ? 0 : askedRoom - over.length) ?? [];
   const askedMore = waiting - asked.length;
   const more = (list: keyof typeof FEW, busy: boolean) => ({
     step: STEP, busy, onShow: () => setFew((now) => ({ ...now, [list]: now[list] + STEP })),
@@ -140,20 +147,25 @@ export function OwedCard({ organizationId, organization, userId, startsBelow }: 
     </ListPanel>
   );
   const askedRows = asked.map((estimate) => <AskedRow key={estimate.id} estimate={estimate} />);
-  const askedAfter = askedMore > 0 && <ShowMore count={askedMore} {...more('asked', estimates.isPlaceholderData)} />;
+  const overRows = over.map((estimate) => (
+    <RanOutRow key={estimate.id} estimate={estimate} opening={openingEstimate === estimate.id}
+      onSendAgain={canChange && estimateEmailOffered ? () => guardEstimate(() => { if (openingEstimate === null) openEstimate(estimate.id); }) : undefined} />
+  ));
+  const moreAsked = (count: number) => count > 0 && <ShowMore count={count} {...more('asked', estimates.isPlaceholderData)} />;
   const askedList = quietAsked ? (
-    <QuietList key="asked" title="Waiting for a yes" apart={Boolean(owed?.length)} count={waiting} sums={sumsOf(papers?.waitingSums ?? [], (sum) => sum.amount)} {...quiet('asked')}>
-      {askedRows}{askedAfter && <li className="py-1">{askedAfter}</li>}
+    <QuietList key="asked" title="Waiting for a yes" apart={Boolean(owed?.length)} count={waiting} sums={sumsOf(papers?.waitingSums ?? [], (sum) => sum.amount)} {...quiet('asked')}
+      first={ranOut > 0 && <>{overRows}{overMore > 0 && <li className="py-1">{moreAsked(overMore)}</li>}</>}>
+      {askedRows}{askedMore > 0 && <li className="py-1">{moreAsked(askedMore)}</li>}
     </QuietList>
-  ) : <ListPanel key="asked" title="Waiting for a yes" after={askedAfter}>{askedRows}</ListPanel>;
+  ) : <ListPanel key="asked" title="Waiting for a yes" after={moreAsked(overMore + askedMore)}>{overRows}{askedRows}</ListPanel>;
 
   const panels = asking ? [] : [
     late > 0 && pileOf('Late', true, 'late'),
     open > 0 && !quietOpen && pileOf('Not due yet', false, 'open'),
     toDo > 0 && workList,
-    waiting > 0 && !quietAsked && askedList,
+    waiting + ranOut > 0 && !quietAsked && askedList,
   ].filter(Boolean);
-  const lines = asking ? [] : [open > 0 && quietOpen && pileOf('Not due yet', false, 'open'), waiting > 0 && quietAsked && askedList].filter(Boolean);
+  const lines = asking ? [] : [open > 0 && quietOpen && pileOf('Not due yet', false, 'open'), waiting + ranOut > 0 && quietAsked && askedList].filter(Boolean);
   // The sum carries the name of its only list.
   const only = !late === !open ? null : late ? 'Late' : 'Not due yet';
 
@@ -165,7 +177,7 @@ export function OwedCard({ organizationId, organization, userId, startsBelow }: 
     <>
       <FramedSection title="Owed to you" icon={HandCoins} contentSurface="inset" headerClassName="items-center" className="@container mb-8" data-dashboard-section="owed"
         action={canChange && (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {hasEstimates && <Button type="button" size="sm" onClick={() => navigate('/estimates/new')}><Plus aria-hidden="true" />New estimate</Button>}
             <Button type="button" variant={hasEstimates ? 'outline' : 'default'} size="sm" onClick={() => navigate('/invoices/new')}><Plus aria-hidden="true" />New invoice</Button>
           </div>
@@ -212,6 +224,7 @@ export function OwedCard({ organizationId, organization, userId, startsBelow }: 
         <ReminderWindow invoice={reminder} organizationId={organizationId} senderName={organization?.name}
           onClose={() => setReminder(null)} onSent={() => void money.refetch()} />
       )}
+      {sendWindow}
     </>
   );
 }

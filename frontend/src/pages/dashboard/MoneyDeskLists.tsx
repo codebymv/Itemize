@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ChevronDown, Phone } from 'lucide-react';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { formatCalendarDate } from '@/lib/calendar-date';
 import { formatCurrency } from '@/pages/invoices/utils/invoiceFormatters';
 import { returnLabel } from '@/pages/invoices/utils/emailReturn';
 import type { MoneyDesk, MoneyDeskDebtor, MoneyDeskDocument, MoneyDeskInvoice } from '@/services/moneyDeskGraphql';
@@ -57,25 +58,29 @@ export function ListPanel({ title, after, children }: { title: string; after?: R
 
 /** A list that asks for nothing: one line with its number and its sum, which opens the rows. */
 export interface Quiet { open: boolean; onToggle: () => void }
-export function QuietList({ title, count, sums, apart = false, open, onToggle, children }: {
+export function QuietList({ title, count, sums, apart = false, first, open, onToggle, children }: {
   title: string; count: number; sums: Sum[]; children: ReactNode;
+  /** Rows of this list that do ask for something. They stand open above the line, which then only speaks for the rest. */
+  first?: ReactNode;
   /** Not part of the figure above it, so a line comes between. */
   apart?: boolean;
 } & Quiet) {
   const listId = useId();
+  const Line = first ? 'h4' : 'h3';
   return (
     <section className={cn('min-w-0 rounded-lg border bg-background px-4 @[64rem]:rounded-none @[64rem]:border-x-0 @[64rem]:border-b-0 @[64rem]:bg-transparent @[64rem]:px-0', !apart && '@[64rem]:border-t-0')}>
-      <h3>
+      {first && <><h3 className={headingClass}>{title}</h3><ul className="divide-y">{first}</ul></>}
+      {(!first || count > 0) && <Line className={cn(first && 'border-t')}>
         <button type="button" aria-expanded={open} aria-controls={listId} onClick={onToggle}
           className="touch-target-mobile flex min-h-9 w-full flex-wrap items-center justify-between gap-x-3 rounded-sm py-1 text-left text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <span className="flex items-center gap-1 whitespace-nowrap">
-            {title}<span className="font-normal text-muted-foreground">{count}</span>
+            {first ? 'Still open' : title}<span className="font-normal text-muted-foreground">{count}</span>
             <ChevronDown aria-hidden="true" className={cn('h-4 w-4 shrink-0 text-muted-foreground transition-transform', open && 'rotate-180')} />
           </span>
           <Sums sums={sums} />
         </button>
-      </h3>
-      <ul id={listId} hidden={!open} className="divide-y border-t">{children}</ul>
+      </Line>}
+      {(!first || count > 0) && <ul id={listId} hidden={!open} className="divide-y border-t">{children}</ul>}
     </section>
   );
 }
@@ -203,7 +208,9 @@ export function EmailStrip({ emails }: { emails: MoneyDesk['returnedEmails'] }) 
   );
 }
 
-const moveClass = cn(linkClass, 'relative z-10 -my-2 justify-end justify-self-end');
+/** Beside its words, or under them where both would only fit in pieces. */
+const moveClass = cn(linkClass, 'relative z-10 -my-2 col-span-2 justify-self-start @[20rem]:col-span-1 @[20rem]:justify-self-end');
+const wordsClass = 'col-span-2 min-w-0 break-words text-sm text-muted-foreground @[20rem]:col-span-1';
 const MOVES = {
   approved: { says: 'Estimate approved', pages: 'estimates' },
   invoice: { says: 'Invoice not sent yet', pages: 'invoices' },
@@ -223,10 +230,35 @@ export function MoveRow({ move: { kind, document }, action, making, onMakeInvoic
     <li className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-2.5 @[48rem]:py-1.5">
       <Link to={page} className={cn('break-words font-semibold', rowTarget)}>{name}</Link>
       <span className="text-right font-semibold tabular-nums">{oneAmount(document.amount, document.currency)}</span>
-      <span className="min-w-0 break-words text-sm text-muted-foreground">{MOVES[kind].says}</span>
+      <span className={wordsClass}>{MOVES[kind].says}</span>
       {action && (kind === 'approved'
         ? <button type="button" {...working(making, onMakeInvoice)} aria-label={`${action}, ${name}`} className={moveClass}>{making ? 'Making it...' : action}</button>
         : <Link to={page} aria-label={`${action}, ${name}`} className={moveClass}>{action}</Link>)}
+    </li>
+  );
+}
+
+/** Its last day passed and nobody answered. The customer can't say yes any more, so the next step is the owner's. */
+export function RanOutRow({ estimate, opening, onSendAgain }: {
+  estimate: MoneyDeskDocument;
+  /** Its window is on its way. */
+  opening: boolean;
+  /** Missing when this person can't send. */
+  onSendAgain?: () => void;
+}) {
+  const name = estimate.name ?? UNNAMED;
+  return (
+    <li className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-2.5 @[48rem]:py-1.5">
+      <Link to={`/estimates/${estimate.id}`} className={cn('break-words font-semibold', rowTarget)}>{name}</Link>
+      <span className="text-right font-semibold tabular-nums">{oneAmount(estimate.amount, estimate.currency)}</span>
+      <span className={wordsClass}>
+        Ran out {formatCalendarDate(estimate.validUntil ?? '', { month: 'short', day: 'numeric' }, 'en-US')}, <span className="whitespace-nowrap">no answer</span>
+      </span>
+      {onSendAgain && (
+        <button type="button" {...working(opening, onSendAgain)} aria-label={`Send ${estimate.number} again, ${name}`} className={moveClass}>
+          {opening ? 'Opening...' : 'Send again'}
+        </button>
+      )}
     </li>
   );
 }

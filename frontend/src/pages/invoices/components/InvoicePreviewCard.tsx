@@ -18,7 +18,9 @@ interface InvoicePreviewCardProps {
     variant?: 'invoice' | 'estimate' | 'template';
     
     // Business info
-    business?: Business;
+    business?: Pick<Business, 'name' | 'address' | 'email' | 'phone' | 'logo_url' | 'tax_id'>;
+    /** Stands in for the business when the document has none. */
+    senderName?: string;
     
     // Document info
     documentNumber?: string; // invoice_number or template name
@@ -42,6 +44,10 @@ interface InvoicePreviewCardProps {
     taxAmount?: number;
     discountAmount?: number;
     total: number;
+    /** Everything the customer paid, and what went back of it, as on the PDF. */
+    amountPaid?: number;
+    amountRefunded?: number;
+    amountDue?: number;
     currency?: string;
     
     // Additional content
@@ -50,11 +56,14 @@ interface InvoicePreviewCardProps {
     
     // Styling
     className?: string;
+    /** As tall as its content, for a window that scrolls as a whole. */
+    fit?: boolean;
 }
 
 export function InvoicePreviewCard({
     variant = 'invoice',
     business,
+    senderName,
     documentNumber,
     issueDate,
     dueDate,
@@ -68,10 +77,14 @@ export function InvoicePreviewCard({
     taxAmount = 0,
     discountAmount = 0,
     total,
+    amountPaid = 0,
+    amountRefunded = 0,
+    amountDue = total,
     currency = 'USD',
     notes,
     termsAndConditions,
     className = '',
+    fit = false,
 }: InvoicePreviewCardProps) {
     const formatCurrency = (amount: number) => {
         return new Intl.NumberFormat('en-US', {
@@ -97,6 +110,10 @@ export function InvoicePreviewCard({
     const headerTitle = isEstimate ? 'ESTIMATE' : 'INVOICE';
     const headerColor = 'text-blue-600';
 
+    /** On a phone these stand under the name instead. */
+    const wide = 'hidden whitespace-nowrap py-2 pl-3 text-right @[28rem]:table-cell';
+    const seller = business?.name || senderName;
+
     // Light mode color constants - invoice should always look professional/printable
     const colors = {
         bg: 'bg-white',
@@ -107,32 +124,36 @@ export function InvoicePreviewCard({
 
     return (
         <div 
-            className={`${colors.bg} ${colors.text} rounded-lg border ${colors.border} p-6 pb-0 shadow-sm flex flex-col ${className}`}
+            className={`${colors.bg} ${colors.text} rounded-lg border ${colors.border} @container p-[var(--page-inset)] pb-0 shadow-sm flex flex-col [--page-inset:1rem] sm:[--page-inset:1.5rem] ${className}`}
             style={{ 
                 fontFamily: "'Raleway', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-                height: '850px',
+                height: fit ? undefined : '850px',
                 colorScheme: 'light', // Force light color scheme
             }}
         >
             <div className="flex-1">
                 {/* Header */}
-                <div className="flex justify-between items-start mb-6">
-                    <div>
+                {/* A phone has no room for the name and the word side by side, so the word gets its own line. */}
+                <div className="mb-6 flex flex-col-reverse gap-3 @[28rem]:flex-row @[28rem]:items-start @[28rem]:justify-between @[28rem]:gap-6">
+                    <div className="min-w-0 break-words">
                         <BusinessLogo src={business?.logo_url} className="mb-2 h-10 w-auto max-w-[160px] object-contain" />
-                        {business?.name && (
+                        {seller && (
                             <div className="text-sm">
-                                <p className="font-semibold">{business.name}</p>
-                                {business.email && (
+                                <p className="font-semibold">{seller}</p>
+                                {business?.address && (
+                                    <p className={`${colors.textMuted} whitespace-pre-line`}>{business.address}</p>
+                                )}
+                                {business?.email && (
                                     <p className={colors.textMuted}>{business.email}</p>
                                 )}
-                                {business.phone && (
+                                {business?.phone && (
                                     <p className={colors.textMuted}>{business.phone}</p>
                                 )}
                             </div>
                         )}
                     </div>
-                    <div className="text-right">
-                        <h2 className={`text-2xl ${headerColor} mb-1`}>{headerTitle}</h2>
+                    <div className="flex shrink-0 items-baseline justify-between gap-4 @[28rem]:block @[28rem]:text-right">
+                        <h2 className={`text-2xl ${headerColor} @[28rem]:mb-1`}>{headerTitle}</h2>
                         {documentNumber && (
                             <p className={`text-sm ${colors.textMuted}`}>{documentNumber}</p>
                         )}
@@ -140,8 +161,8 @@ export function InvoicePreviewCard({
                 </div>
 
                 {/* Bill To & Dates/Schedule */}
-                <div className="flex justify-between mb-6">
-                    <div className="w-1/2">
+                <div className="mb-6 flex flex-col justify-between gap-4 @[28rem]:flex-row">
+                    <div className="min-w-0 break-words">
                         <p className={`text-xs ${colors.textMuted} uppercase mb-1`}>Bill To</p>
                         <div className="text-sm">
                             {customerName && <p className="font-semibold">{customerName}</p>}
@@ -153,20 +174,20 @@ export function InvoicePreviewCard({
                             )}
                         </div>
                     </div>
-                    <div className="w-1/2 text-right text-sm space-y-1">
+                    <div className="shrink-0 space-y-1 text-sm">
                         {isTemplate ? (
                             // Template: show what the actual generated invoice will show
                             // Issue Date = next run date, Due Date = next run date + payment terms (default 30 days)
                             <>
                                 {nextRunDate && (
-                                    <div className="flex justify-end gap-4">
-                                        <span className={colors.textMuted}>Issue Date:</span>
+                                    <div className="flex gap-4 @[28rem]:justify-end">
+                                        <span className={`min-w-20 @[28rem]:min-w-0 ${colors.textMuted}`}>Issue Date:</span>
                                         <span className="font-medium">{formatDate(nextRunDate)}</span>
                                     </div>
                                 )}
                                 {nextRunDate && (
-                                    <div className="flex justify-end gap-4">
-                                        <span className={colors.textMuted}>Due Date:</span>
+                                    <div className="flex gap-4 @[28rem]:justify-end">
+                                        <span className={`min-w-20 @[28rem]:min-w-0 ${colors.textMuted}`}>Due Date:</span>
                                         <span className="font-medium">{(() => {
                                             // Calculate due date as issue date + 30 days (default payment terms)
                                             const [year, month, day] = nextRunDate.split('T')[0].split('-').map(Number);
@@ -185,14 +206,14 @@ export function InvoicePreviewCard({
                             // Invoice or estimate: show document dates
                             <>
                                 {issueDate && (
-                                    <div className="flex justify-end gap-4">
-                                        <span className={colors.textMuted}>Issue Date:</span>
+                                    <div className="flex gap-4 @[28rem]:justify-end">
+                                        <span className={`min-w-20 @[28rem]:min-w-0 ${colors.textMuted}`}>Issue Date:</span>
                                         <span className="font-medium">{formatDate(issueDate)}</span>
                                     </div>
                                 )}
                                 {dueDate && (
-                                    <div className="flex justify-end gap-4">
-                                        <span className={colors.textMuted}>{isEstimate ? 'Valid Until:' : 'Due Date:'}</span>
+                                    <div className="flex gap-4 @[28rem]:justify-end">
+                                        <span className={`min-w-20 @[28rem]:min-w-0 ${colors.textMuted}`}>{isEstimate ? 'Valid Until:' : 'Due Date:'}</span>
                                         <span className="font-medium">{formatDate(dueDate)}</span>
                                     </div>
                                 )}
@@ -205,23 +226,24 @@ export function InvoicePreviewCard({
                 <table className="w-full mb-6 text-sm">
                     <thead>
                         <tr className={`border-b-2 ${colors.border} text-xs ${colors.textMuted} uppercase`}>
-                            <th className="text-left py-2 w-1/2">Description</th>
-                            <th className="text-right py-2">Qty</th>
-                            <th className="text-right py-2">Unit Price</th>
-                            <th className="text-right py-2">Amount</th>
+                            <th className="w-full py-2 text-left @[28rem]:w-1/2">Description</th>
+                            <th className={wide}>Qty</th>
+                            <th className={wide}>Unit Price</th>
+                            <th className="py-2 pl-3 text-right">Amount</th>
                         </tr>
                     </thead>
                     <tbody>
                         {items.length > 0 ? (
                             items.map((item, idx) => (
                                 <tr key={idx} className={`border-b ${colors.border}`}>
-                                    <td className="py-2">
+                                    <td className="py-2 [overflow-wrap:anywhere]">
                                         <p className="font-medium">{item.name}</p>
                                         {item.description && <p className={`text-xs ${colors.textMuted}`}>{item.description}</p>}
+                                        <p className={`text-xs @[28rem]:hidden ${colors.textMuted}`}>{item.quantity} × {formatCurrency(item.unit_price)}</p>
                                     </td>
-                                    <td className="text-right py-2">{item.quantity}</td>
-                                    <td className="text-right py-2">{formatCurrency(item.unit_price)}</td>
-                                    <td className="text-right py-2">{formatCurrency(item.quantity * item.unit_price)}</td>
+                                    <td className={wide}>{item.quantity}</td>
+                                    <td className={wide}>{formatCurrency(item.unit_price)}</td>
+                                    <td className="whitespace-nowrap py-2 pl-3 text-right align-top @[28rem]:align-middle">{formatCurrency(item.quantity * item.unit_price)}</td>
                                 </tr>
                             ))
                         ) : (
@@ -236,7 +258,7 @@ export function InvoicePreviewCard({
 
                 {/* Totals */}
                 <div className="flex justify-end mb-6">
-                    <div className="w-56 space-y-1 text-sm">
+                    <div className="w-full space-y-1 text-sm @[28rem]:w-56">
                         <div className="flex justify-between">
                             <span>Subtotal</span>
                             <span>{formatCurrency(subtotal)}</span>
@@ -258,6 +280,25 @@ export function InvoicePreviewCard({
                             <span>Total</span>
                             <span>{formatCurrency(total)}</span>
                         </div>
+                        {amountPaid > 0 && (
+                            <>
+                                <div className="flex justify-between gap-4">
+                                    <span>
+                                        Paid
+                                        {amountRefunded > 0 && (
+                                            <span className={`block text-xs ${colors.textMuted}`}>
+                                                {amountRefunded < amountPaid ? `${formatCurrency(amountRefunded)} of it was refunded` : 'All of it was refunded'}
+                                            </span>
+                                        )}
+                                    </span>
+                                    <span>-{formatCurrency(amountPaid)}</span>
+                                </div>
+                                <div className="flex justify-between font-bold">
+                                    <span>Amount due</span>
+                                    <span>{formatCurrency(amountDue)}</span>
+                                </div>
+                            </>
+                        )}
                     </div>
                 </div>
 
@@ -276,7 +317,7 @@ export function InvoicePreviewCard({
                 </div>
             </div>
 
-            <PoweredByItemize inset={24} radius="0 0 8px 8px" />
+            <PoweredByItemize inset="var(--page-inset)" radius="0 0 8px 8px" />
         </div>
     );
 }

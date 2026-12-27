@@ -188,7 +188,7 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
     const reportNotLoaded = () => toast({ title: 'Error', description: toastMessages.failedToLoad('invoice'), variant: 'destructive' });
 
     // The send window is open while there is one
-    const [sendWindow, setSendWindow] = useState<{ invoice: ApiInvoice; customerName: string; mode: SendMode } | null>(null);
+    const [sendWindow, setSendWindow] = useState<{ invoice: ApiInvoice; mode: SendMode } | null>(null);
     const [sending, setSending] = useState(false);
     const {
         begin: beginInvoiceSend,
@@ -249,7 +249,7 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
     const handleOpenSendModal = async (invoice: Invoice, mode: SendMode = 'send') => {
         if (!organizationId) return;
         const loaded = await loadForWindow(invoice, organizationId);
-        if (loaded?.details) setSendWindow({ invoice: loaded.details, customerName: loaded.details.customer_name || getContactName(invoice), mode });
+        if (loaded?.details) setSendWindow({ invoice: loaded.details, mode });
         else if (loaded) reportNotLoaded();
     };
 
@@ -1078,28 +1078,15 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
             {/* Send Invoice Modal */}
             {sendWindow && (
                 <SendInvoiceModal
-                    invoiceId={sendWindow.invoice.id}
-                    open
-                    onOpenChange={(open) => {
-                        if (sending || open) return;
+                    invoice={sendWindow.invoice}
+                    mode={sendWindow.mode}
+                    senderName={organization.organization?.name}
+                    sending={sending}
+                    onSend={handleSendInvoice}
+                    onClose={() => {
                         resetInvoiceSend();
                         setSendWindow(null);
                     }}
-                    onSend={handleSendInvoice}
-                    mode={sendWindow.mode}
-                    amountDue={sendWindow.invoice.amount_due}
-                    sending={sending}
-                    invoice={sendWindow.invoice}
-                    invoiceNumber={sendWindow.invoice.invoice_number}
-                    customerName={sendWindow.customerName}
-                    customerEmail={sendWindow.invoice.customer_email || ''}
-                    total={sendWindow.invoice.total}
-                    currency={sendWindow.invoice.currency}
-                    dueDate={sendWindow.invoice.due_date}
-                    business={sendWindow.invoice.business}
-                    senderName={organization.organization?.name}
-                    emailReturn={sendWindow.invoice.email_return}
-                    contactEmail={sendWindow.invoice.contact_email}
                 />
             )}
 

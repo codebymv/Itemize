@@ -658,7 +658,6 @@ describe('visual language: width decisions', () => {
       'pages/invoices/PublicEstimatePage.tsx': 'line items on a public document',
       'pages/invoices/components/InvoicePreview.tsx': 'line items',
       'pages/invoices/components/InvoicePreviewCard.tsx': 'line items',
-      'pages/invoices/components/InlineInvoicePreview.tsx': 'line items',
       'pages/signatures/SignatureEditorPage.tsx': 'signer matrix',
     };
     const tables = ALL_SOURCES.filter(file => (

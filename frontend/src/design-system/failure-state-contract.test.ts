@@ -45,7 +45,6 @@ describe('failure-state contract', () => {
 
   it('keeps generated-preview failures inline and recoverable', () => {
     for (const path of [
-      'pages/invoices/components/InvoiceEmailPreview.tsx',
       'pages/signatures/components/SignatureEmailPreview.tsx',
     ]) {
       const source = read(path);

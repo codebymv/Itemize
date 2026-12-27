@@ -175,7 +175,7 @@ describe('InvoiceEditorPage', () => {
       open(returned('address'));
       expect(await screen.findByText(/The email to dana@example\.com came back on Jan 6\./)).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'Check address and resend' }));
-      expect(await screen.findByLabelText('To')).toHaveValue('dana@example.com');
+      expect(await screen.findByLabelText('Send it to')).toHaveValue('dana@example.com');
       expect(screen.getByRole('button', { name: 'Resend invoice' })).toBeDisabled();
     });
 
@@ -183,7 +183,7 @@ describe('InvoiceEditorPage', () => {
       open(returned('address'));
       api.sendInvoice.mockRejectedValue(new Error('Email acceptance could not be verified'));
       fireEvent.click(await screen.findByRole('button', { name: 'Check address and resend' }));
-      fireEvent.change(await screen.findByLabelText('To'), { target: { value: 'dana.reyes@example.com' } });
+      fireEvent.change(await screen.findByLabelText('Send it to'), { target: { value: 'dana.reyes@example.com' } });
       const saved = { ...returned('address'), customer_email: 'dana.reyes@example.com', email_return: undefined };
       api.bootstrap.mockResolvedValue({ contacts: [], businesses: [], settings, invoice: saved, referencedBy: [] });
       fireEvent.click(screen.getByRole('button', { name: 'Resend invoice' }));

@@ -3,7 +3,7 @@ import { useOnPaidPlan } from '@/contexts/SubscriptionContext';
 
 interface PoweredByItemizeProps {
     /** Side padding of the page it closes, which the banner runs through. */
-    inset: number;
+    inset: number | string;
     radius?: string;
 }
 
@@ -24,7 +24,7 @@ export function PoweredByItemize({ inset, radius }: PoweredByItemizeProps) {
         <div
             className="invoice-preview-powered-footer"
             style={{
-                margin: `auto -${inset}px 0`,
+                margin: `auto calc(-1 * ${typeof inset === 'number' ? `${inset}px` : inset}) 0`,
                 padding: '16px 24px',
                 backgroundColor: BRAND_BLUE,
                 borderRadius: radius,

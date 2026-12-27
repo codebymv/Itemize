@@ -12,14 +12,15 @@ const fixture = vi.hoisted(() => ({
   role: 'owner', startsBelow: false,
   tools: new Set<string>(), closed: new Set<string>(), lapsed: false,
   money: vi.fn(), estimates: vi.fn(), invoice: vi.fn(), send: vi.fn(), convert: vi.fn(), toast: vi.fn(),
+  estimate: vi.fn(), sendEstimate: vi.fn(),
 }));
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: fixture.toast }) }));
-vi.mock('@/contexts/SubscriptionContext', () => ({ useSubscriptionState: () => ({ isLapsed: fixture.lapsed }) }));
+vi.mock('@/contexts/SubscriptionContext', () => ({ useSubscriptionState: () => ({ isLapsed: fixture.lapsed }), useOnPaidPlan: () => true }));
 vi.mock('@/contexts/launch-access', () => ({
   useLaunch: () => ({ loading: false, error: null, has: (tool: string) => fixture.tools.has(tool), waiting: () => false, allows: (page: string) => !fixture.closed.has(page) }),
 }));
 vi.mock('@/pages/invoices/components/SendInvoiceModal', () => ({
-  SendInvoiceModal: ({ mode, invoiceNumber, customerEmail, senderName, onSend, sending }: { mode: string; invoiceNumber: string; customerEmail: string; senderName: string; sending: boolean; onSend: (options: object) => void }) => (
+  SendInvoiceModal: ({ mode, invoice: { invoice_number: invoiceNumber, customer_email: customerEmail }, senderName, onSend, sending }: { mode: string; invoice: { invoice_number: string; customer_email: string }; senderName: string; sending: boolean; onSend: (options: object) => void }) => (
     <div role="dialog" aria-label={`${mode} ${invoiceNumber} ${customerEmail} ${senderName}`}>
       <button disabled={sending} onClick={() => onSend({ subject: 'S', message: 'M', ccEmails: [], includePaymentLink: true, customerEmail })}>Send it</button>
     </div>
@@ -27,13 +28,13 @@ vi.mock('@/pages/invoices/components/SendInvoiceModal', () => ({
 }));
 vi.mock('@/services/moneyDeskGraphql', () => ({ getMoneyDesk: fixture.money, getEstimateDesk: fixture.estimates }));
 vi.mock('@/services/invoicesApi', () => ({ getInvoice: fixture.invoice, sendInvoice: fixture.send }));
-vi.mock('@/services/estimatesApi', () => ({ convertEstimateToInvoice: fixture.convert }));
+vi.mock('@/services/estimatesApi', () => ({ convertEstimateToInvoice: fixture.convert, getEstimate: fixture.estimate, sendEstimate: fixture.sendEstimate }));
 
 const debtor = (id: number, name: string | null, late: boolean, owed: string, extra: Partial<MoneyDeskDebtor> = {}): MoneyDeskDebtor => ({
   key: `${late}:${id}`, late, name, phone: null, currency: 'USD', owed,
   invoices: [{ id, number: `INV-${id}`, dueDate: late ? '2026-12-15' : '2026-12-29', daysLate: late ? 11 : 0, owed, emailReturned: false }], ...extra,
 });
-const paper = (id: number, name: string, extra: Partial<MoneyDeskDocument> = {}): MoneyDeskDocument => ({ id, number: `N-${id}`, name, amount: '100.00', currency: 'USD', sentAt: null, viewedAt: null, ...extra });
+const paper = (id: number, name: string, extra: Partial<MoneyDeskDocument> = {}): MoneyDeskDocument => ({ id, number: `N-${id}`, name, amount: '100.00', currency: 'USD', sentAt: null, viewedAt: null, validUntil: null, ...extra });
 const none = { total: 0, rows: [] };
 const desk = (over: Partial<MoneyDesk> = {}): MoneyDesk => ({
   asOfDate: '2026-12-26', hasInvoices: true,
@@ -50,7 +51,7 @@ const desk = (over: Partial<MoneyDesk> = {}): MoneyDesk => ({
 });
 const papers = (over: Partial<EstimateDesk> = {}): EstimateDesk => ({
   hasEstimates: true, approved: { total: 1, rows: [paper(50, 'Nadia Khan')] }, drafts: { total: 1, rows: [paper(70, 'Iris Lam')] }, waiting: { total: 1, rows: [paper(60, 'Sam Whitlock', { sentAt: '2026-12-19T18:00:00Z' })] },
-  waitingSums: [{ currency: 'USD', amount: '100.00' }], ...over,
+  ranOut: none, waitingSums: [{ currency: 'USD', amount: '100.00' }], ...over,
 });
 
 function Where() { const { pathname } = useLocation(); return <output aria-label="page">{pathname}</output>; }
@@ -78,11 +79,100 @@ beforeEach(() => {
   fixture.tools = new Set(['invoiceDelivery', 'estimateDelivery', 'bulk']);
   fixture.closed = new Set();
   fixture.lapsed = false;
-  for (const mock of [fixture.money, fixture.estimates, fixture.invoice, fixture.send, fixture.convert, fixture.toast]) mock.mockReset();
+  for (const mock of [fixture.money, fixture.estimates, fixture.invoice, fixture.send, fixture.convert, fixture.toast, fixture.estimate, fixture.sendEstimate]) mock.mockReset();
   fixture.money.mockResolvedValue(desk());
   fixture.estimates.mockResolvedValue(papers());
 });
 afterEach(() => { vi.useRealTimers(); });
+
+describe('estimates that ran out without an answer', () => {
+  const over = (id: number, name: string, validUntil = '2026-12-22', amount = '4090.00') => paper(id, name, { validUntil, amount, sentAt: '2026-12-04T10:00:00Z' });
+  const ranOut = { total: 2, rows: [over(7, 'Marcus Hill'), over(8, 'Lily Tran', '2026-12-20', '2760.00')] };
+  const list = () => screen.getByRole('heading', { name: 'Waiting for a yes' }).closest('section')!;
+  const rows = () => within(list()).getAllByRole('listitem').filter((row) => !row.closest('[hidden]')).map((row) => row.textContent);
+  const again = () => screen.getByRole('button', { name: 'Send N-7 again, Marcus Hill' });
+  const estimate = {
+    id: 7, estimate_number: 'EST-1007', status: 'expired', customer_name: 'Marcus Hill', customer_email: 'marcus@example.test', currency: 'USD', total: 4090, subtotal: 4090,
+    tax_amount: 0, discount_amount: 0, issue_date: '2026-12-04', valid_until: '2026-12-22', as_of_date: '2026-12-26', updated_at: 'then', items: [], sender: { name: 'Northside Plumbing' },
+  };
+
+  it('stand open and first under Waiting for a yes, and the line for the rest counts only the rest', async () => {
+    fixture.estimates.mockResolvedValue(papers({ ranOut }));
+    show();
+    await loaded();
+    expect(rows()).toEqual(['Marcus Hill$4,090.00Ran out Dec 22, no answerSend again', 'Lily Tran$2,760.00Ran out Dec 20, no answerSend again']);
+    expect(line('Still open')).toHaveTextContent(/^Still open1\$100\.00$/);
+    expect(line('Still open')).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(line('Still open'));
+    expect(rows()).toHaveLength(3);
+    expect(screen.getByRole('link', { name: 'Marcus Hill' })).toHaveAttribute('href', '/estimates/7');
+  });
+
+  it('need no line for the rest when nothing else waits for a yes', async () => {
+    fixture.estimates.mockResolvedValue(papers({ ranOut, waiting: none, waitingSums: [] }));
+    show();
+    await loaded();
+    expect(rows()).toHaveLength(2);
+    expect(within(list()).queryByText(/still open|show/i)).toBeNull();
+  });
+
+  it('share one plain list with the others when there is nothing else, and say how many are left', async () => {
+    fixture.money.mockResolvedValue(desk({ totals: [], debtors: [], returnedEmails: [], drafts: none }));
+    const many = (count: number, from: number, name: string) => Array.from({ length: count }, (_, index) => over(from + index, `${name} ${index}`));
+    fixture.estimates.mockResolvedValue(papers({ approved: none, drafts: none, ranOut, waiting: { total: 6, rows: many(6, 60, 'Asked') } }));
+    const first = show();
+    await loaded();
+    expect(rows()).toHaveLength(5);
+    expect(rows()[2]).toContain('Asked 0');
+    expect(screen.getByRole('button', { name: 'Show 3 more' })).toBeInTheDocument();
+    first.unmount();
+    fixture.estimates.mockResolvedValue(papers({ approved: none, drafts: none, ranOut: { total: 9, rows: many(6, 80, 'Over') }, waiting: { total: 1, rows: many(1, 60, 'Asked') } }));
+    show();
+    await loaded();
+    expect(rows().every((row) => row!.startsWith('Over'))).toBe(true);
+    expect(rows()).toHaveLength(5);
+    expect(screen.getByRole('button', { name: 'Show 5 more' })).toBeInTheDocument();
+  });
+
+  it('go out again from the row, which leaves once it was sent', async () => {
+    fixture.estimates.mockResolvedValue(papers({ ranOut }));
+    fixture.estimate.mockResolvedValue(estimate);
+    show();
+    await loaded();
+    await userEvent.click(again());
+    const dialog = await screen.findByRole('dialog', { name: 'Send EST-1007 again' });
+    expect(dialog).toHaveAccessibleDescription('To marcus@example.test');
+    expect(within(dialog).getByLabelText('Valid until')).toHaveValue('2027-01-25');
+    expect(fixture.sendEstimate).not.toHaveBeenCalled();
+    fixture.estimates.mockResolvedValue(papers({ ranOut: { total: 1, rows: [ranOut.rows[1]] } }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Send again' }));
+    expect(fixture.sendEstimate).toHaveBeenCalledWith(7, 1, expect.any(String), '2027-01-25');
+    await waitFor(() => expect(screen.queryByText('Marcus Hill')).toBeNull());
+    expect(screen.getByText('Lily Tran')).toBeInTheDocument();
+    expect(fixture.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Sent again' }));
+  });
+
+  it('go back to the row when the owner presses Not yet, and say when one did not load', async () => {
+    fixture.estimates.mockResolvedValue(papers({ ranOut }));
+    fixture.estimate.mockRejectedValueOnce(new Error('down')).mockResolvedValue(estimate);
+    show();
+    await loaded();
+    await userEvent.click(again());
+    await waitFor(() => expect(fixture.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'The estimate did not load' })));
+    await userEvent.click(again());
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Not yet' }));
+    await waitFor(() => expect(again()).toHaveFocus());
+  });
+
+  it.each([['a viewer', () => { fixture.role = 'viewer'; }], ['an ended trial', () => { fixture.lapsed = true; }], ['a workspace without email', () => { fixture.tools.delete('estimateDelivery'); }]])('are only shown to %s', async (_who, set) => {
+    set();
+    fixture.estimates.mockResolvedValue(papers({ ranOut }));
+    show();
+    await loaded();
+    expect(rows()[0]).toBe('Marcus Hill$4,090.00Ran out Dec 22, no answer');
+    expect(screen.queryByRole('button', { name: /again/ })).toBeNull();
+  });
+});
 
 describe('the answer asked for while the plan was loading', () => {
   it('is used, so the money is asked for once, and again on the next visit', async () => {
@@ -455,8 +545,8 @@ describe('two questions, and either answer can come first', () => {
   });
 
   it.each([
-    ['money', 'a new account', { hasEstimates: false, approved: none, drafts: none, waiting: none }, false],
-    ['estimates', 'a new account', { hasEstimates: false, approved: none, drafts: none, waiting: none }, false],
+    ['money', 'a new account', { hasEstimates: false, approved: none, drafts: none, waiting: none, ranOut: none }, false],
+    ['estimates', 'a new account', { hasEstimates: false, approved: none, drafts: none, waiting: none, ranOut: none }, false],
     ['money', 'an account with estimates only', papers(), true],
     ['estimates', 'an account with estimates only', papers(), true],
   ] as const)('%s first, %s: leaves the start to the get-started card until there is something', async (first, _who, estimateAnswer, comes) => {
@@ -612,7 +702,7 @@ describe('never a wrong zero', () => {
 describe('who sees what', () => {
   const empty = () => {
     fixture.money.mockResolvedValue(desk({ hasInvoices: false, totals: [], debtors: [], returnedEmails: [], drafts: none }));
-    fixture.estimates.mockResolvedValue({ hasEstimates: false, approved: none, drafts: none, waiting: none });
+    fixture.estimates.mockResolvedValue({ hasEstimates: false, approved: none, drafts: none, waiting: none, ranOut: none });
   };
 
   it('lets a new account that put the get-started card away start here', async () => {

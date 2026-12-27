@@ -102,6 +102,16 @@ export type GraphqlInvoice = {
     taxId: string | null;
     logoUrl: string | null;
   } | null;
+  sender?: {
+    name: string;
+    address: string | null;
+    email: string | null;
+    phone: string | null;
+    taxId: string | null;
+    logoUrl: string | null;
+    defaultNotes: string | null;
+    defaultTerms: string | null;
+  } | null;
 };
 
 const legacyCoreFields = `
@@ -131,6 +141,7 @@ export const invoiceDetailFields = `
     id amount currency paymentMethod status notes paidAt createdAt
   }
   business { id name email phone address taxId logoUrl }
+  sender { name address email phone taxId logoUrl defaultNotes defaultTerms }
 `;
 
 export const legacyInvoiceDetailFields = `
@@ -344,6 +355,18 @@ export const mapInvoice = (invoice: GraphqlInvoice): Invoice => ({
           updated_at: invoice.updatedAt,
         },
       }),
+  ...(invoice.sender ? {
+    sender: {
+      name: invoice.sender.name,
+      ...optional('address', invoice.sender.address),
+      ...optional('email', invoice.sender.email),
+      ...optional('phone', invoice.sender.phone),
+      ...optional('tax_id', invoice.sender.taxId),
+      ...optional('logo_url', invoice.sender.logoUrl),
+      ...optional('default_notes', invoice.sender.defaultNotes),
+      ...optional('default_terms', invoice.sender.defaultTerms),
+    },
+  } : {}),
 });
 
 type WritableInvoice = Parameters<typeof mapMutationInput>[0];

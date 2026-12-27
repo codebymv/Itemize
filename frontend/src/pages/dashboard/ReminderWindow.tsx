@@ -4,7 +4,6 @@ import { useStableMutationKey } from '@/hooks/useStableMutationKey';
 import { emailLimitMessage } from '@/lib/clientEmailError';
 import { getApiErrorMessage } from '@/lib/error-messages';
 import { SendInvoiceModal, type SendOptions } from '@/pages/invoices/components/SendInvoiceModal';
-import { getContactName } from '@/pages/invoices/utils/invoiceFormatters';
 import { sendInvoice, type Invoice } from '@/services/invoicesApi';
 
 /** The same reminder window as in the invoice list. */
@@ -47,25 +46,6 @@ export function ReminderWindow({ invoice, organizationId, senderName, onClose, o
   };
 
   return (
-    <SendInvoiceModal
-      open
-      mode="reminder"
-      onOpenChange={(open) => { if (!open && !sending) close(); }}
-      onSend={(options) => void send(options)}
-      sending={sending}
-      invoice={invoice}
-      invoiceId={invoice.id}
-      invoiceNumber={invoice.invoice_number}
-      customerName={getContactName(invoice)}
-      customerEmail={invoice.customer_email || ''}
-      amountDue={invoice.amount_due}
-      total={invoice.total}
-      currency={invoice.currency}
-      dueDate={invoice.due_date}
-      business={invoice.business}
-      senderName={senderName}
-      emailReturn={invoice.email_return}
-      contactEmail={invoice.contact_email}
-    />
+    <SendInvoiceModal invoice={invoice} mode="reminder" senderName={senderName} sending={sending} onSend={(options) => void send(options)} onClose={close} />
   );
 }

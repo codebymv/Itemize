@@ -36,6 +36,8 @@ export interface Estimate {
   estimate_number: string;
   contact_id?: number | null;
   business_id?: number | null;
+  /** Who the customer reads it is from. Only with a single estimate, not in a list. */
+  sender?: { name: string; email?: string; logo_url?: string };
   customer_name?: string | null;
   customer_email?: string | null;
   customer_phone?: string | null;
@@ -137,15 +139,13 @@ export const deleteEstimate = async (
   return deleteEstimateViaGraphql(id, organizationId);
 };
 
+/** `validUntil` is for one that ran out without an answer. It goes out again, good until that day. */
 export const sendEstimate = async (
   id: number,
   organizationId?: number,
   idempotencyKey?: string,
-): Promise<void> => {
-  return idempotencyKey === undefined
-    ? sendEstimateViaGraphql(id, organizationId)
-    : sendEstimateViaGraphql(id, organizationId, idempotencyKey);
-};
+  validUntil?: string,
+): Promise<void> => sendEstimateViaGraphql(id, organizationId, idempotencyKey, validUntil);
 
 export { recordManualEstimateApproval } from './estimatesGraphql';
 
