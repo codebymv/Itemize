@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { disconnectStripeConnect, initiateStripeConnect } from './stripeConnectApi';
+import { GraphqlRequestError } from './graphqlClient';
+import { disconnectStripeConnect, initiateStripeConnect, stripeConnectProblem } from './stripeConnectApi';
 import {
   disconnectStripeViaGraphql,
   startStripeConnectViaGraphql,
@@ -34,5 +35,11 @@ describe('stripeConnectApi', () => {
 
     await expect(disconnectStripeConnect(7)).resolves.toEqual({ success: true });
     expect(disconnectStripeViaGraphql).toHaveBeenCalledWith(7);
+  });
+
+  it('says whose decision it is when somebody else is refused', () => {
+    const refused = new GraphqlRequestError('Refused', 200, 'FORBIDDEN', 'OWNER_REQUIRED');
+    expect(stripeConnectProblem(refused, 'Failed to disconnect Stripe')).toBe('Only the workspace owner can connect or disconnect Stripe.');
+    expect(stripeConnectProblem(new Error('offline'), 'Failed to disconnect Stripe')).toBe('Failed to disconnect Stripe');
   });
 });

@@ -22,6 +22,7 @@ interface PaymentSettingsFormProps {
   taxRateInput: string;
   updateField: <K extends keyof PaymentSettings>(field: K, value: PaymentSettings[K]) => void;
   setTaxRateInput: (value: string) => void;
+  /** Both are for the workspace owner. Without them the row only says how things stand. */
   onConnectStripe?: () => void;
   onDisconnectStripe?: () => void;
   connectingStripe?: boolean;
@@ -203,14 +204,15 @@ export const PaymentSettingsForm: React.FC<PaymentSettingsFormProps> = ({
                 <IntegrationStatusRow
                   name="Stripe"
                   description="Accept card payments on invoices to your Stripe account."
-                  detail={settings.stripe_connected_at
-                    ? `Connected ${new Date(settings.stripe_connected_at).toLocaleDateString()}`
-                    : settings.stripe_account_id
-                      ? 'Setup in progress'
-                      : undefined}
+                  detail={[
+                    settings.stripe_connected_at
+                      ? `Connected ${new Date(settings.stripe_connected_at).toLocaleDateString()}`
+                      : settings.stripe_account_id && 'Setup in progress',
+                    !onConnectStripe && 'Only the workspace owner can change this',
+                  ].filter(Boolean).join(' · ') || undefined}
                   status={settings.stripe_connected ? 'connected' : 'disconnected'}
                   icon={<IntegrationProviderMark provider="stripe" />}
-                  primaryLabel={!connectOffered
+                  primaryLabel={!connectOffered || !onConnectStripe
                     ? undefined
                     : settings.stripe_connected
                       ? 'Reconnect'

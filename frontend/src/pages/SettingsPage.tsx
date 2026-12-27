@@ -90,7 +90,7 @@ import {
   integrationOAuthToast,
   readIntegrationOAuthResult,
 } from '@/lib/integrationOAuthReturn';
-import { disconnectStripeConnect, initiateStripeConnect } from '@/services/stripeConnectApi';
+import { disconnectStripeConnect, initiateStripeConnect, stripeConnectProblem } from '@/services/stripeConnectApi';
 import { ManageAccountCard } from './settings/components/ManageAccountCard';
 import { useManageSubscription } from './settings/components/useManageSubscription';
 import { useSingleFlightAction } from '@/hooks/useSingleFlightAction';
@@ -608,8 +608,9 @@ function PaymentsSettings({ setSaveButton }: {
   const location = useLocation();
   const navigate = useNavigate();
   const { isLoading: subscriptionLoading, isSubscribed } = useSubscriptionState();
-  const { organizationId } = useOrganization();
+  const { organizationId, organization } = useOrganization();
   const readOnly = useReadOnlyArea();
+  const ownsStripe = organization?.role === 'owner';
   const { pending: connectingStripe, run: runStripeAction } = useSingleFlightAction();
   const {
     loading,
@@ -687,8 +688,8 @@ function PaymentsSettings({ setSaveButton }: {
       try {
         const { authUrl } = await initiateStripeConnect(organizationId, '/payment-settings');
         window.location.href = authUrl;
-      } catch {
-        toast({ title: 'Error', description: 'Failed to start Stripe connection', variant: 'destructive' });
+      } catch (error) {
+        toast({ title: 'Error', description: stripeConnectProblem(error, 'Failed to start Stripe connection'), variant: 'destructive' });
       }
     });
   };
@@ -700,8 +701,8 @@ function PaymentsSettings({ setSaveButton }: {
         await disconnectStripeConnect(organizationId);
         toast({ title: 'Disconnected', description: 'Stripe is no longer connected for invoice payments.' });
         await refetchData();
-      } catch {
-        toast({ title: 'Error', description: 'Failed to disconnect Stripe', variant: 'destructive' });
+      } catch (error) {
+        toast({ title: 'Error', description: stripeConnectProblem(error, 'Failed to disconnect Stripe'), variant: 'destructive' });
       }
     });
   };
@@ -745,8 +746,8 @@ function PaymentsSettings({ setSaveButton }: {
         taxRateInput={taxRateInput}
         updateField={updateField}
         setTaxRateInput={setTaxRateInput}
-        onConnectStripe={() => void handleConnectStripe()}
-        onDisconnectStripe={() => void handleDisconnectStripe()}
+        onConnectStripe={ownsStripe ? () => void handleConnectStripe() : undefined}
+        onDisconnectStripe={ownsStripe ? () => void handleDisconnectStripe() : undefined}
         connectingStripe={connectingStripe}
       >
         <BusinessProfileCard
