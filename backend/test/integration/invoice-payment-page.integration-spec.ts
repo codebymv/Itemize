@@ -398,7 +398,7 @@ describe('The page an invoice is paid from', () => {
       expect(deletable).toBe(false);
       expect(await told(id, 'invoice.payment_held')).toEqual([{
         title: 'Card payment for a cancelled invoice',
-        body: `A card payment of $552.00 for ${invoiceNumber} came in after the invoice was cancelled. The money is in your Stripe account and is not on the invoice. Support has been told and will review it.`,
+        body: `A card payment of $552.00 for ${invoiceNumber} came in after the invoice was cancelled. The money is in your Stripe account and is not on the invoice. You can give it back in Stripe. Support has been told too.`,
         href: `/invoices/${id}`,
       }]);
       expect((await open(token)).body.data).toMatchObject({ state: 'cancelled', held: { amount: '552.00' } });
