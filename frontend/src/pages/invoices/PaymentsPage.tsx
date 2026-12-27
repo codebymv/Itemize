@@ -3,7 +3,6 @@ import { LedgerPagination } from './components/LedgerPagination';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuthState } from '@/contexts/AuthContext';
-import { useSubscriptionState } from '@/contexts/SubscriptionContext';
 import {
     Plus,
     CreditCard,
@@ -37,7 +36,6 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
-import { useReadOnlyArea } from '@/contexts/read-only-area';
 import { useOrganization } from '@/hooks/useOrganization';
 import {
     createInvoicePayment,
@@ -92,6 +90,7 @@ import { usePaymentMistake } from './hooks/usePaymentMistake';
 import { ExportCsvAction } from './components/ExportCsvAction';
 import { exportPaymentsCsv } from './utils/exportLedger';
 import { useLaunch } from '@/contexts/launch-access';
+import { useLeftOut } from '@/contexts/read-only-area';
 import { ExpandedRowActionLabel, ExpandedRowActions } from '@/components/ui/expanded-row';
 import { useRevenueFlowPreferences } from '@/hooks/useRevenueFlowPreferences';
 import { useSingleFlightAction } from '@/hooks/useSingleFlightAction';
@@ -168,8 +167,7 @@ export function PaymentsPage() {
     });
     const exportOffered = useLaunch().has('export');
     const canRefund = organization?.role === 'owner' || organization?.role === 'admin';
-    const { isLapsed } = useSubscriptionState();
-    const canChange = !useReadOnlyArea() && !isLapsed;
+    const canStop = !useLeftOut('stop');
     const [searchQuery, setSearchQuery] = useState('');
     const [debouncedSearch, setDebouncedSearch] = useState('');
     const [methodFilter, setMethodFilter] = useState<string>('all');
@@ -657,7 +655,7 @@ export function PaymentsPage() {
                                 const paymentAge = getPaymentAge(payment);
                                 const mistake = payment.status === 'cancelled';
                                 // Money that came in by card goes back by refunding it.
-                                const canMark = canChange && payment.status === 'succeeded' && payment.payment_method !== 'stripe';
+                                const canMark = canStop && payment.status === 'succeeded' && payment.payment_method !== 'stripe';
                                 
                                 return (
                                     <div key={payment.id}>
@@ -736,7 +734,7 @@ export function PaymentsPage() {
                                                                 </DropdownMenuItem>
                                                             )}
                                                             {canRefund && payment.payment_method === 'stripe' && payment.refundable_amount > 0 && (
-                                                                <DropdownMenuItem changes
+                                                                <DropdownMenuItem changes="stop"
                                                                     className="group/menu"
                                                                     onClick={() => openRefund(payment)}
                                                                 >

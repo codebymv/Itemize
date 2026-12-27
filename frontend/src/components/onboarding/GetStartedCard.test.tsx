@@ -5,10 +5,11 @@ import { MemoryRouter, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { GetStartedCard } from './GetStartedCard'
 import { LaunchContext, projectAccess, type LaunchAccess } from '@/contexts/launch-access'
+import { ReadOnlyArea } from '@/contexts/read-only-area'
 
 const LAUNCH_SET = ['private', 'settings', 'export', 'crm', 'estimates', 'invoices', 'manualPayments']
 
-const fixture = vi.hoisted(() => ({ role: 'owner', clientAdded: true }))
+const fixture = vi.hoisted(() => ({ area: false as boolean | 'ended', clientAdded: true }))
 const Where = () => <output>{useLocation().pathname}</output>
 const filled = () => screen.getAllByRole('button').filter((button) => button.classList.contains('bg-primary')).map((button) => button.textContent)
 
@@ -21,7 +22,7 @@ const renderCard = (access: LaunchAccess) => {
     <QueryClientProvider client={queryClient}>
       <LaunchContext.Provider value={access}>
         <MemoryRouter initialEntries={['/dashboard']}>
-          <GetStartedCard />
+          <ReadOnlyArea.Provider value={fixture.area}><GetStartedCard /></ReadOnlyArea.Provider>
           <Where />
         </MemoryRouter>
       </LaunchContext.Provider>
@@ -30,7 +31,7 @@ const renderCard = (access: LaunchAccess) => {
   return queryClient
 }
 
-vi.mock('@/hooks/useOrganization', () => ({ useOrganization: () => ({ organizationId: 7, organization: { role: fixture.role } }) }))
+vi.mock('@/hooks/useOrganization', () => ({ useOrganization: () => ({ organizationId: 7, organization: {} }) }))
 vi.mock('@/services/getStartedGraphql', () => ({
   dismissGetStartedViaGraphql: vi.fn(),
 }))
@@ -53,7 +54,7 @@ vi.mock('@/services/organizationBootstrapGraphql', () => ({
   })),
 }))
 
-beforeEach(() => { Object.assign(fixture, { role: 'owner', clientAdded: true }) })
+beforeEach(() => { Object.assign(fixture, { area: false, clientAdded: true }) })
 
 describe('GetStartedCard', () => {
   it('keeps the business journey concise without the former subtitle', async () => {
@@ -130,8 +131,8 @@ describe('GetStartedCard', () => {
     expect(screen.queryByRole('link')).toBeNull()
   })
 
-  it('has no steps for someone who may only read', async () => {
-    fixture.role = 'viewer'
+  it.each([['somebody who may only look', true], ['a workspace whose plan ended', 'ended']] as const)('has no steps for %s', async (_who, area) => {
+    fixture.area = area
     const queryClient = renderCard(projectAccess(LAUNCH_SET))
     await waitFor(() => expect(queryClient.getQueryData(['organization-bootstrap', 7])).toBeTruthy())
     expect(screen.queryByRole('button')).toBeNull()

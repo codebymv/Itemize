@@ -380,7 +380,7 @@ export function LandingPagesPage() {
                                                         <Maximize2 className="h-4 w-4 mr-2" />Full preview
                                                     </DropdownMenuItem>
                                                     {page.status === 'published' ? (
-                                                        <DropdownMenuItem changes onClick={() => handleToggleStatus(page, 'draft')} className="group/menu">
+                                                        <DropdownMenuItem changes="stop" onClick={() => handleToggleStatus(page, 'draft')} className="group/menu">
                                                             <EyeOff className="h-4 w-4 mr-2" />Unpublish
                                                         </DropdownMenuItem>
                                                     ) : (
@@ -411,7 +411,7 @@ export function LandingPagesPage() {
                                                 <Button size="sm" disabled={!previewData} onClick={() => previewData && setPreviewPage(previewData)}>
                                                     <Maximize2 className="h-4 w-4" /><ExpandedRowActionLabel full="Full preview" compact="Preview" />
                                                 </Button>
-                                                <Button changes size="sm" disabled={rowPending} onClick={() => handleToggleStatus(page, page.status === 'published' ? 'draft' : 'published')}>
+                                                <Button changes={page.status === 'published' ? 'stop' : true} size="sm" disabled={rowPending} onClick={() => handleToggleStatus(page, page.status === 'published' ? 'draft' : 'published')}>
                                                     {page.status === 'published' ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                                                     <ExpandedRowActionLabel full={page.status === 'published' ? 'Unpublish page' : 'Publish page'} compact={page.status === 'published' ? 'Unpublish' : 'Publish'} />
                                                 </Button>

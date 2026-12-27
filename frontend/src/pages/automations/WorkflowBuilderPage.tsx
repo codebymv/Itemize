@@ -811,12 +811,14 @@ export function WorkflowBuilderPage() {
         secondaryAction: !isNewWorkflow ? (
           <div className="flex items-center gap-2">
             <HeaderAction
+              changes="stop"
               prominence="secondary"
               label="Runs"
               icon={<Users className="h-4 w-4" />}
               onClick={() => setShowEnrollments(true)}
             />
             <HeaderAction
+              changes={isActive ? 'stop' : true}
               prominence="secondary"
               label={isActive ? 'Deactivate' : 'Activate'}
               icon={isActive ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}

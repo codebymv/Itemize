@@ -11,14 +11,16 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { ReadOnlyArea } from './read-only-area';
 
 const nothing = () => undefined;
-const show = (readOnly: boolean) => render(
+const show = (readOnly: boolean | 'ended') => render(
   <TooltipProvider>
     <ReadOnlyArea.Provider value={readOnly}>
       <HeaderAction label="New invoice" icon={<Plus />} onClick={nothing} />
       <HeaderAction label="Export CSV" icon={<Plus />} onClick={nothing} changes={false} />
+      <HeaderAction label="Deactivate" icon={<Plus />} onClick={nothing} changes="stop" />
       <HeaderRefreshAction onClick={nothing} />
       <Button>Open</Button>
       <Button changes>Send</Button>
+      <Button changes="stop">Cancel</Button>
       <EmptyState title="No invoices yet" actionLabel="Write the first" onAction={nothing} />
       <EmptyState title="No matching invoices" kind="results" actionLabel="Clear filters" onAction={nothing} />
       <DropdownMenu>
@@ -26,6 +28,7 @@ const show = (readOnly: boolean) => render(
         <DropdownMenuContent>
           <DropdownMenuItem>Download PDF</DropdownMenuItem>
           <DropdownMenuSeparator />
+          <DropdownMenuItem changes="stop">Pause</DropdownMenuItem>
           <DropdownMenuItem changes>Delete</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -44,8 +47,14 @@ it('draws no button that changes something for a member who may only look', () =
   expect(openMenu()).toEqual(['Download PDF']);
 });
 
+it('leaves what only stops something once the plan has ended', () => {
+  show('ended');
+  expect(offered()).toEqual(['Export CSV', 'Deactivate', 'Refresh', 'Open', 'Cancel', 'Clear filters', 'More']);
+  expect(openMenu()).toEqual(['Download PDF', 'Pause']);
+});
+
 it('takes nothing from anybody else', () => {
   show(false);
-  expect(offered()).toEqual(['New invoice', 'Export CSV', 'Refresh', 'Open', 'Send', 'Write the first', 'Clear filters', 'More']);
-  expect(openMenu()).toEqual(['Download PDF', 'Delete']);
+  expect(offered()).toEqual(['New invoice', 'Export CSV', 'Deactivate', 'Refresh', 'Open', 'Send', 'Cancel', 'Write the first', 'Clear filters', 'More']);
+  expect(openMenu()).toEqual(['Download PDF', 'Pause', 'Delete']);
 });

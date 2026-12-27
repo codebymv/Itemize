@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ClientTasksPanel } from './ClientTasksPanel';
 import * as api from '@/services/clientTasksGraphql';
+import { ReadOnlyArea } from '@/contexts/read-only-area';
 vi.mock('@/services/clientTasksGraphql',()=>({getClientTasks:vi.fn(),createClientTask:vi.fn(),updateClientTask:vi.fn(),transitionClientTask:vi.fn()}));
 const task:api.ClientTask={id:1,contactId:10,title:'Call the client',description:null,priority:'medium',status:'pending',assignedToId:7,assignedToName:'Owner',dueAt:null,completedAt:null,updatedAt:'2026-09-15T12:00:00Z',version:1,canEdit:true,canClaim:false};
 const page:api.ClientTaskPage={nodes:[task],pageInfo:{page:1,total:1,hasNextPage:false,hasPreviousPage:false},canCreate:true,canManage:true,viewerId:7,assignees:[{id:7,name:'Owner'}]};
@@ -17,6 +18,11 @@ describe('client follow-up workflow',()=>{
     expect(api.getClientTasks).toHaveBeenCalledWith(20,{taskId:42,view:'all'},1,expect.any(AbortSignal));
     expect(screen.queryByRole('button',{name:'Next'})).not.toBeInTheDocument();
     expect(screen.queryByRole('button',{name:'New task'})).not.toBeInTheDocument();
+  });
+  it('shows the tasks and offers no change after a plan has ended',async()=>{
+    render(<ReadOnlyArea.Provider value="ended"><MemoryRouter><QueryClientProvider client={new QueryClient({defaultOptions:{queries:{retry:false}}})}><ClientTasksPanel organizationId={20} contactId={10}/></QueryClientProvider></MemoryRouter></ReadOnlyArea.Provider>);
+    await screen.findByText('Call the client');
+    expect(screen.getAllByRole('button').map(button=>button.textContent)).toEqual(['Previous','Next']);
   });
   it('creates a client-linked assigned task from the dialog',async()=>{
     mount();fireEvent.click(await screen.findByRole('button',{name:'New task'}));

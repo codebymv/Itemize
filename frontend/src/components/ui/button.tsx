@@ -2,7 +2,7 @@ import * as React from "react"
 import { Slot } from "@radix-ui/react-slot"
 import { cva, type VariantProps } from "class-variance-authority"
 
-import { useReadOnlyArea } from "@/contexts/read-only-area"
+import { useLeftOut, type Changes } from "@/contexts/read-only-area"
 import { BRAND_GRADIENT, BRAND_GRADIENT_HOVER } from "@/lib/brand"
 import { cn } from "@/lib/utils"
 
@@ -58,8 +58,8 @@ export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof buttonVariants> {
   asChild?: boolean
-  /** It changes something of the workspace, so it isn't there for a member who may only look. */
-  changes?: boolean
+  /** It changes something of the workspace, so it isn't there where nothing can be changed. See `ReadOnlyArea`. */
+  changes?: Changes
 }
 
 // A touch press can end in a scroll. Keep its visual feedback independent of
@@ -82,8 +82,8 @@ function touchFeedback(props: ButtonProps) {
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant, size, asChild = false, changes = false, ...props }, ref) => {
-    const readOnly = useReadOnlyArea()
-    if (changes && readOnly) return null
+    const leftOut = useLeftOut(changes)
+    if (leftOut) return null
     const Comp = asChild ? Slot : "button"
     return (
       <Comp

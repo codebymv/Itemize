@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -17,7 +17,6 @@ vi.mock('@/hooks/useOrganization', () => ({ useOrganization: () => organization.
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: api.toast }) }));
 vi.mock('@/hooks/useOnboardingTrigger', () => ({ useRouteOnboarding: () => ({}) }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuthState: () => ({ currentUser: { uid: '7' } }) }));
-vi.mock('@/contexts/SubscriptionContext', () => ({ useSubscriptionState: () => ({ isLapsed: who.isLapsed }) }));
 vi.mock('@/contexts/launch-access', () => ({ useLaunch: () => ({ has: () => true, waiting: () => false }) }));
 vi.mock('@/components/payments/RevenueFlowChart', () => ({ RevenueFlowChart: () => null, RevenueFlowSeriesControls: () => null }));
 vi.mock('@/components/layout/PageLayout', () => ({ PageLayout: ({ children }: { children: ReactNode }) => <main>{children}</main> }));
@@ -34,7 +33,7 @@ const ledger = (payment: object) => ({
 });
 const show = async (payment: object) => {
   api.ledger.mockResolvedValue(ledger(payment));
-  render(<ReadOnlyArea.Provider value={who.role === 'viewer'}><MemoryRouter><TooltipProvider><PaymentsPage /></TooltipProvider></MemoryRouter></ReadOnlyArea.Provider>);
+  render(<ReadOnlyArea.Provider value={who.role === 'viewer' ? true : who.isLapsed ? 'ended' : false}><MemoryRouter><TooltipProvider><PaymentsPage /></TooltipProvider></MemoryRouter></ReadOnlyArea.Provider>);
   await userEvent.click(await screen.findByRole('button', { name: 'Expand payment details' }));
 };
 const mistakes = () => screen.queryAllByRole('button', { name: /mistake/i });
@@ -92,11 +91,21 @@ describe('a payment written down by hand', () => {
   });
 });
 
+it('lets a workspace whose plan ended take a payment back, and give card money back', async () => {
+  Object.assign(who, { isLapsed: true });
+  organization.value = { ...organization.value, organization: { name: 'Alder Studio', role: 'owner' } };
+  await show(check);
+  expect(mistakes()).toHaveLength(1);
+  cleanup();
+  await show({ ...check, payment_method: 'stripe', refundable_amount: 900 });
+  await userEvent.click(screen.getByRole('button', { name: 'Payment actions' }));
+  expect(await screen.findByRole('menuitem', { name: 'Refund payment' })).toBeInTheDocument();
+});
+
 it.each([
   ['a card payment, which can be refunded', { payment_method: 'stripe', refundable_amount: 900 }, {}],
   ['one that did not go through', { status: 'failed' }, {}],
   ['a viewer', {}, { role: 'viewer' }],
-  ['a workspace whose plan ended', {}, { isLapsed: true }],
 ])('is not offered for %s', async (_what, payment, state) => {
   Object.assign(who, state);
   organization.value = { ...organization.value, organization: { name: 'Alder Studio', role: who.role } };

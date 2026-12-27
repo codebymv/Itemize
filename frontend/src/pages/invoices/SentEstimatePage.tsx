@@ -8,7 +8,6 @@ import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useReadOnlyArea } from '@/contexts/read-only-area';
-import { useSubscriptionState } from '@/contexts/SubscriptionContext';
 import { useToast } from '@/hooks/use-toast';
 import { useClientEmail } from '@/hooks/useClientEmail';
 import { useOrganization } from '@/hooks/useOrganization';
@@ -35,14 +34,13 @@ export function SentEstimatePage({ estimate, referencedBy, onChanged }: {
     const navigate = useNavigate();
     const { toast } = useToast();
     const { organizationId, organization } = useOrganization();
-    const { isLapsed } = useSubscriptionState();
     const { offered: emailOffered, guard: guardSend } = useClientEmail('estimateDelivery');
     const { pending: busy, run } = useSingleFlightAction();
     const [approving, setApproving] = useState(false);
     const { open: openSend, opening, sendWindow } = useEstimateSending(organizationId, () => void onChanged());
 
     const { id, status, converted_invoice_id: invoiceId } = estimate;
-    const canChange = !useReadOnlyArea() && !isLapsed;
+    const canChange = !useReadOnlyArea();
     const over = ranOut(estimate);
     const waiting = status === 'sent' && !over;
     const trouble = emailTrouble(estimate);

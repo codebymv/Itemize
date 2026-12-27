@@ -57,7 +57,7 @@ function Address() {
 }
 const visit = (path = '/invoices/9') => render(
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-    <ReadOnlyArea.Provider value={who.role === 'viewer'}><MemoryRouter initialEntries={[path]}><Routes><Route path="/invoices/:id" element={<InvoicePage />} /><Route path="*" element={null} /></Routes><Address /></MemoryRouter></ReadOnlyArea.Provider>
+    <ReadOnlyArea.Provider value={who.role === 'viewer' ? true : who.isLapsed ? 'ended' : false}><MemoryRouter initialEntries={[path]}><Routes><Route path="/invoices/:id" element={<InvoicePage />} /><Route path="*" element={null} /></Routes><Address /></MemoryRouter></ReadOnlyArea.Provider>
   </QueryClientProvider>,
 );
 const record = () => screen.findByRole('region', { name: 'What was paid' }, { timeout: 5_000 });
@@ -209,10 +209,17 @@ describe('what is offered to whom', () => {
     Object.assign(who, state);
     await show(late);
     expect(buttons()).toEqual(['Download PDF']);
-    if (more) expect(await menu()).toEqual(['Download PDF', 'Duplicate']);
+    if (more) expect(await menu()).toEqual(['Download PDF', 'Cancel invoice']);
     else expect(named('Invoice actions')).toBeNull();
     await userEvent.click(named('Download PDF')!);
     expect(api.pdf).toHaveBeenCalledWith(9, 42);
+  });
+
+  it('has no menu for a workspace whose plan ended once nothing is left to cancel', async () => {
+    who.isLapsed = true;
+    await show({ ...late, status: 'cancelled', amount_due: 0, deletable: true });
+    expect(buttons()).toEqual(['Download PDF']);
+    expect(named('Invoice actions')).toBeNull();
   });
 
   it('leaves out what the workspace does not have', async () => {

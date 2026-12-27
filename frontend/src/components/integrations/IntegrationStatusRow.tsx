@@ -12,6 +12,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import { useReadOnlyArea } from '@/contexts/read-only-area';
 import { cn } from '@/lib/utils';
 
 export type IntegrationStatus =
@@ -39,6 +40,8 @@ interface IntegrationStatusRowProps {
   icon: ReactNode;
   primaryLabel?: string;
   onPrimary?: () => void;
+  /** The button connects, adds or syncs. By default only the one of a service that isn't connected does. */
+  primaryChanges?: boolean;
   primaryVariant?: ButtonProps['variant'];
   secondaryLabel?: string;
   onSecondary?: () => void;
@@ -70,6 +73,7 @@ export function IntegrationStatusRow({
   icon,
   primaryLabel,
   onPrimary,
+  primaryChanges = status === 'disconnected',
   primaryVariant,
   secondaryLabel,
   onSecondary,
@@ -82,6 +86,7 @@ export function IntegrationStatusRow({
   controlsId,
 }: IntegrationStatusRowProps) {
   const primaryIsConnection = status === 'disconnected';
+  const canReconnect = !useReadOnlyArea();
 
   const summary = (
     <>
@@ -130,7 +135,7 @@ export function IntegrationStatusRow({
         {onDisconnect ? (
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button changes
+              <Button changes="stop"
                 variant="outline"
                 size="sm"
                 className="text-destructive hover:text-destructive"
@@ -144,7 +149,7 @@ export function IntegrationStatusRow({
                 <AlertDialogTitle>Disconnect {name}?</AlertDialogTitle>
                 <AlertDialogDescription>
                   {disconnectEffect ?? 'Itemize will stop using this connection.'} You can reconnect
-                  it later.
+                  it {canReconnect ? 'later' : 'once you have a plan'}.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -161,7 +166,7 @@ export function IntegrationStatusRow({
         ) : null}
 
         {primaryLabel ? (
-          <Button changes={primaryIsConnection}
+          <Button changes={primaryChanges}
             size="sm"
             variant={
               primaryVariant ?? (primaryIsConnection ? 'default' : 'outline')
