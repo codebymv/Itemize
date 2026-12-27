@@ -14,7 +14,8 @@ export type StripeConnectedAccount = {
 };
 
 export interface StripeConnectClient {
-  createAccount(organizationId: number): Promise<StripeConnectedAccount>;
+  /** `after` is the account that went away, so Stripe doesn't answer with that one again. */
+  createAccount(organizationId: number, after?: string): Promise<StripeConnectedAccount>;
   retrieveAccount(stripeAccountId: string): Promise<StripeConnectedAccount | null>;
   createOnboardingLink(
     stripeAccountId: string,
@@ -68,7 +69,7 @@ type StripeResponse = {
 export class HttpStripeConnectClient implements StripeConnectClient {
   private readonly logger = new Logger(HttpStripeConnectClient.name);
 
-  async createAccount(organizationId: number): Promise<StripeConnectedAccount> {
+  async createAccount(organizationId: number, after?: string): Promise<StripeConnectedAccount> {
     const form = new URLSearchParams({
       'controller[losses][payments]': 'stripe',
       'controller[fees][payer]': 'account',
@@ -80,7 +81,7 @@ export class HttpStripeConnectClient implements StripeConnectClient {
       '/v1/accounts',
       'POST',
       form,
-      `itemize-connect-account-v2-${organizationId}`,
+      `itemize-connect-account-v2-${organizationId}${after ? `-after-${after}` : ''}`,
     );
     if (!response.ok) this.failure('account creation', response);
     return this.account(response.body);
@@ -94,7 +95,8 @@ export class HttpStripeConnectClient implements StripeConnectClient {
       `/v1/accounts/${encodeURIComponent(stripeAccountId)}`,
       'GET',
     );
-    if (response.status === 404) return null;
+    // Closed, or the business took Itemize out in its own Stripe account.
+    if (response.status === 404 || this.code(response) === 'account_invalid') return null;
     if (!response.ok) this.failure('account retrieval', response);
     return this.account(response.body);
   }
@@ -156,6 +158,11 @@ export class HttpStripeConnectClient implements StripeConnectClient {
       status: response.status,
       body: (await response.json().catch(() => ({}))) as Record<string, unknown>,
     };
+  }
+
+  private code(response: StripeResponse): unknown {
+    const { error } = response.body;
+    return error && typeof error === 'object' ? (error as Record<string, unknown>).code : undefined;
   }
 
   private failure(operation: string, response: StripeResponse): never {

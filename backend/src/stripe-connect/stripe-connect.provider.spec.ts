@@ -87,10 +87,28 @@ describe('HttpStripeConnectClient', () => {
     );
   });
 
-  it('treats a removed connected account as absent', async () => {
-    jest.spyOn(global, 'fetch').mockResolvedValue(stripeResponse(404, {}));
+  it.each([
+    ['closed', stripeResponse(404, {})],
+    ['no longer shared with Itemize', stripeResponse(403, { error: { code: 'account_invalid', message: 'Application access may have been revoked.' } })],
+  ])('treats a connected account that is %s as absent', async (_why, answer) => {
+    jest.spyOn(global, 'fetch').mockResolvedValue(answer);
     await expect(
       new HttpStripeConnectClient().retrieveAccount('acct_Removed123'),
     ).resolves.toBeNull();
+  });
+
+  it('does not take a refusal for another reason for a missing account', async () => {
+    jest.spyOn(global, 'fetch').mockResolvedValue(stripeResponse(403, { error: { code: 'platform_account_required' } }));
+    await expect(new HttpStripeConnectClient().retrieveAccount('acct_Connected123')).rejects.toThrow('account retrieval failed');
+  });
+
+  it('asks for a new account in place of one that went away', async () => {
+    const request = jest.spyOn(global, 'fetch').mockResolvedValue(
+      stripeResponse(200, { id: 'acct_Second456', charges_enabled: false, details_submitted: false }),
+    );
+    await new HttpStripeConnectClient().createAccount(7, 'acct_Removed123');
+    expect(request.mock.calls[0][1]?.headers).toMatchObject({
+      'Idempotency-Key': 'itemize-connect-account-v2-7-after-acct_Removed123',
+    });
   });
 });

@@ -164,12 +164,13 @@ export class StripeConnectService {
          WHERE organization_id = $1`,
         [organizationId],
       );
-      const existingId = current.rows[0]?.stripe_account_id?.trim() || '';
-      const existing = STRIPE_ACCOUNT_ID.test(existingId)
+      const stored = current.rows[0]?.stripe_account_id?.trim() || '';
+      const existingId = STRIPE_ACCOUNT_ID.test(stored) ? stored : undefined;
+      const existing = existingId
         ? await this.stripeConnect.retrieveAccount(existingId)
         : null;
       const account =
-        existing || (await this.stripeConnect.createAccount(organizationId));
+        existing || (await this.stripeConnect.createAccount(organizationId, existingId));
       await this.storeAccount(client, organizationId, account.stripeAccountId);
       await client.query('COMMIT');
       return account;
