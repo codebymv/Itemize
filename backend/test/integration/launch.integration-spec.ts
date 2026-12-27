@@ -23,6 +23,7 @@ import { PG_POOL } from '../../src/database/database.module';
 import { approvalOnly, capabilities, Capability, gated, launchSet, pilots, selfServable } from '../../src/launch/capabilities';
 import { allowedAfterPlan, graphqlRule, onlyReads, requires, Rule } from '../../src/launch/operations';
 import { InvoicePaymentPageService } from '../../src/invoices/invoice-payment-page.service';
+import { InvoicesRepository } from '../../src/invoices/invoices.repository';
 import { enabled, loadPolicy, organizationEnabled } from '../../src/launch/policy';
 import { OPEN_TO_VIEWER } from '../../src/organizations/read-only-member';
 import { WorkflowSideEffectJobsRepository } from '../../src/workflow-jobs/workflow-side-effect-jobs.repository';
@@ -569,9 +570,14 @@ describe('product boundary', () => {
       expect(refusedByBoundary(await run(send, fresh.owner))).toBe(false);
       await pool.query(`UPDATE organization_members SET role = 'admin' WHERE organization_id = $1 AND user_id = $2`, [fresh.org, fresh.member.id]);
       expect(refusedByBoundary(await run(send, fresh.member))).toBe(false);
-      // Client collection is the owner's alone.
-      expect(refusedByBoundary(await run(operation('createInvoicePaymentLink'), fresh.member))).toBe(true);
+      // An admin asks a client for a card payment too. Whose Stripe account it goes to is the owner's alone.
+      const collect = operation('createInvoicePaymentLink');
+      expect(refusedByBoundary(await run(collect, fresh.member))).toBe(false);
+      for (const mutation of ['startStripeConnect', 'disconnectStripe']) {
+        expect(reasonOf(await gql(fresh.member, fresh.org, `mutation { ${mutation} }`))).toBe('OWNER_REQUIRED');
+      }
       await pool.query(`UPDATE organization_members SET role = 'member' WHERE organization_id = $1 AND user_id = $2`, [fresh.org, fresh.member.id]);
+      expect(refusedByBoundary(await run(collect, fresh.member))).toBe(true);
     });
 
     it('asks for the extra capability an argument brings in', async () => {
@@ -929,6 +935,34 @@ describe('product boundary', () => {
       await setBilling('ended');
       expect(await claimed(await queued('booking-notification:confirmed:1', 'email'))).toBe(false);
       expect(await claimed(await queued('booking-notification:cancelled:1', 'email'))).toBe(true);
+    });
+
+    it('sends a waiting invoice email with a pay button also when card payments have closed for the workspace since', async () => {
+      await setBilling('card');
+      await enroll('invoiceDelivery');
+      const invoiceId = Number((await pool.query<{ id: string }>(
+        `INSERT INTO invoices (organization_id, invoice_number, customer_name, customer_email, subtotal, total, amount_paid, amount_due,
+           currency, status, issue_date, due_date, created_by)
+         VALUES ($1, $2, 'Dana Reyes', 'dana@test.itemize', 90, 90, 0, 90, 'USD', 'draft', CURRENT_DATE, CURRENT_DATE + 14, $3) RETURNING id`,
+        [fresh.org, `WAIT-${randomUUID().slice(0, 8)}`, fresh.owner.id])).rows[0].id);
+      const deliveryId = Number((await pool.query<{ id: string }>(
+        `INSERT INTO invoice_email_deliveries (organization_id, invoice_id, idempotency_key, recipient_email, subject, payload, status, next_attempt_at)
+         VALUES ($1, $2, $3, 'dana@test.itemize', 'Invoice', '{"includePaymentLink": true}', 'retry', to_timestamp(0)) RETURNING id`,
+        [fresh.org, invoiceId, randomUUID()])).rows[0].id);
+      const emails = app.get(InvoicesRepository, { strict: false });
+      const due = async () => (await emails.dueEmailDeliveryIds(100)).some(({ id }) => id === deliveryId);
+      try {
+        // The off switch holds it: with card payments off for everyone nobody gets a button.
+        configure({ ITEMIZE_DISABLED_CAPABILITIES: 'connect' });
+        expect(await due()).toBe(false);
+        configure({ ITEMIZE_DISABLED_CAPABILITIES: '' });
+        expect(await due()).toBe(true);
+        expect(await emails.claimEmailDelivery(fresh.org, deliveryId)).not.toBeNull();
+      } finally {
+        configure({ ITEMIZE_DISABLED_CAPABILITIES: '' });
+        await pool.query('DELETE FROM invoice_email_deliveries WHERE id = $1', [deliveryId]);
+        await pool.query('DELETE FROM invoices WHERE id = $1', [invoiceId]);
+      }
     });
 
     it('publishes a chat widget and a booking page only with both', async () => {

@@ -157,7 +157,7 @@ describe('product boundary classification', () => {
       'gleam-integration/gleam-pairing.service.ts': ['gleam'],
       'invoice-jobs/invoice-jobs.service.ts': ['recurring'],
       'invoice-webhooks/invoice-webhooks.repository.ts': ['workflows'],
-      'invoices/invoices.repository.ts': ['connect', 'invoiceDelivery'],
+      'invoices/invoices.repository.ts': ['invoiceDelivery'],
       'payments/payments.repository.ts': ['workflows'],
       'public-bookings/public-bookings.repository.ts': ['booking', 'workflows'],
       'public-forms/public-forms.repository.ts': ['forms', 'workflows'],
@@ -185,7 +185,11 @@ describe('product boundary classification', () => {
     const open = filesEnding('.ts').filter((file) => !file.endsWith('.spec.ts')).flatMap((file) =>
       [...readFileSync(file, 'utf8').matchAll(/alreadySent\('([A-Za-z]+)'\)/g)]
         .map(([, capability]) => `${file.replace(/\\/g, '/').split('/src/')[1]}: ${capability}`));
-    expect(open).toEqual(['invoices/invoice-payment-page.repository.ts: connect']);
+    expect(open).toEqual([
+      'invoices/invoice-payment-page.repository.ts: connect',
+      // An email with the pay button, before it is due and while it is being claimed.
+      'invoices/invoices.repository.ts: connect', 'invoices/invoices.repository.ts: connect',
+    ]);
   });
 
   it('never hands the predicate a column name that its own tables could answer to', () => {

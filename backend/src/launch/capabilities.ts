@@ -112,10 +112,13 @@ export const freeTier: readonly Capability[] = [
 ];
 
 /** Only the organization's owner may use these. */
-export const ownerOnly: readonly Capability[] = ['checkout', 'connect'];
+export const ownerOnly: readonly Capability[] = ['checkout'];
 
-/** Sends and commitments. Owner or admin only in a new organization. */
+/**
+ * Sends and commitments. Owner or admin only in a new organization. For `connect` that is asking a
+ * client for a card payment: whose Stripe account it goes to is still for the owner alone.
+ */
 export const managerOnly: readonly Capability[] = [
-  'estimateDelivery', 'invoiceDelivery', 'recurring', 'team', 'signatures', 'workflows',
+  'estimateDelivery', 'invoiceDelivery', 'connect', 'recurring', 'team', 'signatures', 'workflows',
   'campaigns', 'messaging', 'sms', 'chat', 'social', 'reviews', 'calendarSync', 'gleam',
 ];

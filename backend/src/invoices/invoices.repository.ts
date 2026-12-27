@@ -2,7 +2,7 @@ import { businessToday, deadlineDay, shownInvoiceStatus } from '../common/busine
 import { deletable, givenBack, hadPayment, settleInvoice, unlistedPaid } from '../common/invoice-balance';
 import type { DocumentStatusSummary } from '../common/document-summary';
 import { INVOICE_EMAIL_TIMES, invoiceEmailReturnSql, type InvoiceEmailReturnRow, type InvoiceEmailTimes } from './invoice-email-return';
-import { eligibleOrganization } from '../launch/policy';
+import { alreadySent, eligibleOrganization } from '../launch/policy';
 import { Inject, Injectable } from '@nestjs/common';
 import { Pool, PoolClient } from 'pg';
 import { clientEmailAllowance, recordEmailUsage } from '../billing/email-allowance';
@@ -908,7 +908,7 @@ export class InvoicesRepository {
       `SELECT delivery.id, delivery.organization_id FROM invoice_email_deliveries delivery
        JOIN organizations organization ON organization.id=delivery.organization_id
        WHERE ${eligibleOrganization('organization.id', 'invoiceDelivery')} AND ${paidEntitlementSql('organization')}
-         AND (delivery.payload->>'includePaymentLink' IS DISTINCT FROM 'true' OR ${eligibleOrganization('organization.id', 'connect')})
+         AND (delivery.payload->>'includePaymentLink' IS DISTINCT FROM 'true' OR ${alreadySent('connect')})
          AND (
          (delivery.status IN ('queued', 'retry') AND delivery.next_attempt_at <= CURRENT_TIMESTAMP)
          OR (delivery.status = 'processing' AND delivery.lease_expires_at <= CURRENT_TIMESTAMP)
@@ -943,7 +943,7 @@ export class InvoicesRepository {
        FROM organizations organization
        WHERE delivery.id = $1 AND delivery.organization_id = $2
          AND organization.id=delivery.organization_id AND ${eligibleOrganization('organization.id', 'invoiceDelivery')} AND ${paidEntitlementSql('organization')}
-         AND (delivery.payload->>'includePaymentLink' IS DISTINCT FROM 'true' OR ${eligibleOrganization('organization.id', 'connect')})
+         AND (delivery.payload->>'includePaymentLink' IS DISTINCT FROM 'true' OR ${alreadySent('connect')})
          AND ((delivery.status IN ('queued', 'retry') AND delivery.next_attempt_at <= CURRENT_TIMESTAMP)
            OR (delivery.status = 'processing' AND delivery.lease_expires_at <= CURRENT_TIMESTAMP))
        RETURNING delivery.*`,
