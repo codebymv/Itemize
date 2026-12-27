@@ -218,8 +218,11 @@ describe('One clock for "late"', () => {
     }`;
     const item = { name: 'Work', quantity: '1', unitPrice: '10' };
     const later = (day: string) => new Date(Date.parse(day) + 30 * 86_400_000).toISOString().slice(0, 10);
+    // The database's own zone, whichever it is. In the evening in Arizona, world time is a day ahead of it.
+    const { zone: ofDatabase } = (await pool.query<{ zone: string }>(
+      "SELECT current_setting('TimeZone') AS zone")).rows[0];
     for (const [settings, zone] of [
-      [{ timezone: FIRST }, FIRST], [{ timezone: LAST }, LAST], [{}, 'UTC'],
+      [{ timezone: FIRST }, FIRST], [{ timezone: LAST }, LAST], [{}, ofDatabase],
     ] as const) {
       const id = await organization(settings);
       const made = await ask(id, create, {
