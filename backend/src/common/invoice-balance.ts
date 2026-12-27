@@ -57,8 +57,11 @@ export async function creditInvoice(
      SET amount_paid = COALESCE(invoice.amount_paid, 0) + $1::numeric,
          amount_due = GREATEST(0, unpaid.amount),
          status = CASE WHEN unpaid.amount <= 0 THEN 'paid' ELSE 'partial' END,
-         paid_at = CASE WHEN unpaid.amount <= 0
-           THEN COALESCE(invoice.paid_at, CURRENT_TIMESTAMP) ELSE invoice.paid_at END,
+         -- The day of the payment, not of the evening it was typed in.
+         paid_at = CASE WHEN unpaid.amount <= 0 THEN COALESCE((
+           SELECT MAX(COALESCE(last.paid_at, last.created_at)) FROM payments last
+           WHERE last.invoice_id = invoice.id AND last.organization_id = invoice.organization_id
+             AND last.status IN ${COUNTED}), CURRENT_TIMESTAMP) ELSE invoice.paid_at END,
          updated_at = CURRENT_TIMESTAMP
      FROM (SELECT owed.total - COALESCE(owed.amount_paid, 0) - ${givenBack('owed')} - $1::numeric AS amount
            FROM invoices owed WHERE owed.id = $2) unpaid
@@ -163,7 +166,7 @@ export async function settleInvoice(
            ELSE 'sent'
          END,
          paid_at = CASE WHEN invoice.status <> 'cancelled' AND money.kept > 0 AND money.received >= invoice.total
-           THEN COALESCE(invoice.paid_at, money.last_paid_at) END,
+           THEN COALESCE(money.last_paid_at, invoice.paid_at) END,
          updated_at = CURRENT_TIMESTAMP
      FROM (
        SELECT COALESCE(SUM(amount), 0) + $3::numeric AS received,

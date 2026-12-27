@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { JwtService } from '@nestjs/jwt';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
@@ -8,6 +9,8 @@ import { configureApp } from '../../src/configure-app';
 import { PG_POOL } from '../../src/database/database.module';
 import { PaymentsRepository } from '../../src/payments/payments.repository';
 import { PaymentPeriod } from '../../src/payments/payment.types';
+
+const { runInvoicePaidDayMigration } = require('../../../db/src/db_invoice_paid_day_migrations');
 
 describe('Payment history GraphQL PostgreSQL contract', () => {
   let app: NestExpressApplication;
@@ -524,6 +527,54 @@ describe('Payment history GraphQL PostgreSQL contract', () => {
       code: 'CONFLICT',
       reason: 'IDEMPOTENCY_RESULT_UNAVAILABLE',
     });
+  });
+
+  it('is paid on the day of its last payment, in whatever order they were typed in', async () => {
+    const { rows: [{ id }] } = await pool.query(
+      `INSERT INTO invoices (organization_id, invoice_number, customer_name, issue_date, due_date, subtotal, total, amount_due, currency, status, sent_at)
+       VALUES ($1, $2, 'Dana Reyes', '2026-07-01', '2026-07-15', 100, 100, 100, 'USD', 'sent', '2026-07-01') RETURNING id`,
+      [organizationId, `INV-DAY-${Date.now()}`]);
+    const pay = (amount: string, paymentDate: string) => mutate(memberToken, organizationId,
+      `mutation Pay($id: Int!, $input: RecordInvoicePaymentInput!, $key: String!) {
+        recordInvoicePayment(invoiceId: $id, input: $input, idempotencyKey: $key) { invoice { status } } }`,
+      { id, key: `invoice-paid-day-${amount}-${paymentDate}`, input: { amount, paymentMethod: 'CHECK', paymentDate } });
+    const paidAt = async () => (await pool.query('SELECT paid_at::date::text AS day FROM invoices WHERE id = $1', [id])).rows[0].day;
+    expect((await pay('60.00', '2026-07-14')).body.data.recordInvoicePayment.invoice.status).toBe('partial');
+    expect(await paidAt()).toBeNull();
+    expect((await pay('40.00', '2026-07-09')).body.data.recordInvoicePayment.invoice.status).toBe('paid');
+    expect(await paidAt()).toBe('2026-07-14');
+  });
+
+  it('gives an invoice that is already paid the day of its last payment, and leaves every other one alone', async () => {
+    const typed = '2026-07-27T18:30:00.000Z';
+    const invoice = async (status: string, payments: [amount: number, day: string, status?: string][], total = 100) => {
+      const { rows: [{ id }] } = await pool.query(
+        `INSERT INTO invoices (organization_id, invoice_number, customer_name, issue_date, due_date, subtotal, total, amount_paid, amount_due, currency, status, sent_at, paid_at)
+         VALUES ($1, $2, 'Dana Reyes', '2026-07-01', '2026-07-15', $3, $3, $3, 0, 'USD', $4::varchar, '2026-07-01', CASE WHEN $4::varchar IN ('paid', 'cancelled') THEN $5::timestamptz END) RETURNING id`,
+        [organizationId, `INV-OLD-${randomUUID()}`, total, status, typed]);
+      for (const [amount, day, state = 'succeeded'] of payments) {
+        await pool.query(`INSERT INTO payments (organization_id, invoice_id, amount, currency, payment_method, status, paid_at, created_at) VALUES ($1, $2, $3, 'USD', 'check', $4, $5, $6)`,
+          [organizationId, id, amount, state, `${day}T00:00:00Z`, typed]);
+      }
+      return Number(id);
+    };
+    const check = await invoice('paid', [[60, '2026-07-14'], [40, '2026-07-09']]);
+    const others = [
+      // Half of it was paid before Itemize kept payments. When, nobody wrote down.
+      await invoice('paid', [[50, '2026-07-09']]),
+      await invoice('paid', []),
+      // The payment of the 20th was never made.
+      await invoice('partial', [[60, '2026-07-14'], [40, '2026-07-20', 'cancelled']]),
+      await invoice('cancelled', [[100, '2026-07-14']]),
+    ];
+    const all = async () => (await pool.query('SELECT id, status, amount_paid, amount_due, paid_at, updated_at FROM invoices WHERE id = ANY($1::int[]) ORDER BY id', [[check, ...others]])).rows;
+    const before = await all();
+    await runInvoicePaidDayMigration(pool);
+    const after = await all();
+    expect(after[0]).toEqual({ ...before[0], paid_at: new Date('2026-07-14T00:00:00.000Z') });
+    expect(after.slice(1)).toEqual(before.slice(1));
+    await runInvoicePaidDayMigration(pool);
+    expect(await all()).toEqual(after);
   });
 
   it('serializes invoice balances and emits invoice_paid exactly once', async () => {
