@@ -23,6 +23,18 @@ type ModalContentProps = React.ComponentPropsWithoutRef<typeof DialogContent> & 
   size?: keyof typeof modalWidths
 }
 
+/**
+ * While a menu or a window is open the page takes no clicks, and the last of them to go gives them back. A window taken
+ * away while the menu it was opened from still fades out isn't the last, and that menu, closed already, doesn't do it.
+ */
+function useClicksBack() {
+  React.useEffect(() => () => {
+    if (!document.querySelector('[data-state="open"]:is([role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"])')) {
+      document.body.style.pointerEvents = ''
+    }
+  }, [])
+}
+
 /** Lets the header say whether it has a description, so the dialog never points at a missing one. */
 const SetDescribed = React.createContext<((described: boolean) => void) | null>(null)
 
@@ -31,6 +43,7 @@ const ModalContent = React.forwardRef<
   ModalContentProps
 >(({ className, size = 'md', ...props }, ref) => {
   const [described, setDescribed] = React.useState(true)
+  useClicksBack()
   return (
     <SetDescribed.Provider value={setDescribed}>
       <DialogContent
