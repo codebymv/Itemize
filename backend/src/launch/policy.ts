@@ -187,7 +187,8 @@ export const unrestricted = (state: PolicyState) =>
  * listed only once the card is on file, and `name:card` says that the card is
  * the one thing missing. `name:studio` says it is sold with Studio and no
  * smaller plan, whichever plan this is, and `checkout:owner` that the
- * workspace owner can buy but this member cannot.
+ * workspace owner can buy but this member cannot. `membersSend` says that a
+ * member may send estimates and invoices here, not only the owner and admins.
  */
 export function projection(state: PolicyState): string[] {
   const shown: string[] = [];
@@ -206,6 +207,8 @@ export function projection(state: PolicyState): string[] {
     if (!gated.includes(capability) || enabled(state, capability)) shown.push(capability);
     else if (!cardOnFile(state)) shown.push(`${capability}:card`);
   }
+  if (granted({ ...state, role: 'member' }, 'estimateDelivery', true)
+    && granted({ ...state, role: 'member' }, 'invoiceDelivery', true)) shown.push('membersSend');
   if (unrestricted(state)) shown.push('legacy');
   if (invited(state.email)) shown.push('invited');
   return shown;

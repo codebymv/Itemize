@@ -22,6 +22,7 @@ export class LaunchResolver {
    *   legacy     nothing is fenced for this organization
    *   invited    the caller may start a trial, create an organization or buy
    *   name:card  enrolled, and waiting only for a card on file
+   *   membersSend  a member may send estimates and invoices here
    */
   @OrganizationScoped()
   @Query(() => [String])

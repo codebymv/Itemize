@@ -322,6 +322,14 @@ describe('launch policy', () => {
       expect(defaultSet()).not.toContain('invoices');
     });
 
+    it('says whether a member may send, also where another tool is switched off for everyone', () => {
+      configure({ ITEMIZE_DISABLED_CAPABILITIES: 'campaigns' });
+      expect(projection(organization({ launch_legacy: true }))).toContain('membersSend');
+      expect(projection(organization({ ...enrolledIn('estimateDelivery', 'invoiceDelivery'), ...card }))).not.toContain('membersSend');
+      configure({ ITEMIZE_DISABLED_CAPABILITIES: 'invoiceDelivery' });
+      expect(projection(organization({ launch_legacy: true }))).not.toContain('membersSend');
+    });
+
     it('changes nothing for anyone when the default set is the word legacy', () => {
       configure({ ITEMIZE_DEFAULT_CAPABILITIES: 'legacy' });
       const state = organization({ role: 'viewer' });
