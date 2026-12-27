@@ -18,6 +18,7 @@ import { TrialExpiredModal } from '@/components/subscription/TrialExpiredModal';
 import { PaymentFailedNotice } from '@/components/subscription/BillingNotice';
 import { PlanPromptDialog } from '@/components/subscription/PlanPromptDialog';
 import { useBillingStatus } from '@/hooks/useBillingStatus';
+import { useOrganization } from '@/hooks/useOrganization';
 import { billingApi } from '@/services/billingApi';
 import {
     DropdownMenu,
@@ -84,6 +85,7 @@ function AppShellContent({ children, notice }: AppShellProps) {
     const [showTrialEndedBilling, setShowTrialEndedBilling] = useState(false);
     const [showTrialExpired, setShowTrialExpired] = useState(false);
     const { data: billingStatus } = useBillingStatus();
+    const readOnly = useOrganization().organization?.role === 'viewer';
     const trialStatus = useTrialStatus(billingStatus?.trial_ends_at || null);
 
     useEffect(() => {
@@ -110,7 +112,8 @@ function AppShellContent({ children, notice }: AppShellProps) {
     }, []);
 
     useEffect(() => {
-        if (!billingStatus) return;
+        // Closing this note closes it for the whole workspace, and somebody who may only look loses nothing.
+        if (!billingStatus || readOnly) return;
         const trialEnded =
             !!billingStatus.trial_ends_at &&
             new Date(billingStatus.trial_ends_at) <= new Date() &&
@@ -127,7 +130,7 @@ function AppShellContent({ children, notice }: AppShellProps) {
         ) {
             setShowTrialExpired(true);
         }
-    }, [billingStatus]);
+    }, [billingStatus, readOnly]);
 
     const handleTrialModalClose = async () => {
         setShowTrialEndedBilling(false);

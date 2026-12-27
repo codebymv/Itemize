@@ -17,11 +17,13 @@ import { AppModule } from '../../src/app.module';
 import { AuthEmailService } from '../../src/auth/auth-email.service';
 import { AuthRepository } from '../../src/auth/auth.repository';
 import { SignupMode } from '../../src/auth/auth.inputs';
+import { ORGANIZATION_SCOPED_KEY } from '../../src/common/metadata';
 import { configureApp } from '../../src/configure-app';
 import { PG_POOL } from '../../src/database/database.module';
 import { approvalOnly, capabilities, Capability, gated, launchSet, pilots, selfServable } from '../../src/launch/capabilities';
 import { graphqlRule, requires, Rule } from '../../src/launch/operations';
 import { enabled, loadPolicy, organizationEnabled } from '../../src/launch/policy';
+import { OPEN_TO_VIEWER } from '../../src/organizations/read-only-member';
 import { WorkflowSideEffectJobsRepository } from '../../src/workflow-jobs/workflow-side-effect-jobs.repository';
 import { launchValues, policyKeys, readiness } from '../launch-fixtures';
 
@@ -31,6 +33,8 @@ type Operation = {
   name: string;
   resolver: string;
   rule: Rule;
+  /** It acts in one workspace, in the role its caller has there. */
+  inWorkspace: boolean;
   field: GraphQLField<unknown, unknown>;
 };
 type Body = { data?: Record<string, any> | null; errors?: Array<{ message: string; extensions?: Record<string, any> }> };
@@ -177,6 +181,7 @@ describe('product boundary', () => {
   };
   const reasonOf = (body: Body): string | undefined => body.errors?.[0]?.extensions?.reason;
   const refusedByBoundary = (body: Body) => reasonOf(body) === 'FEATURE_UNAVAILABLE';
+  const refusedToReadOnly = (body: Body) => reasonOf(body) === 'READ_ONLY_MEMBER';
 
   /** The smallest valid call of a field, built from the schema itself. */
   const literal = (type: GraphQLInputType, name: string, organizationId: number): string => {
@@ -246,7 +251,7 @@ describe('product boundary', () => {
     baseUrl = `http://127.0.0.1:${address.port}`;
 
     // Every root field, paired with the resolver that owns it and its place in the boundary.
-    const owners = new Map<string, string>();
+    const owners = new Map<string, { resolver: string; inWorkspace: boolean }>();
     for (const module of app.get(ModulesContainer).values()) {
       for (const wrapper of module.providers.values()) {
         const instance = wrapper.instance as object | null | undefined;
@@ -258,7 +263,10 @@ describe('product boundary', () => {
           if (typeof handler !== 'function') continue;
           const kind = Reflect.getMetadata('graphql:resolver_type', handler);
           if (kind !== 'Query' && kind !== 'Mutation') continue;
-          owners.set(`${kind}.${Reflect.getMetadata('graphql:resolver_name', handler) ?? method}`, instance.constructor.name);
+          owners.set(`${kind}.${Reflect.getMetadata('graphql:resolver_name', handler) ?? method}`, {
+            resolver: instance.constructor.name,
+            inWorkspace: Boolean(Reflect.getMetadata(ORGANIZATION_SCOPED_KEY, handler) ?? Reflect.getMetadata(ORGANIZATION_SCOPED_KEY, instance.constructor)),
+          });
         }
       }
     }
@@ -266,11 +274,12 @@ describe('product boundary', () => {
     operations = (['Query', 'Mutation'] as const).flatMap((kind) => {
       const root = kind === 'Query' ? schema.getQueryType() : schema.getMutationType();
       return Object.values(root?.getFields() ?? {}).map((field) => {
-        const resolver = owners.get(`${kind}.${field.name}`);
-        if (!resolver) throw new Error(`No resolver found for ${kind}.${field.name}`);
+        const owner = owners.get(`${kind}.${field.name}`);
+        if (!owner) throw new Error(`No resolver found for ${kind}.${field.name}`);
+        const { resolver, inWorkspace } = owner;
         const rule = graphqlRule(resolver, field.name);
         if (rule === undefined) throw new Error(`${resolver}.${field.name} has no place in the boundary`);
-        return { kind: kind === 'Query' ? 'query' as const : 'mutation' as const, name: field.name, resolver, rule, field };
+        return { kind: kind === 'Query' ? 'query' as const : 'mutation' as const, name: field.name, resolver, rule, inWorkspace, field };
       });
     });
 
@@ -425,7 +434,7 @@ describe('product boundary', () => {
     it('keeps a viewer to reading, and a removed person out', async () => {
       await setBilling('trial');
       const change = operation('updateContact');
-      expect(refusedByBoundary(await run(change, fresh.viewer))).toBe(true);
+      expect(refusedToReadOnly(await run(change, fresh.viewer))).toBe(true);
       expect(refusedByBoundary(await run(change, fresh.member))).toBe(false);
       expect(refusedByBoundary(await run(operation('contacts'), fresh.viewer))).toBe(false);
       expect((await run(change, outsider)).errors?.[0]?.extensions?.code).toBe('FORBIDDEN');
@@ -656,6 +665,100 @@ describe('product boundary', () => {
         expect([name, refusedByBoundary(body)]).toEqual([name, false]);
       }
     }, 240_000);
+  });
+
+  describe('a member who may only look', () => {
+    type Role = 'owner' | 'admin' | 'member' | 'viewer';
+    let old: { org: number } & Record<Role, Person>;
+
+    beforeAll(async () => {
+      const owner = await person('look-owner');
+      const org = await organizationFor(owner, 'look', true);
+      old = { org, owner, admin: await person('look-admin'), member: await person('look-member'), viewer: await person('look-viewer') };
+      for (const role of ['admin', 'member', 'viewer'] as const) await join(org, old[role], role);
+    });
+    beforeEach(async () => {
+      everyPilotOn();
+      await enroll(...pilots);
+      await setBilling('card');
+      await setBilling('card', old.org);
+    });
+
+    /** The changes of a workspace, by whether this person is told that they may only look. */
+    const changes = async (who: Person, organizationId: number) => {
+      const told = { refused: [] as string[], let: [] as string[] };
+      for (const candidate of operations.filter(({ kind, inWorkspace }) => kind === 'mutation' && inWorkspace)) {
+        // Let through, these go on to Stripe.
+        if (['BillingResolver', 'StripeConnectResolver'].includes(candidate.resolver) && who !== old.viewer && who !== fresh.viewer) continue;
+        told[refusedToReadOnly(await run(candidate, who, organizationId)) ? 'refused' : 'let'].push(candidate.name);
+      }
+      return told;
+    };
+
+    it.each([
+      ['a workspace older than the policy', 'card'], ['one whose plan has ended', 'lapsed'], ['a new one with everything open', 'new'],
+    ] as const)('changes nothing in %s', async (_, where) => {
+      if (where === 'lapsed') await setBilling('lapsed', old.org);
+      const told = await (where === 'new' ? changes(fresh.viewer, fresh.org) : changes(old.viewer, old.org));
+      expect(told.let.sort()).toEqual([...OPEN_TO_VIEWER].sort());
+      expect(told.refused.length).toBeGreaterThan(150);
+    }, 240_000);
+
+    it.each(['owner', 'admin', 'member'] as const)('is never mistaken for the %s', async (role) => {
+      expect((await changes(old[role], old.org)).refused).toEqual([]);
+    }, 240_000);
+
+    it('reads everything the others read', async () => {
+      const refused: string[] = [];
+      for (const read of operations.filter(({ kind, inWorkspace }) => kind === 'query' && inWorkspace)) {
+        if (refusedToReadOnly(await run(read, old.viewer, old.org))) refused.push(read.name);
+      }
+      expect(refused).toEqual([]);
+    }, 240_000);
+
+    it('cannot remove a record that is there, and its owner still can', async () => {
+      const { rows: [contact] } = await pool.query<{ id: number }>(
+        `INSERT INTO contacts (organization_id, first_name, status) VALUES ($1, 'Kept', 'active') RETURNING id`, [old.org],
+      );
+      const remove = `mutation { deleteContact(id: ${contact.id}) { __typename } }`;
+      const there = async () => (await pool.query('SELECT 1 FROM contacts WHERE id = $1', [contact.id])).rows.length;
+      expect(refusedToReadOnly(await gql(old.viewer, old.org, remove))).toBe(true);
+      expect(await there()).toBe(1);
+      expect((await gql(old.owner, old.org, remove)).errors).toBeUndefined();
+      expect(await there()).toBe(0);
+    });
+
+    it('is told so when the role changes, on the very next request', async () => {
+      const change = operation('updateContact');
+      const become = (role: Role) => pool.query(
+        'UPDATE organization_members SET role = $3 WHERE organization_id = $1 AND user_id = $2', [old.org, old.member.id, role],
+      );
+      expect(refusedToReadOnly(await run(change, old.member, old.org))).toBe(false);
+      await become('viewer');
+      expect(refusedToReadOnly(await run(change, old.member, old.org))).toBe(true);
+      await become('member');
+      expect(refusedToReadOnly(await run(change, old.member, old.org))).toBe(false);
+    });
+
+    it('uploads and connects nothing outside GraphQL, and still exports', async () => {
+      const call = async (verb: 'get' | 'post', route: string, who: Person) => {
+        const sent = request(app.getHttpServer())[verb](route)
+          .set({ Cookie: `itemize_auth=${who.token}; csrf-token=launch`, 'x-csrf-token': 'launch', 'x-organization-id': String(old.org) });
+        const answer = await (verb === 'post' ? sent.send({}) : sent);
+        return answer.body?.reason === 'READ_ONLY_MEMBER' ? 'refused' : answer.status;
+      };
+      const writes = [
+        ['post', '/api/contacts/import/csv'], ['post', '/api/invoices/settings/logo'], ['post', `/api/invoices/businesses/${NOWHERE}/logo`],
+        ['post', '/api/signatures/documents/upload'], ['post', '/api/signatures/templates/upload'],
+        ['get', '/api/calendar-integrations/google/auth'], ['get', '/api/social/connect/facebook'],
+      ] as const;
+      for (const [verb, route] of writes) {
+        expect([route, await call(verb, route, old.viewer)]).toEqual([route, 'refused']);
+        expect([route, await call(verb, route, old.member)]).not.toEqual([route, 'refused']);
+      }
+      expect(await call('get', '/api/contacts/export/csv', old.viewer)).toBe(200);
+      expect(await call('get', `/api/invoices/${NOWHERE}/pdf`, old.viewer)).toBe(404);
+    });
   });
 
   describe('workers and public routes', () => {

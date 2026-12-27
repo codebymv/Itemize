@@ -52,11 +52,29 @@ leak tenant information. Organization-management operations are account-scoped
 because they can target a membership other than the currently selected
 organization; their services independently enforce membership and role rules.
 
-The organization roles currently govern organization administration: settings,
-invitations, membership, ownership, leaving, and deletion. They are not a
-general business-module ACL. A future read-only business role must be introduced
-as an explicit product and server policy rather than inferred from the label
-`viewer`.
+The organization roles govern organization administration: settings,
+invitations, membership, ownership, leaving, and deletion. Between owner, admin
+and member they are not a general business-module ACL.
+
+`viewer` is the read-only role, on every plan and in every workspace. A viewer
+reads and exports what the other members read, and changes nothing that belongs
+to the workspace:
+
+- `OrganizationContextGuard` refuses every mutation of an organization-scoped
+  operation, before the plan and the product boundary are asked. The answer is
+  `FORBIDDEN` with the reason `READ_ONLY_MEMBER`.
+- `LaunchInterceptor` refuses every session route that writes, and starting an
+  OAuth connection, with status 403 and the same reason.
+- The realtime host doesn't pass on that a viewer is typing to a visitor.
+
+The rule is closed by default. What stays open to a viewer is named in
+`src/organizations/read-only-member.ts`: the notifications they have seen, their
+folded "Get started" card, a list on their own canvas, and the preview of an
+email template, which stores nothing.
+Account-scoped operations stay as they are: a profile, a password, leaving a
+workspace, and a person's notes, whiteboards and vault say nothing about a role.
+`read-only-member-contract.spec.ts` lists every mutation, session route and
+realtime event, and fails when a new one is in neither group.
 
 ## Release enforcement
 
