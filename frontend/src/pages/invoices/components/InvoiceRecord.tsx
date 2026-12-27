@@ -149,7 +149,7 @@ export function InvoiceRecord({ invoice, senderName, actions, onMistake, childre
           {held && (
             <p role="status" className="text-destructive">
               A card payment of {formatCurrency(held.amount, held.currency)} came in {shortDay(held.at)} and isn’t on this invoice.
-              The money is in your Stripe account. Support has been told and will review it.
+              The money is in your Stripe account. Once you have given it back there, this note goes away. Support has been told too.
             </p>
           )}
           {story && !customerMayMiss(back) && <p>{story}</p>}

@@ -391,7 +391,7 @@ describe('cancelling', () => {
 
   it('says where the money is when a card payment came in too late', async () => {
     await show({ ...cancelled, held_payment: { amount: 1060, currency: 'USD', at: '2026-12-26T18:05:00Z' } });
-    expect(screen.getByRole('status')).toHaveTextContent('A card payment of $1,060.00 came in Dec 26 and isn’t on this invoice. The money is in your Stripe account. Support has been told and will review it.');
+    expect(screen.getByRole('status')).toHaveTextContent('A card payment of $1,060.00 came in Dec 26 and isn’t on this invoice. The money is in your Stripe account. Once you have given it back there, this note goes away. Support has been told too.');
     expect(owed()).toBe('Nothing owed$0.00');
   });
 });
