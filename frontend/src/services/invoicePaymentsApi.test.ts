@@ -4,6 +4,7 @@ import {
   graphqlRequest,
 } from './graphqlClient';
 import {
+  cancelRecordedPayment,
   createInvoicePayment,
   getInvoicePaymentLedger,
   getInvoicePayments,
@@ -161,6 +162,11 @@ describe('invoice payment GraphQL transport', () => {
       expect.objectContaining({ period: 'LAST_7_DAYS', page: { page: 2, pageSize: 25 }, search: 'Ada' }),
       4,
     );
+  });
+
+  it('marks a payment as entered by mistake', async () => {
+    await cancelRecordedPayment(5, 4);
+    expect(graphqlMutationRequest).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('cancelRecordedPayment(paymentId: $paymentId)'), { paymentId: 5 }, 4);
   });
 
   it('records both manual payment shapes through protected GraphQL mutations', async () => {

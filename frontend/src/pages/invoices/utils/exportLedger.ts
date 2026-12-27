@@ -1,3 +1,4 @@
+import { dayOf } from '@/lib/calendar-date';
 import { saveCsv, type CsvValue } from '@/lib/csv';
 import { getInvoicePaymentLedger, type PaymentLedgerFilters } from '@/services/invoicePaymentsApi';
 import { getInvoices } from '@/services/invoicesApi';
@@ -18,7 +19,7 @@ const everyRow = async <Row,>(
   return rows;
 };
 
-const day = (value?: string | null): string => value?.slice(0, 10) ?? '';
+const day = (value?: string | null): string => (value ? dayOf(value) : '');
 
 export const exportInvoicesCsv = async (
   organizationId: number,
@@ -48,14 +49,16 @@ export const exportPaymentsCsv = async (
   organizationId: number,
   filters: Omit<PaymentLedgerFilters, 'page' | 'pageSize'>,
 ): Promise<void> => {
-  const payments = await everyRow(async (page) => {
+  const rows = await everyRow(async (page) => {
     const { payments: result } = await getInvoicePaymentLedger(organizationId, { ...filters, page, pageSize: PAGE });
     return { rows: result.nodes, totalPages: result.pageInfo.totalPages };
   });
+  // One that was entered by mistake is no payment, and a sum over the file must not count it. Asked for by itself, it is there.
+  const payments = filters.status === 'cancelled' ? rows : rows.filter(({ status }) => status !== 'cancelled');
   saveCsv('payments', [
     ['Date', 'Status', 'Customer', 'Invoice', 'Method', 'Currency', 'Amount', 'Refunded', 'Notes'],
     ...payments.map((payment): CsvValue[] => [
-      day(payment.paid_at ?? payment.created_at), payment.status,
+      day(payment.paid_at ?? payment.created_at), payment.status === 'cancelled' ? 'entered by mistake' : payment.status,
       payment.contact_name || [payment.first_name, payment.last_name].filter(Boolean).join(' '),
       payment.invoice_number, payment.payment_method, payment.currency, payment.amount,
       payment.refunded_amount, payment.notes,

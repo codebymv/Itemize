@@ -48,6 +48,8 @@ interface InvoicePreviewCardProps {
     amountPaid?: number;
     amountRefunded?: number;
     amountDue?: number;
+    /** Its total stands below, so the paper says itself that nobody owes it. */
+    cancelled?: boolean;
     currency?: string;
     
     // Additional content
@@ -80,6 +82,7 @@ export function InvoicePreviewCard({
     amountPaid = 0,
     amountRefunded = 0,
     amountDue = total,
+    cancelled = false,
     currency = 'USD',
     notes,
     termsAndConditions,
@@ -154,9 +157,10 @@ export function InvoicePreviewCard({
                     </div>
                     <div className="flex shrink-0 items-baseline justify-between gap-4 @[28rem]:block @[28rem]:text-right">
                         <h2 className={`text-2xl ${headerColor} @[28rem]:mb-1`}>{headerTitle}</h2>
-                        {documentNumber && (
-                            <p className={`text-sm ${colors.textMuted}`}>{documentNumber}</p>
-                        )}
+                        <div className="text-right text-sm">
+                            {documentNumber && <p className={colors.textMuted}>{documentNumber}</p>}
+                            {cancelled && <p className="font-semibold">CANCELLED</p>}
+                        </div>
                     </div>
                 </div>
 
@@ -281,23 +285,23 @@ export function InvoicePreviewCard({
                             <span>{formatCurrency(total)}</span>
                         </div>
                         {amountPaid > 0 && (
-                            <>
-                                <div className="flex justify-between gap-4">
-                                    <span>
-                                        Paid
-                                        {amountRefunded > 0 && (
-                                            <span className={`block text-xs ${colors.textMuted}`}>
-                                                {amountRefunded < amountPaid ? `${formatCurrency(amountRefunded)} of it was refunded` : 'All of it was refunded'}
-                                            </span>
-                                        )}
-                                    </span>
-                                    <span>-{formatCurrency(amountPaid)}</span>
-                                </div>
-                                <div className="flex justify-between font-bold">
-                                    <span>Amount due</span>
-                                    <span>{formatCurrency(amountDue)}</span>
-                                </div>
-                            </>
+                            <div className="flex justify-between gap-4">
+                                <span>
+                                    Paid
+                                    {amountRefunded > 0 && (
+                                        <span className={`block text-xs ${colors.textMuted}`}>
+                                            {amountRefunded < amountPaid ? `${formatCurrency(amountRefunded)} of it was refunded` : 'All of it was refunded'}
+                                        </span>
+                                    )}
+                                </span>
+                                <span>-{formatCurrency(amountPaid)}</span>
+                            </div>
+                        )}
+                        {(amountPaid > 0 || cancelled) && (
+                            <div className="flex justify-between font-bold">
+                                <span>Amount due</span>
+                                <span>{formatCurrency(cancelled ? 0 : amountDue)}</span>
+                            </div>
                         )}
                     </div>
                 </div>

@@ -27,6 +27,9 @@ export interface InvoicePayment {
   refunded_at?: string;
   refund_reason?: string;
   paid_at?: string;
+  /** When it was marked as entered by mistake, and by whom. */
+  cancelled_at?: string;
+  cancelled_by_name?: string;
   created_at: string;
   updated_at?: string;
 }
@@ -179,6 +182,8 @@ type GraphqlPayment = {
   refundedAt: string | null;
   refundReason: string | null;
   paidAt: string | null;
+  cancelledAt: string | null;
+  cancelledByName: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -230,6 +235,7 @@ const fields = `
   paymentMethod status stripePaymentIntentId cardLast4 cardBrand description notes
   receiptUrl paidAt createdAt updatedAt
   refundedAmount refundableAmount refundedAt refundReason
+  cancelledAt cancelledByName
 `;
 
 const mapPayment = (payment: GraphqlPayment): InvoicePayment => ({
@@ -256,6 +262,8 @@ const mapPayment = (payment: GraphqlPayment): InvoicePayment => ({
   ...(payment.refundedAt === null ? {} : { refunded_at: payment.refundedAt }),
   ...(payment.refundReason === null ? {} : { refund_reason: payment.refundReason }),
   ...(payment.paidAt === null ? {} : { paid_at: payment.paidAt }),
+  ...(payment.cancelledAt ? { cancelled_at: payment.cancelledAt } : {}),
+  ...(payment.cancelledByName ? { cancelled_by_name: payment.cancelledByName } : {}),
   created_at: payment.createdAt,
   updated_at: payment.updatedAt,
 });
@@ -511,6 +519,15 @@ export const createInvoicePayment = async (
         ...(payment.notes === undefined ? {} : { notes: payment.notes }),
       },
     },
+    organizationId,
+  );
+};
+
+/** Marks a payment somebody wrote down as never made. It stays on record and counts nowhere. */
+export const cancelRecordedPayment = async (paymentId: number, organizationId: number): Promise<void> => {
+  await graphqlMutationRequest(
+    'mutation CancelRecordedPayment($paymentId: Int!) { cancelRecordedPayment(paymentId: $paymentId) { payment { id status } } }',
+    { paymentId },
     organizationId,
   );
 };

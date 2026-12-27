@@ -8,7 +8,7 @@ describe('getPaymentStatusVisual', () => {
     ['succeeded', 'green'],
     ['failed', 'red'],
     ['refunded', 'gray'],
-    ['cancelled', 'red'],
+    ['cancelled', 'gray'],
   ] as const)('uses the canonical theme for %s payments', (status, theme) => {
     const visual = getPaymentStatusVisual(status);
 

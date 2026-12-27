@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
+import { Button } from '@/components/ui/button';
 import { shortDay } from '@/lib/calendar-date';
 import { cn } from '@/lib/utils';
-import type { Invoice } from '@/services/invoicesApi';
+import type { Invoice, Payment } from '@/services/invoicesApi';
 import { awaitsPayment } from '../constants/invoiceConstants';
 import { customerMayMiss, returnStory } from '../utils/emailReturn';
-import { emailStory, invoiceDaysLate, paidLines } from '../utils/invoiceAccount';
+import { emailStory, invoiceDaysLate, paidLines, receivedIn } from '../utils/invoiceAccount';
 import { formatCurrency, getContactName } from '../utils/invoiceFormatters';
 import { DocumentRecord, recordRowClass } from './DocumentRecord';
 import { InvoicePaper } from './DocumentPaper';
@@ -13,11 +14,12 @@ const amountClass = 'text-right tabular-nums';
 const lateBy = (days: number) => (days > 0 ? `${days} ${days === 1 ? 'day' : 'days'} late` : 'late');
 
 /** The day of the last payment. The invoice's own time is when it was typed in, which can be days later. */
-const paidOn = (invoice: Invoice) => paidLines(invoice).filter(({ on }) => on).at(-1)?.on ?? invoice.paid_at;
+const paidOn = (invoice: Invoice) => paidLines(invoice).filter(({ on, mistake }) => on && !mistake).at(-1)?.on ?? invoice.paid_at;
 
 function StateInWords({ invoice }: { invoice: Invoice }) {
   const { status } = invoice;
-  if (status === 'cancelled' || status === 'refunded') return <span>{status}</span>;
+  if (status === 'cancelled') return <span>cancelled{invoice.cancelled_at && ` ${shortDay(invoice.cancelled_at)}`}</span>;
+  if (status === 'refunded') return <span>{status}</span>;
   if (!awaitsPayment(invoice)) {
     const day = paidOn(invoice);
     return <span className="text-green-800 dark:text-green-400">{status === 'paid' ? `paid${day ? ` ${shortDay(day)}` : ''}` : 'nothing owed'}</span>;
@@ -28,11 +30,11 @@ function StateInWords({ invoice }: { invoice: Invoice }) {
 }
 
 /** From the invoice to what is still owed, written as a sum that adds up. */
-function InvoiceAccount({ invoice }: { invoice: Invoice }) {
+function InvoiceAccount({ invoice, onMistake }: { invoice: Invoice; onMistake?: (payment: Payment) => void }) {
   const { currency, status, total, amount_due: due } = invoice;
   const closed = status === 'cancelled' || status === 'refunded';
   const paid = paidLines(invoice);
-  const received = paid.reduce((sum, line) => sum + line.amount, 0);
+  const received = receivedIn(paid);
   const open = closed ? total - received : 0;
   const over = received - total;
   const owed = closed ? 0 : due;
@@ -43,7 +45,18 @@ function InvoiceAccount({ invoice }: { invoice: Invoice }) {
           <span className="min-w-0">Invoiced on {invoice.invoice_number}<Day on={invoice.issue_date} /></span>
           <span className={amountClass}>{formatCurrency(total, currency)}</span>
         </li>
-        {paid.map((line) => (
+        {paid.map((line) => (line.mistake ? (
+          <li key={line.key} className={cn(recordRowClass, 'text-muted-foreground')}>
+            <span className="min-w-0 break-words">
+              <s>{line.text}</s>{line.on && <Day on={line.on} />}
+              <span className="block text-sm">
+                Entered by mistake. Marked{line.mistake.on && ` ${shortDay(line.mistake.on)}`}{line.mistake.by && ` by ${line.mistake.by}`}.
+              </span>
+              {line.notes && <span className="block text-sm">{line.notes}</span>}
+            </span>
+            <s className={amountClass}>−{formatCurrency(line.amount, currency)}</s>
+          </li>
+        ) : (
           <li key={line.key} className={recordRowClass}>
             <span className="min-w-0 break-words">
               {line.text}{line.on && <Day on={line.on} />}
@@ -53,14 +66,29 @@ function InvoiceAccount({ invoice }: { invoice: Invoice }) {
                   {line.refunded.all ? 'All' : formatCurrency(line.refunded.amount, currency)} of it refunded{line.refunded.on && ` ${shortDay(line.refunded.on)}`}. It isn’t owed again.
                 </span>
               )}
+              {onMistake && line.byHand && (
+                <Button
+                  variant="link"
+                  size="inline"
+                  className="touch-target-mobile flex w-fit justify-start font-normal text-muted-foreground"
+                  aria-label={`Entered by mistake? ${line.text}, ${formatCurrency(line.amount, currency)}`}
+                  onClick={() => onMistake(line.byHand!)}
+                >
+                  Entered by mistake?
+                </Button>
+              )}
             </span>
             <span className={cn(amountClass, 'text-green-800 dark:text-green-400')}>−{formatCurrency(line.amount, currency)}</span>
           </li>
-        ))}
-        {open >= 0.005 && (
+        )))}
+        {(open >= 0.005 || invoice.cancelled_at) && (
           <li className={recordRowClass}>
-            <span className="min-w-0">{status === 'cancelled' ? 'Cancelled' : 'Not asked for after the refund'}</span>
-            <span className={amountClass}>−{formatCurrency(open, currency)}</span>
+            <span className="min-w-0 break-words">
+              {status === 'cancelled' ? 'Cancelled' : 'Not asked for after the refund'}
+              {invoice.cancelled_at && <Day on={invoice.cancelled_at} />}
+              {invoice.cancelled_by_name && <span className="block text-sm text-muted-foreground">by {invoice.cancelled_by_name}</span>}
+            </span>
+            <span className={amountClass}>−{formatCurrency(Math.max(0, open), currency)}</span>
           </li>
         )}
         {over >= 0.005 && (
@@ -81,16 +109,19 @@ function InvoiceAccount({ invoice }: { invoice: Invoice }) {
 const Day = ({ on }: { on: string }) => <>{'\u2002'}<span className="whitespace-nowrap text-sm font-normal text-muted-foreground">{shortDay(on)}</span></>;
 
 /** An invoice the customer has: what is owed, what is known about its email, and what was paid. */
-export function InvoiceRecord({ invoice, senderName, actions, children }: {
+export function InvoiceRecord({ invoice, senderName, actions, onMistake, children }: {
   invoice: Invoice;
   senderName?: string;
   actions?: ReactNode;
+  /** For whoever may say that a payment written down by hand was never made. */
+  onMistake?: (payment: Payment) => void;
   /** Below what was paid. */
   children?: ReactNode;
 }) {
   const open = awaitsPayment(invoice);
   const story = open ? emailStory(invoice) : null;
   const back = open ? invoice.email_return : undefined;
+  const held = invoice.held_payment;
   return (
     <DocumentRecord
       name={getContactName(invoice)}
@@ -99,14 +130,20 @@ export function InvoiceRecord({ invoice, senderName, actions, children }: {
       phone={invoice.customer_phone}
       figure={formatCurrency(open ? invoice.amount_due : invoice.total, invoice.currency)}
       note={<StateInWords invoice={invoice} />}
-      fact={(story || back) && (
+      fact={(story || back || held) && (
         <>
+          {held && (
+            <p role="status" className="text-destructive">
+              A card payment of {formatCurrency(held.amount, held.currency)} came in {shortDay(held.at)} and isn’t on this invoice.
+              The money is in your Stripe account. Support has been told and will review it.
+            </p>
+          )}
           {story && !customerMayMiss(back) && <p>{story}</p>}
           {back && <p role="status" className={cn(customerMayMiss(back) && 'text-destructive')}>{returnStory(back)}</p>}
         </>
       )}
       actions={actions}
-      history={<><InvoiceAccount invoice={invoice} />{children}</>}
+      history={<><InvoiceAccount invoice={invoice} onMistake={onMistake} />{children}</>}
     >
       <InvoicePaper invoice={invoice} senderName={senderName} />
     </DocumentRecord>

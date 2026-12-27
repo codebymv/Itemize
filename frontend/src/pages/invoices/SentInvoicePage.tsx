@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Bell, Copy, Download, FileSignature, Receipt, RefreshCw, Repeat } from 'lucide-react';
+import { Ban, Bell, Copy, Download, FileSignature, Receipt, RefreshCw, Repeat, Trash2 } from 'lucide-react';
 import { PageLayout } from '@/components/layout/PageLayout';
 import { ShellBackButton } from '@/components/layout/ShellBackButton';
 import { Button } from '@/components/ui/button';
+import { DeleteDialog } from '@/components/ui/delete-dialog';
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { useLaunch } from '@/contexts/launch-access';
 import { useSubscriptionState } from '@/contexts/SubscriptionContext';
@@ -11,7 +12,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useClientEmail } from '@/hooks/useClientEmail';
 import { useOrganization } from '@/hooks/useOrganization';
 import { useSingleFlightAction } from '@/hooks/useSingleFlightAction';
-import { downloadInvoicePdf, type Invoice } from '@/services/invoicesApi';
+import { deleteInvoice, downloadInvoicePdf, type Invoice } from '@/services/invoicesApi';
 import type { InvoiceEditorBootstrapData } from '@/services/salesDocumentEditorGraphql';
 import { InvoiceRecord } from './components/InvoiceRecord';
 import { OverdueInvoiceDialog } from './components/OverdueInvoiceDialog';
@@ -19,13 +20,16 @@ import { RecordMenu } from './components/RecordMenu';
 import { RecurringScheduleCard } from './components/RecurringScheduleCard';
 import { ReferencedIn } from './components/ReferencedIn';
 import type { SendMode } from './components/SendInvoiceModal';
-import { awaitsPayment, canEditInvoice, canMoveDueDate } from './constants/invoiceConstants';
+import { awaitsPayment, canCancelInvoice, canEditInvoice, canMoveDueDate } from './constants/invoiceConstants';
+import { useInvoiceCancelling } from './hooks/useInvoiceCancelling';
 import { useInvoiceSending } from './hooks/useInvoiceSending';
+import { usePaymentMistake } from './hooks/usePaymentMistake';
 import { useRecordPayment } from './hooks/useRecordPayment';
 import { useRecurringSchedule } from './hooks/useRecurringSchedule';
 import { copyPath } from './utils/documentCopy';
 import { customerMayMiss } from './utils/emailReturn';
 import { invoiceDaysLate } from './utils/invoiceAccount';
+import { keptBecause } from './utils/refusal';
 
 /** An invoice the customer has: read here, and changed only where the server still takes a change. */
 export function SentInvoicePage({ invoice, data, onChanged }: {
@@ -42,13 +46,17 @@ export function SentInvoicePage({ invoice, data, onChanged }: {
     const { isLapsed } = useSubscriptionState();
     const { offered: emailOffered, guard: guardSend } = useClientEmail('invoiceDelivery');
     const [dateOpen, setDateOpen] = useState(false);
+    const [deleting, setDeleting] = useState(false);
     const { pending: downloading, run: runDownload } = useSingleFlightAction();
 
     const canChange = organization?.role !== 'viewer' && !isLapsed;
     const awaiting = awaitsPayment(invoice);
     const canSend = canChange && emailOffered && awaiting;
     const canRecord = canChange && awaiting && access.has('manualPayments');
-    const canSign = canChange && access.has('signatures');
+    const cancelled = invoice.status === 'cancelled';
+    const canCancel = canChange && canCancelInvoice(invoice.status);
+    const canDelete = canChange && cancelled && invoice.deletable;
+    const canSign = canChange && !cancelled && access.has('signatures');
     const missed = awaiting && customerMayMiss(invoice.email_return) ? invoice.email_return : null;
     // The mail service won't take this address, so the first way out is around it.
     const blocked = missed?.cause === 'blocked';
@@ -56,6 +64,8 @@ export function SentInvoicePage({ invoice, data, onChanged }: {
     const recurring = useRecurringSchedule(organizationId, invoice, access.has('recurring'));
     const canRepeat = canChange && access.has('recurring') && !recurring.id && !['cancelled', 'refunded'].includes(invoice.status);
     const { open: openPayment, paymentWindow } = useRecordPayment(organizationId, onChanged);
+    const { ask: askToCancel, reopen, pending: reopening, cancelWindow } = useInvoiceCancelling(organizationId, onChanged);
+    const { ask: askAboutMistake, mistakeWindow } = usePaymentMistake(organizationId, onChanged);
     const { open: openSend, sendWindow } = useInvoiceSending(organizationId, {
         senderName: organization?.name,
         paymentLinksAvailable: Boolean(data.settings?.stripe_connected),
@@ -73,6 +83,19 @@ export function SentInvoicePage({ invoice, data, onChanged }: {
         }
     });
 
+    const confirmDelete = async () => {
+        if (!organizationId) return false;
+        try {
+            await deleteInvoice(invoice.id, organizationId);
+        } catch (error) {
+            const refused = keptBecause(error, invoice.invoice_number);
+            if (refused) onChanged();
+            return refused ? { refused } : false;
+        }
+        navigate('/invoices');
+        return true;
+    };
+
     // One filled button: what helps most in this state. The rest of what is likely stands beside it, everything else is in More.
     const pdf = { label: 'Download PDF', onClick: () => void download() };
     const pay = { label: 'Record payment', onClick: () => openPayment(invoice) };
@@ -82,6 +105,7 @@ export function SentInvoicePage({ invoice, data, onChanged }: {
         !missed && canSend && { label: 'Send reminder', onClick: () => send('reminder') },
     ].filter((button) => Boolean(button)) as { label: string; onClick: () => void }[];
     if (!buttons.length) buttons.push(pdf);
+    if (cancelled && canChange) buttons.push({ label: 'Open again', onClick: () => void reopen(invoice) });
 
     const change = !canChange ? null
         : canMoveDueDate(invoice.status, invoiceDaysLate(invoice)) ? { label: 'Change due date or notes', onClick: () => setDateOpen(true) }
@@ -126,6 +150,17 @@ export function SentInvoicePage({ invoice, data, onChanged }: {
                                 <FileSignature className="mr-2 h-4 w-4" />Send for Signature
                             </DropdownMenuItem>
                         )}
+                        {(canCancel || canDelete) && <DropdownMenuSeparator />}
+                        {canCancel && (
+                            <DropdownMenuItem onClick={() => askToCancel(invoice)} className="group/menu">
+                                <Ban className="mr-2 h-4 w-4" />Cancel invoice
+                            </DropdownMenuItem>
+                        )}
+                        {canDelete && (
+                            <DropdownMenuItem onClick={() => setDeleting(true)} variant="destructive">
+                                <Trash2 className="mr-2 h-4 w-4" />Delete
+                            </DropdownMenuItem>
+                        )}
                     </RecordMenu>
                 ),
             }}
@@ -133,11 +168,12 @@ export function SentInvoicePage({ invoice, data, onChanged }: {
             <InvoiceRecord
                 invoice={invoice}
                 senderName={organization?.name}
+                onMistake={canChange ? (payment) => askAboutMistake({ ...payment, invoice_number: invoice.invoice_number }) : undefined}
                 actions={(
                     <>
                         <div className="mt-4 flex flex-wrap gap-2">
                             {buttons.map(({ label, onClick }, index) => (
-                                <Button key={label} variant={index === 0 ? 'default' : 'outline'} onClick={onClick} disabled={label === pdf.label && downloading}>{label}</Button>
+                                <Button key={label} variant={index === 0 ? 'default' : 'outline'} onClick={onClick} disabled={(label === pdf.label && downloading) || (cancelled && reopening)}>{label}</Button>
                             ))}
                         </div>
                         {change && <Button variant="link" className="mt-1 px-0" onClick={change.onClick}>{change.label}</Button>}
@@ -150,6 +186,15 @@ export function SentInvoicePage({ invoice, data, onChanged }: {
 
             {sendWindow}
             {paymentWindow}
+            {cancelWindow}
+            {mistakeWindow}
+            <DeleteDialog
+                open={deleting}
+                onOpenChange={setDeleting}
+                onConfirm={confirmDelete}
+                itemType="invoice"
+                itemTitle={invoice.invoice_number}
+            />
             {recurring.scheduleWindows}
             <OverdueInvoiceDialog
                 invoice={dateOpen ? invoice : null}

@@ -35,6 +35,13 @@ describe('invoice delivery recovery',()=>{
   expect(await screen.findByText(message)).toBeInTheDocument();
   expect(screen.queryAllByText('It came back.')).toHaveLength(status==='SENT'?1:0);
  });
+ it('lets the next email go when cancelling the invoice stopped the last one',async()=>{
+  mocks.get.mockResolvedValue({deliveryId:75,status:'CANCELLED',canRetry:false});
+  const {blocked}=mount();
+  expect(await screen.findByText(/was cancelled before the last email went out, so that email was not sent/)).toBeInTheDocument();
+  expect(blocked).toHaveBeenLastCalledWith(false);
+  expect(screen.queryByText(/Delivery #|Contact support/)).toBeNull();
+ });
  it('stays out of the way on a first send and lets it go ahead',async()=>{
   mocks.get.mockResolvedValue(null);
   const {blocked,container}=mount();

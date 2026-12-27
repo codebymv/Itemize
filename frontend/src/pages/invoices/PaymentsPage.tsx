@@ -3,6 +3,7 @@ import { LedgerPagination } from './components/LedgerPagination';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuthState } from '@/contexts/AuthContext';
+import { useSubscriptionState } from '@/contexts/SubscriptionContext';
 import {
     Plus,
     CreditCard,
@@ -18,6 +19,7 @@ import {
     Copy,
     MoreVertical,
     RotateCcw,
+    Undo2,
     Loader2,
     TrendingUp,
     PieChart,
@@ -85,6 +87,7 @@ import {
 import { CreatePaymentModal } from './components/CreatePaymentModal';
 import type { PaymentData } from './components/CreatePaymentModal';
 import { getPaymentStatusVisual } from './constants/paymentConstants';
+import { usePaymentMistake } from './hooks/usePaymentMistake';
 import { ExportCsvAction } from './components/ExportCsvAction';
 import { exportPaymentsCsv } from './utils/exportLedger';
 import { useLaunch } from '@/contexts/launch-access';
@@ -164,6 +167,8 @@ export function PaymentsPage() {
     });
     const exportOffered = useLaunch().has('export');
     const canRefund = organization?.role === 'owner' || organization?.role === 'admin';
+    const { isLapsed } = useSubscriptionState();
+    const canChange = organization?.role !== 'viewer' && !isLapsed;
     const [searchQuery, setSearchQuery] = useState('');
     const [debouncedSearch, setDebouncedSearch] = useState('');
     const [methodFilter, setMethodFilter] = useState<string>('all');
@@ -251,6 +256,7 @@ export function PaymentsPage() {
     useEffect(() => {
         fetchPayments();
     }, [fetchPayments]);
+    const { ask: askAboutMistake, mistakeWindow } = usePaymentMistake(organizationId, () => void fetchPayments());
 
     const formatDateShort = (dateString: string) => formatCalendarDate(dayOf(dateString), {
         month: 'short',
@@ -299,7 +305,7 @@ export function PaymentsPage() {
             case 'refunded':
                 return { label: `Refunded ${days}d ago`, className: 'text-muted-foreground' };
             case 'cancelled':
-                return { label: `Cancelled ${days}d ago`, className: 'text-destructive' };
+                return { label: `Marked ${daysSince(payment.cancelled_at ?? payment.created_at) ?? 0}d ago`, className: 'text-muted-foreground' };
             default:
                 return null;
         }
@@ -437,7 +443,7 @@ export function PaymentsPage() {
                     <SelectItem value="processing">Processing</SelectItem>
                     <SelectItem value="failed">Failed</SelectItem>
                     <SelectItem value="refunded">Refunded</SelectItem>
-                    <SelectItem value="cancelled">Cancelled</SelectItem>
+                    <SelectItem value="cancelled">Entered by mistake</SelectItem>
                 </SelectContent>
             </Select>
         </>
@@ -646,6 +652,9 @@ export function PaymentsPage() {
                                 const statusVisual = getPaymentStatusVisual(payment.status);
                                 const StatusIcon = statusVisual.icon;
                                 const paymentAge = getPaymentAge(payment);
+                                const mistake = payment.status === 'cancelled';
+                                // Money that came in by card goes back by refunding it.
+                                const canMark = canChange && payment.status === 'succeeded' && payment.payment_method !== 'stripe';
                                 
                                 return (
                                     <div key={payment.id}>
@@ -673,7 +682,7 @@ export function PaymentsPage() {
                                                         </Badge>
                                                     </div>
                                                     <div className="expanded-row-header__value-lane flex-col items-end text-right">
-                                                        <p className="font-semibold text-sm @[40rem]:text-base">
+                                                        <p className={cn('font-semibold text-sm @[40rem]:text-base', mistake && 'text-muted-foreground line-through')}>
                                                             {formatCurrency(payment.amount, payment.currency)}
                                                         </p>
                                                         {payment.refunded_amount > 0 && (
@@ -732,6 +741,15 @@ export function PaymentsPage() {
                                                                     Refund payment
                                                                 </DropdownMenuItem>
                                                             )}
+                                                            {canMark && (
+                                                                <DropdownMenuItem
+                                                                    className="group/menu"
+                                                                    onClick={() => askAboutMistake(payment)}
+                                                                >
+                                                                    <Undo2 className="h-4 w-4 mr-2" />
+                                                                    Entered by mistake
+                                                                </DropdownMenuItem>
+                                                            )}
                                                         </DropdownMenuContent>
                                                     </DropdownMenu>
                                                 </div>
@@ -771,13 +789,13 @@ export function PaymentsPage() {
                                                     </Button>
                                                 )}
                                                 <span className="text-xs text-muted-foreground">
-                                                    {payment.paid_at ? 'Paid' : 'Created'} {formatDateShort(payment.paid_at || payment.created_at)}
+                                                    {mistake ? 'Dated' : payment.paid_at ? 'Paid' : 'Created'} {formatDateShort(payment.paid_at || payment.created_at)}
                                                 </span>
                                             </div>
                                             
                                             {/* Footer Row: Date (on mobile) + Card info */}
                                             <div className="mt-2 px-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                                                <span className="expanded-row-header__value-inline font-semibold text-foreground">{formatCurrency(payment.amount, payment.currency)}</span>
+                                                <span className={cn('expanded-row-header__value-inline font-semibold', mistake ? 'line-through' : 'text-foreground')}>{formatCurrency(payment.amount, payment.currency)}</span>
                                                 {paymentAge && (
                                                     <span className={`font-medium ${paymentAge.className}`}>{paymentAge.label}</span>
                                                 )}
@@ -792,7 +810,7 @@ export function PaymentsPage() {
                                         {/* Expanded Payment Details */}
                                         {isExpanded && (
                                             <div className="bg-muted/30 border-t px-6 py-6">
-                                                {(payment.invoice_id || payment.receipt_url) && (
+                                                {(payment.invoice_id || payment.receipt_url || canMark) && (
                                                     <ExpandedRowActions>
                                                         {payment.invoice_id && (
                                                             <Button
@@ -820,6 +838,19 @@ export function PaymentsPage() {
                                                                 <ExpandedRowActionLabel full="Download Receipt" compact="Download" />
                                                             </Button>
                                                         )}
+                                                        {canMark && (
+                                                            <Button
+                                                                variant="outline"
+                                                                size="sm"
+                                                                onClick={(e) => {
+                                                                    e.stopPropagation();
+                                                                    askAboutMistake(payment);
+                                                                }}
+                                                            >
+                                                                <Undo2 />
+                                                                <ExpandedRowActionLabel full="Entered by mistake" compact="Mistake" />
+                                                            </Button>
+                                                        )}
                                                     </ExpandedRowActions>
                                                 )}
                                                 <div className="max-w-3xl mx-auto">
@@ -834,7 +865,7 @@ export function PaymentsPage() {
                                                             <div className="space-y-3">
                                                                 <div className="flex justify-between items-center py-2 border-b">
                                                                     <span className="text-sm text-muted-foreground">Amount</span>
-                                                                    <span className="text-lg font-bold">
+                                                                    <span className={cn('text-lg font-bold', mistake && 'text-muted-foreground line-through')}>
                                                                         {formatCurrency(payment.amount, payment.currency)}
                                                                     </span>
                                                                 </div>
@@ -853,7 +884,16 @@ export function PaymentsPage() {
                                                                         {statusVisual.label}
                                                                     </Badge>
                                                                 </div>
-                                                                
+
+                                                                {mistake && payment.cancelled_at && (
+                                                                    <div className="flex justify-between items-center gap-4 py-2 border-b">
+                                                                        <span className="text-sm text-muted-foreground">Marked</span>
+                                                                        <span className="text-sm font-medium text-right">
+                                                                            {formatDateShort(payment.cancelled_at)}{payment.cancelled_by_name && `, by ${payment.cancelled_by_name}`}
+                                                                        </span>
+                                                                    </div>
+                                                                )}
+
                                                                 <div className="flex justify-between items-center py-2 border-b">
                                                                     <span className="text-sm text-muted-foreground">Payment Method</span>
                                                                     <span className="text-sm font-medium flex items-center gap-2">
@@ -971,6 +1011,7 @@ export function PaymentsPage() {
             />
         )}
         
+        {mistakeWindow}
         <CreatePaymentModal
             open={showCreateModal}
             onOpenChange={(nextOpen) => {

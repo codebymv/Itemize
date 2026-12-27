@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useLaunch } from '@/contexts/launch-access';
+import { useSubscriptionState } from '@/contexts/SubscriptionContext';
 import { useClientEmail } from '@/hooks/useClientEmail';
 import { formatCalendarDate } from '@/lib/calendar-date';
 import { useNavigate } from 'react-router-dom';
 import {
+    Ban,
     CalendarClock,
     Plus,
     Receipt,
@@ -25,6 +27,7 @@ import {
     PieChart,
     Bell,
     Copy,
+    Undo2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -84,6 +87,7 @@ import { StatCard } from '@/components/layout/StatCard';
 import { documentSummary } from './components/DocumentSummary';
 import { LedgerPagination } from './components/LedgerPagination';
 import { useDocumentList } from './hooks/useDocumentList';
+import { useInvoiceCancelling } from './hooks/useInvoiceCancelling';
 import { useInvoiceSending } from './hooks/useInvoiceSending';
 import { useRecordPayment } from './hooks/useRecordPayment';
 import { ResponsiveCardRail } from '@/components/layout/ResponsiveCardRail';
@@ -91,7 +95,7 @@ import { FramedSection } from '@/components/ui/framed-section';
 import { useOnboardingTrigger } from '@/hooks/useOnboardingTrigger';
 import { OnboardingModal } from '@/components/onboarding/OnboardingModal';
 import { ONBOARDING_CONTENT } from '@/config/onboardingContent';
-import { awaitsPayment, canMoveDueDate, getInvoiceStatusVisual } from './constants/invoiceConstants';
+import { awaitsPayment, canCancelInvoice, canMoveDueDate, getInvoiceStatusVisual } from './constants/invoiceConstants';
 import { copyPath } from './utils/documentCopy';
 import { exportInvoicesCsv } from './utils/exportLedger';
 import { getPaidAgeLabel } from './invoiceRowMetadata';
@@ -170,6 +174,8 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
     
     // What this workspace is offered decides which invoice actions are drawn.
     const access = useLaunch();
+    const { isLapsed } = useSubscriptionState();
+    const canChange = organization.organization?.role !== 'viewer' && !isLapsed;
     const { offered: sendOffered, guard: guardSend } = useClientEmail('invoiceDelivery');
     const linkOffered = access.has('connect');
     const recurringOffered = access.has('recurring');
@@ -192,6 +198,7 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
         onAddressSaved: refresh,
     });
     const { open: openPayment, paymentWindow } = useRecordPayment(organizationId, refresh);
+    const { ask: askToCancel, reopen, cancelWindow } = useInvoiceCancelling(organizationId, refresh);
     const {
         begin: beginPaymentLink,
         release: releasePaymentLink,
@@ -587,6 +594,9 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                                 const StatusIcon = statusVisual.icon;
                                 const emailReturned = awaitsPayment(invoice) && customerMayMiss(invoice.email_return)
                                     ? invoice.email_return : null;
+                                const canCancel = canChange && canCancelInvoice(invoice.status);
+                                const canReopen = canChange && invoice.status === 'cancelled';
+                                const canDelete = canChange && !canCancel && invoice.deletable;
                                 const paidAgeLabel = invoice.status === 'paid'
                                     ? getPaidAgeLabel(invoice.paid_at)
                                     : null;
@@ -691,16 +701,24 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                                                                         <Repeat className="h-4 w-4 mr-2" />Make Recurring
                                                                     </DropdownMenuItem>
                                                                 )}
-                                                                {invoice.deletable && (
-                                                                    <>
-                                                                        <DropdownMenuSeparator />
-                                                                        <DropdownMenuItem
-                                                                            onClick={(e) => handleDeleteClick(invoice, e)}
-                                                                            variant="destructive"
-                                                                        >
-                                                                            <Trash2 className="h-4 w-4 mr-2" />Delete
-                                                                        </DropdownMenuItem>
-                                                                    </>
+                                                                {(canCancel || canReopen || canDelete) && <DropdownMenuSeparator />}
+                                                                {canCancel && (
+                                                                    <DropdownMenuItem onClick={() => askToCancel(invoice)} className="group/menu">
+                                                                        <Ban className="h-4 w-4 mr-2" />Cancel invoice
+                                                                    </DropdownMenuItem>
+                                                                )}
+                                                                {canReopen && (
+                                                                    <DropdownMenuItem onClick={() => void reopen(invoice)} className="group/menu">
+                                                                        <Undo2 className="h-4 w-4 mr-2" />Open again
+                                                                    </DropdownMenuItem>
+                                                                )}
+                                                                {canDelete && (
+                                                                    <DropdownMenuItem
+                                                                        onClick={(e) => handleDeleteClick(invoice, e)}
+                                                                        variant="destructive"
+                                                                    >
+                                                                        <Trash2 className="h-4 w-4 mr-2" />Delete
+                                                                    </DropdownMenuItem>
                                                                 )}
                                                             </DropdownMenuContent>
                                                         </DropdownMenu>
@@ -885,7 +903,35 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                                                             <ExpandedRowActionLabel full="Make Recurring" compact="Recur" />
                                                         </Button>
                                                     )}
-                                                    {invoice.deletable && (
+                                                    {canCancel && (
+                                                        <Button
+                                                            size="sm"
+                                                            variant="outline"
+                                                            className="text-xs sm:text-sm"
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                askToCancel(invoice);
+                                                            }}
+                                                        >
+                                                            <Ban className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                                                            <ExpandedRowActionLabel full="Cancel invoice" compact="Cancel" />
+                                                        </Button>
+                                                    )}
+                                                    {canReopen && (
+                                                        <Button
+                                                            size="sm"
+                                                            variant="outline"
+                                                            className="text-xs sm:text-sm"
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                void reopen(invoice);
+                                                            }}
+                                                        >
+                                                            <Undo2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                                                            <ExpandedRowActionLabel full="Open again" compact="Open again" />
+                                                        </Button>
+                                                    )}
+                                                    {canDelete && (
                                                         <Button
                                                             size="sm"
                                                             variant="destructiveOutline"
@@ -914,6 +960,7 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                                                     <div className="max-w-3xl mx-auto">
                                                         <InvoicePreviewCard
                                                             variant="invoice"
+                                                            cancelled={expandedInvoiceData.status === 'cancelled'}
                                                             business={expandedInvoiceData.business}
                                                             documentNumber={expandedInvoiceData.invoice_number}
                                                             issueDate={expandedInvoiceData.issue_date}
@@ -963,9 +1010,6 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
                 onConfirm={confirmDelete}
                 itemType="invoice"
                 itemTitle={invoiceToDelete?.invoice_number}
-                description={invoiceToDelete?.status !== 'draft'
-                    ? 'This invoice has been sent to the customer. Deleting it removes the invoice record and cannot be undone.'
-                    : undefined}
                 successDescription={invoiceToDelete
                     ? `Invoice ${invoiceToDelete.invoice_number} has been permanently deleted.`
                     : undefined}
@@ -973,6 +1017,7 @@ function WorkspaceInvoices({ organization }: { organization: ReturnType<typeof u
 
             {sendWindow}
             {paymentWindow}
+            {cancelWindow}
             <OverdueInvoiceDialog
                 invoice={overdueInvoice}
                 organizationId={organizationId ?? undefined}

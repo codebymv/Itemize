@@ -233,7 +233,17 @@ function Balance({ page, justChanged, money, children }: {
           nothing_due: 'Nothing is due on this invoice',
         }[page.state]}
       >
-        {page.state === 'nothing_due' ? '' : 'Nothing is due. '}Questions? Get in touch with {business.name}.
+        {page.state === 'nothing_due' ? '' : 'Nothing is due. '}
+        {page.state === 'cancelled' && Number(refund?.paid ?? invoice.amountPaid) > 0 && (
+          <>{money(refund?.paid ?? invoice.amountPaid)} was paid on it. {refund && `${refundedPart(refund, money)} `}</>
+        )}
+        {page.state === 'cancelled' && held && (
+          <>
+            Your card payment of {money(held.amount, held.currency)} arrived on {dayOf(held.at)} and is not on this invoice.{' '}
+            {business.name} has been told.{' '}
+          </>
+        )}
+        Questions? Get in touch with {business.name}.
       </Outcome>
     );
   }

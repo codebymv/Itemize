@@ -21,7 +21,7 @@ export const PAYMENT_STATUS_CONFIG: Record<PaymentStatus, StatusVisual> = {
   succeeded: defineStatus('Succeeded', 'green', CheckCircle),
   failed: defineStatus('Failed', 'red', XCircle),
   refunded: defineStatus('Refunded', 'gray', RotateCcw),
-  cancelled: defineStatus('Cancelled', 'red', Ban),
+  cancelled: defineStatus('Entered by mistake', 'gray', Ban),
 };
 
 export function getPaymentStatusVisual(status: string): StatusVisual {

@@ -7,13 +7,15 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { InvoicePage } from './InvoicePage';
 
-const api = vi.hoisted(() => ({ bootstrap: vi.fn(), get: vi.fn(), update: vi.fn(), send: vi.fn(), pay: vi.fn(), pdf: vi.fn(), schedule: vi.fn(), toast: vi.fn() }));
+const api = vi.hoisted(() => ({ bootstrap: vi.fn(), get: vi.fn(), update: vi.fn(), send: vi.fn(), pay: vi.fn(), cancel: vi.fn(), reopen: vi.fn(), remove: vi.fn(), mistake: vi.fn(), pdf: vi.fn(), schedule: vi.fn(), toast: vi.fn() }));
 const who = vi.hoisted(() => ({ role: 'owner', isLapsed: false, tools: [] as string[] }));
 vi.mock('@/services/salesDocumentEditorGraphql', () => ({ getInvoiceEditorBootstrapViaGraphql: api.bootstrap }));
 vi.mock('@/services/invoicesApi', () => ({
   getInvoice: api.get, updateInvoice: api.update, sendInvoice: api.send, recordPayment: api.pay, downloadInvoicePdf: api.pdf,
+  cancelInvoice: api.cancel, reopenInvoice: api.reopen, deleteInvoice: api.remove,
   createInvoice: vi.fn(), createRecurringTemplateFromInvoice: vi.fn(), getProducts: vi.fn().mockResolvedValue([]), getPaymentSettings: vi.fn().mockResolvedValue({}),
 }));
+vi.mock('@/services/invoicePaymentsApi', () => ({ cancelRecordedPayment: api.mistake }));
 vi.mock('@/services/recurringInvoicesApi', () => ({ getRecurringInvoice: api.schedule, pauseRecurringInvoice: vi.fn(), resumeRecurringInvoice: vi.fn() }));
 vi.mock('./components/InvoiceDeliveryStatus', async () => {
   const { useEffect } = await import('react');
@@ -64,10 +66,11 @@ const show = async (invoice: object) => {
   await record();
   return page;
 };
-const lines = () => within(screen.getByRole('region', { name: 'What was paid' })).getAllByRole('listitem').map((line) => line.textContent!.replace(/\u2002/g, ' '));
+const lines = () => within(screen.getByRole('region', { name: 'What was paid' })).getAllByRole('listitem')
+  .map((line) => line.textContent!.replace(/\u2002/g, ' ').replace('Entered by mistake?', ''));
 const owed = () => screen.getByRole('region', { name: 'What was paid' }).querySelector(':scope > p')?.textContent;
 const named = (name: string) => screen.queryByRole('button', { name });
-const buttons = () => within(screen.getByRole('main')).getAllByRole('button').map((button) => button.textContent);
+const buttons = () => within(screen.getByRole('main')).getAllByRole('button').map((button) => button.textContent).filter((label) => label !== 'Entered by mistake?');
 const menu = async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Invoice actions' }));
   const items = (await screen.findAllByRole('menuitem')).map((item) => item.textContent);
@@ -84,6 +87,7 @@ beforeEach(() => {
   api.send.mockResolvedValue({ emailSent: true });
   api.pay.mockResolvedValue({});
   api.pdf.mockResolvedValue(undefined);
+  [api.cancel, api.reopen, api.remove, api.mistake].forEach((request) => request.mockReset().mockResolvedValue({ success: true, amount_due: 1060 }));
 });
 
 describe('an invoice the customer has', () => {
@@ -97,7 +101,7 @@ describe('an invoice the customer has', () => {
     expect(lines()).toEqual(['Invoiced on INV-1026 Dec 5$1,960.00', 'Paid by check Dec 14−$900.00']);
     expect(owed()).toBe('Still owed$1,060.00');
     expect(buttons()).toEqual(['Record payment', 'Send reminder', 'Change due date or notes']);
-    expect(await menu()).toEqual(['Download PDF', 'Duplicate', 'Make Recurring', 'Resend Invoice', 'Send for Signature']);
+    expect(await menu()).toEqual(['Download PDF', 'Duplicate', 'Make Recurring', 'Resend Invoice', 'Send for Signature', 'Cancel invoice']);
     // No form, and no badge that repeats the words.
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.queryByText('Overdue')).toBeNull();
@@ -109,7 +113,8 @@ describe('an invoice the customer has', () => {
     ['late by the business\'s own clock, though nothing marked it yet', { ...late, status: 'viewed', as_of_date: '2026-12-16' }, 'owed, 1 day late', ['Record payment', 'Send reminder', 'Change due date or notes']],
     ['not late yet by that clock', { ...late, status: 'partial', as_of_date: '2026-12-15' }, 'owed by Dec 15', ['Record payment', 'Send reminder']],
     ['paid', settled, '$1,960.00paid Dec 20', ['Download PDF']],
-    ['cancelled', { ...sent, status: 'cancelled' }, '$1,960.00cancelled', ['Download PDF']],
+    ['cancelled', { ...sent, status: 'cancelled', cancelled_at: '2026-12-24T18:00:00Z' }, '$1,960.00cancelled Dec 24', ['Download PDF', 'Open again']],
+    ['cancelled before the day was kept', { ...sent, status: 'cancelled' }, '$1,960.00cancelled', ['Download PDF', 'Open again']],
     ['for nothing', { ...sent, total: 0, amount_due: 0, items: [] }, '$0.00nothing owed', ['Download PDF', 'Change this invoice']],
   ])('says what it is and offers what helps when it is %s', async (_state, invoice, words, offered) => {
     await show(invoice);
@@ -211,7 +216,148 @@ describe('what is offered to whom', () => {
     who.tools = ['manualPayments'];
     await show(late);
     expect(buttons()).toEqual(['Record payment', 'Change due date or notes']);
+    expect(await menu()).toEqual(['Download PDF', 'Duplicate', 'Cancel invoice']);
+  });
+});
+
+const cancelled = { ...late, status: 'cancelled', amount_due: 0, cancelled_at: '2026-12-26T18:00:00Z', cancelled_by_name: 'Matteo Sample' };
+const choose = async (name: string) => {
+  await userEvent.click(screen.getByRole('button', { name: 'Invoice actions' }));
+  await userEvent.click(await screen.findByRole('menuitem', { name }));
+};
+
+describe('cancelling', () => {
+  it('says what it does before it does it, once, and shows who did it', async () => {
+    await show(late);
+    await choose('Cancel invoice');
+    const dialog = screen.getByRole('dialog', { name: 'Cancel INV-1026?' });
+    expect(dialog).toHaveAccessibleDescription([
+      'The $1,060.00 still owed isn’t asked for any more.',
+      'The $900.00 already paid stays on it. Cancelling gives nothing back.',
+      'Your customer isn’t told. The link they have says that the invoice was cancelled, and takes no payment.',
+      'INV-1026 keeps its number, and you can open it again.',
+    ].join(' '));
+    expect(within(dialog).getAllByRole('button').map((button) => button.textContent)).toEqual(expect.arrayContaining(['Keep it', 'Cancel invoice']));
+    saved = cancelled;
+    await userEvent.dblClick(within(dialog).getByRole('button', { name: 'Cancel invoice' }));
+    await waitFor(() => expect(page()).toContain('$1,960.00cancelled Dec 26'));
+    expect(api.cancel).toHaveBeenCalledExactlyOnceWith(9, 42);
+    expect(lines()).toEqual(['Invoiced on INV-1026 Dec 5$1,960.00', 'Paid by check Dec 14−$900.00', 'Cancelled Dec 26by Matteo Sample−$1,060.00']);
+    expect(owed()).toBe('Nothing owed$0.00');
+    expect(screen.getByText('CANCELLED')).toBeInTheDocument();
+    expect(buttons()).toEqual(['Download PDF', 'Open again']);
     expect(await menu()).toEqual(['Download PDF', 'Duplicate']);
+  });
+
+  it('is left alone by "Keep it"', async () => {
+    await show(late);
+    await choose('Cancel invoice');
+    await userEvent.click(screen.getByRole('button', { name: 'Keep it' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(api.cancel).not.toHaveBeenCalled();
+  });
+
+  it('mentions neither money that never came nor a schedule there is not', async () => {
+    await show({ ...sent, is_recurring_source: true });
+    await choose('Cancel invoice');
+    const said = screen.getByRole('dialog');
+    expect(said).not.toHaveTextContent('already paid');
+    expect(said).toHaveTextContent('Its recurring schedule goes on.');
+  });
+
+  it('gives the server\'s reason and shows the invoice as it is now when it was paid in the meantime', async () => {
+    api.cancel.mockRejectedValue(Object.assign(new Error('INV-1026 is paid, so there is nothing to cancel'), { reason: 'INVOICE_NOT_CANCELLABLE' }));
+    await show(late);
+    await choose('Cancel invoice');
+    saved = settled;
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel invoice' }));
+    await waitFor(() => expect(page()).toContain('paid Dec 20'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(api.toast).toHaveBeenCalledWith(expect.objectContaining({ description: 'INV-1026 is paid, so there is nothing to cancel.' }));
+  });
+
+  it('can be tried again when it simply did not go through', async () => {
+    api.cancel.mockRejectedValueOnce(new Error('Failed to fetch'));
+    await show(late);
+    await choose('Cancel invoice');
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel invoice' }));
+    await waitFor(() => expect(api.toast).toHaveBeenCalledWith(expect.objectContaining({ description: 'That didn’t go through. Try again.' })));
+    saved = cancelled;
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel invoice' }));
+    await waitFor(() => expect(page()).toContain('cancelled Dec 26'));
+    expect(api.cancel).toHaveBeenCalledTimes(2);
+  });
+
+  it('is taken back with one press', async () => {
+    api.reopen.mockImplementation(() => new Promise((answer) => { setTimeout(() => answer({ amount_due: 1060 }), 50); }));
+    await show(cancelled);
+    saved = late;
+    await userEvent.dblClick(named('Open again')!);
+    await waitFor(() => expect(page()).toContain('owed, 10 days late'));
+    expect(api.reopen).toHaveBeenCalledExactlyOnceWith(9, 42);
+    expect(api.toast).toHaveBeenCalledWith({ title: 'INV-1026 is open again', description: '$1,060.00 is owed on it.' });
+  });
+
+  it('leaves Delete only for one that never had a payment', async () => {
+    await show({ ...cancelled, amount_paid: 0, payments: [], deletable: true });
+    await choose('Delete');
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete Invoice' }));
+    await waitFor(() => expect(screen.getByTestId('address')).toHaveTextContent(/^\/invoices$/));
+    expect(api.remove).toHaveBeenCalledExactlyOnceWith(9, 42);
+  });
+
+  it.each([['paid', settled], ['given back', { ...late, status: 'refunded', amount_due: 0 }]])('is not offered when it is %s', async (_state, invoice) => {
+    await show({ ...invoice, deletable: false });
+    expect(await menu()).not.toEqual(expect.arrayContaining([expect.stringMatching(/Cancel|Delete/)]));
+  });
+
+  it('is not for a viewer, and neither is taking it back or saying that a payment was a mistake', async () => {
+    who.role = 'viewer';
+    const first = await show(late);
+    expect(await menu()).not.toContain('Cancel invoice');
+    expect(screen.queryByRole('button', { name: /Entered by mistake/ })).toBeNull();
+    first.unmount();
+    await show({ ...cancelled, deletable: true });
+    expect(buttons()).toEqual(['Download PDF']);
+    expect(await menu()).toEqual(['Download PDF', 'Duplicate']);
+  });
+
+  it('says where the money is when a card payment came in too late', async () => {
+    await show({ ...cancelled, held_payment: { amount: 1060, currency: 'USD', at: '2026-12-26T18:05:00Z' } });
+    expect(screen.getByRole('status')).toHaveTextContent('A card payment of $1,060.00 came in Dec 26 and isn’t on this invoice. The money is in your Stripe account. Support has been told and will review it.');
+    expect(owed()).toBe('Nothing owed$0.00');
+  });
+});
+
+describe('a payment entered by mistake', () => {
+  const mistaken = payment(1, 900, { status: 'cancelled', cancelled_at: '2026-12-26T18:00:00Z', cancelled_by_name: 'Matteo Sample', notes: 'No. 2041' });
+
+  it('is asked about only where somebody wrote it down by hand', async () => {
+    await show(settled);
+    expect(screen.getAllByRole('button', { name: /Entered by mistake/ }).map((button) => button.getAttribute('aria-label')))
+      .toEqual(['Entered by mistake? Paid by check, $900.00']);
+  });
+
+  it('stays, crossed out, with who said so, and the invoice is what it was', async () => {
+    await show(late);
+    await userEvent.click(screen.getByRole('button', { name: /Entered by mistake/ }));
+    const dialog = screen.getByRole('dialog', { name: 'Entered by mistake?' });
+    expect(dialog).toHaveTextContent('Paid by check, $900.00, Dec 14');
+    expect(dialog).toHaveAccessibleDescription(/counts nowhere\. INV-1026 goes back to what it was without this payment, even if that is late\. This can’t be undone\./);
+    saved = { ...late, amount_paid: 0, amount_due: 1960, payments: [mistaken] };
+    await userEvent.dblClick(screen.getByRole('button', { name: 'Mark as a mistake' }));
+    await waitFor(() => expect(owed()).toBe('Still owed$1,960.00'));
+    expect(api.mistake).toHaveBeenCalledExactlyOnceWith(1, 42);
+    expect(lines().slice(1)).toEqual(['Paid by check Dec 14Entered by mistake. Marked Dec 26 by Matteo Sample.No. 2041−$900.00']);
+    expect(within(screen.getByRole('region', { name: 'What was paid' })).getAllByText(/Paid by check|900/).map((words) => words.tagName)).toEqual(['S', 'S']);
+    expect(screen.queryByRole('button', { name: /Entered by mistake/ })).toBeNull();
+  });
+
+  it('is never the day the invoice was paid, nor part of any sum', async () => {
+    await show({ ...settled, amount_paid: 1960, payments: [payment(2, 1960, { payment_method: 'stripe', paid_at: '2026-12-18T18:00:00Z' }), { ...mistaken, paid_at: '2026-12-22' }] });
+    expect(page()).toContain('paid Dec 18');
+    expect(lines().slice(1)).toEqual(['Paid online Dec 18−$1,960.00', expect.stringContaining('Entered by mistake')]);
+    expect(owed()).toBe('Paid in full$0.00');
   });
 });
 
@@ -233,7 +379,7 @@ describe('money', () => {
     ['a payment nobody wrote down', { status: 'partial', amount_paid: 900, amount_due: 1060, payments: [] }, ['Paid, no payment on record−$900.00'], 'Still owed$1,060.00'],
     ['more than was asked', { status: 'paid', amount_paid: 2000, amount_due: 0, payments: [payment(1, 2000, { notes: ' No. 2041 ' })] }, ['Paid by check Dec 14No. 2041−$2,000.00', 'Paid over the total$40.00'], 'Paid in full$0.00'],
     ['one that is not through', { status: 'sent', amount_paid: 0, amount_due: 1960, payments: [payment(1, 1960, { status: 'pending' }), payment(2, 50, { status: 'failed' })] }, [], 'Still owed$1,960.00'],
-    ['one on a cancelled invoice', { status: 'cancelled', amount_paid: 900, amount_due: 1060, payments: [payment(1, 900)] }, ['Paid by check Dec 14−$900.00', 'Cancelled−$1,060.00'], 'Nothing owed$0.00'],
+    ['one on a cancelled invoice', { status: 'cancelled', amount_paid: 900, amount_due: 0, payments: [payment(1, 900)] }, ['Paid by check Dec 14−$900.00', 'Cancelled−$1,060.00'], 'Nothing owed$0.00'],
   ])('adds up with %s', async (_case, state, expected, rest) => {
     await show({ ...late, ...state });
     expect(lines().slice(1)).toEqual(expected);

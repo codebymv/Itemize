@@ -57,6 +57,9 @@ export const canEditInvoice = (status: string): boolean => status === 'draft' ||
 export const canMoveDueDate = (status: string, daysLate: number): boolean =>
   status === 'overdue' || (daysLate > 0 && ['viewed', 'partial'].includes(status));
 
+/** Out with the customer and not paid in full. A draft is deleted instead, and nothing is left to cancel on a paid one. */
+export const canCancelInvoice = (status: string): boolean => ['sent', 'viewed', 'partial', 'overdue'].includes(status);
+
 /** Out with the customer and still owed, so a reminder or a resend makes sense. */
 export const awaitsPayment = (invoice: { status: string; amount_due: number }): boolean =>
   ['sent', 'viewed', 'partial', 'overdue'].includes(invoice.status) && invoice.amount_due > 0;

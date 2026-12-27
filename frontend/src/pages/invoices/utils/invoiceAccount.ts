@@ -12,12 +12,23 @@ export interface PaidLine {
   notes?: string;
   /** What went back of it. It is not owed again, so it stands beside the sum and not in it. */
   refunded?: { amount: number; on?: string; all: boolean };
+  /** Marked as entered by mistake. It is shown and counts nowhere. */
+  mistake?: { on?: string; by?: string };
+  /** The payment, when somebody wrote it down by hand and it counts: only that can turn out to be a mistake. */
+  byHand?: Payment;
 }
 
 const HOW: Record<Payment['payment_method'], string> = {
   cash: 'Paid in cash', check: 'Paid by check', bank_transfer: 'Paid by bank transfer', card: 'Paid by card', stripe: 'Paid online', other: 'Paid another way',
 };
 const cents = (amount: number) => Math.round(amount * 100);
+
+/** In words, as they stand in an invoice's account: "Paid by check". */
+export const paidHow = (method: Payment['payment_method']): string => HOW[method] ?? 'Paid';
+
+/** Together, what the lines that count add up to. */
+export const receivedIn = (lines: readonly PaidLine[]): number =>
+  lines.reduce((sum, line) => sum + (line.mistake ? 0 : cents(line.amount)), 0) / 100;
 
 /**
  * What came in for an invoice, oldest first. Together the lines are what the
@@ -26,21 +37,23 @@ const cents = (amount: number) => Math.round(amount * 100);
  */
 export function paidLines(invoice: Invoice): PaidLine[] {
   const lines = (invoice.payments ?? [])
-    .filter(({ status }) => status === 'succeeded' || status === 'refunded')
+    .filter(({ status, cancelled_at: mistaken }) => status === 'succeeded' || status === 'refunded' || (status === 'cancelled' && mistaken))
     .map((payment): PaidLine => {
       const back = Math.min(payment.refund_amount, payment.amount);
       return {
         key: String(payment.id),
-        text: HOW[payment.payment_method] ?? 'Paid',
+        text: paidHow(payment.payment_method),
         on: payment.paid_at ?? payment.created_at,
         amount: payment.amount,
         notes: payment.notes?.trim() || undefined,
         refunded: back > 0 ? { amount: back, on: payment.refunded_at, all: cents(back) >= cents(payment.amount) } : undefined,
+        mistake: payment.status === 'cancelled' ? { on: payment.cancelled_at, by: payment.cancelled_by_name } : undefined,
+        byHand: payment.status === 'succeeded' && payment.payment_method !== 'stripe' ? payment : undefined,
       };
     })
     .sort((a, b) => Date.parse(a.on!) - Date.parse(b.on!));
   const paid = cents(invoice.amount_paid) + cents(invoice.amount_refunded);
-  const listed = lines.reduce((sum, line) => sum + cents(line.amount), 0);
+  const listed = cents(receivedIn(lines));
   if (paid > listed) lines.unshift({ key: 'unlisted', text: 'Paid, no payment on record', amount: (paid - listed) / 100 });
   return lines;
 }

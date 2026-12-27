@@ -23,9 +23,11 @@ import {
 import { recordInvoicePaymentViaGraphql } from './invoicePaymentsApi';
 import {
     createInvoiceViaGraphql,
+    cancelInvoiceViaGraphql,
     deleteInvoiceViaGraphql,
     getInvoiceViaGraphql,
     getInvoicesViaGraphql,
+    reopenInvoiceViaGraphql,
     updateInvoiceViaGraphql,
     sendInvoiceViaGraphql,
     createInvoicePaymentLinkViaGraphql,
@@ -129,6 +131,11 @@ export interface Invoice {
     /** The latest email with this invoice, and the latest opening the mail service reported. Only with a single invoice. */
     email_times?: { last_sent_at: string; opened_at?: string };
     paid_at?: string;
+    cancelled_at?: string;
+    /** Only with a single invoice. */
+    cancelled_by_name?: string;
+    /** A card payment that came in and is not on this invoice. Only with a single invoice. */
+    held_payment?: { amount: number; currency: string; at: string };
     is_recurring: boolean;
     recurring_interval?: string;
     parent_invoice_id?: number;
@@ -178,6 +185,9 @@ export interface Payment {
     refunded_at?: string;
     refund_reason?: string;
     paid_at?: string;
+    /** When it was marked as entered by mistake, and by whom. */
+    cancelled_at?: string;
+    cancelled_by_name?: string;
     created_at: string;
     updated_at: string;
 }
@@ -318,6 +328,14 @@ export const deleteInvoice = async (
 ): Promise<{ success: boolean }> => {
     return deleteInvoiceViaGraphql(invoiceId, organizationId);
 };
+
+/** Stops asking for the rest. The invoice, its number and its payments stay. */
+export const cancelInvoice = (invoiceId: number, organizationId?: number): Promise<void> =>
+    cancelInvoiceViaGraphql(invoiceId, organizationId);
+
+/** Takes a cancelling back. */
+export const reopenInvoice = (invoiceId: number, organizationId?: number): Promise<{ amount_due: number }> =>
+    reopenInvoiceViaGraphql(invoiceId, organizationId);
 
 /** What the mail service reported about the latest email with an invoice. */
 export interface InvoiceEmailReturn {

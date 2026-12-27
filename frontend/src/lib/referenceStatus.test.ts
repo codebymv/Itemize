@@ -38,6 +38,10 @@ describe('referenceStatus', () => {
     expect(describeReference(reference({}), now)).toBeNull();
   });
 
+  it('never says that a payment entered by mistake was paid', () => {
+    expect(describeReference(reference({ entityType: 'payment', status: 'cancelled', paidAt: '2026-09-04T12:00:00.000Z' }), now)).toBe('entered by mistake');
+  });
+
   it('never describes a client', () => {
     expect(describeReference(reference({ entityType: 'contact', status: 'active' }), now)).toBeNull();
   });

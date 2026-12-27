@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { graphqlMutationRequest, graphqlRequest } from './graphqlClient';
 import {
+  cancelInvoiceViaGraphql,
   createInvoiceViaGraphql,
   createInvoicePaymentLinkViaGraphql,
   deleteInvoiceViaGraphql,
   getInvoiceViaGraphql,
   getInvoicesViaGraphql,
+  reopenInvoiceViaGraphql,
   sendInvoiceViaGraphql,
   updateInvoiceViaGraphql,
 } from './invoicesGraphql';
@@ -214,6 +216,27 @@ describe('core invoice GraphQL adapter', () => {
         refund_amount: 0,
       }],
     });
+  });
+
+  it('says who cancelled an invoice and a payment, and what came in that is not on it', async () => {
+    const at = '2026-12-26T18:00:00.000Z';
+    const payment = { id: 5, amount: '900.00', currency: 'USD', paymentMethod: 'CHECK', status: 'CANCELLED', notes: null, paidAt: null, createdAt: at };
+    vi.mocked(graphqlRequest).mockResolvedValue({ invoice: graphqlInvoice({
+      status: 'cancelled', cancelledAt: at, cancelledByName: 'Matteo Sample', heldPayment: { amount: '552.00', currency: 'USD', at },
+      payments: [{ ...payment, cancelledAt: at, cancelledByName: 'Matteo Sample' }, { ...payment, status: 'SUCCEEDED', cancelledAt: null, cancelledByName: null }],
+    }) });
+    const invoice = await getInvoiceViaGraphql(12, 4);
+    expect(invoice).toMatchObject({ cancelled_at: at, cancelled_by_name: 'Matteo Sample', held_payment: { amount: 552, currency: 'USD', at } });
+    expect(invoice.payments![0]).toMatchObject({ status: 'cancelled', cancelled_at: at, cancelled_by_name: 'Matteo Sample' });
+    expect(invoice.payments![1]).not.toHaveProperty('cancelled_at');
+  });
+
+  it('cancels an invoice and opens it again', async () => {
+    vi.mocked(graphqlMutationRequest).mockResolvedValueOnce({ cancelInvoice: { id: 12 } }).mockResolvedValueOnce({ reopenInvoice: { amountDue: '26.06' } });
+    await cancelInvoiceViaGraphql(12, 4);
+    await expect(reopenInvoiceViaGraphql(12, 4)).resolves.toEqual({ amount_due: 26.06 });
+    expect(graphqlMutationRequest).toHaveBeenNthCalledWith(1, expect.stringContaining('cancelInvoice(id: $id)'), { id: 12 }, 4);
+    expect(graphqlMutationRequest).toHaveBeenNthCalledWith(2, expect.stringContaining('reopenInvoice(id: $id)'), { id: 12 }, 4);
   });
 
   it('maps protected create/update/delete mutations', async () => {

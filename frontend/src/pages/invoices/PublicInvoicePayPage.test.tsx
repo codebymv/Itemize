@@ -145,6 +145,18 @@ describe('PublicInvoicePayPage', () => {
     expect(screen.queryByRole('button', { name: /^Pay/ })).not.toBeInTheDocument();
   });
 
+  it('says what was paid on a cancelled invoice, and what came in too late', async () => {
+    api.getPaymentPage.mockResolvedValue(page('cancelled', { amountPaid: '100.00', amountDue: '0.00' }, {
+      refund: { paid: '300.00', refunded: '200.00', at: '2026-12-22T18:00:00Z' },
+      held: { amount: '252.00', currency: 'USD', at: '2026-12-27T18:00:00Z' },
+    }));
+    show();
+    expect(await screen.findByRole('heading', { name: 'This invoice was cancelled' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Nothing is due. $300.00 was paid on it. $200.00 of it was refunded on December 22. '
+      + 'Your card payment of $252.00 arrived on December 27 and is not on this invoice. Saguaro Plumbing has been told. Questions? Get in touch with Saguaro Plumbing.');
+    expect(screen.queryByRole('button', { name: /^Pay/ })).not.toBeInTheDocument();
+  });
+
   it('asks the customer to wait when a payment doesn\'t match', async () => {
     api.getPaymentPage.mockResolvedValue(page('in_review', { total: '412.00', amountDue: '412.00' }, {
       held: { amount: '552.00', currency: 'USD', at: '2026-12-15T18:00:00Z' },

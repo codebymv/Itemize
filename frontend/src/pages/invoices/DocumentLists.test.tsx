@@ -17,10 +17,17 @@ const fixture = vi.hoisted(() => ({
     preview: vi.fn(),
     send: vi.fn(),
     remove: vi.fn(),
+    cancel: vi.fn(),
+    reopen: vi.fn(),
+    role: 'owner',
+    isLapsed: false,
 }));
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: fixture.toast }) }));
 vi.mock('@/hooks/useOrganization', () => ({
-    useOrganization: () => ({ organizationId: fixture.org, organization: { name: 'Northside Plumbing' }, isLoading: false, error: null }),
+    useOrganization: () => ({ organizationId: fixture.org, organization: { name: 'Northside Plumbing', role: fixture.role }, isLoading: false, error: null }),
+}));
+vi.mock('@/contexts/SubscriptionContext', async (original) => ({
+    ...await original<typeof import('@/contexts/SubscriptionContext')>(), useSubscriptionState: () => ({ isLapsed: fixture.isLapsed }),
 }));
 vi.mock('@/contexts/launch-access', () => ({ useLaunch: () => ({ has: () => fixture.has, waiting: () => false }) }));
 vi.mock('@/hooks/useOnboardingTrigger', () => ({
@@ -37,12 +44,16 @@ vi.mock('./components/SendInvoiceModal', () => ({
 vi.mock('@/services/graphqlClient', () => ({ graphqlRequest: fixture.overview }));
 vi.mock('@/services/invoicesApi', () => ({
     getInvoices: fixture.page, getInvoice: fixture.preview, deleteInvoice: fixture.remove,
+    cancelInvoice: fixture.cancel, reopenInvoice: fixture.reopen,
 }));
 vi.mock('@/services/estimatesApi', () => ({ getEstimates: fixture.page, getEstimate: fixture.preview, sendEstimate: fixture.send }));
 
 beforeEach(() => {
     fixture.org = 1;
     fixture.has = false;
+    Object.assign(fixture, { role: 'owner', isLapsed: false });
+    fixture.cancel.mockReset().mockResolvedValue(undefined);
+    fixture.reopen.mockReset().mockResolvedValue({ amount_due: 25 });
     fixture.toast.mockClear();
     fixture.preview.mockReset().mockRejectedValue(new Error('Preview unavailable'));
     fixture.overview.mockReset().mockResolvedValue({ summary: [
@@ -185,25 +196,63 @@ it('offers a reminder for an invoice that is out and still owed', async () => {
 });
 
 it.each([
-    ['offers to delete an invoice that never had a payment', true],
-    ['has no Delete on an invoice that ever had a payment', false],
-])('%s', async (_what, deletable) => {
+    ['a draft', { status: 'draft', deletable: true }, ['Delete']],
+    ['a sent one', { status: 'sent', deletable: false }, ['Cancel invoice']],
+    // The pages can be newer than the server for a moment, which then still calls it deletable.
+    ['an opened one', { status: 'viewed', deletable: true }, ['Cancel invoice']],
+    ['a late one', { status: 'overdue', deletable: false }, ['Cancel invoice']],
+    ['a deposit that went back', { status: 'partial', amount_paid: 0, amount_refunded: 10, deletable: false }, ['Cancel invoice']],
+    ['a paid one', { status: 'paid', amount_paid: 25, amount_due: 0, deletable: false }, []],
+    ['a refunded one', { status: 'refunded', amount_refunded: 25, amount_due: 0, deletable: false }, []],
+    ['a cancelled one that had a payment', { status: 'cancelled', amount_paid: 10, amount_due: 0, deletable: false }, ['Open again']],
+    ['a cancelled one that never had one', { status: 'cancelled', amount_due: 0, deletable: true }, ['Open again', 'Delete']],
+])('offers what the server takes on %s, in the menu and in the row', async (_which, row, offered) => {
+    const ending = /Cancel|Open again|Delete/;
     fixture.preview.mockResolvedValue({ ...outstanding, items: [] });
-    await openMenu(InvoicesPage, 'Invoice actions', { deletable });
+    await openMenu(InvoicesPage, 'Invoice actions', row);
     expect(await screen.findByRole('menuitem', { name: 'Download PDF' })).toBeInTheDocument();
-    expect(screen.queryAllByRole('menuitem', { name: 'Delete' })).toHaveLength(Number(deletable));
+    expect(screen.queryAllByRole('menuitem', { name: ending }).map((item) => item.textContent)).toEqual(offered);
     await userEvent.keyboard('{Escape}');
     await userEvent.click(screen.getByRole('button', { name: 'Expand invoice preview INV-4' }));
     expect(await screen.findByRole('button', { name: /Download/ })).toBeInTheDocument();
-    expect(screen.queryAllByRole('button', { name: /Delete/ })).toHaveLength(Number(deletable));
+    const inRow = screen.queryAllByRole('button', { name: ending }).map((button) => button.textContent!);
+    expect(inRow).toHaveLength(offered.length);
+    offered.forEach((name, index) => expect(inRow[index]).toContain(name));
+});
+
+it.each([['a viewer', { role: 'viewer' }], ['a workspace whose plan ended', { isLapsed: true }]])('offers %s none of it', async (_who, state) => {
+    Object.assign(fixture, state);
+    await openMenu(InvoicesPage, 'Invoice actions', { deletable: true, status: 'cancelled' });
+    expect(await screen.findByRole('menuitem', { name: 'Download PDF' })).toBeInTheDocument();
+    expect(screen.queryAllByRole('menuitem', { name: /Cancel|Open again|Delete/ })).toHaveLength(0);
+});
+
+it('cancels an invoice from the list and opens it again', async () => {
+    const shown = (row: object) => fixture.page.mockResolvedValue({
+        invoices: [{ ...outstanding, ...row }], pagination: { page: 1, limit: 20, total: 1, totalPages: 1, asOfDate: '2031-01-01' },
+    });
+    await openMenu(InvoicesPage, 'Invoice actions');
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Cancel invoice' }));
+    shown({ status: 'cancelled', amount_due: 0 });
+    await userEvent.click(within(screen.getByRole('dialog', { name: 'Cancel INV-4?' })).getByRole('button', { name: 'Cancel invoice' }));
+    await waitFor(() => expect(screen.queryByText('Balance: $25.00')).toBeNull());
+    expect(fixture.cancel).toHaveBeenCalledExactlyOnceWith(4, 1);
+    expect(fixture.toast).toHaveBeenLastCalledWith({ title: 'INV-4 is cancelled' });
+    await userEvent.click(screen.getByRole('button', { name: 'Invoice actions' }));
+    shown({});
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Open again' }));
+    expect(await screen.findByText('Balance: $25.00')).toBeInTheDocument();
+    expect(fixture.reopen).toHaveBeenCalledExactlyOnceWith(4, 1);
+    expect(fixture.toast).toHaveBeenLastCalledWith({ title: 'INV-4 is open again', description: '$25.00 is owed on it.' });
 });
 
 it.each([
-    ['INVOICE_HAS_PAYMENT', "INV-4 has a payment, so it can't be deleted."],
-    ['INVOICE_CARD_PAGE_OPEN', 'Your customer may be paying INV-4 by card right now, so it can\'t be deleted yet. Try again in a few minutes.'],
-])('says why an invoice stays when the server answers %s', async (reason, description) => {
-    fixture.remove.mockReset().mockRejectedValue(Object.assign(new Error('No'), { reason }));
-    await openMenu(InvoicesPage, 'Invoice actions', { deletable: true });
+    ['INVOICE_HAS_PAYMENT', "INV-4 has a payment on record, so it can't be deleted"],
+    ['INVOICE_WAS_SENT', "INV-4 was sent, so it can't be deleted. Cancel it instead"],
+    ['INVOICE_CARD_PAGE_OPEN', 'Your customer may be paying INV-4 by card right now, so it can\'t be deleted yet. Try again in a few minutes'],
+])('says why an invoice stays when the server answers %s', async (reason, why) => {
+    fixture.remove.mockReset().mockRejectedValue(Object.assign(new Error(why), { reason }));
+    await openMenu(InvoicesPage, 'Invoice actions', { deletable: true, status: 'draft' });
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
     fixture.page.mockResolvedValue({
         invoices: [{ ...outstanding, deletable: false, status: 'paid', amount_paid: 25, amount_due: 0 }],
@@ -212,7 +261,7 @@ it.each([
     await userEvent.click(await screen.findByRole('button', { name: 'Delete Invoice' }));
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(fixture.remove).toHaveBeenCalledExactlyOnceWith(4, 1);
-    expect(fixture.toast).toHaveBeenCalledExactlyOnceWith({ title: 'Invoice not deleted', description, variant: 'destructive' });
+    expect(fixture.toast).toHaveBeenCalledExactlyOnceWith({ title: 'Invoice not deleted', description: `${why}.`, variant: 'destructive' });
     await userEvent.click(await screen.findByRole('button', { name: 'Invoice actions' }));
     expect(await screen.findByRole('menuitem', { name: 'Download PDF' })).toBeInTheDocument();
     expect(screen.queryByRole('menuitem', { name: 'Delete' })).toBeNull();
@@ -220,7 +269,7 @@ it.each([
 
 it('keeps the window open when deleting an invoice simply failed', async () => {
     fixture.remove.mockReset().mockRejectedValue(new Error('No connection'));
-    await openMenu(InvoicesPage, 'Invoice actions', { deletable: true });
+    await openMenu(InvoicesPage, 'Invoice actions', { deletable: true, status: 'draft' });
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Delete Invoice' }));
     await waitFor(() => expect(fixture.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Error' })));

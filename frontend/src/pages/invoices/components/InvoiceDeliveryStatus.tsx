@@ -18,15 +18,16 @@ export function InvoiceDeliveryStatus({invoiceId,organizationId,onBlocked,sendin
   const receipt=query.data;
   const {refetch}=query;
   useEffect(()=>{if(!sending) void refetch();},[sending,refetch]);
-  const blocked=query.isFetching || query.isPending || query.isError || Boolean(receipt && receipt.status!=='SENT');
+  // An email that a cancelled invoice stopped is over too. The invoice may be open again and needs its next one.
+  const outstanding=Boolean(receipt && !['SENT','CANCELLED'].includes(receipt.status));
+  const blocked=query.isFetching || query.isPending || query.isError || outstanding;
   useEffect(()=>onBlocked(blocked),[blocked,onBlocked]);
   const retry=()=>run(async()=>{setError('');try{await retryInvoiceDelivery(receipt!.deliveryId,organizationId);await query.refetch();}catch{setError('Could not retry this delivery. Refresh its status before trying again.');}});
   // A first send has no history to report, so the form opens without a notice.
   if (query.isPending || (!receipt && !query.isError)) return null;
-  const outstanding = receipt && receipt.status !== 'SENT';
   return <div className="flex w-fit max-w-full flex-wrap items-center gap-x-4 gap-y-2 rounded-md border border-border bg-muted p-3 text-sm" aria-live="polite">
     <p>{query.isError?'Email delivery status is unavailable. Refresh before sending.':receipt && ((!outstanding && returned) || providerMessages[receipt.providerStatus ?? ""] || invoiceDeliveryMessage(receipt.status))}</p>
-    {outstanding && <p className="text-xs text-muted-foreground">Delivery #{receipt.deliveryId}</p>}
+    {outstanding && receipt && <p className="text-xs text-muted-foreground">Delivery #{receipt.deliveryId}</p>}
     <div className="flex flex-wrap gap-2">
       <Button type="button" size="sm" variant="outline" disabled={query.isFetching||pending} onClick={()=>void query.refetch()}>Refresh status</Button>
       {receipt?.canRetry && <Button type="button" size="sm" variant="outline" disabled={pending} onClick={()=>void retry()}>{pending?'Queuing retry...':'Retry original email'}</Button>}

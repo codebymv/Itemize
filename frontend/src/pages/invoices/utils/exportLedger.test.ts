@@ -41,6 +41,24 @@ it('exports what was given back beside what was paid, so total less paid is the 
   expect(row.slice(-4)).toEqual([1000, 500, 100, 500]);
 });
 
+it('writes the day a payment came in where the reader is, as the page does', async () => {
+  const row = { status: 'succeeded', payment_method: 'check', currency: 'USD', amount: 50, refunded_amount: 0 };
+  const evening = new Date(2026, 11, 5, 23, 30).toISOString();
+  api.ledger.mockResolvedValue({ payments: { nodes: [{ ...row, paid_at: evening }, { ...row, paid_at: '2026-12-14T00:00:00.000Z' }], pageInfo: { totalPages: 1 } } });
+  await exportPaymentsCsv(7, { period: 'all' });
+  expect(api.saveCsv.mock.calls[0][1].slice(1).map(([day]: unknown[]) => day)).toEqual(['2026-12-05', '2026-12-14']);
+});
+
+it('leaves out what was entered by mistake, unless that is what was asked for', async () => {
+  const row = { paid_at: '2026-12-02T00:00:00.000Z', created_at: '2026-12-01', invoice_number: 'INV-1', payment_method: 'check', currency: 'USD', amount: 50, refunded_amount: 0 };
+  api.ledger.mockResolvedValue({ payments: { nodes: [{ ...row, status: 'succeeded' }, { ...row, status: 'cancelled', amount: 900 }], pageInfo: { totalPages: 1 } } });
+  await exportPaymentsCsv(7, { period: 'all' });
+  await exportPaymentsCsv(7, { period: 'all', status: 'cancelled' });
+  const amounts = api.saveCsv.mock.calls.map(([, rows]) => rows.slice(1).map((cells: unknown[]) => [cells[1], cells[6]]));
+  expect(amounts[0]).toEqual([['succeeded', 50]]);
+  expect(amounts[1]).toContainEqual(['entered by mistake', 900]);
+});
+
 it('writes payments with what they were for, and saves nothing when a page fails', async () => {
   api.ledger.mockResolvedValueOnce({ payments: {
     nodes: [{ paid_at: '2026-12-02T10:00:00.000Z', created_at: '2026-12-01', status: 'succeeded', first_name: 'Dana', last_name: 'Reyes',

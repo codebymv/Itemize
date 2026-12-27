@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import api from '@/lib/api';
 import {
+  cancelInvoice,
   createInvoice,
   createPaymentLink,
   createRecurringTemplateFromInvoice,
@@ -9,15 +10,18 @@ import {
   getInvoicePdf,
   getInvoice,
   getInvoices,
+  reopenInvoice,
   sendInvoice,
   updateInvoice,
 } from './invoicesApi';
 import {
+  cancelInvoiceViaGraphql,
   createInvoiceViaGraphql,
   createInvoicePaymentLinkViaGraphql,
   deleteInvoiceViaGraphql,
   getInvoiceViaGraphql,
   getInvoicesViaGraphql,
+  reopenInvoiceViaGraphql,
   sendInvoiceViaGraphql,
   updateInvoiceViaGraphql,
 } from './invoicesGraphql';
@@ -32,6 +36,8 @@ vi.mock('@/lib/api', () => ({
   },
 }));
 vi.mock('./invoicesGraphql', () => ({
+  cancelInvoiceViaGraphql: vi.fn(),
+  reopenInvoiceViaGraphql: vi.fn(),
   createInvoiceViaGraphql: vi.fn(),
   createInvoicePaymentLinkViaGraphql: vi.fn(),
   deleteInvoiceViaGraphql: vi.fn(),
@@ -96,7 +102,7 @@ describe('core invoice API transport selection', () => {
     expect(api.post).not.toHaveBeenCalled();
   });
 
-  it('routes all five core invoice operations through GraphQL', async () => {
+  it('routes the core invoice operations through GraphQL', async () => {
     vi.mocked(getInvoicesViaGraphql).mockResolvedValue({
       invoices: [invoice],
       pagination: { page: 1, limit: 20, total: 1, totalPages: 1, asOfDate: '2026-07-18' },
@@ -110,6 +116,8 @@ describe('core invoice API transport selection', () => {
     await createInvoice({ items: invoice.items }, 'invoice-create-12', 4);
     await updateInvoice(12, { notes: 'Updated' }, 4);
     await deleteInvoice(12, 4);
+    await cancelInvoice(12, 4);
+    await reopenInvoice(12, 4);
     expect(getInvoicesViaGraphql).toHaveBeenCalledWith({ search: 'INV' }, 4);
     expect(getInvoiceViaGraphql).toHaveBeenCalledWith(12, 4);
     expect(createInvoiceViaGraphql).toHaveBeenCalledWith(
@@ -123,6 +131,8 @@ describe('core invoice API transport selection', () => {
       4,
     );
     expect(deleteInvoiceViaGraphql).toHaveBeenCalledWith(12, 4);
+    expect(cancelInvoiceViaGraphql).toHaveBeenCalledWith(12, 4);
+    expect(reopenInvoiceViaGraphql).toHaveBeenCalledWith(12, 4);
     expect(api.get).not.toHaveBeenCalled();
     expect(api.post).not.toHaveBeenCalled();
     expect(api.put).not.toHaveBeenCalled();

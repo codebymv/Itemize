@@ -70,6 +70,9 @@ export type GraphqlInvoice = {
   } | null;
   emailTimes?: { lastSentAt: string; openedAt: string | null } | null;
   paidAt: string | null;
+  cancelledAt?: string | null;
+  cancelledByName?: string | null;
+  heldPayment?: { amount: string; currency: string; at: string } | null;
   isRecurring: boolean;
   recurringInterval: string | null;
   parentInvoiceId: number | null;
@@ -94,6 +97,8 @@ export type GraphqlInvoice = {
     status: string;
     notes: string | null;
     paidAt: string | null;
+    cancelledAt?: string | null;
+    cancelledByName?: string | null;
     createdAt: string;
   }>;
   business?: {
@@ -142,10 +147,13 @@ export const invoiceDetailFields = `
   }
   payments {
     id amount currency refundAmount refundedAt paymentMethod status notes paidAt createdAt
+    cancelledAt cancelledByName
   }
   business { id name email phone address taxId logoUrl }
   sender { name address email phone taxId logoUrl defaultNotes defaultTerms }
   emailTimes { lastSentAt openedAt }
+  cancelledAt cancelledByName
+  heldPayment { amount currency at }
 `;
 
 export const legacyInvoiceDetailFields = `
@@ -296,6 +304,9 @@ export const mapInvoice = (invoice: GraphqlInvoice): Invoice => ({
     },
   } : {}),
   ...optional<Invoice, 'paid_at'>('paid_at', invoice.paidAt),
+  ...(invoice.cancelledAt ? { cancelled_at: invoice.cancelledAt } : {}),
+  ...(invoice.cancelledByName ? { cancelled_by_name: invoice.cancelledByName } : {}),
+  ...(invoice.heldPayment ? { held_payment: { ...invoice.heldPayment, amount: Number(invoice.heldPayment.amount) } } : {}),
   is_recurring: invoice.isRecurring,
   ...optional<Invoice, 'recurring_interval'>(
     'recurring_interval',
@@ -344,6 +355,8 @@ export const mapInvoice = (invoice: GraphqlInvoice): Invoice => ({
           ...(payment.paidAt === null ? {} : { paid_at: payment.paidAt }),
           refund_amount: Number(payment.refundAmount ?? 0),
           ...(payment.refundedAt ? { refunded_at: payment.refundedAt } : {}),
+          ...(payment.cancelledAt ? { cancelled_at: payment.cancelledAt } : {}),
+          ...(payment.cancelledByName ? { cancelled_by_name: payment.cancelledByName } : {}),
           created_at: payment.createdAt,
           updated_at: payment.createdAt,
         })),
@@ -588,6 +601,23 @@ export const deleteInvoiceViaGraphql = async (
   return { success: data.deleteInvoice.success };
 };
 
+export const cancelInvoiceViaGraphql = async (id: number, organizationId?: number): Promise<void> => {
+  await graphqlMutationRequest(
+    'mutation CancelInvoice($id: Int!) { cancelInvoice(id: $id) { id status } }',
+    { id },
+    organizationId,
+  );
+};
+
+export const reopenInvoiceViaGraphql = async (id: number, organizationId?: number): Promise<{ amount_due: number }> => {
+  const data = await graphqlMutationRequest<{ reopenInvoice: { amountDue: string } }, { id: number }>(
+    'mutation ReopenInvoice($id: Int!) { reopenInvoice(id: $id) { id status amountDue } }',
+    { id },
+    organizationId,
+  );
+  return { amount_due: Number(data.reopenInvoice.amountDue) };
+};
+
 export const sendInvoiceViaGraphql = async (
   id: number,
   options: SendInvoiceOptions,
@@ -697,6 +727,7 @@ export function invoiceDeliveryMessage(status:string): string {
     case 'SENT': return 'Email accepted by the delivery provider.';
     case 'QUEUED': case 'PROCESSING': return 'Email is being processed. You can close this dialog and check back.';
     case 'RETRY': return 'Email is queued for another delivery attempt.';
+    case 'CANCELLED': return 'The invoice was cancelled before the last email went out, so that email was not sent.';
     case 'DEAD_LETTER': case 'RECONCILIATION_REQUIRED': return 'Email delivery needs review. Check delivery status before sending again.';
     default: return 'Email delivery status could not be verified.';
   }

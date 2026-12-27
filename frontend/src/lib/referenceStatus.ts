@@ -21,6 +21,7 @@ export const compactAge = (iso: string | null | undefined, now = Date.now()): st
  */
 export const describeReference = (reference: WorkspaceReference, now = Date.now()): string | null => {
   if (reference.entityType === 'contact') return null;
+  if (reference.entityType === 'payment' && reference.status?.toLowerCase() === 'cancelled') return 'entered by mistake';
   const parts: string[] = [];
   if (reference.status) parts.push(reference.status.toLowerCase());
   const events: Array<[string, string | null]> = [

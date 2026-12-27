@@ -33,6 +33,7 @@ export function InvoicePaper({ invoice, senderName, email = invoice.customer_ema
       amountPaid={Number(invoice.amount_paid || 0) + refunded}
       amountRefunded={refunded}
       amountDue={invoice.amount_due}
+      cancelled={invoice.status === 'cancelled'}
       currency={invoice.currency}
       notes={invoice.notes || invoice.sender?.default_notes}
       termsAndConditions={invoice.terms_and_conditions || invoice.sender?.default_terms}

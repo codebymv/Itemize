@@ -13,6 +13,7 @@ vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: fixture.toast })
 vi.mock('@/hooks/useOrganization', () => ({
     useOrganization: () => ({ organizationId: 1, organization: { name: 'Northside Plumbing' }, isLoading: false, error: null }),
 }));
+vi.mock('@/contexts/SubscriptionContext', () => ({ useSubscriptionState: () => ({ isLapsed: false }), useOnPaidPlan: () => true }));
 vi.mock('@/contexts/launch-access', () => ({ useLaunch: () => ({ has: (area: string) => area !== 'connect', waiting: () => false }) }));
 vi.mock('@/hooks/useOnboardingTrigger', () => ({ useOnboardingTrigger: () => ({}) }));
 vi.mock('@/components/layout/PageLayout', () => ({ PageLayout: ({ children }: { children: ReactNode }) => <main>{children}</main> }));
