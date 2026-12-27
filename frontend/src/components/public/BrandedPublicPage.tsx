@@ -31,8 +31,8 @@ export function BrandedPublicHeader({ advert = true }: { advert?: boolean }) {
             aria-hidden="true"
             className="h-8 w-8 shrink-0 transition-transform group-hover:-translate-y-0.5"
           />
-          <img src="/textblack.png" alt="Itemize" className="h-6 w-auto dark:hidden" />
-          <img src="/textwhite.png" alt="" aria-hidden="true" className="hidden h-6 w-auto dark:block" />
+          <img loading="lazy" src="/textblack.webp" alt="Itemize" className="h-6 w-auto dark:hidden" />
+          <img loading="lazy" src="/textwhite.webp" alt="" aria-hidden="true" className="hidden h-6 w-auto dark:block" />
         </a>
         <div className="flex items-center gap-1 sm:gap-2">
           {advert && (

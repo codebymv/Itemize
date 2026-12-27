@@ -47,7 +47,7 @@ export function PoweredByItemize({ inset, radius }: PoweredByItemizeProps) {
                 }}
             >
                 <img src="/icon.png" alt="" style={{ height: '24px', width: 'auto' }} onError={hide} />
-                <img src="/textblack.png" alt="Itemize" style={{ height: '20px', width: 'auto' }} />
+                <img src="/textblack.webp" alt="Itemize" style={{ height: '20px', width: 'auto' }} />
             </span>
         </div>
     );

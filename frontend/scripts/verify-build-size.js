@@ -56,6 +56,10 @@ try {
     passed = check(file, limit, prefix) && passed;
   }
 
+  if (!files.includes(`${entryMatch[1]}.br`)) {
+    throw new Error('Expected a compressed copy beside the entry, from scripts/compress-assets.mjs');
+  }
+
   if (!passed) process.exitCode = 1;
 } catch (error) {
   console.error(`FAIL bundle-size gate: ${error instanceof Error ? error.message : String(error)}`);

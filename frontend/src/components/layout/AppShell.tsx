@@ -195,13 +195,15 @@ function AppShellContent({ children, notice }: AppShellProps) {
                             className="inline-flex h-5 max-w-full items-center justify-center overflow-hidden"
                         >
                             <img
-                                src="/textblack.png"
+                                loading="lazy"
+                                src="/textblack.webp"
                                 alt=""
                                 aria-hidden="true"
                                 className="block h-5 w-auto max-w-full object-contain dark:hidden"
                             />
                             <img
-                                src="/textwhite.png"
+                                loading="lazy"
+                                src="/textwhite.webp"
                                 alt=""
                                 aria-hidden="true"
                                 className="hidden h-5 w-auto max-w-full object-contain dark:block"

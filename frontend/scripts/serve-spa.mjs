@@ -7,7 +7,7 @@ import { createReadStream } from 'node:fs';
 import { stat, readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { createBrotliCompress, createGzip } from 'node:zlib';
-import { Readable } from 'node:stream';
+import { pipeline, Readable } from 'node:stream';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describePage } from './public-pages.mjs';
@@ -53,6 +53,16 @@ function send(res, status, headers, body) {
   res.end(body);
 }
 
+/**
+ * Every answer with a body goes out here. When a visitor leaves in the middle, or the file can't be read any further,
+ * this closes the file and the connection. A plain `pipe` leaves the file open, and a failed read stops the whole server.
+ */
+function flow(...streams) {
+  pipeline(streams, (error) => {
+    if (error && error.code !== 'ERR_STREAM_PREMATURE_CLOSE') console.error('A file could not be sent:', error.code || error.message);
+  });
+}
+
 /** `source` is a stream: a file on disk, or the page written for this address. */
 async function sendContent(req, res, source, type, cacheControl) {
   const headers = {
@@ -64,19 +74,40 @@ async function sendContent(req, res, source, type, cacheControl) {
   const compressible = /^(text\/|application\/(javascript|json|xml))/.test(type);
   if (compressible && /\bbr\b/.test(accepted)) {
     res.writeHead(200, { ...headers, 'Content-Encoding': 'br' });
-    source.pipe(createBrotliCompress()).pipe(res);
+    flow(source, createBrotliCompress(), res);
   } else if (compressible && /\bgzip\b/.test(accepted)) {
     res.writeHead(200, { ...headers, 'Content-Encoding': 'gzip' });
-    source.pipe(createGzip()).pipe(res);
+    flow(source, createGzip(), res);
   } else {
     res.writeHead(200, headers);
-    source.pipe(res);
+    flow(source, res);
   }
 }
 
-const sendFile = (req, res, filePath, cacheControl) => sendContent(
-  req, res, createReadStream(filePath), MIME[path.extname(filePath)] || 'application/octet-stream', cacheControl,
-);
+/** The copy compressed when the pages were built, in the way this browser reads. */
+async function packedCopy(req, filePath) {
+  const accepted = req.headers['accept-encoding'] || '';
+  for (const [encoding, ending] of [['br', '.br'], ['gzip', '.gz']]) {
+    if (!new RegExp(`\\b${encoding}\\b`).test(accepted)) continue;
+    const copy = await stat(filePath + ending).catch(() => null);
+    if (copy) return { encoding, path: filePath + ending, size: copy.size };
+  }
+  return null;
+}
+
+async function sendFile(req, res, filePath, cacheControl) {
+  const type = MIME[path.extname(filePath)] || 'application/octet-stream';
+  const packed = await packedCopy(req, filePath);
+  if (!packed) return sendContent(req, res, createReadStream(filePath), type, cacheControl);
+  res.writeHead(200, {
+    'Content-Type': type,
+    'Cache-Control': cacheControl,
+    'Vary': 'Accept-Encoding',
+    'Content-Encoding': packed.encoding,
+    'Content-Length': packed.size,
+  });
+  flow(createReadStream(packed.path), res);
+}
 
 const server = createServer(async (req, res) => {
   for (const [name, value] of Object.entries(responseSecurityHeaders)) res.setHeader(name, value);

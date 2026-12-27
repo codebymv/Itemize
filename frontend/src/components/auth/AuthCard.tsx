@@ -36,7 +36,7 @@ export function AuthCard({ title, description, icon: Icon, tone = 'brand', busy 
       <BackgroundClouds className="opacity-[0.15] dark:opacity-10" cloudCount={8} />
       <Card className="relative z-10 w-full max-w-md overflow-hidden">
         <Link to="/home" className={cn('flex items-center justify-center py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white', BRAND_GRADIENT, BRAND_GRADIENT_HOVER)}>
-          <img src="/textwhite.png" alt="Itemize" className="h-10 w-auto" />
+          <img src="/textwhite.webp" alt="Itemize" className="h-10 w-auto" />
         </Link>
         <CardHeader className="items-center text-center">
           {notice}

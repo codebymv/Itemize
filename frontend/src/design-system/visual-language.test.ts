@@ -402,8 +402,12 @@ describe('visual language: shared page chrome', () => {
     expect(shell).toContain('px-4 py-0.5');
     expect(shell).not.toContain('px-4 py-2 md:order-1');
     expect(shell).toContain('grid-cols-[auto_minmax(0,1fr)_auto]');
-    expect(shell).toContain('src="/textblack.png"');
-    expect(shell).toContain('src="/textwhite.png"');
+    expect(shell).toContain('src="/textblack.webp"');
+    expect(shell).toContain('src="/textwhite.webp"');
+    // One of the two is out of sight. React sets the attributes in this order, and after `src` the browser has already fetched it.
+    for (const file of ['components/layout/AppShell.tsx', 'components/layout/AppSidebar.tsx', 'components/public/BrandedPublicPage.tsx']) {
+      expect(read(file).match(/loading="lazy"\s+src="\/text(black|white)\.webp"/g), file).toHaveLength(2);
+    }
 
     const heading = read('components/layout/ResponsivePageHeading.tsx');
     expect(heading).toContain('inline-flex h-11 w-11');

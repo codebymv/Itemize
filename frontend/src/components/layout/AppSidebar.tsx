@@ -557,13 +557,15 @@ export function AppSidebar() {
                             )}
                         >
                             <img
-                                src="/textblack.png"
+                                loading="lazy"
+                                src="/textblack.webp"
                                 alt=""
                                 aria-hidden="true"
                                 className="absolute inset-y-0 left-0 h-6 w-auto max-w-none object-contain object-left dark:hidden"
                             />
                             <img
-                                src="/textwhite.png"
+                                loading="lazy"
+                                src="/textwhite.webp"
                                 alt=""
                                 aria-hidden="true"
                                 className="absolute inset-y-0 left-0 hidden h-6 w-auto max-w-none object-contain object-left dark:block"

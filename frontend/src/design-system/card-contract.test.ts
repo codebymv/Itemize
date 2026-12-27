@@ -29,7 +29,7 @@ describe('card contract', () => {
     for (const page of ['Login', 'Register', 'ForgotPassword', 'ResetPassword', 'VerifyEmail', 'OrganizationInvite', 'RecoverAccount']) {
       const source = read(`pages/${page}.tsx`)
       expect(source, page).toContain('<AuthCard')
-      expect(source, page).not.toContain('textwhite.png')
+      expect(source, page).not.toContain('/textwhite.')
       expect(source, page).not.toMatch(/<h1\b|<CardTitle\b/)
     }
   })
