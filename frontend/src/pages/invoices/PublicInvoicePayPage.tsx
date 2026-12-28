@@ -229,7 +229,7 @@ function Balance({ page, justChanged, money, children }: {
         icon={<FileX2 className="h-7 w-7 text-muted-foreground" />}
         title={{
           cancelled: 'This invoice was cancelled',
-          refunded: 'This invoice was refunded',
+          refunded: 'This payment was returned',
           nothing_due: 'Nothing is due on this invoice',
         }[page.state]}
       >
@@ -285,11 +285,11 @@ function Balance({ page, justChanged, money, children }: {
   );
 }
 
-/** Said beside what was paid, never taken off it: money given back is not owed again. */
+/** Said beside what was paid, never taken off it: money that went back is not owed again. A refund and a lost dispute read the same here. */
 const refundedPart = (
   refund: NonNullable<PaymentPage['refund']>,
   money: (amount: string) => string,
-): string => `${Number(refund.refunded) < Number(refund.paid) ? `${money(refund.refunded)} of it` : 'All of it'} was refunded${
+): string => `${Number(refund.refunded) < Number(refund.paid) ? `${money(refund.refunded)} of it` : 'All of it'} was returned${
   refund.at ? ` on ${dayOf(refund.at)}` : ''}.`;
 
 function NoCard({ business, children }: { business: PaymentPage['business']; children: ReactNode }) {

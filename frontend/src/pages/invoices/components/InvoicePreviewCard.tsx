@@ -290,7 +290,7 @@ export function InvoicePreviewCard({
                                     Paid
                                     {amountRefunded > 0 && (
                                         <span className={`block text-xs ${colors.textMuted}`}>
-                                            {amountRefunded < amountPaid ? `${formatCurrency(amountRefunded)} of it was refunded` : 'All of it was refunded'}
+                                            {amountRefunded < amountPaid ? `${formatCurrency(amountRefunded)} of it was returned` : 'All of it was returned'}
                                         </span>
                                     )}
                                 </span>
