@@ -115,7 +115,7 @@ describe('dashboard signal catalog', () => {
       .map((id) => signals.find((signal) => signal.id === id))
       .map((signal) => [signal?.title, signal?.value, signal?.supportingText]);
     expect(about(month(3321))).toEqual([['Payments received', '$3,321', '1 invoice this month'], ['Overdue invoices', '4', '$3,321 paid this month']]);
-    expect(about(month(-150))).toEqual([['Payments received', '-$150', 'More refunded than paid'], ['Overdue invoices', '4', '-$150 this month after refunds']]);
+    expect(about(month(-150))).toEqual([['Payments received', '-$150', 'More returned than paid'], ['Overdue invoices', '4', '-$150 net received this month']]);
   });
 
   it('keeps optional failed sources visibly unavailable', () => {

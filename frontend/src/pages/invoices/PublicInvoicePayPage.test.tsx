@@ -136,7 +136,7 @@ describe('PublicInvoicePayPage', () => {
 
   it.each([
     ['cancelled', 'This invoice was cancelled'],
-    ['refunded', 'This payment was returned'],
+    ['refunded', 'This payment was returned to you'],
     ['nothing_due', 'Nothing is due on this invoice'],
   ] as const)('asks for nothing when the invoice is %s', async (state, title) => {
     api.getPaymentPage.mockResolvedValue(page(state, { amountDue: '0.00' }));
@@ -152,7 +152,7 @@ describe('PublicInvoicePayPage', () => {
     }));
     show();
     expect(await screen.findByRole('heading', { name: 'This invoice was cancelled' })).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('Nothing is due. $300.00 was paid on it. $200.00 of it was returned on December 22. '
+    expect(screen.getByRole('status')).toHaveTextContent('Nothing is due. $300.00 was paid on it. $200.00 of it was returned to you on December 22. '
       + 'Your card payment of $252.00 arrived on December 27 and is not on this invoice. Saguaro Plumbing has been told. Questions? Get in touch with Saguaro Plumbing.');
     expect(screen.queryByRole('button', { name: /^Pay/ })).not.toBeInTheDocument();
   });
@@ -200,7 +200,7 @@ describe('PublicInvoicePayPage', () => {
     show();
     expect(await screen.findByRole('heading', { name: 'Paid in full' })).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent(
-      '$1,050.00, December 12. $250.00 of it was returned on December 22. Nothing more is due on this invoice.');
+      '$1,050.00, December 12. $250.00 of it was returned to you on December 22. Nothing more is due on this invoice.');
     expect(screen.queryByRole('button', { name: /^Pay/ })).not.toBeInTheDocument();
   });
 
@@ -212,7 +212,7 @@ describe('PublicInvoicePayPage', () => {
     expect(await payButton('$500.00')).toBeInTheDocument();
     expect(screen.getAllByRole('term').map((label) => label.textContent)).toEqual(['Invoice total', 'Paid so far']);
     expect(screen.getAllByRole('definition').map((value) => value.textContent)).toEqual(['$1,000.00', '−$500.00']);
-    expect(screen.getByText('$100.00 of it was returned on December 22.')).toBeInTheDocument();
+    expect(screen.getByText('$100.00 of it was returned to you on December 22.')).toBeInTheDocument();
   });
 
   it('keeps a dead link apart from a page that did not load', async () => {

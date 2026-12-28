@@ -112,13 +112,13 @@ export default function PublicInvoicePaymentPage() {
                     : <Clock3 className="h-7 w-7 text-primary" />}
               </div>
               <h1 className="mt-5 text-2xl font-bold tracking-tight sm:text-3xl">
-                {paid ? 'Payment received' : refunded ? 'Payment refunded' : 'Payment processing'}
+                {paid ? 'Payment received' : refunded ? 'Payment returned to you' : 'Payment processing'}
               </h1>
               <p className="mt-2 max-w-md text-sm text-muted-foreground">
                 {paid
                   ? `${result.businessName} has been notified that your payment was received.`
                   : refunded
-                    ? 'This payment has been refunded by the sender.'
+                    ? `Questions? Get in touch with ${result.businessName}.`
                     : 'Payment accepted. Recording final confirmation.'}
               </p>
             </div>

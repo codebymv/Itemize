@@ -38,6 +38,22 @@ describe('PublicInvoicePaymentPage', () => {
     expect(api.getPublicInvoicePaymentResult).toHaveBeenCalledWith('cs_test_Receipt123');
   });
 
+  it('says that the money went back, and not who sent it, because a lost dispute ends here too', async () => {
+    api.getPublicInvoicePaymentResult.mockResolvedValue({
+      invoiceNumber: 'INV-00003', businessName: 'Itemize Studio', amount: '125.00', currency: 'USD',
+      status: 'refunded', updatedAt: '2026-08-26T12:00:00.000Z',
+    });
+    const { container } = render(
+      <MemoryRouter initialEntries={['/invoice/payment/success?session_id=cs_test_Receipt123']}>
+        <PublicInvoicePaymentPage />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole('heading', { name: 'Payment returned to you' })).toBeInTheDocument();
+    expect(screen.getByText('Questions? Get in touch with Itemize Studio.')).toBeInTheDocument();
+    expect(container).not.toHaveTextContent(/refund/i);
+  });
+
   it('uses a calm, explicit cancellation state without querying payment data', () => {
     render(
       <MemoryRouter initialEntries={['/invoice/payment/cancelled']}>

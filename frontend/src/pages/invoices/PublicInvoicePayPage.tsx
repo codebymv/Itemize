@@ -229,7 +229,7 @@ function Balance({ page, justChanged, money, children }: {
         icon={<FileX2 className="h-7 w-7 text-muted-foreground" />}
         title={{
           cancelled: 'This invoice was cancelled',
-          refunded: 'This payment was returned',
+          refunded: 'This payment was returned to you',
           nothing_due: 'Nothing is due on this invoice',
         }[page.state]}
       >
@@ -289,7 +289,7 @@ function Balance({ page, justChanged, money, children }: {
 const refundedPart = (
   refund: NonNullable<PaymentPage['refund']>,
   money: (amount: string) => string,
-): string => `${Number(refund.refunded) < Number(refund.paid) ? `${money(refund.refunded)} of it` : 'All of it'} was returned${
+): string => `${Number(refund.refunded) < Number(refund.paid) ? `${money(refund.refunded)} of it` : 'All of it'} was returned to you${
   refund.at ? ` on ${dayOf(refund.at)}` : ''}.`;
 
 function NoCard({ business, children }: { business: PaymentPage['business']; children: ReactNode }) {

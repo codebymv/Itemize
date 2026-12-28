@@ -169,11 +169,11 @@ const paidThisMonth = (metrics: DashboardAnalytics['invoiceMetrics']) =>
     ? metrics.paidThisMonthByCurrency
     : [{ currency: 'USD', amount: metrics?.paidThisMonth ?? 0 }];
 
-/** More can go back in a month than came in: last month's payment, refunded in this one. Then it says so. */
+/** More can go back in a month than came in: last month's payment, refunded or lost to a dispute in this one. Then it says so. */
 const paidText = (metrics: DashboardAnalytics['invoiceMetrics']) => {
   const paid = paidThisMonth(metrics);
   const sums = paid.map(({ amount, currency }) => formatCurrency(amount, currency)).join(' + ');
-  return paid.some(({ amount }) => amount < 0) ? `${sums} this month after refunds` : `${sums} paid this month`;
+  return paid.some(({ amount }) => amount < 0) ? `${sums} net received this month` : `${sums} paid this month`;
 };
 
 const formatCurrency = (value: number, currency: string) => formatMoney(value, {
@@ -297,14 +297,14 @@ const definitions: SignalDefinition[] = [
   },
   {
     id: 'invoices-paid-month', title: 'Payments received', source: 'Sales & Payments', route: '/invoices', icon: DollarSign, theme: 'green',
-    catalogDescription: 'Payments received after refunds during the current month.',
+    catalogDescription: 'Payments received during the current month, after what was returned.',
     resolve: ({ analytics, loading }) => {
       const value = analytics?.invoiceMetrics?.paidThisMonth ?? 0;
       const paid = paidThisMonth(analytics?.invoiceMetrics);
       return {
         value: paid.map(({ amount, currency }) => formatCurrency(amount, currency)).join(' + '),
         compactValue: paid.map(({ amount, currency }) => formatCompactMoney(amount, { locale: 'en-US', currency, maximumFractionDigits: 1 })).join(' + '),
-        supportingText: paid.some(({ amount }) => amount < 0) ? 'More refunded than paid' : `${number(analytics?.invoiceMetrics?.countThisMonth)} ${analytics?.invoiceMetrics?.countThisMonth === 1 ? 'invoice' : 'invoices'} this month`,
+        supportingText: paid.some(({ amount }) => amount < 0) ? 'More returned than paid' : `${number(analytics?.invoiceMetrics?.countThisMonth)} ${analytics?.invoiceMetrics?.countThisMonth === 1 ? 'invoice' : 'invoices'} this month`,
         timeframe: 'This month',
         status: loading.analytics ? 'loading' : 'ready',
         numericValue: value,
@@ -328,7 +328,7 @@ const definitions: SignalDefinition[] = [
   },
   {
     id: 'revenue-net', title: 'Net received', source: 'Sales & Payments', route: '/invoices/payments', icon: CreditCard, theme: 'green',
-    catalogDescription: 'Payments received after refunds for the selected performance period.',
+    catalogDescription: 'Payments received for the selected performance period, after what was returned.',
     resolve: ({ revenue, loading, errors }) => ({ ...currencySummary(revenueValues(revenue, summary => summary.netReceived), 'No received payments'), timeframe: periodLabel(revenue?.period), status: optionalStatus(revenue, loading.revenue, errors.revenue) }),
   },
   {

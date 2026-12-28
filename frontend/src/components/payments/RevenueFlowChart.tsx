@@ -285,7 +285,7 @@ function CurrencyRevenueFlow({
               aria-label={`Revenue flow in ${trend.currency}: ${visibleSeries.map((series) => {
                 if (series === 'bookedSales') return `booked sales ${formatCurrency(trend.summary.bookedSales, trend.currency)}`;
                 if (series === 'netReceived') return `net received ${formatCurrency(trend.summary.netReceived, trend.currency)}`;
-                return `refunds ${formatCurrency(trend.summary.refunds, trend.currency)}`;
+                return `returned ${formatCurrency(trend.summary.refunds, trend.currency)}`;
               }).join(', ')}`}
             >
               <ChartContainer
