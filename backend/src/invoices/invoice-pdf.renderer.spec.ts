@@ -136,7 +136,7 @@ describe('PdfLibInvoiceRenderer', () => {
     }
   });
 
-  it('says what was refunded beside what was paid, and asks only for the part that was never paid', async () => {
+  it('says what was returned, refunded or lost in a dispute, beside what was paid, and asks only for the part that was never paid', async () => {
     const drawn: string[] = [];
     const drawText = PDFPage.prototype.drawText;
     const spy = jest.spyOn(PDFPage.prototype, 'drawText').mockImplementation(function draw(this: PDFPage, value, options) {
@@ -151,9 +151,9 @@ describe('PdfLibInvoiceRenderer', () => {
     };
     try {
       expect(await sums({ amount_paid: '400.00', amount_refunded: '100.00', amount_due: '500.00' })).toEqual(
-        ['Total', '$1,000.00', 'Paid', '-$500.00', '$100.00 of it was refunded', 'Amount Due', '$500.00']);
+        ['Total', '$1,000.00', 'Paid', '-$500.00', '$100.00 of it was returned', 'Amount Due', '$500.00']);
       expect(await sums({ amount_paid: '0.00', amount_refunded: '1000.00', amount_due: '0.00' })).toEqual(
-        ['Total', '$1,000.00', 'Paid', '-$1,000.00', 'All of it was refunded', 'Amount Due', '$0.00']);
+        ['Total', '$1,000.00', 'Paid', '-$1,000.00', 'All of it was returned', 'Amount Due', '$0.00']);
       // One that was called off says so, and what was paid on it stays on the paper.
       expect(await sums({ status: 'cancelled', amount_paid: '0.00', amount_due: '0.00' })).toEqual(
         ['Total', '$1,000.00', 'Amount Due', '$0.00']);

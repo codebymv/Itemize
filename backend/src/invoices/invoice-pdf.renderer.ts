@@ -423,7 +423,7 @@ export class PdfLibInvoiceRenderer implements InvoicePdfRenderer {
       if (givenBack > 0) {
         y -= 13;
         page.drawText(givenBack < amountPaid
-          ? `${money(givenBack, currency)} of it was refunded` : 'All of it was refunded', {
+          ? `${money(givenBack, currency)} of it was returned` : 'All of it was returned', {
           x: totalsLeft, y, size: 8, font: regular, color: TOKENS.muted,
         });
       }
